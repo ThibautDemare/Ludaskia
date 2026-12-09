@@ -40,11 +40,18 @@ test('éditeur : détecter un verbe déplie le paramétrage et génère un aper�
 	await suggest.click();
 	const panneau = page.locator('.ortho-verbe').first();
 	await expect(panneau).toBeVisible();
-	// Garde-fou « au moins un pronom » : on peut décocher « tu » (2e chip).
-	const tu = panneau.locator('.ortho-chip-pronom').nth(1);
-	await expect(tu).toHaveAttribute('aria-pressed', 'true');
-	await tu.click();
-	await expect(tu).toHaveAttribute('aria-pressed', 'false');
+	// Défaut il/ils (#793) : « il » (3e chip) et « ils » (6e) cochés, les autres non.
+	const chips = panneau.locator('.ortho-chip-pronom');
+	const il = chips.nth(2);
+	const ils = chips.nth(5);
+	await expect(il).toHaveAttribute('aria-pressed', 'true');
+	await expect(ils).toHaveAttribute('aria-pressed', 'true');
+	// Garde-fou « au moins un pronom » : on peut décocher « ils » tant qu'il reste « il »,
+	// mais pas le dernier pronom coché.
+	await ils.click();
+	await expect(ils).toHaveAttribute('aria-pressed', 'false');
+	await il.click();
+	await expect(il).toHaveAttribute('aria-pressed', 'true');
 	// Aperçu vivant : la phrase générée pour un pronom coché contient la forme.
 	await panneau.locator('.ortho-complement').fill('une pomme');
 	await expect(panneau.locator('.ortho-verbe-apercu')).toContainText('mange');

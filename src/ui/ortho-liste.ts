@@ -6,7 +6,8 @@
    toujours présente en bas (elle apparaît dès qu'on remplit la dernière).
    Un copier-coller multi-lignes éclate chaque ligne dans son propre champ.
    Le « comme dans » d'un mot tapé ou collé est proposé d'après la banque du
-   profil et les leçons natives (#793, `core/orthographe/comme-dans.ts`).
+   profil et les leçons natives (#793, `core/orthographe/comme-dans.ts`), et
+   la proposition est annoncée aux lecteurs d'écran dans `#orthoStatut`.
    ============================================================ */
 import { ORTHO_CATEGORY_ID } from '../core/catalog';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../core/orthographe/store';
 import { commeDansPropose } from '../core/orthographe/comme-dans';
 import { motsDevenusOrphelins } from '../core/orthographe/banque';
-import type { MotInput, FormesAccord, VerbeConfig } from '../core/orthographe/types';
+import type { MotInput, FormesAccord, VerbeConfig, OrthoState } from '../core/orthographe/types';
 import {
 	lookupConjugatedForms,
 	type VerbTense,
@@ -33,6 +34,7 @@ import { TEMPS_LABEL, libellePronoms } from '../core/orthographe/verbes';
 import { goCategorie } from './navigation';
 import { dicteeDisponible } from './tts';
 import { icon } from './icon';
+import { DELAI_ANNONCE } from './annonce';
 import { uiAlert, uiConfirm } from './ui-modal';
 import { enumererFr } from '../core/utils';
 import { html, joindre } from '../core/html';
@@ -55,12 +57,73 @@ interface RowData {
    peut effacer. Un « comme dans » ou des formes qu'il n'a pas touchés ne partent pas, sans
    quoi ajouter à une nouvelle liste un mot déjà réglé effacerait ses réglages. */
 interface SuiviLigne {
-	/** Repropose le « comme dans » du mot de la ligne, si le mot a changé (frappe, collage). */
-	proposer: () => void;
+	/** Repropose le « comme dans » du mot de la ligne, si le mot a changé (frappe, collage), et
+	    dit ce que le champ y a gagné ou perdu, pour l'annonce. */
+	proposer: () => EffetProposition;
 	/** Le parent a modifié le « comme dans » depuis que le formulaire l'a écrit. */
 	commeTouche: boolean;
 	/** Le parent a modifié au moins un champ de formes ✍️. */
 	formesTouchees: boolean;
+}
+
+/* Ce qu'une proposition a changé dans le champ « comme dans » d'une ligne (#793) : un exemple
+   posé, une proposition retirée, ou rien qui vaille d'être dit. */
+type EffetProposition = { quoi: 'posee'; exemple: string } | { quoi: 'retiree' } | null;
+
+/* Texte annoncé pour les effets d'un geste : une frappe (un effet) ou un collage (un par ligne
+   créée). Plusieurs exemples posés sont comptés plutôt qu'énumérés ; `null` : rien à dire. */
+function texteAnnonce(effets: readonly EffetProposition[]): string | null {
+	const exemples = effets.flatMap((e) => (e?.quoi === 'posee' ? [e.exemple] : []));
+	if (exemples.length > 1) return `${exemples.length} exemples proposés`;
+	if (exemples.length === 1) return `Comme dans proposé : ${exemples[0]}`;
+	return effets.some((e) => e?.quoi === 'retiree') ? 'Proposition retirée' : null;
+}
+
+/* Suivi d'une ligne (#793) : ce que le formulaire y a proposé, et ce que le parent y a touché.
+   `chargee` : ligne lue dans la liste éditée, dont le mot compte comme déjà proposé (son actuel
+   reste affiché tel quel tant que le parent ne change pas le mot).
+   `commeProposee` : le champ porte un texte que le formulaire y a mis et que le parent n'a pas
+   retouché. Ce texte SUIT le mot (critère 11) : « un ver de terre » ne doit pas rester sur la
+   ligne devenue « verre ». L'actuel d'une ligne chargée compte comme tel, pour la même raison.
+   Le lookup est en mémoire (`state`) : la proposition est synchrone. */
+function creerSuiviLigne(
+	state: OrthoState,
+	champs: { mot: HTMLInputElement; comme: HTMLInputElement; formes: HTMLElement },
+	chargee: boolean,
+): SuiviLigne {
+	const { mot, comme, formes } = champs;
+	let commeProposee = comme.value !== '';
+	let formeProposee = chargee ? formeNormalisee(mot.value) : '';
+	const suivi: SuiviLigne = {
+		commeTouche: false,
+		formesTouchees: false,
+		proposer: () => {
+			// Même mot à la normalisation près : rien à reproposer, et un champ que le parent
+			// vient de vider pour CE mot doit le rester.
+			const forme = formeNormalisee(mot.value);
+			if (forme === formeProposee) return null;
+			formeProposee = forme;
+			// Un texte tapé par le parent n'est jamais remplacé (critère 10).
+			if (comme.value.trim() !== '' && !commeProposee) return null;
+			const avant = comme.value;
+			const etaitProposee = commeProposee;
+			const propose = commeDansPropose(state, mot.value) ?? '';
+			comme.value = propose;
+			commeProposee = propose !== '';
+			suivi.commeTouche = false; // le champ est de nouveau celui du formulaire
+			if (propose === avant) return null;
+			if (propose !== '') return { quoi: 'posee', exemple: propose };
+			return etaitProposee ? { quoi: 'retiree' } : null;
+		},
+	};
+	comme.addEventListener('input', () => {
+		commeProposee = false;
+		suivi.commeTouche = true;
+	});
+	formes.addEventListener('input', () => {
+		suivi.formesTouchees = true;
+	});
+	return suivi;
 }
 
 /* Pronoms cochés d'office sur une ligne qui passe en mode verbe (#793, critère 9) : « il » et
@@ -164,6 +227,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
       </label>
       <div class="ortho-rows-head"><span>Mot ou verbe</span><span>Comme dans… (facultatif)</span><span></span></div>
       <div class="ortho-rows" id="orthoRows"></div>
+      <p id="orthoStatut" class="sr-only" role="status"></p>
       <p class="ortho-hint">Astuce : tu peux coller une liste de mots (un par ligne) dans la case « Mot ». Le bouton ✍️ d'une ligne ajoute, en option, le pluriel et le féminin (leçon « Les accords »). Si tu saisis un <b>verbe</b>, l'application te proposera de régler sa conjugaison (pronoms, temps, complément) pour le travailler dans une phrase.</p>
       ${outilsDicteeFormHTML()}
       <div class="ortho-form-actions">
@@ -177,6 +241,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 	const texteEl = el.querySelector('#orthoTexte') as HTMLTextAreaElement;
 	texteEl.value = liste?.texte ?? '';
 	const rowsEl = el.querySelector('#orthoRows') as HTMLElement;
+	const statutEl = el.querySelector('#orthoStatut') as HTMLElement;
 	const suivis = new WeakMap<Element, SuiviLigne>();
 
 	/** `chargee` : ligne lue dans la liste éditée. Elle montre l'actuel du mot, sans
@@ -246,38 +311,9 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			mkForme('ortho-f-fp', 'Féminin pluriel', 'grandes', data.formes?.femPlur),
 		);
 
-		// ----- « comme dans » proposé (#793) -----
-		// `commeProposee` : le champ porte un texte que le formulaire y a mis et que le parent
-		// n'a pas retouché. Ce texte SUIT le mot (critère 11) : « un ver de terre » ne doit pas
-		// rester sur la ligne devenue « verre ». L'actuel d'une ligne chargée compte comme tel,
-		// pour la même raison. Le lookup est en mémoire (`state`) : la proposition est synchrone.
-		let commeProposee = data.commeDans !== '';
-		let formeProposee = chargee ? formeNormalisee(data.mot) : '';
-		const suivi: SuiviLigne = {
-			commeTouche: false,
-			formesTouchees: false,
-			proposer: () => {
-				// Même mot à la normalisation près : rien à reproposer, et un champ que le parent
-				// vient de vider pour CE mot doit le rester.
-				const forme = formeNormalisee(inMot.value);
-				if (forme === formeProposee) return;
-				formeProposee = forme;
-				// Un texte tapé par le parent n'est jamais remplacé (critère 10).
-				if (inComme.value.trim() !== '' && !commeProposee) return;
-				const propose = commeDansPropose(state, inMot.value) ?? '';
-				inComme.value = propose;
-				commeProposee = propose !== '';
-				suivi.commeTouche = false; // le champ est de nouveau celui du formulaire
-			},
-		};
+		// « comme dans » proposé et champs touchés (#793).
+		const suivi = creerSuiviLigne(state, { mot: inMot, comme: inComme, formes: panel }, chargee);
 		suivis.set(wrap, suivi);
-		inComme.addEventListener('input', () => {
-			commeProposee = false;
-			suivi.commeTouche = true;
-		});
-		panel.addEventListener('input', () => {
-			suivi.formesTouchees = true;
-		});
 
 		// ----- Verbe (#261) : détection + panneau de paramétrage -----
 		let mode: 'mot' | 'verbe' = data.verbe ? 'verbe' : 'mot';
@@ -413,7 +449,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		};
 
 		inMot.addEventListener('input', () => {
-			suivi.proposer();
+			annoncer([suivi.proposer()]);
 			ensureTrailingBlank();
 			if (mode === 'mot') suggest.hidden = true;
 			else refreshResume();
@@ -456,8 +492,24 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 
 		wrap.append(row, suggest, resumeBtn, panel, verbePanel);
 		if (mode === 'verbe') switchToVerbe(false); // édition d'un verbe : replié, résumé affiché
-		if (!chargee) suivi.proposer(); // ligne née d'un collage : son mot est déjà là (critère 4)
 		return wrap;
+	}
+
+	/* Annonce aux lecteurs d'écran ce qu'un geste a proposé (#793, WCAG 4.1.3). Le focus reste
+	   où il est ; le champ « comme dans » ne porte pas d'`aria-live`, seule `#orthoStatut` parle.
+	   Région vidée tout de suite puis remplie après la temporisation : une frappe qui suit annule
+	   l'annonce en vol (seul le mot fini est dit, pas « ver » puis « verr »), et un même texte
+	   redit (« Proposition retirée » deux fois) est relu. Le délai est la constante partagée
+	   `DELAI_ANNONCE` : c'est le cas « résumé recalculé à chaque lettre » qu'elle couvre déjà. */
+	let minuteurAnnonce: number | undefined;
+	function annoncer(effets: readonly EffetProposition[]): void {
+		const texte = texteAnnonce(effets);
+		if (texte === null) return;
+		window.clearTimeout(minuteurAnnonce);
+		statutEl.textContent = '';
+		minuteurAnnonce = window.setTimeout(() => {
+			if (statutEl.isConnected) statutEl.textContent = texte;
+		}, DELAI_ANNONCE);
 	}
 
 	// Garantit qu'une (et une seule) ligne vide est présente en bas.
@@ -481,14 +533,19 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		const target = e.target as HTMLInputElement;
 		const wrap = target.closest('.ortho-row-wrap') as HTMLElement;
 		target.value = lignes[0];
-		suivis.get(wrap)?.proposer(); // pas d'événement `input` sur une valeur posée par script
+		// Une valeur posée par script ne lève pas d'`input` : on propose à la main, pour la
+		// ligne collée comme pour chaque ligne créée (critère 4), et on annonce le tout en une
+		// fois (« 3 exemples proposés ») plutôt que ligne à ligne.
+		const effets = [suivis.get(wrap)?.proposer() ?? null];
 		let after: Element = wrap;
 		for (const mot of lignes.slice(1)) {
 			const r = makeRow({ mot, commeDans: '' });
 			after.after(r);
 			after = r;
+			effets.push(suivis.get(r)?.proposer() ?? null);
 		}
 		ensureTrailingBlank();
+		annoncer(effets);
 	}
 
 	initialRows.forEach((r) => rowsEl.appendChild(makeRow(r, true)));

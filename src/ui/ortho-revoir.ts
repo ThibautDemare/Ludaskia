@@ -20,7 +20,12 @@
    ============================================================ */
 
 import { loadOrtho, saveOrtho } from '../core/orthographe/store';
-import { motsDeLeconAvecVerbes, listOrthoLecons } from '../core/orthographe/lessons';
+import {
+	motsDeLeconAvecVerbes,
+	listOrthoLecons,
+	estLeconNative,
+} from '../core/orthographe/lessons';
+import { commeDansLeconNative } from '../core/orthographe/comme-dans';
 import type { MotOrtho, OrthoState } from '../core/orthographe/types';
 import { lettresMotHTML, dessinerEntourages, renderAtelier } from './ortho-atelier';
 import { contexteHTML, phraseVerbe } from './ortho-taches';
@@ -146,7 +151,11 @@ function render(): void {
 		? (listOrthoLecons(st).find((l) => l.id === lessonId)?.label ?? 'Mes mots')
 		: 'Tes mots à revoir';
 
-	const cartes = joindre(mots.map((mot, i) => carteHTML(mot, i)));
+	// Leçon native : chaque carte montre le « comme dans » que la dictée de cette leçon fait
+	// entendre, valeur native comprise quand le parent a vidé l'actuel (#793). Une liste du
+	// parent ou une sélection multi-listes (`lessonId` vide) montre l'actuel seul.
+	const native = !!lessonId && estLeconNative(st, lessonId);
+	const cartes = joindre(mots.map((mot, i) => carteHTML(mot, i, native)));
 
 	const corps = mots.length
 		? html`<div class="relecture-grille">${cartes}</div>`
@@ -199,7 +208,7 @@ function render(): void {
 	}
 }
 
-function carteHTML(mot: MotOrtho, i: number): SafeHtml {
+function carteHTML(mot: MotOrtho, i: number, leconNative: boolean): SafeHtml {
 	const vide = mot.entourage.length === 0;
 	// Ce que le crayon DÉSIGNE. Un mot classique se suffit de sa forme ; une cible verbe, non :
 	// « je mange » et « il mange » donnent deux cartes de même forme, et le crayon est le SEUL
@@ -209,8 +218,9 @@ function carteHTML(mot: MotOrtho, i: number): SafeHtml {
 	// guillemets ni parenthèses : ils ne servent qu'au `title` affiché à la souris.
 	const quoi = mot.contexte ? `« ${mot.mot} » dans la phrase « ${phraseVerbe(mot)} »` : mot.mot;
 	const crayonLabel = vide ? `Entourer les pièges de ${quoi}` : `Corriger les pièges de ${quoi}`;
-	const comme = mot.commeDans
-		? html`<p class="relecture-comme">comme dans <i>${mot.commeDans}</i></p>`
+	const commeDans = leconNative ? commeDansLeconNative(mot) : mot.commeDans;
+	const comme = commeDans
+		? html`<p class="relecture-comme">comme dans <i>${commeDans}</i></p>`
 		: VIDE;
 	const aide = vide ? html`<p class="relecture-aide">Pas encore de pièges marqués</p>` : VIDE;
 	// Une cible verbe (#261) se relit AVEC sa phrase : la forme seule ne dit pas de quelle

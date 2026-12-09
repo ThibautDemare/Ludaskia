@@ -201,6 +201,13 @@ export function motsDeLecon(state: OrthoState, id: string): MotOrtho[] {
 	return [];
 }
 
+/** La leçon `id` est-elle une leçon NATIVE (prédéfinie) ? Même ordre de résolution que
+    `motsDeLecon` : une liste du profil passe d'abord. Sert à la dictée (#793, critère 8) : une
+    leçon native dicte le défaut d'un mot dont l'actuel est vide, une liste ne le fait pas. */
+export function estLeconNative(state: OrthoState, id: string): boolean {
+	return !getListe(state, id) && ORTHO_PREDEF.some((l) => l.id === id);
+}
+
 /** Mots d'une leçon POUR UNE LECTURE D'ÉTUDE : ceux de `motsDeLecon`, CIBLES VERBE COMPRISES.
     `motsDeLecon` ne connaît que les mots simples (`motIds`) ; les cibles verbe (#261) sont
     matérialisées à part, au lancement du parcours, et n'y entrent donc JAMAIS. C'est ce qui

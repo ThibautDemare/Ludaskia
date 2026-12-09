@@ -131,8 +131,25 @@ export function saveOrthoFor(uuid: string, state: OrthoState): void {
 	lsSetRaw(uuid + '/' + ORTHO_KEY, JSON.stringify(state));
 }
 
-/** Ajoute (ou retrouve) un mot dans la banque, dédupliqué par forme normalisée.
-    Complète commeDans/homophone si fournis et absents. Renvoie le MotOrtho. */
+/** Écrit l'ACTUEL d'un mot déjà en banque (#793). Le vider met de côté la dernière valeur non
+    vide (`dernierCommeDans`) : le parent qui efface un « comme dans » pour qu'une liste dicte le
+    mot seul ne doit pas perdre définitivement ce qu'il avait saisi — une nouvelle liste le lui
+    reproposera. Un actuel non vide EST la dernière valeur : la copie devient inutile.
+    L'actuel lu peut venir d'un état antérieur à #793 (sans copie) : c'est lui qu'on met de côté. */
+function ecrireCommeDans(m: MotOrtho, saisie: string): void {
+	const valeur = saisie.trim() || undefined;
+	if (valeur) {
+		m.commeDans = valeur;
+		m.dernierCommeDans = undefined;
+		return;
+	}
+	m.dernierCommeDans = m.commeDans?.trim() || m.dernierCommeDans;
+	m.commeDans = undefined;
+}
+
+/** Ajoute (ou retrouve) un mot dans la banque, dédupliqué par forme normalisée. Sur un mot
+    existant, `commeDans` et `formes` fournis s'appliquent (l'édition la plus récente gagne,
+    vide compris), `undefined` les laisse tels quels. Renvoie le MotOrtho. */
 export function addOrGetMot(
 	state: OrthoState,
 	input: MotInput,
@@ -143,8 +160,11 @@ export function addOrGetMot(
 	const existingId = state.motIdParForme[forme];
 	const existing = existingId ? state.banque[existingId] : undefined;
 	if (existing) {
-		// « comme dans »/homophone/formes fournis : on applique (l'édition la plus récente gagne).
-		if (input.commeDans !== undefined) existing.commeDans = input.commeDans.trim() || undefined;
+		// Une leçon NATIVE ne réécrit jamais le « comme dans » d'un mot déjà en banque (#793,
+		// critère 12) : la rejouer écrasait le choix du parent, ou remettait un actuel qu'il avait
+		// vidé. Sa valeur native reste lue à part, comme défaut (`orthographe/comme-dans.ts`).
+		if (input.commeDans !== undefined && origine !== 'predefini')
+			ecrireCommeDans(existing, input.commeDans);
 		if (input.homophone !== undefined) existing.homophone = input.homophone || undefined;
 		if (input.formes !== undefined) existing.formes = normaliserFormes(input.formes);
 		return existing;

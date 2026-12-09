@@ -6,7 +6,13 @@
    ============================================================ */
 import { beforeEach, describe, test, expect } from 'vitest';
 import { setOnDataWrite, lsSet } from '../src/core/storage';
-import { initProfiles, touchActiveProfile } from '../src/core/profiles';
+import {
+	initProfiles,
+	touchActiveProfile,
+	activeProfile,
+	addProfile,
+	setActiveProfile,
+} from '../src/core/profiles';
 import {
 	ORTHO_KEY,
 	emptyOrthoState,
@@ -18,7 +24,7 @@ import {
 	motsDeListe,
 	formeNormalisee,
 } from '../src/core/orthographe/store';
-import { motsDeLecon } from '../src/core/orthographe/lessons';
+import { motsDeLecon, estLeconNative } from '../src/core/orthographe/lessons';
 import {
 	commeDansNatif,
 	commeDansParDefaut,
@@ -361,5 +367,90 @@ describe('« comme dans » — état antérieur à #793 (critère 17)', () => {
 		// Une relecture de plus ne perd rien (migration à la lecture idempotente).
 		saveOrtho(s);
 		expect(commeDansPropose(loadOrtho(), 'château')).toBe('le château fort');
+	});
+});
+
+describe('« comme dans » — aucun autre profil comme source (critère 14)', () => {
+	test("critère 14 : donné puis vidé dans l'état A, ni proposé ni défaut dans l'état B", () => {
+		const a = emptyOrthoState();
+		const la = createListe(a, 'Semaine 1', [
+			{ mot: 'château', commeDans: 'le château fort' },
+			{ mot: 'vers', commeDans: 'je vais vers la maison' },
+		]);
+		updateListe(a, la.id, 'Semaine 1', [
+			{ mot: 'château', commeDans: '' },
+			{ mot: 'vers', commeDans: '' },
+		]);
+		// Témoin : dans A, ces valeurs sont bien devenues des défauts.
+		expect(commeDansParDefaut(a, 'château')).toBe('le château fort');
+		expect(commeDansParDefaut(a, 'vers')).toBe('je vais vers la maison');
+		// A est aussi écrit en stockage : une lecture du stockage au lieu de l'état passé fuirait.
+		saveOrtho(a);
+
+		const b = emptyOrthoState();
+		expect(commeDansPropose(b, 'château')).toBeUndefined();
+		// B connaît les mêmes mots, sans « comme dans » : « château » par une liste, « vers » par
+		// sa leçon native (qui n'en donne pas).
+		createListe(b, 'Semaine 1', [{ mot: 'château' }]);
+		const versB = motsDeLecon(b, 'fr-ortho-invariables-11').find((m) => m.mot === 'vers');
+		for (const mot of ['château', 'vers']) {
+			expect(commeDansPropose(b, mot), mot).toBeUndefined();
+			expect(commeDansParDefaut(b, mot), mot).toBeUndefined();
+		}
+		expect(versB).toBeDefined();
+		expect(versB && commeDansLeconNative(versB)).toBeUndefined();
+	});
+
+	test("critère 14 : un autre profil n'hérite pas du défaut, qui reste intact chez le premier", () => {
+		const premier = activeProfile();
+		const a = loadOrtho();
+		const l = createListe(a, 'Semaine 1', [{ mot: 'château', commeDans: 'le château fort' }]);
+		updateListe(a, l.id, 'Semaine 1', [{ mot: 'château', commeDans: '' }]);
+		saveOrtho(a);
+
+		addProfile('Deuxième'); // devient le profil actif
+		const b = loadOrtho();
+		createListe(b, 'Semaine 1', [{ mot: 'château' }]);
+		expect(commeDansPropose(b, 'château')).toBeUndefined();
+		expect(commeDansParDefaut(b, 'château')).toBeUndefined();
+		saveOrtho(b);
+
+		// Témoin : le premier profil retrouve son défaut, la séance de B ne l'a pas effacé.
+		if (!premier) throw new Error('profil initial absent');
+		setActiveProfile(premier.uuid);
+		expect(commeDansPropose(loadOrtho(), 'château')).toBe('le château fort');
+	});
+});
+
+describe('« comme dans » — estLeconNative', () => {
+	test('estLeconNative : tout id de ORTHO_PREDEF est une leçon native', () => {
+		const s = emptyOrthoState();
+		expect(ORTHO_PREDEF.length).toBeGreaterThan(0);
+		for (const l of ORTHO_PREDEF) expect(estLeconNative(s, l.id), l.id).toBe(true);
+	});
+
+	test('estLeconNative : id inconnu, vide, tronqué ou prolongé → false', () => {
+		const s = emptyOrthoState();
+		expect(estLeconNative(s, 'fr-ortho-inexistant')).toBe(false);
+		expect(estLeconNative(s, '')).toBe(false);
+		expect(estLeconNative(s, HOMOPHONES_CM1.slice(0, -1))).toBe(false);
+		expect(estLeconNative(s, `${HOMOPHONES_CM1}-2`)).toBe(false);
+	});
+
+	test("estLeconNative : l'id d'une liste du profil → false", () => {
+		const s = emptyOrthoState();
+		const l = createListe(s, 'Semaine 1', [{ mot: 'château' }]);
+		expect(estLeconNative(s, l.id)).toBe(false);
+	});
+
+	test("estLeconNative : une liste du profil portant un id natif passe d'abord, comme dans motsDeLecon", () => {
+		const s = emptyOrthoState();
+		const l = createListe(s, 'Semaine 1', [{ mot: 'château' }]);
+		l.id = HOMOPHONES_CM1;
+		expect(estLeconNative(s, HOMOPHONES_CM1)).toBe(false);
+		// motsDeLecon sert bien la liste du profil pour cet id, pas la leçon native.
+		expect(motsDeLecon(s, HOMOPHONES_CM1).map((m) => m.mot)).toEqual(['château']);
+		// Témoin : sans cette liste, le même id est natif.
+		expect(estLeconNative(emptyOrthoState(), HOMOPHONES_CM1)).toBe(true);
 	});
 });

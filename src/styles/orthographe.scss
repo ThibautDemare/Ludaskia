@@ -976,3 +976,126 @@ html.anim-reduced .tuile-slot.is-caret .tuile-curseur {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
+
+/* ============================================================
+   Page « Lire le texte de la dictée » (#719) — étude passive, même famille que la
+   relecture (`.relecture`, dont elle reprend titre, sous-titre, retour).
+   Le texte se lit comme un texte : aligné à gauche, interligne généreux,
+   largeur de ligne bornée. Les mots de la liste se révèlent en GRAS
+   (critère 5 : jamais par la couleur seule) ; le soulignement pointillé
+   double le repère pour un œil qui distingue mal les graisses.
+   ============================================================ */
+.dictee-texte-bascule {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding: 10px 18px;
+	margin: 0 0 1.25rem;
+	font: inherit;
+	font-weight: 700;
+	color: var(--ink);
+	background: var(--paper);
+	border: 2px solid var(--control-line);
+	border-radius: 14px;
+	cursor: pointer;
+}
+.dictee-texte-bascule[aria-pressed='true'] {
+	border-color: var(--accent);
+	background: var(--accent-soft);
+}
+.dictee-texte-bascule:disabled {
+	cursor: wait;
+	opacity: 0.6;
+}
+.dictee-texte-bascule:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+.dictee-texte-corps {
+	max-width: 62ch;
+	margin: 0 auto;
+	text-align: left;
+	font-size: 1.25rem;
+	line-height: 1.8;
+	color: var(--ink);
+}
+.dictee-texte-corps p {
+	margin: 0 0 1em;
+}
+.dictee-texte-cible {
+	font-weight: 800;
+	text-decoration: underline dotted;
+	text-underline-offset: 0.2em;
+}
+
+/* Les deux accès « étude » de l'écran de choix (relecture, lecture du texte) côte à côte,
+   et l'un sous l'autre sur un écran étroit. */
+.mode-choice-etude-list {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 12px;
+}
+
+/* ---------- Texte de dictée et prompt (#719) ----------
+   Le champ du texte et celui du prompt reprennent le trait des champs du formulaire.
+   `.dictee-prompt-*` sert aussi dans l'espace encadrant (même panneau, cf.
+   `ui/dictee-prompt-panneau.ts`) : seules les règles communes vivent ici. Le champ du
+   texte côté encadrant (`.enc-dictee-texte-champ`) rejoint cette règle au lieu d'en tenir
+   une copie : UNE règle par champ multiligne de la dictée (relecture qualité #719). */
+.ortho-field textarea,
+.dictee-prompt-champ,
+.enc-dictee-texte-champ {
+	display: block;
+	width: 100%;
+	padding: 0.5rem;
+	font: inherit;
+	line-height: 1.5;
+	border: 1px solid var(--muted);
+	border-radius: 8px;
+	box-sizing: border-box;
+	resize: vertical;
+}
+.dictee-prompt-champ {
+	font-size: 0.85rem;
+	margin: 0 0 0.5rem;
+}
+.dictee-prompt-consigne,
+.dictee-prompt-sans-classe,
+.dictee-prompt-sans-mots {
+	font-size: 0.9rem;
+	margin: 0.25rem 0 0.5rem;
+}
+.dictee-prompt-statut {
+	font-size: 0.9rem;
+	font-weight: 600;
+	margin: 0.4rem 0 0;
+}
+.ortho-form > .dictee-prompt {
+	margin: 0 0 1rem;
+}
+.ortho-form > .dictee-prompt > summary {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	font-weight: 600;
+	color: var(--accent);
+	cursor: pointer;
+}
+.ortho-prompt-copier {
+	min-height: 44px;
+	padding: 0.5rem 1rem;
+	font: inherit;
+	font-weight: 700;
+	color: var(--accent);
+	background: var(--paper);
+	border: 2px solid var(--accent);
+	border-radius: 10px;
+	cursor: pointer;
+}
+.ortho-prompt-copier:focus-visible,
+.ortho-form > .dictee-prompt > summary:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}

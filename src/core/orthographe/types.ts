@@ -102,6 +102,9 @@ export interface ListeOrtho {
 	dateControle?: string; // ISO court, repère doux optionnel
 	motIds: string[]; // références vers la banque
 	verbes?: VerbeConfig[]; // verbes paramétrés (#261) ; absent = liste de mots seuls
+	/** Texte de dictée attaché à la liste (#719), multi-paragraphes, normalisé par
+	    `normaliserTexteDictee`. Absent = pas de texte (jamais de chaîne vide stockée). */
+	texte?: string;
 	createdAt: number;
 	updatedAt: number;
 }

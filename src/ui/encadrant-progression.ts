@@ -83,6 +83,8 @@ import { enregistrerSelecteur, selecteurLeconHTML, type ActionLigne } from './se
 import { segmentHTML } from './segment';
 import { classePrecedenteHTML, type LigneClassePrecedente } from './encadrant-classe-precedente';
 import { html, type SafeHtml, VIDE, joindre, attribut } from '../core/html';
+import { loadOrthoFor, getListe } from '../core/orthographe/store';
+import { outilsDicteeHTML, dicteePromptToggle, dicteeTexteClick } from './encadrant-dictee-texte';
 
 /* ---------- État de la section (module) ---------- */
 let vueActivite: 'total' | 'type' = 'total'; // graphe d'activité : « Total » ou « Par type » (#319)
@@ -541,7 +543,7 @@ function motsDicteeHTML(mots: readonly string[], label: string): SafeHtml {
     </details>`;
 }
 
-function ligneListeOrtho(l: RecapListeOrtho, now: number): SafeHtml {
+function ligneListeOrtho(l: RecapListeOrtho, now: number, texte: string | undefined): SafeHtml {
 	const entryId = orthoRevoirId(l.id);
 	// « en cours » regroupe « 1 mot commencé » et « 9/10 maîtrisés » : on accole le compte
 	// factuel de mots maîtrisés pour restituer la nuance (avis pédago), jamais de %.
@@ -584,6 +586,7 @@ function ligneListeOrtho(l: RecapListeOrtho, now: number): SafeHtml {
       ${compositionHTML(l.composition)}
       ${friseCompositionHTML(l.composition, l.label, now)}
       ${motsDicteeHTML(l.mots, l.label)}
+      ${outilsDicteeHTML(l.id, l.label, l.source === 'liste', texte)}
     </li>`;
 }
 /* Une dictée « proposée » (prédéfinie non commencée, épinglable à l'avance) : rendue par
@@ -599,6 +602,9 @@ function ligneDicteeProposee(d: DicteeProposee): SafeHtml {
 		imprimable: false,
 		meta: `${d.nbMots} mot${d.nbMots > 1 ? 's' : ''}`,
 		mots: d.mots,
+		// Prompt seulement (#719, critère 10) : le texte d'une dictée prédéfinie est livré avec
+		// l'appli, il ne se remplace pas.
+		suite: outilsDicteeHTML(d.id, d.label, false, undefined),
 	});
 }
 /* Volet « Listes » : suivi des listes du parent + prédéfinies commencées ou épinglées. */
@@ -613,8 +619,9 @@ function voletListesHTML(
 			(n) => html`<span class="enc-key enc-key-${n}">${MOT_NIVEAU[n]}</span>`,
 		),
 	);
+	const st = loadOrthoFor(consulte.uuid); // textes des listes du parent (#719)
 	const suivi = listes.length
-		? html`<ul class="enc-detail">${joindre(listes.map((l) => ligneListeOrtho(l, now)))}</ul>`
+		? html`<ul class="enc-detail">${joindre(listes.map((l) => ligneListeOrtho(l, now, getListe(st, l.id)?.texte)))}</ul>`
 		: html`<p class="enc-hint">Aucune dictée commencée pour le moment.</p>`;
 	// « À l'avance » (parcourir/épingler une dictée non commencée) est déplacé dans l'onglet
 	// Programme (#459) : c'est un acte de préparation, pas d'observation. On laisse ici un
@@ -815,6 +822,8 @@ function ligneRevoir(
 		blocages?: number;
 		meta?: string;
 		mots?: readonly string[];
+		/** Contenu ajouté en bas de ligne, après les mots (outils d'une dictée, #719). */
+		suite?: SafeHtml;
 	} = {},
 ): SafeHtml {
 	const { etat, essai, origine, imprimable = true, quand, blocages = 0, meta, mots } = opts;
@@ -859,6 +868,7 @@ function ligneRevoir(
         ${imprimable ? boutonsImpression(lessonId, label) : ''}
       </span>
       ${mots ? motsDicteeHTML(mots, label) : ''}
+      ${opts.suite ?? ''}
     </li>`;
 }
 
@@ -1005,6 +1015,7 @@ export function progressionClick(act: string, el: HTMLElement): boolean {
 	if (erreursClick(act, el)) return true;
 	if (travailClick(act, el)) return true;
 	if (banqueClick(act, el)) return true;
+	if (dicteeTexteClick(act, el)) return true;
 	if (notionsClick(act, el)) return true;
 	switch (act) {
 		case 'activite-mode':
@@ -1075,11 +1086,13 @@ export function progressionClick(act: string, el: HTMLElement): boolean {
 	return false;
 }
 
-/* Événement natif `toggle` d'un `<details>`, capté par l'orchestrateur. Le seul `<details>`
-   de l'onglet est celui d'une catégorie de notions : l'aiguillage est donc immédiat. Il
-   reste câblé ICI et non directement sur `encadrant-notions` pour que l'orchestrateur
+/* Événement natif `toggle` d'un `<details>`, capté par l'orchestrateur. Deux `<details>` de
+   l'onglet s'en servent : le repli « prompt » d'une dictée (#719), qui se remplit à
+   l'ouverture, et celui d'une catégorie de notions. Les autres (mots d'une dictée, texte d'une
+   liste) n'ont rien à faire à l'ouverture et passent sans effet. Il reste câblé ICI et non directement sur `encadrant-notions` pour que l'orchestrateur
    continue de parler à UNE section par onglet, comme pour les clics et la saisie. */
 export function progressionToggle(el: HTMLElement): void {
+	if (dicteePromptToggle(el)) return; // repli « prompt » d'une dictée (#719)
 	notionsToggle(el);
 }
 

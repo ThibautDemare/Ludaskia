@@ -32,6 +32,12 @@ import { icon } from './icon';
 import { uiAlert, uiConfirm } from './ui-modal';
 import { enumererFr } from '../core/utils';
 import { html, joindre } from '../core/html';
+import {
+	brancherPromptListe,
+	outilsDicteeFormHTML,
+	signalerMotsAbsents,
+	type LignesListe,
+} from './ortho-liste-dictee';
 
 interface RowData {
 	mot: string;
@@ -137,6 +143,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
       <div class="ortho-rows-head"><span>Mot ou verbe</span><span>Comme dans… (facultatif)</span><span></span></div>
       <div class="ortho-rows" id="orthoRows"></div>
       <p class="ortho-hint">Astuce : tu peux coller une liste de mots (un par ligne) dans la case « Mot ». Le bouton ✍️ d'une ligne ajoute, en option, le pluriel et le féminin (leçon « Les accords »). Si tu saisis un <b>verbe</b>, l'application te proposera de régler sa conjugaison (pronoms, temps, complément) pour le travailler dans une phrase.</p>
+      ${outilsDicteeFormHTML()}
       <div class="ortho-form-actions">
         <button class="btn-primary" id="orthoSave">${icon('check')} Enregistrer</button>
         ${editing ? html`<button class="ortho-del" id="orthoDelete">${icon('trash')} Supprimer la liste</button>` : ''}
@@ -145,6 +152,8 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 
 	(el.querySelector('#orthoLabel') as HTMLInputElement).value = liste?.label ?? '';
 	(el.querySelector('#orthoDate') as HTMLInputElement).value = liste?.dateControle ?? '';
+	const texteEl = el.querySelector('#orthoTexte') as HTMLTextAreaElement;
+	texteEl.value = liste?.texte ?? '';
 	const rowsEl = el.querySelector('#orthoRows') as HTMLElement;
 
 	function makeRow(data: RowData = { mot: '', commeDans: '' }): HTMLElement {
@@ -424,10 +433,10 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 	initialRows.forEach((r) => rowsEl.appendChild(makeRow(r)));
 	ensureTrailingBlank();
 
-	el.querySelector('#orthoSave')!.addEventListener('click', async () => {
-		const label =
-			(el.querySelector('#orthoLabel') as HTMLInputElement).value.trim() || 'Liste de mots';
-		const date = (el.querySelector('#orthoDate') as HTMLInputElement).value || undefined;
+	/* Les lignes du formulaire, telles qu'elles sont À L'INSTANT : lues par l'enregistrement et
+	   par le panneau du prompt (#719), qui décrit la liste en cours de saisie, pas celle qui a
+	   été enregistrée la dernière fois. */
+	function lireLignes(): LignesListe {
 		const val = (row: Element, cls: string) =>
 			(row.querySelector(cls) as HTMLInputElement | null)?.value.trim() ?? '';
 		// Deux passes sur les lignes : mots classiques d'un côté, verbes de l'autre (#261).
@@ -465,6 +474,18 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 				formes: aFormes ? formes : undefined,
 			});
 		}
+		return { mots, verbes };
+	}
+
+	brancherPromptListe(el, lireLignes); // repli du prompt (#719, lot B)
+
+	el.querySelector('#orthoSave')!.addEventListener('click', async () => {
+		const label =
+			(el.querySelector('#orthoLabel') as HTMLInputElement).value.trim() || 'Liste de mots';
+		const date = (el.querySelector('#orthoDate') as HTMLInputElement).value || undefined;
+		const lignes = lireLignes();
+		const { mots, verbes } = lignes;
+		const texte = texteEl.value;
 		if (!mots.length && !verbes.length) {
 			await uiAlert({ title: 'Écris au moins un mot ou un verbe.', emoji: '✏️' });
 			return;
@@ -475,12 +496,14 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			// n'appartiendront peut-être plus à aucune liste, et resteraient alors en révision
 			// à l'insu de l'adulte (#496) — on lui propose de s'en débarrasser pour de bon.
 			const avant = [...(getListe(st, listeId)?.motIds ?? [])];
-			updateListe(st, listeId, label, mots, date, verbes);
+			updateListe(st, listeId, label, mots, date, verbes, texte);
 			saveOrtho(st);
+			await signalerMotsAbsents(texte, lignes);
 			await proposerSuppressionOrphelins(avant);
 		} else {
-			createListe(st, label, mots, date, verbes);
+			createListe(st, label, mots, date, verbes, texte);
 			saveOrtho(st);
+			await signalerMotsAbsents(texte, lignes);
 		}
 		goCategorie(ORTHO_CATEGORY_ID);
 	});

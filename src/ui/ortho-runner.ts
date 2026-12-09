@@ -14,7 +14,7 @@
    ============================================================ */
 import { loadOrtho, saveOrtho, getListe } from '../core/orthographe/store';
 import { materialiserVerbes } from '../core/orthographe/verbes';
-import { motsDeLecon } from '../core/orthographe/lessons';
+import { motsDeLecon, texteDeLecon } from '../core/orthographe/lessons';
 import { ORTHO_MODE_OPTIONS, enonceJournalOrtho } from '../core/orthographe/exercise';
 import { type ModeOption } from '../core/exercise';
 import {
@@ -35,7 +35,7 @@ import { diffCorrect } from '../core/orthographe/diff';
 import { addXP, getXP, niveauDepuisXP, recordSessionActivity } from '../core/progress';
 import { journaliserPaliersOrtho } from '../core/orthographe/paliers';
 import { ORTHO_CATEGORY_ID } from '../core/catalog';
-import { goCategorie, goOrthoRevoir, goOrthoRevoirMots } from './navigation';
+import { goCategorie, goOrthoRevoir, goOrthoRevoirMots, goOrthoTexte } from './navigation';
 import { motsDifficilesHTML, bindMotsDifficiles } from './mots-difficiles-view';
 import { retourFinActivite, activiteDemarree } from './retour-activite';
 import { renderAtelier } from './ortho-atelier';
@@ -316,6 +316,18 @@ export function renderOrthoModeChoice(host: HTMLElement, lessonId: string, label
 		setPendingOrthoMode(mode);
 		location.hash = 'ortho-' + lessonId;
 	};
+	// « Lire le texte de la dictée » (#719, critère 4) : seulement si la leçon porte un texte — celui de la
+	// liste du parent, ou celui livré avec la dictée prédéfinie. Même famille que la relecture
+	// (étude, sans points), donc même zone et même identité sobre.
+	const boutonTexte = texteDeLecon(loadOrtho(), lessonId)
+		? html`<button class="etude-btn" id="btnTexte">
+          <span class="mode-btn-ico">${icon('text')}</span>
+          <span class="mode-btn-txt">
+            <span class="mode-btn-label">Lire le texte de la dictée</span>
+            <span class="mode-btn-hint">en entier, sans points</span>
+          </span>
+        </button>`
+		: VIDE;
 	const zoneTermines = termines.length
 		? html`<details class="mode-choice-epuises">
       <summary class="mode-choice-epuises-sep">Déjà terminés pour cette liste${icon('caret-down')}</summary>
@@ -334,13 +346,16 @@ export function renderOrthoModeChoice(host: HTMLElement, lessonId: string, label
     ${zoneTermines}
     <div class="mode-choice-etude">
       <p class="mode-choice-etude-sep">Ou pour réviser tranquillement</p>
-      <button class="etude-btn" id="btnRevoir">
-        <span class="mode-btn-ico">${icon('book-open')}</span>
-        <span class="mode-btn-txt">
-          <span class="mode-btn-label">Relire mes mots</span>
-          <span class="mode-btn-hint">juste pour relire, sans points</span>
-        </span>
-      </button>
+      <div class="mode-choice-etude-list">
+        <button class="etude-btn" id="btnRevoir">
+          <span class="mode-btn-ico">${icon('book-open')}</span>
+          <span class="mode-btn-txt">
+            <span class="mode-btn-label">Relire mes mots</span>
+            <span class="mode-btn-hint">juste pour relire, sans points</span>
+          </span>
+        </button>
+        ${boutonTexte}
+      </div>
     </div>
   </div>`.balisage;
 	host.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach((btn) => {
@@ -348,6 +363,7 @@ export function renderOrthoModeChoice(host: HTMLElement, lessonId: string, label
 		btn.addEventListener('click', () => go(m ? (m as ModeOrtho) : null));
 	});
 	host.querySelector('#btnRevoir')!.addEventListener('click', () => goOrthoRevoir(lessonId));
+	host.querySelector('#btnTexte')?.addEventListener('click', () => goOrthoTexte(lessonId));
 }
 
 /* Prochain mot à travailler, en parcourant cycliquement (on avance même si le

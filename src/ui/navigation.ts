@@ -68,6 +68,7 @@ import { getRevisionPlafond } from '../core/profiles';
 import { listOrthoLecons } from '../core/orthographe/lessons';
 import { renderOrthoListeForm } from './ortho-liste';
 import { renderOrthoRevoir, renderOrthoRevoirSelection, setPendingRelecture } from './ortho-revoir';
+import { renderOrthoDicteeTexte } from './ortho-dictee-texte';
 import { iconOr } from './icon';
 import { startOrthoRun, orthoDiscoveryComplete, renderOrthoModeChoice } from './ortho-runner';
 import { closeProfileMenu, closeDrawer } from './menu';
@@ -189,6 +190,10 @@ export function goOrthoEdit(id: string) {
 }
 export function goOrthoRevoir(id: string) {
 	location.hash = 'ortho-revoir-' + id;
+}
+/* Page « Lire le texte de la dictée » d'une leçon qui porte un texte (#719). */
+export function goOrthoTexte(id: string) {
+	location.hash = 'ortho-texte-' + id;
 }
 /* Relecture RESTREINTE à quelques mots (#618, « Relire ces mots » des écrans de fin).
    La sélection voyage en mémoire, jamais dans le hash : c'est ce qui la fait
@@ -447,6 +452,8 @@ export function route() {
 		showOrthoRevoirSelectionView();
 	} else if (h.startsWith('ortho-revoir-')) {
 		showOrthoRevoirView(h.slice('ortho-revoir-'.length));
+	} else if (h.startsWith('ortho-texte-')) {
+		showOrthoTexteView(h.slice('ortho-texte-'.length));
 	} else if (h.startsWith('ortho-')) {
 		showOrthoRunView(h.slice(6));
 	} else if (import.meta.env.DEV && h === 'galerie') {
@@ -740,6 +747,20 @@ function showOrthoRevoirSelectionView() {
 	setToolbar({ verify: false, home: true, profile: true });
 	hideMenus();
 	if (!renderOrthoRevoirSelection(document.getElementById('sheets')!)) goHome();
+}
+/* Page « Lire le texte de la dictée » (#719) : étude passive, comme la relecture → profil visible, ni
+   Vérifier ni 🖨. Une leçon sans texte (vidé entre-temps, hash tapé à la main) renvoie à
+   son écran de choix de mode, d'où le bouton a disparu (critère 8). */
+function showOrthoTexteView(id: string) {
+	if (!listOrthoLecons(loadOrtho()).some((l) => l.id === id)) {
+		goCategorie(ORTHO_CATEGORY_ID);
+		return;
+	}
+	resetSessionUI();
+	setToolbar({ verify: false, home: true, profile: true });
+	hideMenus();
+	if (!renderOrthoDicteeTexte(document.getElementById('sheets')!, id))
+		location.hash = 'ortho-mode-' + id;
 }
 /* Écran de choix du mode d'une liste d'orthographe (#69). */
 function showOrthoModeView(id: string) {

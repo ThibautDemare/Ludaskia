@@ -172,6 +172,15 @@ export function indexPredef(state: OrthoState): Map<string, { id: string; label:
 	return index;
 }
 
+/** Texte de dictée d'une leçon (#719) : celui de la liste du profil, sinon celui livré avec
+    la leçon prédéfinie ; `undefined` si la leçon n'en a pas (ou si l'id est inconnu). Ne
+    matérialise rien en banque (critère 23 : les mots d'un texte n'y entrent jamais). Pur. */
+export function texteDeLecon(state: OrthoState, id: string): string | undefined {
+	const liste = getListe(state, id);
+	if (liste) return liste.texte;
+	return ORTHO_PREDEF.find((l) => l.id === id)?.texte;
+}
+
 /** Résout les mots d'une leçon (liste du profil OU leçon prédéfinie).
     Une leçon prédéfinie est matérialisée dans la banque au passage
     (l'appelant doit sauvegarder ensuite). Renvoie [] si l'id est inconnu.

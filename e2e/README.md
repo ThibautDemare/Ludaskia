@@ -299,8 +299,11 @@ lisible). On écarte les règles « best-practice » (bruit non normatif).
   attraper sans suite fragile.
 - **Attente avant scan** : chaque vue attend un élément repère **puis la fin des
   animations d'entrée** (`settleAnimations`) — scanner une modale à mi-fondu
-  (`modal-pop`, opacité 0→1) donnerait un contraste non déterministe. Règle à
-  suivre pour toute vue animée ajoutée à l'échantillon.
+  (`modal-pop`, opacité 0→1) donnerait un contraste non déterministe. La boucle
+  de `a11y-axe.spec.ts` attend désormais elle-même la fin des animations finies de
+  toute la page (`settleAnimations(page, 'body')`) avant chaque scan : laissée à
+  chaque vue, la règle a été oubliée sur le bilan en parcours, dont la 3e carte
+  d'erreur, encore à mi-fondu, a fait échouer la CI (#719).
 - **Rapport** : groupé **par règle puis par élément**, trié par sévérité, avec le
   `failureSummary` d'axe (ratio et couleurs mesurés pour le contraste) et les
   règles `incomplete` (qu'axe n'a pas pu trancher). Imprimé dans les logs

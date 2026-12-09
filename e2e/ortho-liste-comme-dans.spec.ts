@@ -14,6 +14,22 @@ import { watchErrors, gotoHash, horsDecembre, seedAideVue } from './helpers';
 const KEY = 'e2e/ludaskia_ortho';
 const NATIF_VERRE = 'boire dans un verre';
 const NATIF_VER = 'un ver de terre';
+// Leçon CM1 « homophones » : valeurs natives par mot (données de l'appli, citées en dur).
+const NATIFS: Record<string, string> = {
+	verre: NATIF_VERRE,
+	ver: NATIF_VER,
+	vert: 'un crayon vert',
+	cou: 'tendre le cou',
+	coup: 'donner un coup',
+	cout: 'le cout du billet',
+	signe: 'faire un signe de la main',
+	cygne: 'le cygne sur le lac',
+	chœur: 'chanter en chœur',
+	cœur: 'le cœur qui bat',
+	bal: 'aller au bal',
+	balle: 'lancer la balle',
+};
+const LECON_NATIVE = 'fr-ortho-cm1-homophones';
 
 interface MotSeed {
 	mot: string;
@@ -349,29 +365,14 @@ test.describe('formulaire des listes : vidage et non-régressions (#793)', () =>
 /* ------------------------------------------------------------
    Critère 8 : leçon NATIVE avec un actuel vidé. L'espion TTS enregistre le texte
    dicté (cf. ortho-atelier-ecouter.spec.ts). Les 12 mots de la leçon sont semés
-   « vidés » : quel que soit le mot tiré, la dictée doit porter son « comme dans »
-   natif. On n'exige pas la phrase exacte (tirage aléatoire du mot) mais qu'un
-   « Comme dans : <texte non vide> » soit prononcé, et que ce texte soit celui d'un
-   des natifs semés.
+   « vidés » : quel que soit le mot tiré (aléatoire), la phrase dictée doit être
+   EXACTEMENT « <mot>. Comme dans : <valeur native de CE mot> » (table NATIFS).
    ------------------------------------------------------------ */
 test('critère 8 : une leçon native dicte un mot dont l’actuel est vidé avec son « comme dans » natif', async ({
 	page,
 }) => {
 	const errors = watchErrors(page);
-	const mots = [
-		'verre',
-		'ver',
-		'vert',
-		'cou',
-		'coup',
-		'cout',
-		'signe',
-		'cygne',
-		'chœur',
-		'cœur',
-		'bal',
-		'balle',
-	];
+	const mots = Object.keys(NATIFS).reverse();
 	await seed(page, [
 		{
 			id: 'l-native-vide',
@@ -398,5 +399,106 @@ test('critère 8 : une leçon native dicte un mot dont l’actuel est vidé avec
 	);
 	const dernier = dits[dits.length - 1] ?? '';
 	expect(dernier).toMatch(/Comme dans : \S/);
+	const mot = dernier.split('. Comme dans : ')[0];
+	expect(Object.keys(NATIFS)).toContain(mot);
+	expect(dernier).toBe(`${mot}. Comme dans : ${NATIFS[mot]}`);
+	expect(errors).toEqual([]);
+});
+
+/* ------------------------------------------------------------
+   Retours de relecture : annonce (R1), relecture native (R2), ligne chargée (R3).
+   Les chaînes de #orthoStatut sont l'objet du test (région live lue par un lecteur
+   d'écran, libellés actés au brief de relecture).
+   ------------------------------------------------------------ */
+test.describe('annonce de la proposition (R1, a11y)', () => {
+	const statut = (page: Page) => page.locator('#orthoStatut');
+
+	test('R1 : une proposition posée est annoncée dans la région status, le focus reste dans « Mot »', async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await nouvelleListe(page);
+		await expect(statut(page)).toHaveAttribute('role', 'status');
+		const mot = page.locator('.ortho-mot').first();
+		await mot.click();
+		await mot.fill('verre');
+		await expect(statut(page)).toHaveText('Comme dans proposé : ' + NATIF_VERRE);
+		await expect(mot).toBeFocused();
+		expect(errors).toEqual([]);
+	});
+
+	test('R1 : une proposition non retouchée retirée (mot sans proposition) est annoncée', async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await nouvelleListe(page);
+		const mot = page.locator('.ortho-mot').first();
+		await mot.click();
+		await mot.fill('ver');
+		await expect(statut(page)).toHaveText('Comme dans proposé : ' + NATIF_VER);
+		await mot.fill('xyzzy');
+		await expect(statut(page)).toHaveText('Proposition retirée');
+		await expect(mot).toBeFocused();
+		expect(errors).toEqual([]);
+	});
+
+	test('R1 : un collage de plusieurs mots à proposition annonce leur nombre', async ({ page }) => {
+		const errors = watchErrors(page);
+		await nouvelleListe(page);
+		const mot = page.locator('.ortho-mot').first();
+		await mot.click();
+		await mot.evaluate((el) => {
+			const dt = new DataTransfer();
+			dt.setData('text', 'verre\nver\nvert');
+			el.dispatchEvent(
+				new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }),
+			);
+		});
+		await expect(statut(page)).toHaveText('3 exemples proposés');
+		expect(errors).toEqual([]);
+	});
+});
+
+test.describe('relecture d’une leçon (R2)', () => {
+	test('R2 : la carte d’un mot natif à actuel vidé affiche sa valeur native', async ({ page }) => {
+		const errors = watchErrors(page);
+		await seed(page, [
+			{
+				id: 'l-native-vide',
+				label: 'natifs vidés',
+				mots: [{ mot: 'verre', commeDans: '', origine: 'predefini' }],
+			},
+		]);
+		await horsDecembre(page);
+		await gotoHash(page, 'ortho-revoir-' + LECON_NATIVE);
+		const carte = page.locator('.relecture-carte', { hasText: 'verre' });
+		await expect(carte).toBeVisible();
+		await expect(carte.locator('.relecture-comme')).toContainText(NATIF_VERRE);
+		expect(errors).toEqual([]);
+	});
+
+	test('R2 (négatif) : une liste du parent à actuel vidé n’affiche pas de « comme dans »', async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await seed(page, [{ id: 'lp', label: 'Parent', mots: [{ mot: 'verre', commeDans: '' }] }]);
+		await horsDecembre(page);
+		await gotoHash(page, 'ortho-revoir-lp');
+		await expect(page.locator('.relecture-carte', { hasText: 'verre' })).toBeVisible();
+		await expect(page.locator('.relecture-comme')).toHaveCount(0);
+		expect(errors).toEqual([]);
+	});
+});
+
+test('R3 : ligne chargée « verre », mot changé en « table » sans proposition, le champ est vidé', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await seed(page, [{ id: 'la', label: 'A', mots: [{ mot: 'verre', commeDans: NATIF_VERRE }] }]);
+	await horsDecembre(page);
+	await gotoHash(page, 'ortho-edit-la');
+	await expect(comme(page, 0)).toHaveValue(NATIF_VERRE);
+	await ligne(page, 0).locator('.ortho-mot').fill('table');
+	await expect(comme(page, 0)).toHaveValue('');
 	expect(errors).toEqual([]);
 });

@@ -80,6 +80,11 @@ const LIBELLES: Record<string, string> = {
 	'Réduire les animations':
 		'case des Préférences de l’enfant, juste au-dessus de « Figer le décor »',
 	'Mes trophées': 'bouton de la barre des récompenses, sur l’accueil de l’enfant',
+	'Texte de la dictée (facultatif)': 'titre du champ de texte du formulaire de liste (#719)',
+	'Lire le texte de la dictée':
+		'bouton de l’écran « Comment veux-tu t’entraîner ? » d’une liste qui a un texte (#719)',
+	'Faire écrire le texte par un assistant IA':
+		'repli du formulaire de liste, et de l’espace encadrants sous « Texte de la dictée » (#719)',
 };
 
 /** Citations qui ne sont PAS des libellés : elles n'ont donc rien à vérifier dans le

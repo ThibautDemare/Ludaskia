@@ -842,3 +842,61 @@ ponctuation ne dirait rien de la seule chose qui compte ici, que la consigne soi
 chaque item. Écarté aussi (relecture qualité) : un test qui fige le texte des consignes de
 décomposition. Il ne verrouillerait que leur factorisation en constantes, pas leur justesse,
 qui relève de cette règle et des relectures pédagogue et rédacteur.
+
+## Un texte de dictée se comprend à l'oreille, sans revenir en arrière (#719)
+
+Les textes livrés avec les dictées prédéfinies, comme ceux que le prompt fait écrire à un
+assistant, sont **dictés** : l'enfant n'a que l'oreille pour lever une ambiguïté, et il recopie
+ce qu'il entend. Contrôles de relecture (`pedagogue-primaire` + `redacteur-contenu-francais`,
+critère 22 de #719), relevés sur le premier jet des 45 textes :
+
+- **Un seul antécédent par pronom.** « son », « il », « les » renvoient sans hésitation à
+  quelqu'un déjà nommé. Un personnage nouveau se présente (« Sa petite-fille Mila… ») ; il
+  n'arrive pas par son seul prénom.
+- **Pas de changement de référent muet.** La terrasse ne devient pas « cette tour », ni le
+  seigneur « ce voisin ».
+- **Un connecteur logique suit un fait qui le justifie** (« par conséquent », « donc »,
+  « pourtant ») : la liste impose le mot, pas une logique bancale.
+- **Le texte s'ouvre sur une scène**, pas au milieu d'une histoire (« Une reine… », pas
+  « Cette reine… ») ni sur une maxime.
+- **Une parole rapportée porte son locuteur et ses guillemets** (« Lina murmure : « … » »).
+- **Deux antécédents du même genre : le nom, pas le pronom.** Après « un entraineur » et
+  « le cheval », « avec lui » ne se tranche qu'après coup ; on écrit « avec l'entraineur ».
+- **Pas de nombre que l'oreille ne distingue pas.** « leur bateau » / « leurs bateaux »
+  s'entendent pareil et sont justes tous deux : la correction pénaliserait l'un des deux.
+  Tourner la phrase au singulier non ambigu (« un pêcheur monte dans son bateau »).
+- **Un mot de liste s'emploie dans le sens et la nature de sa leçon.** Dans une leçon de
+  mots INVARIABLES, « suivant » est la préposition (« suivant les conseils »), pas l'adjectif
+  (« le jour suivant »), qui enseignerait une fausse règle.
+- **Pas de fait faux** (en brasse on relève la tête) **ni de saison incohérente** (un orage
+  d'été suivi de gel).
+- **Un mot de liste à charge** (« tabac », « parier ») se tourne de façon à ne rien banaliser
+  pour un enfant de 8 ans (« le bureau de tabac du village », « parier une glace »).
+
+Les versants mécanisables sont tenus par `tests/dictee-textes-predefinis-gate.test.ts` :
+graphie de la réforme de 1990 dans les textes comme dans les listes (« boite » à côté de
+« gouter »), pas de point-virgule (il ne s'entend pas à la dictée, et se confond avec une
+virgule), pas plus de deux phrases de suite sans mot de la liste. Le prompt
+(`core/orthographe/dictee-prompt.ts`) porte les règles du pronom et du point-virgule, pour
+que l'assistant n'y retombe pas.
+
+**Rejets écrits (décembre 2026)**, à ne pas re-remonter :
+
+- *Répéter un prénom ou un nom (« son oncle », « Léo ») plutôt que de le pronominaliser.*
+  Assumé dans un texte dicté : le nom répété lève l'ambiguïté du référent, ce qui prime sur
+  le confort de lecture. Seule une répétition qui alourdit sans rien lever se retouche.
+- *Plafonner un texte de CE2 à 70 mots.* Écarté par le mainteneur (amendement du critère 13
+  de #719, 2026-12-08) : toujours UN texte, qui s'allonge avec la liste (au moins ⌈n / 2⌉
+  phrases). Une liste de 16 mots donne donc 75 à 100 mots en CE2. C'est le prix d'une dictée
+  unique, et elle se dicte phrase par phrase.
+- *« 1 ou 2 mots de la liste par phrase » interdit les phrases de transition.* Le prompt
+  garde la règle du critère 14 pour l'assistant. Les textes livrés admettent des phrases de
+  transition, car elles travaillent les accords (programme CE2), bornées par le gate à deux
+  de suite au plus.
+
+## Un message d'aide nomme ce dont il parle quand deux objets sont en jeu (#719)
+
+« Copie ce prompt et colle-le dans l'assistant IA : il lui demande un texte… » se lit de
+travers : « il » est le prompt, « lui » l'assistant. De même, « L'enfant pourra le lire » sous
+un champ ne dit pas ce qu'est « le ». Dès qu'une aide met deux objets en scène, nommer le
+référent (« ce texte », « ce prompt ») plutôt qu'un pronom.

@@ -83,7 +83,8 @@ leçon, un bilan ou une dictée) à un ou plusieurs enfants par un simple lien, 
 leur propre appareil (sans serveur : l'exercice voyage dans le lien, et le
 résultat revient de la même façon), on **adapte** l'application
 (classe, aménagements « dys » / attention), et on épingle les **listes de dictée**
-saisies pour l'enfant. Un **code d'accès** optionnel garde le tout hors de portée.
+saisies pour l'enfant (avec, si on l'a, le texte de la dictée, que l'enfant relit en
+repérant les mots de la liste). Un **code d'accès** optionnel garde le tout hors de portée.
 
 Par principe : ni note, ni moyenne, ni classement, ni comparaison entre enfants —
 un outil d'accompagnement, pas un bulletin. Le détail est dans

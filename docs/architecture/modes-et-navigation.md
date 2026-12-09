@@ -21,7 +21,10 @@ qui repasse par son verrou) · `#ortho-mode-<id>` (choix de mode
 d'une liste d'ortho) · `#ortho-new` · `#ortho-edit-<id>` · `#ortho-revoir-<id>`
 (création / édition / relecture des listes d'ortho) · `#ortho-revoir` (#618 : relecture
 d'une SÉLECTION de mots posée en mémoire par un écran de fin de séance, jamais dans le
-hash — renvoie à l'accueil si aucune sélection n'est en attente) · `#revision-espacee` ·
+hash — renvoie à l'accueil si aucune sélection n'est en attente) · `#ortho-texte-<id>`
+(#719 : page « Lire le texte de la dictée », étude passive sans « Vérifier » ; un id inconnu renvoie à la
+catégorie Orthographe, une leçon sans texte — vidé entre-temps, hash tapé à la main — à son
+choix de mode `#ortho-mode-<id>`) · `#revision-espacee` ·
 `#seance` (programme du jour composé par l'encadrant, #440) · `#profils` ·
 `#encadrant` / `#encadrant/<onglet>` (espace encadrant en onglets, #234/#459) ·
 `#revision` · `#envoi/<code>` (séance reçue par lien, #734 : lu par `lireFragment`

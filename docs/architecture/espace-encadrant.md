@@ -535,6 +535,23 @@ formulaire du parent et les deux aperçus décrivent le même objet sans jamais 
 Chaque liste peut être **épinglée** (même mécanique que « à revoir », cf. ci-dessous) — elle
 rejoint alors la file de l'enfant comme une leçon.
 
+**Texte de la dictée et prompt (#719)** (`ui/encadrant-dictee-texte.ts`, branché dans
+`ui/encadrant-progression.ts`). Deux replis posés sur les lignes de dictée, toujours pour le
+profil **consulté** (aucune bascule du profil actif) :
+- sur une **liste du parent** (onglet **Suivi**, bloc Dictées, volet Listes) : **« Texte de la
+  dictée »** — champ, « Enregistrer le texte », mots de la liste absents du texte **nommés sans
+  rien bloquer** ; l'enfant le retrouvera sous « Lire le texte de la dictée ». Vider le champ retire le texte.
+  Le repli **« Faire écrire le texte par un assistant IA »** est **emboîté dedans** (il sert à
+  produire ce texte ; quatre replis par ligne étaient trop) ;
+- sur une dictée **prédéfinie** (même volet pour celles commencées, et bloc « Proposer une
+  dictée à l'avance » de l'onglet **Programme**) : le repli du prompt **seul**, son texte étant
+  livré avec l'appli.
+Le prompt (`core/orthographe/dictee-prompt.ts`, cf. [Logique pure](core.md)) dépend de la
+**classe de l'enfant consulté** pour le français ; sans classe réglée, un message renvoie à
+l'onglet **Réglages** et rien n'est copiable. Aucun appel réseau, aucun fournisseur nommé : l'adulte
+copie le prompt (champ modifiable, « Copier le prompt ») et le colle où il veut. Le même panneau
+est proposé dans le formulaire de création/édition d'une liste (`ui/ortho-liste.ts`).
+
 ### Volet Mots — la banque du profil (#496)
 
 Les listes ne **contiennent** pas les mots, elles les **référencent** (`motIds`, cf. l'en-tête

@@ -172,6 +172,15 @@ guide, qui ne chargent aucun profil ; il n'appartient à aucun profil, n'est don
 exporté et ne marque aucun profil modifié). Les deux mémoires ne se voient jamais : son nom
 diffère exprès de celui du profil. Cf. [Rendu](ui.md) (décor de saison) et `core/decor.ts`.
 
+Une **liste** du parent (`ListeOrtho`, même clé `ludaskia_ortho`) porte depuis #719 un champ
+facultatif **`texte`** : le texte de la dictée, multi-paragraphes, stocké **normalisé**
+(`normaliserTexteDictee`, NFC, fins de ligne `\n`). Un texte vide n'est **jamais** stocké : le
+champ disparaît. `parseOrtho` écarte à la lecture toute valeur non-chaîne d'un import. Aucune
+clé nouvelle, donc rien de plus dans l'export de sauvegarde que ce que `ludaskia_ortho` y met déjà.
+Le texte d'une dictée **prédéfinie** n'est pas stocké : il est livré avec l'appli
+(`LeconOrthoPredef.texte`, cf. [Contenu & leçons](contenu-et-lecons.md)). Lecture unifiée :
+`texteDeLecon`.
+
 L'état SR des **mots**
 d'orthographe vit dans `ludaskia_ortho` (`MotOrtho.revision`). Un `MotOrtho`
 porte aussi des **formes fléchies** optionnelles (`formes?: FormesAccord` — masc/fém

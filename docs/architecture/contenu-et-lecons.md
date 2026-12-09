@@ -613,8 +613,19 @@ néanmoins). **`tiragePondere`** (pur, `r` injectable) sur-pondère les exceptio
 
 La catégorie **Orthographe** ne se limite pas aux leçons « moteur » ci-dessus :
 `ORTHO_PREDEF` définit des **leçons de dictée prédéfinies** (`LeconOrthoPredef` :
-`id` `fr-ortho-*`, `label`, `niveau`, `mots`) — mots invariables, nombres en lettres,
-mots irréguliers, thèmes — proposées **en complément des listes du parent**. Les mots
+`id` `fr-ortho-*`, `label`, `niveau`, `mots`, `texte?`) — mots invariables, nombres en lettres,
+mots irréguliers, thèmes — proposées **en complément des listes du parent**. Depuis #719 (lot C),
+chacune des **45** livre aussi **un texte de dictée** (`texte`), lu par « Lire le texte de la dictée » et
+pris pour base par le prompt. Le gate `tests/dictee-textes-predefinis-gate.test.ts` lit
+`ORTHO_PREDEF` (une leçon ajoutée est couverte d'office) et exige, par leçon : un texte non vide
+et déjà normalisé, **chaque mot de la liste présent** (mêmes règles de comparaison que
+l'enregistrement d'une liste), les **bornes de la classe** de la leçon (`BORNES_DICTEE[niveau]` :
+phrase la plus longue, 2 mots-cibles par phrase au plus, plancher de phrases et de mots, pas de
+plafond de longueur totale), apostrophe droite, **graphie de 1990** (« boite », pas « boîte »,
+sauf mot de la liste et exceptions de la réforme), **pas de point-virgule**, et **au plus deux
+phrases de suite sans mot de la liste**. La qualité du texte (sens, registre) reste une relecture
+(cf. [Conventions de rédaction](conventions-redaction.md) § « Un texte de dictée se comprend à
+l'oreille »). Les mots
 homophones portent une **phrase d'exemple** (`commeDans`) pour lever l'ambiguïté en
 dictée. Ces listes ne passent **pas** par le pipeline `LessonDef`/`genLessonItem` : elles
 sont jouées par le **moteur d'orthographe dédié** (`core/orthographe/`, runners

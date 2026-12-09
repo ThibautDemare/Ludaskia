@@ -1056,6 +1056,24 @@ sur appareil sans TTS (gate #541) sème désormais un mot cohérent (tuiles vali
 troué, pour la même raison : un mot troué y arriverait déjà maîtrisé une fois réparé, ce qui
 n'éprouverait plus la bascule que ce gate vise.
 
+### Dictée de texte (#719)
+
+Tests écrits **avant** le code, à partir des critères de l'issue (rouges à l'arrivée).
+**Vitest** : `tests/dictee-texte.test.ts` (normalisation, comparaison texte ↔ mots : casse,
+accents comptés, apostrophes, pas de mot dans un mot plus long ni dans un composé, formes
+fléchies, segmentation), `tests/dictee-cibles.test.ts` et `tests/dictee-cibles-lexique-echec.test.ts`
+(cibles avec verbes résolus, lexique qui ne se charge pas), `tests/dictee-prompt.test.ts`
+(bornes par classe, un seul texte, repères stables du prompt, aucune donnée de l'enfant),
+`tests/ortho-liste-texte.test.ts` (stockage via `createListe`/`updateListe`/`definirTexteListe`,
+import non fiable, texte vide retiré), `tests/encadrant-dictee-texte.test.ts` (replis de
+l'espace encadrant, noms accessibles, prompt rempli à l'ouverture, enregistrement refusé par le stockage) et le **gate** `tests/dictee-textes-predefinis-gate.test.ts` (les 45 textes
+livrés, cf. [Contenu & leçons](contenu-et-lecons.md)). **Playwright** :
+`e2e/dictee-texte.spec.ts` (formulaire, « Lire le texte de la dictée », bascule en gras, **aucune clé
+`localStorage` écrite** en lisant, texte vidé) et `e2e/dictee-texte-prompt.spec.ts` (copie depuis
+une liste du parent, une prédéfinie, le formulaire ; profil sans classe ; le prompt n'identifie pas
+l'enfant). Pas de ligne dans `e2e/journal-couverture.ts` : la page est une étude passive qui ne
+corrige rien (et n'est pas un runner `lecon-*`, donc hors du gate #598).
+
 ### Borner l'entrée en rotation (#690)
 
 Trois fichiers Vitest, écrits AVANT l'implémentation à partir des critères gelés de

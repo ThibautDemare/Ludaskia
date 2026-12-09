@@ -10,8 +10,9 @@ et les modules `levels.ts` / `level-combinators.ts` / `niveau-actif.ts` dans
 — bascule et couleur des entourages de l'atelier du mot —, verbes, `banque` —
 projection de la banque d'un profil pour l'espace encadrant, #496 —, `etapes` —
 lecture de l'escalier DATÉ d'un mot (#545), cf. « Frise de composition d'une liste »
-plus bas —, plus `runner`, `choix-mode`, `progression`, `paliers` et
-`mots-difficiles` (détaillés plus bas, à leur bullet propre), cf. [Espace
+plus bas —, plus `runner`, `choix-mode`, `progression`, `paliers`,
+`mots-difficiles` et `dictee-texte`/`dictee-cibles`/`dictee-prompt` (#719, texte de dictée
+et prompt ; détaillés plus bas, à leur bullet propre), cf. [Espace
 encadrant](espace-encadrant.md)) a sa propre
 doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
 `entourages`).
@@ -703,6 +704,33 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   assumé** : quand elle rend `false`, la fonction enregistre la réponse comme l'essai
   compté. Elle s'appelle donc **une seule fois** par réponse fausse, juste avant de la
   compter, et jamais pour « simplement vérifier ».
+- **`orthographe/dictee-*`** (#719, dictée de texte) — le **texte** facultatif attaché à une
+  liste (`ListeOrtho.texte`, stocké normalisé : jamais de chaîne vide, le champ disparaît) et le
+  **prompt** pour un assistant IA. Trois modules, aucun appel réseau :
+  - **`dictee-texte.ts`** (pur, sans DOM) — `normaliserTexteDictee`, et la comparaison texte ↔
+    mots de la liste : `cibleDeMot`/`cibleDeVerbe` (`CibleTexte` = libellé + formes admises),
+    `ciblesAbsentes` + `messageMotsAbsents` (nomment les mots manquants à l'enregistrement, sans
+    jamais bloquer), `segmenterTexte` (paragraphes en segments « cible » / « autour », pour la
+    mise en gras), `decouperPhrases`/`compterMots`/`compterOccurrencesCibles` (mesures du gate).
+    Règles : casse et ponctuation collée ignorées, **accents comptés**, apostrophe typographique =
+    droite, jamais un mot dans un mot plus long ni dans un composé à trait d'union, une forme de
+    plusieurs mots l'emporte sur la plus courte.
+  - **`dictee-cibles.ts`** — cibles d'une liste/leçon avec **verbes résolus** (formes conjuguées
+    demandées, via `lookupConjugatedForms`, asynchrone ; lexique qui ne charge pas = verbe absent,
+    donc repli sur l'infinitif) : `ciblesDeListe`, `ciblesDeLecon`, `listePromptDeLecon`. Ne
+    matérialise **rien** en banque : une prédéfinie se lit dans `ORTHO_PREDEF`.
+  - **`dictee-prompt.ts`** — `promptDictee(liste, classe)` et **`BORNES_DICTEE`** (phrases, mots,
+    mots par phrase, **par classe**, `cp`→`6e`). `bornesTexte(classe, n)` : toujours **UN seul
+    texte** ; la fourchette de la classe tient tant que la liste y rentre à 2 mots-cibles par
+    phrase au plus, au-delà le texte **s'allonge** (au moins ⌈n/2⌉ phrases, mots par phrase
+    inchangés). `classeFrancais(profil)` = ajustement par matière, sinon classe de référence,
+    **`null` sans classe** (pas de classe de repli : l'UI renvoie aux Réglages). Le prompt ne porte
+    que les mots, leurs indices (« comme dans », homophone, formes, verbes) et la classe : ni
+    prénom ni identifiant de profil, ni URL, ni nom de fournisseur.
+  Le texte lui-même ne se lit que par `texteDeLecon(state, id)` (`orthographe/lessons.ts` : liste du
+  profil, sinon texte livré avec la prédéfinie) ; il s'écrit par `definirTexteListe` et les
+  paramètres `texte` de `ajouterListe`/`majListe` (`orthographe/store.ts`), `parseOrtho` écartant à
+  la lecture toute valeur non-chaîne d'un import.
 - **`compteur-etoiles.ts`** (#559, pur) — texte du compteur `#recLecon` (carte accueil
   « Une leçon à la fois ») : **`compteurEtoilesHTML(état)`** choisit entre deux
   formulations selon que le cumul **tous niveaux** (`starsCumul`) dépasse ou non les

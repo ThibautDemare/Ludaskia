@@ -90,6 +90,9 @@ faut.**
     `conjugationType`, runners de tuiles, `normalizeText`, `figureBlock`,
     `recordLessonRun`…). Deux blocs quasi identiques → propose une factorisation
     concrète (helper, paramètre, donnée), pas « pense à factoriser ».
+    Vaut aussi pour le SCSS : deux classes qui recopient le même trait de champ (cas #719,
+    `.enc-dictee-texte-champ` et `.dictee-prompt-champ`) rejoignent UNE règle par un
+    sélecteur groupé, et chaque feuille ne garde que ce qui diffère.
   - **Fonctions trop grosses ou trop chargées.** Une fonction qui s'étire,
     mélange plusieurs responsabilités (génération + rendu + correction) ou empile
     les `if` imbriqués est à découper. Vise une **responsabilité unique** et une
@@ -113,6 +116,11 @@ faut.**
     choix de mode d'orthographe (`.mode-choice-epuises`, un bloc entier de
     `renderOrthoModeChoice`) a été ajoutée directement dans `ui/ortho-runner.ts`, déjà >
     1000 lignes, plutôt que d'ouvrir un module dédié au rendu de cet écran.
+    La même règle vaut pour une **fonction** de rendu déjà géante, même dans un fichier
+    plus court : un bloc autonome (au-delà de ~30 lignes, avec son état propre) ajouté à
+    `renderOrthoListeForm` est proposé en extraction vers un `ui/ortho-liste-*.ts`. Cas
+    d'origine (#719) : le champ du texte et le repli du prompt, sortis dans
+    `ui/ortho-liste-dictee.ts`.
   - **Complexité gratuite.** Abstraction prématurée, drapeaux booléens en série,
     état mutable partagé évitable, généricité que personne n'utilise. Le code doit
     rester **simple à suivre** pour le prochain contributeur — quitte à préférer

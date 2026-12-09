@@ -254,6 +254,39 @@ ci-dessous.
   profil **consulté** par UUID (`saveOrthoFor` + `touchProfile`, cf. [Données &
   profils](donnees-et-profils.md)), jamais de bascule du profil actif. Détail fonctionnel dans
   [Espace encadrant](espace-encadrant.md).
+- **`encadrant-dictee-texte.ts`** (#719) — outils posés sur chaque ligne de dictée de l'espace
+  encadrant, pour le profil **consulté** (jamais de bascule du profil actif) : sur une liste du
+  parent, repli **« Texte de la dictée »** (éditer, « Enregistrer le texte » ; les mots absents
+  sont nommés sans rien bloquer) qui **emboîte** le repli du prompt ; sur une dictée prédéfinie
+  (onglet **Suivi**, bloc Dictées, ET onglet **Programme**, bloc « Proposer une dictée à
+  l'avance »), le repli **« Faire écrire le texte par un assistant IA »** seul — son texte est
+  livré avec l'appli, il ne se remplace pas. Le prompt n'est calculé qu'à l'**ouverture** du repli
+  (`dicteePromptToggle` : le bloc compte une quarantaine de lignes). Branché par
+  `encadrant-progression.ts` (`outilsDicteeHTML`, `dicteeTexteClick`). Le libellé de la liste
+  complète le nom accessible en `.sr-only`, jamais par un `aria-label` qui remplacerait le texte
+  visible (WCAG 2.5.3). Le regroupement des replis est motivé dans `styles/encadrant.scss`.
+- **`dictee-prompt-panneau.ts`** (#719) — contenu **partagé** du panneau « prompt » (formulaire de
+  liste et espace encadrant) : champ modifiable, bouton « Copier le prompt » (`copierTexte` de
+  `lien-partage.ts`, annonce du résultat), ou message renvoyant aux **Réglages** quand le profil
+  n'a pas de classe. Copier n'écrit aucune clé.
+- **`ortho-dictee-texte.ts`** (#719) — page **« Lire le texte de la dictée »** (route `#ortho-texte-<id>`,
+  cf. [Modes & navigation](modes-et-navigation.md)) : étude **passive**, même famille que
+  « Relire mes mots » (`ortho-revoir.ts`). Texte entier par paragraphes ; la bascule « Montrer
+  les mots de la liste » met les mots en gras (`segmenterTexte`), jamais par la couleur seule, et
+  repart neutre à chaque ouverture ; une région d'annonce dit le nombre de mots marqués. Ce n'est
+  **pas** un runner `lecon-*` : ni XP, ni suivi, ni journal d'erreurs (rien à corriger, donc rien à
+  capter). Le bouton qui y mène est posé par `ui/ortho-runner.ts` (écran de choix de mode), le
+  champ de saisie du texte et son repli prompt par `ui/ortho-liste-dictee.ts`.
+- **`ortho-liste-dictee.ts`** (#719) — outils de la dictée de texte dans le **formulaire de
+  liste** (`ortho-liste.ts`, qui ne fait que les appeler) : le champ « Texte de la dictée
+  (facultatif) », le repli du prompt (`brancherPromptListe`, recalculé à chaque ouverture sur
+  les lignes du moment : sans classe, puis sans mot, puis le prompt) et l'alerte des mots absents
+  après l'enregistrement (`signalerMotsAbsents`). Sorti de `renderOrthoListeForm`, déjà géante, à
+  la relecture qualité.
+- **Enregistrement d'un texte depuis l'encadrant** : `saveOrthoFor` avale un refus d'écriture
+  (quota), donc `encadrant-dictee-texte.ts` relit ce qui est STOCKÉ avant d'annoncer « Texte
+  enregistré. » ; un écart laisse la saisie et « (aucun) » intacts et dit quoi faire. Tenu par
+  `tests/encadrant-dictee-texte.test.ts`.
 - **`encadrant-revision.ts`** (#423) — **récap du mode Révision espacée** par profil
   (onglet **Suivi**, #459), affiché juste après le bloc ci-dessus : projette la file de
   répétition espacée (#45, lue par `core/encadrant-stats.ts:revisionProfil`) — palier
@@ -2481,6 +2514,25 @@ animée, les effets de réussite, la luciole et la pluie de cookies continuent
   la déclaration entière, et la coche disparaît), et **vérifier sur la tablette** (Firefox/GeckoView).
 - **Un `outline` posé sur un enfant d'un conteneur en `overflow: hidden` est rogné.** Le segment
   partagé l'est, et le sélecteur de classe le surcharge ; tenu par une garde e2e.
+
+### Checklist a11y issue de #719 (dictée de texte, jugement)
+
+- **Une bascule `aria-pressed` garde un libellé CONSTANT** et son état « pressé » se voit
+  autrement que par la couleur : un indice de forme (l'œil de « Montrer les mots de la liste »
+  devient une coche, `ortho-dictee-texte.ts`). Changer AUSSI le libellé ferait annoncer l'état
+  deux fois.
+- **Un marquage que le lecteur d'écran tait** (le gras d'un `<strong>`) s'accompagne d'une
+  région `role="status"` qui dit ce qui vient de changer (« 2 mots de la liste sont en gras
+  dans le texte. »).
+- **Un outil répété sur chaque ligne d'une liste** (bouton, champ, `<summary>`) porte le libellé
+  de sa ligne dans son nom : en `.sr-only` à la suite du texte visible, jamais en `aria-label`
+  qui le remplacerait (SC 2.5.3). Un état affiché dans un `<summary>` (« (aucun) ») vit dans
+  son propre `<span>`, seul réécrit ensuite : réécrire le `summary` entier efface le libellé
+  `.sr-only`. Tenu par `tests/encadrant-dictee-texte.test.ts`.
+
+**Rejet écrit (décembre 2026)**, à ne pas re-remonter : renommer la bascule en « Mots de la
+liste en gras » (un nom d'état plutôt qu'un verbe). Un enfant de CE2 comprend mieux un verbe
+d'action ; `aria-pressed` porte l'état, et le libellé reste celui de l'action.
 
 ### Checklist a11y issue de #777 (parcours de bilan, jugement)
 

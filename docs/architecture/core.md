@@ -731,6 +731,22 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   profil, sinon texte livré avec la prédéfinie) ; il s'écrit par `definirTexteListe` et les
   paramètres `texte` de `ajouterListe`/`majListe` (`orthographe/store.ts`), `parseOrtho` écartant à
   la lecture toute valeur non-chaîne d'un import.
+- **`orthographe/comme-dans.ts`** (#793, pur) — le « comme dans » d'un mot : UN **actuel**
+  (`MotOrtho.commeDans`) plus un **défaut** qui survit à son vidage. Défaut =
+  **`commeDansNatif(mot)`** (valeur de la première leçon native `ORTHO_PREDEF` qui contient le
+  mot), sinon le dernier « comme dans » non vide saisi pour ce mot dans la banque **du profil
+  passé en argument** (champ facultatif `MotOrtho.dernierCommeDans`, posé au vidage, sans
+  migration). **`commeDansParDefaut`**, **`commeDansPropose`** (actuel puis défaut : ce que le
+  formulaire des listes propose à la frappe et au collage, annoncé par `#orthoStatut`) et
+  **`commeDansLeconNative`** (ce que dicte une leçon native, `estLeconNative` dans
+  `lessons.ts`, et ce qu'affiche sa page de relecture). Listes et révision ne lisent que
+  l'actuel. `store.ts` : une leçon native ne réécrit plus le « comme dans » d'un mot existant ;
+  vider un « comme dans » (ou les formes) l'efface. Les verbes de la liste se préremplissent
+  sur « il » et « ils » (`ui/ortho-liste.ts`).
+  **Rejet écrit** (#793) : sur une ligne chargée dont le parent change le mot, l'exemple non
+  retouché est remplacé par la proposition du **nouveau** mot, ou **vidé** s'il n'en a pas ;
+  on ne garde jamais l'ancien exemple. Une phrase fausse dictée à l'enfant ne se voit pas,
+  un champ vide se voit.
 - **`compteur-etoiles.ts`** (#559, pur) — texte du compteur `#recLecon` (carte accueil
   « Une leçon à la fois ») : **`compteurEtoilesHTML(état)`** choisit entre deux
   formulations selon que le cumul **tous niveaux** (`starsCumul`) dépasse ou non les

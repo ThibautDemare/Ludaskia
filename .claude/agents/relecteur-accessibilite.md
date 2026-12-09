@@ -127,6 +127,11 @@ concrets** (quel attribut, quelle valeur de contraste, quel sélecteur).
   seconds pour qu'ils ne s'annoncent plus comme des contrôles : un verdict posé là
   disparaîtrait. Et une fois figé, un bouton n'annonce plus `aria-pressed` : le libellé
   du verdict dit l'état (« tu as coché, c'est juste »). Cas d'origine : #543.
+- **Champ rempli tout seul pendant la frappe** : un champ que l'appli remplit ou vide
+  pendant que l'utilisateur tape dans un AUTRE champ est annoncé par une région live
+  (`role="status"`, en `.sr-only`), temporisée pour ne pas lire chaque lettre, jamais
+  par un `aria-live` posé sur le champ lui-même ; le focus ne bouge pas. Cas d'origine :
+  le « comme dans » proposé du formulaire des listes (#793).
 - **Audio / TTS** : le bouton « Écouter la consigne » (`ui/consigne-tts.ts`,
   `core/tts-text.ts`) reste un **appui** (jamais imposé, absent sans voix FR), et
   le texte parlé ne **trahit pas** la réponse (règle du champ `parle`).

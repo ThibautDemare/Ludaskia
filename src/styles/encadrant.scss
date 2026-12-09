@@ -1277,11 +1277,13 @@ $frise-neutre: #7c8494;
    Ciblé sur `.enc-detail-item` : `.enc-mots` sert aussi dans `.enc-revoir-item`, où il est
    SEUL sur sa ligne et doit y rester pleine largeur. */
 .enc-detail-item > .enc-compo-frise,
-.enc-detail-item > .enc-mots {
+.enc-detail-item > .enc-mots,
+.enc-detail-item > .enc-dictee-texte {
 	flex: 0 1 auto;
 }
 .enc-detail-item > .enc-compo-frise[open],
-.enc-detail-item > .enc-mots[open] {
+.enc-detail-item > .enc-mots[open],
+.enc-detail-item > .enc-dictee-texte[open] {
 	flex-basis: 100%;
 }
 /* Les 12 semaines, dans le repli. 40px et non les 26px de la frise d'états : ici le pas de
@@ -1503,11 +1505,14 @@ $frise-neutre: #7c8494;
    auraient dérivé l'un de l'autre — c'est d'ailleurs par là que le second est arrivé sans cible
    tactile ni focus, jusqu'à ce qu'une relecture a11y le voie. Tout nouveau <details> de cette
    famille s'ajoute ICI, pas ailleurs. */
-.enc-mots {
+.enc-mots,
+.enc-dictee-prompt {
 	flex-basis: 100%;
 }
 .enc-mots > summary,
-.enc-compo-frise > summary {
+.enc-compo-frise > summary,
+.enc-dictee-texte > summary,
+.enc-dictee-prompt > summary {
 	display: flex;
 	align-items: center;
 	gap: 0.35rem;
@@ -1517,7 +1522,13 @@ $frise-neutre: #7c8494;
 	   minimum exigé (WCAG 2.2, 2.5.8 : 24 × 24 px), et la cible occupe toute la LARGEUR de la
 	   ligne, donc sa surface réelle dépasse de loin celle d'un bouton carré de 44 px. Le 44 px
 	   reste la règle pour ce que l'ENFANT touche ; ceci est un écran d'adulte, le plus souvent
-	   à la souris. À rediscuter si un troisième repli s'ajoutait à la même ligne. */
+	   à la souris.
+	   Rediscuté à l'arrivée d'un troisième et d'un quatrième repli (#719, texte de la dictée et
+	   prompt) : on garde 36 px, et c'est le NOMBRE de replis qu'on borne. Le prompt sert à
+	   produire le texte, il s'emboîte donc DANS « Texte de la dictée » au lieu d'ouvrir un
+	   quatrième repli sur la ligne : une liste du parent en porte trois, côte à côte tant
+	   qu'ils sont fermés. Il ne reste seul que sur une dictée prédéfinie, qui n'a pas
+	   d'éditeur. */
 	min-height: 2.25rem;
 	cursor: pointer;
 	list-style: none; /* marqueur natif retiré ; chevron via ::before (comme .enc-gerer) */
@@ -1526,16 +1537,22 @@ $frise-neutre: #7c8494;
 	color: var(--admin-accent);
 }
 .enc-mots > summary::-webkit-details-marker,
-.enc-compo-frise > summary::-webkit-details-marker {
+.enc-compo-frise > summary::-webkit-details-marker,
+.enc-dictee-texte > summary::-webkit-details-marker,
+.enc-dictee-prompt > summary::-webkit-details-marker {
 	display: none;
 }
 .enc-mots > summary::before,
-.enc-compo-frise > summary::before {
+.enc-compo-frise > summary::before,
+.enc-dictee-texte > summary::before,
+.enc-dictee-prompt > summary::before {
 	content: '▸';
 	color: var(--muted);
 }
 .enc-mots[open] > summary::before,
-.enc-compo-frise[open] > summary::before {
+.enc-compo-frise[open] > summary::before,
+.enc-dictee-texte[open] > summary::before,
+.enc-dictee-prompt[open] > summary::before {
 	content: '▾';
 }
 /* Règle de focus EXPLICITE : les autres <summary> du fichier s'en remettent au focus par
@@ -1543,7 +1560,9 @@ $frise-neutre: #7c8494;
    (.enc-btn-sec, .enc-vu-expand… en outline --admin-accent). On ne reconduit pas l'angle
    mort (avis a11y). */
 .enc-mots > summary:focus-visible,
-.enc-compo-frise > summary:focus-visible {
+.enc-compo-frise > summary:focus-visible,
+.enc-dictee-texte > summary:focus-visible,
+.enc-dictee-prompt > summary:focus-visible {
 	outline: 3px solid var(--admin-accent);
 	outline-offset: 2px;
 	border-radius: 6px;
@@ -2196,4 +2215,22 @@ $frise-neutre: #7c8494;
 }
 .enc-envoi .enc-envoi-actions {
 	margin-top: 0.4rem;
+}
+
+/* ---------- Texte de dictée et prompt d'une liste (#719) ----------
+   Un repli de plus sur la ligne d'une dictée (cf. `ui/encadrant-dictee-texte.ts`), au même
+   gabarit que « Voir les mots » : « Texte de la dictée », avec le repli du prompt emboîté
+   dedans (seul sur une prédéfinie). Le champ du texte reprend celui du prompt
+   (`.dictee-prompt-champ`, orthographe.scss). */
+.enc-dictee-texte > .enc-dictee-prompt {
+	margin-top: 0.6rem;
+}
+/* Le trait du champ vient de la règle partagée des champs de dictée (orthographe.scss). */
+.enc-dictee-texte-champ {
+	margin: 0 0 0.5rem;
+}
+.enc-dictee-texte-statut {
+	font-size: 0.9rem;
+	font-weight: 600;
+	margin: 0.4rem 0 0;
 }

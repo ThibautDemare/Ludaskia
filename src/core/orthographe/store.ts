@@ -16,6 +16,7 @@ import type {
 import { etatNeuf, etatHorsRotation, avancerEtat } from '../revision';
 import { journaliserRetard } from '../retard-journal';
 import { reparerEscalier } from './runner';
+import { normaliserTexteDictee } from './dictee-texte';
 
 export const ORTHO_KEY = 'ludaskia_ortho';
 
@@ -92,10 +93,17 @@ function parseOrtho(s: Partial<OrthoState> | null): OrthoState {
 		if (mot && typeof mot.validation === 'object' && mot.validation !== null) reparerEscalier(mot);
 	return {
 		banque,
-		listes: (Array.isArray(s.listes) ? s.listes : []).map((l) => ({
-			...l,
-			verbes: l.verbes ? normaliserVerbes(l.verbes) : undefined,
-		})),
+		listes: (Array.isArray(s.listes) ? s.listes : []).map((l) => {
+			// Texte de dictée (#719) : donnée importée, donc non fiable — une valeur qui n'est
+			// pas une chaîne est ignorée, une chaîne est relue normalisée (vide = absente).
+			const { texte, ...reste } = l;
+			const t = normaliserTexteDictee(typeof texte === 'string' ? texte : undefined);
+			return {
+				...reste,
+				verbes: l.verbes ? normaliserVerbes(l.verbes) : undefined,
+				...(t ? { texte: t } : {}),
+			};
+		}),
 		motIdParForme: s.motIdParForme ?? {},
 	};
 }
@@ -174,22 +182,26 @@ export function ajouterMots(
 }
 
 /** Crée une liste à partir de mots saisis (dédup gérée dans la banque ET dans la liste).
-    Mute l'état ; l'appelant sauvegarde via saveOrtho(). */
+    `texte` (#719) : texte de dictée facultatif, stocké normalisé (`normaliserTexteDictee`) ;
+    vide ou absent = pas de champ `texte`. Mute l'état ; l'appelant sauvegarde via saveOrtho(). */
 export function createListe(
 	state: OrthoState,
 	label: string,
 	mots: MotInput[],
 	dateControle?: string,
 	verbes: VerbeConfig[] = [],
+	texte?: string,
 ): ListeOrtho {
 	const now = Date.now();
 	const v = normaliserVerbes(verbes);
+	const t = normaliserTexteDictee(texte);
 	const liste: ListeOrtho = {
 		id: genId(),
 		label,
 		dateControle,
 		motIds: ajouterMots(state, mots, 'liste'),
 		verbes: v.length ? v : undefined,
+		...(t ? { texte: t } : {}),
 		createdAt: now,
 		updatedAt: now,
 	};
@@ -197,8 +209,9 @@ export function createListe(
 	return liste;
 }
 
-/** Met à jour une liste existante (label, date, mots). Reconstruit motIds depuis
-    les mots fournis (dédup) ; renvoie la liste, ou null si introuvable. */
+/** Met à jour une liste existante (label, date, mots, texte). Reconstruit motIds depuis
+    les mots fournis (dédup) ; renvoie la liste, ou null si introuvable. Le formulaire
+    renvoie TOUT : `texte` absent ou vide RETIRE le texte de la liste (#719, critère 8). */
 export function updateListe(
 	state: OrthoState,
 	id: string,
@@ -206,6 +219,7 @@ export function updateListe(
 	mots: MotInput[],
 	dateControle?: string,
 	verbes: VerbeConfig[] = [],
+	texte?: string,
 ): ListeOrtho | null {
 	const liste = state.listes.find((l) => l.id === id);
 	if (!liste) return null;
@@ -214,8 +228,28 @@ export function updateListe(
 	liste.motIds = ajouterMots(state, mots, 'liste');
 	const v = normaliserVerbes(verbes);
 	liste.verbes = v.length ? v : undefined;
+	poserTexte(liste, texte);
 	liste.updatedAt = Date.now();
 	return liste;
+}
+
+/* Le texte normalisé, ou AUCUN champ : jamais de chaîne vide stockée (critère 8). */
+function poserTexte(liste: ListeOrtho, texte: string | undefined): void {
+	const t = normaliserTexteDictee(texte);
+	if (t) liste.texte = t;
+	else delete liste.texte;
+}
+
+/** Remplace le texte de dictée d'une liste (#719, critère 2 : édition depuis l'espace
+    encadrant, sans toucher aux mots). Le texte est normalisé (`normaliserTexteDictee`) ; un
+    texte vide RETIRE le champ. Met à jour `updatedAt`. Renvoie `false` si la liste est
+    introuvable. Mute l'état ; l'appelant sauvegarde. */
+export function definirTexteListe(state: OrthoState, id: string, texte: string): boolean {
+	const liste = getListe(state, id);
+	if (!liste) return false;
+	poserTexte(liste, texte);
+	liste.updatedAt = Date.now();
+	return true;
 }
 
 export function getListe(state: OrthoState, id: string): ListeOrtho | undefined {

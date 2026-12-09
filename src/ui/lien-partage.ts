@@ -16,7 +16,10 @@ export function urlDuLien(type: TypeLien, code: string): string {
 /** Copie un texte. Le presse-papiers peut être refusé (contexte non sécurisé, navigateur
  *  ancien) : on retombe sur la sélection du champ qui l'affiche, s'il y en a un. `false`
  *  si rien n'a pu être copié : à l'écran de dire comment copier à la main. */
-export async function copierTexte(texte: string, champ?: HTMLInputElement): Promise<boolean> {
+export async function copierTexte(
+	texte: string,
+	champ?: HTMLInputElement | HTMLTextAreaElement,
+): Promise<boolean> {
 	if (!texte) return false;
 	try {
 		await navigator.clipboard.writeText(texte);

@@ -14,7 +14,8 @@
    ============================================================ */
 import { loadOrtho, saveOrtho, getListe } from '../core/orthographe/store';
 import { materialiserVerbes } from '../core/orthographe/verbes';
-import { motsDeLecon, texteDeLecon } from '../core/orthographe/lessons';
+import { motsDeLecon, texteDeLecon, estLeconNative } from '../core/orthographe/lessons';
+import { commeDansLeconNative } from '../core/orthographe/comme-dans';
 import { ORTHO_MODE_OPTIONS, enonceJournalOrtho } from '../core/orthographe/exercise';
 import { type ModeOption } from '../core/exercise';
 import {
@@ -44,6 +45,7 @@ import {
 	nettoyerTaches,
 	contexteHTML,
 	ecouteAtelier,
+	type CibleDictee,
 	type OptionsTache,
 } from './ortho-taches';
 import { recompensesFin, type CelebEntry } from '../core/recompenses-fin';
@@ -59,6 +61,9 @@ const SEANCE_MAX = 8; // activités par séance avant de proposer une pause (ryt
 let st: OrthoState;
 let mots: MotOrtho[];
 let orthoLessonId = ''; // id de la liste travaillée (journal d'erreurs #391)
+// Leçon NATIVE (prédéfinie) plutôt que liste du parent : elle seule dicte le défaut d'un mot
+// dont le parent a vidé le « comme dans » (#793, critère 8).
+let leconNative = false;
 let idx = 0;
 let dispoDictee = false;
 let niveauAvant = 0;
@@ -151,6 +156,7 @@ export async function startOrthoRun(lessonId: string): Promise<void> {
 	activiteDemarree(lessonId);
 	st = loadOrtho();
 	orthoLessonId = lessonId;
+	leconNative = estLeconNative(st, lessonId);
 	mots = motsDeLecon(st, lessonId);
 	// Verbes de la liste (#261) : résolus via LEFFF (async) puis matérialisés en
 	// cibles dictée/tuiles/mot-caché et concaténés aux mots classiques.
@@ -491,7 +497,7 @@ function renderNext(): void {
 	if (act === 'atelier') {
 		renderAtelier(sheets(), word, {
 			contexteHTML: contexteHTML(word),
-			ecoute: ecouteAtelier(word, dispoDictee),
+			ecoute: ecouteAtelier(cibleEcoute(word), dispoDictee),
 			onDone: () => {
 				marquerAtelierFait(word);
 				saveOrtho(st);
@@ -499,6 +505,15 @@ function renderNext(): void {
 			},
 		});
 	} else monterTacheOrtho(act, word, optionsTacheParcours(word, act));
+}
+
+/* Ce qu'on fait ENTENDRE d'un mot (#793, critère 8). Une leçon native dicte l'actuel, et son
+   défaut si le parent l'a vidé : un homophone dicté seul y serait indictable. On compose une
+   cible à part plutôt que de remplir `word.commeDans` : le mot est celui de la banque, que le
+   parcours sauvegarde, et l'actuel vidé doit le rester (la révision le dicte seul). */
+function cibleEcoute(word: MotOrtho): CibleDictee {
+	if (!leconNative) return word;
+	return { mot: word.mot, contexte: word.contexte, commeDans: commeDansLeconNative(word) };
 }
 
 /* Ce que le PARCOURS attend d'une tâche (#640). Le rendu lui-même (tuiles, mot caché,
@@ -510,6 +525,7 @@ function optionsTacheParcours(word: MotOrtho, act: ModeOrtho): OptionsTache {
 	return {
 		hote: sheets(),
 		dispoDictee,
+		ecoute: cibleEcoute(word),
 		essaisAvantCorrection: act === 'tuiles' ? Infinity : 2,
 		ignorerReponseVide: true,
 		onReussite: (mode, fb) => {
@@ -523,7 +539,7 @@ function optionsTacheParcours(word: MotOrtho, act: ModeOrtho): OptionsTache {
 			noterMotDifficile(word); // ce mot a demandé un étayage (#618)
 			renderAtelier(sheets(), word, {
 				contexteHTML: contexteHTML(word),
-				ecoute: ecouteAtelier(word, dispoDictee),
+				ecoute: ecouteAtelier(cibleEcoute(word), dispoDictee),
 				onDone: () => {
 					saveOrtho(st);
 					renderNext();

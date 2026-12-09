@@ -53,6 +53,10 @@ export interface OptionsTache {
 	/** Voix de synthèse disponible : commande les boutons « Écouter ». Une dictée n'est
 	    servie que si elle est vraie — c'est à l'hôte de le garantir. */
 	dispoDictee: boolean;
+	/** Ce que lisent les boutons « Écouter » et la dictée, quand l'hôte en sait plus que le
+	    mot : une leçon NATIVE dicte le défaut d'un mot dont l'actuel est vide (#793,
+	    critère 8). Absent = le mot tel qu'il est en banque ; la révision s'en tient là. */
+	ecoute?: CibleDictee;
 	/** Essais ratés tolérés avant la bascule sur la correction guidée (`onCorrection`).
 	    Le parcours en laisse deux au mot caché et à la dictée, et n'escalade jamais sur
 	    les tuiles (`Infinity`, les lettres y étant fournies) ; la révision n'en laisse
@@ -130,7 +134,7 @@ export function ecouterLabel(word: CibleDictee): string {
     modes (découverte ET correction). Absent si aucune voix n'est dispo. Lit le mot
     (ou la phrase, pour un verbe) — le mot est affiché à l'atelier, rien n'est révélé. */
 export function ecouteAtelier(
-	word: MotOrtho,
+	word: CibleDictee,
 	dispoDictee: boolean,
 ): { label: string; onClick: () => void } | undefined {
 	if (!dispoDictee) return undefined;
@@ -207,7 +211,7 @@ export function renderMotCache(word: MotOrtho, o: OptionsTache): void {
 	// hors des éléments masqués) — entendre la prononciation aide à l'écrire.
 	if (o.dispoDictee) {
 		const btnEcouter = hote.querySelector<HTMLButtonElement>('#btnEcouterMot')!;
-		btnEcouter.addEventListener('click', () => ecouterCible(word));
+		btnEcouter.addEventListener('click', () => ecouterCible(o.ecoute ?? word));
 		// Retour de main après écoute (#702) : la MÊME règle que les boutons « Écouter la
 		// consigne » de tous les autres écrans. Rien à conditionner ici — tant que le mot est
 		// affiché, c'est « Cacher et écrire → » qui a le focus, donc il n'y a aucun champ à qui
@@ -270,7 +274,7 @@ export function renderDictee(word: MotOrtho, o: OptionsTache): void {
 		muette = true;
 		o.onSilence?.();
 	};
-	const ecouter = () => ecouterCible(word, surSilence);
+	const ecouter = () => ecouterCible(o.ecoute ?? word, surSilence);
 	const btnEcouter = hote.querySelector<HTMLButtonElement>('#btnEcouter')!;
 	btnEcouter.addEventListener('click', ecouter);
 	rendreLaMainApresEcoute(btnEcouter); // #702, comme partout ailleurs
@@ -331,7 +335,7 @@ export function renderTuiles(word: MotOrtho, o: OptionsTache): void {
 	const fb = hote.querySelector('#fb') as HTMLElement;
 	if (o.dispoDictee) {
 		const btnEcouter = hote.querySelector<HTMLButtonElement>('#btnEcouterTuiles')!;
-		btnEcouter.addEventListener('click', () => ecouterCible(word));
+		btnEcouter.addEventListener('click', () => ecouterCible(o.ecoute ?? word));
 		// Même règle, sans effet ici : les tuiles n'ont pas de champ de saisie (#702).
 		rendreLaMainApresEcoute(btnEcouter);
 	}

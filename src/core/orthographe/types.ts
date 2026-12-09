@@ -67,7 +67,14 @@ export interface ContexteVerbe {
 export interface MotOrtho {
 	id: string; // stable ; dédup par forme normalisée (cibles verbe : id namespacé « v:… »)
 	mot: string; // forme correcte exacte (NFC) = référence de vérification
-	commeDans?: string; // bout de phrase d'exemple (dictée)
+	commeDans?: string; // bout de phrase d'exemple (dictée) : l'ACTUEL, unique, lu partout
+	/** Dernier « comme dans » non vide, mis de côté quand le parent VIDE l'actuel (#793) : c'est
+	    le défaut que le formulaire proposera encore pour ce mot (`orthographe/comme-dans.ts`).
+	    N'existe que tant que l'actuel est vide — sinon l'actuel EST la dernière valeur saisie, et
+	    on ne la stocke pas deux fois. FACULTATIF : un état écrit avant #793 n'en a pas, et n'en a
+	    pas besoin, puisque son actuel tient lieu de défaut jusqu'au premier vidage, qui le met de
+	    côté à ce moment-là (`ecrireCommeDans`, store.ts). Aucune migration à la lecture. */
+	dernierCommeDans?: string;
 	homophone?: boolean; // exige « commeDans » en dictée
 	formes?: FormesAccord; // formes fléchies optionnelles (accords #109)
 	contexte?: ContexteVerbe; // phrase à trou d'une cible verbe (#261)
@@ -119,7 +126,8 @@ export interface OrthoState {
 /** Données d'entrée pour ajouter un mot (saisie parent ou leçon prédéfinie). */
 export interface MotInput {
 	mot: string;
+	/** `undefined` = ne touche pas l'actuel ; `''` (ou des espaces) = le VIDE (#793). */
 	commeDans?: string;
 	homophone?: boolean;
-	formes?: FormesAccord; // formes fléchies optionnelles (accords #109)
+	formes?: FormesAccord; // accords #109 ; `undefined` = inchangées, toutes vides = effacées (#793)
 }

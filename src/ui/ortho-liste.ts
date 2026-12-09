@@ -5,6 +5,8 @@
    les 4 formes fléchies masc/fém × sing/plur, #109). Une ligne vide est
    toujours présente en bas (elle apparaît dès qu'on remplit la dernière).
    Un copier-coller multi-lignes éclate chaque ligne dans son propre champ.
+   Le « comme dans » d'un mot tapé ou collé est proposé d'après la banque du
+   profil et les leçons natives (#793, `core/orthographe/comme-dans.ts`).
    ============================================================ */
 import { ORTHO_CATEGORY_ID } from '../core/catalog';
 import {
@@ -16,7 +18,9 @@ import {
 	getListe,
 	motsDeListe,
 	supprimerMot,
+	formeNormalisee,
 } from '../core/orthographe/store';
+import { commeDansPropose } from '../core/orthographe/comme-dans';
 import { motsDevenusOrphelins } from '../core/orthographe/banque';
 import type { MotInput, FormesAccord, VerbeConfig } from '../core/orthographe/types';
 import {
@@ -45,6 +49,24 @@ interface RowData {
 	formes?: FormesAccord;
 	verbe?: VerbeConfig; // ligne verbe (#261) : pronoms/temps/complément préréglés
 }
+
+/* Ce que le formulaire sait d'une ligne au-delà de ses champs (#793). L'enregistrement relit
+   les lignes dans le DOM, où un champ vide ne dit pas s'il l'a toujours été : seul le PARENT
+   peut effacer. Un « comme dans » ou des formes qu'il n'a pas touchés ne partent pas, sans
+   quoi ajouter à une nouvelle liste un mot déjà réglé effacerait ses réglages. */
+interface SuiviLigne {
+	/** Repropose le « comme dans » du mot de la ligne, si le mot a changé (frappe, collage). */
+	proposer: () => void;
+	/** Le parent a modifié le « comme dans » depuis que le formulaire l'a écrit. */
+	commeTouche: boolean;
+	/** Le parent a modifié au moins un champ de formes ✍️. */
+	formesTouchees: boolean;
+}
+
+/* Pronoms cochés d'office sur une ligne qui passe en mode verbe (#793, critère 9) : « il » et
+   « ils », ceux que le parent travaille le plus — il en décochait quatre sur six à chaque
+   verbe. Indices de PRONOUNS. Un verbe déjà réglé garde les siens. */
+const PRONOMS_PAR_DEFAUT = [2, 5];
 
 /* Temps proposés pour un verbe (#261). v1 : le présent seul ; la rangée de chips
    est prête à en accueillir d'autres (futur, imparfait…) sans refonte. Les libellés
@@ -155,8 +177,11 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 	const texteEl = el.querySelector('#orthoTexte') as HTMLTextAreaElement;
 	texteEl.value = liste?.texte ?? '';
 	const rowsEl = el.querySelector('#orthoRows') as HTMLElement;
+	const suivis = new WeakMap<Element, SuiviLigne>();
 
-	function makeRow(data: RowData = { mot: '', commeDans: '' }): HTMLElement {
+	/** `chargee` : ligne lue dans la liste éditée. Elle montre l'actuel du mot, sans
+	    proposition, tant que le parent ne change pas le mot (#793). */
+	function makeRow(data: RowData = { mot: '', commeDans: '' }, chargee = false): HTMLElement {
 		const wrap = document.createElement('div');
 		wrap.className = 'ortho-row-wrap';
 
@@ -221,6 +246,39 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			mkForme('ortho-f-fp', 'Féminin pluriel', 'grandes', data.formes?.femPlur),
 		);
 
+		// ----- « comme dans » proposé (#793) -----
+		// `commeProposee` : le champ porte un texte que le formulaire y a mis et que le parent
+		// n'a pas retouché. Ce texte SUIT le mot (critère 11) : « un ver de terre » ne doit pas
+		// rester sur la ligne devenue « verre ». L'actuel d'une ligne chargée compte comme tel,
+		// pour la même raison. Le lookup est en mémoire (`state`) : la proposition est synchrone.
+		let commeProposee = data.commeDans !== '';
+		let formeProposee = chargee ? formeNormalisee(data.mot) : '';
+		const suivi: SuiviLigne = {
+			commeTouche: false,
+			formesTouchees: false,
+			proposer: () => {
+				// Même mot à la normalisation près : rien à reproposer, et un champ que le parent
+				// vient de vider pour CE mot doit le rester.
+				const forme = formeNormalisee(inMot.value);
+				if (forme === formeProposee) return;
+				formeProposee = forme;
+				// Un texte tapé par le parent n'est jamais remplacé (critère 10).
+				if (inComme.value.trim() !== '' && !commeProposee) return;
+				const propose = commeDansPropose(state, inMot.value) ?? '';
+				inComme.value = propose;
+				commeProposee = propose !== '';
+				suivi.commeTouche = false; // le champ est de nouveau celui du formulaire
+			},
+		};
+		suivis.set(wrap, suivi);
+		inComme.addEventListener('input', () => {
+			commeProposee = false;
+			suivi.commeTouche = true;
+		});
+		panel.addEventListener('input', () => {
+			suivi.formesTouchees = true;
+		});
+
 		// ----- Verbe (#261) : détection + panneau de paramétrage -----
 		let mode: 'mot' | 'verbe' = data.verbe ? 'verbe' : 'mot';
 		let formesPresent: FormesConjuguees | null = null;
@@ -238,7 +296,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		resumeBtn.hidden = true;
 		resumeBtn.setAttribute('aria-expanded', 'false');
 
-		const pronomsSel = new Set<number>(data.verbe ? data.verbe.pronoms : [0, 1, 2, 3, 4, 5]);
+		const pronomsSel = new Set<number>(data.verbe ? data.verbe.pronoms : PRONOMS_PAR_DEFAUT);
 		const tempsSel = new Set<VerbTense>(data.verbe ? data.verbe.temps : ['present']);
 		const verbePanel = document.createElement('div');
 		verbePanel.className = 'ortho-verbe';
@@ -355,6 +413,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		};
 
 		inMot.addEventListener('input', () => {
+			suivi.proposer();
 			ensureTrailingBlank();
 			if (mode === 'mot') suggest.hidden = true;
 			else refreshResume();
@@ -397,6 +456,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 
 		wrap.append(row, suggest, resumeBtn, panel, verbePanel);
 		if (mode === 'verbe') switchToVerbe(false); // édition d'un verbe : replié, résumé affiché
+		if (!chargee) suivi.proposer(); // ligne née d'un collage : son mot est déjà là (critère 4)
 		return wrap;
 	}
 
@@ -421,6 +481,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		const target = e.target as HTMLInputElement;
 		const wrap = target.closest('.ortho-row-wrap') as HTMLElement;
 		target.value = lignes[0];
+		suivis.get(wrap)?.proposer(); // pas d'événement `input` sur une valeur posée par script
 		let after: Element = wrap;
 		for (const mot of lignes.slice(1)) {
 			const r = makeRow({ mot, commeDans: '' });
@@ -430,7 +491,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		ensureTrailingBlank();
 	}
 
-	initialRows.forEach((r) => rowsEl.appendChild(makeRow(r)));
+	initialRows.forEach((r) => rowsEl.appendChild(makeRow(r, true)));
 	ensureTrailingBlank();
 
 	/* Les lignes du formulaire, telles qu'elles sont À L'INSTANT : lues par l'enregistrement et
@@ -461,17 +522,21 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 				});
 				continue;
 			}
+			const suivi = suivis.get(row);
 			const formes: FormesAccord = {
 				mascSing: val(row, '.ortho-f-ms') || undefined,
 				femSing: val(row, '.ortho-f-fs') || undefined,
 				mascPlur: val(row, '.ortho-f-mp') || undefined,
 				femPlur: val(row, '.ortho-f-fp') || undefined,
 			};
-			const aFormes = formes.mascSing || formes.femSing || formes.mascPlur || formes.femPlur;
 			mots.push({
 				mot: motVal,
-				commeDans: val(row, '.ortho-comme') || undefined,
-				formes: aFormes ? formes : undefined,
+				// Vide : `''` efface l'actuel du mot si le PARENT a vidé le champ (critère 6) ;
+				// resté vide sans qu'il y touche, il ne dit rien (critère 16).
+				commeDans: val(row, '.ortho-comme') || (suivi?.commeTouche ? '' : undefined),
+				// Toutes vides, elles effacent les formes du mot (critère 7) : seulement si le
+				// parent en a modifié une, sinon on effacerait celles d'un mot qu'on ajoute.
+				formes: suivi?.formesTouchees ? formes : undefined,
 			});
 		}
 		return { mots, verbes };

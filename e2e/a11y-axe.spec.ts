@@ -346,6 +346,10 @@ for (const view of VIEWS) {
 	test(`axe — ${view.name}`, async ({ page }, testInfo) => {
 		const errors = watchErrors(page);
 		await view.open(page);
+		// Fin des animations FINIES de toute la page avant le scan, pour chaque vue : un élément à
+		// mi-fondu a un contraste non déterministe. Laissé à chaque vue, l'oubli a fait échouer le
+		// bilan en CI (3e carte d'erreur, fondu décalé de 80 ms, cf. bilan-parcours.scss).
+		await settleAnimations(page, 'body');
 
 		const results = await scanA11y(page, { include: view.include });
 		const report = formatA11yReport(view.name, view.hash, results);

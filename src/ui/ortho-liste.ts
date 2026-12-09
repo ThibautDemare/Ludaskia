@@ -553,8 +553,12 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 
 	/* Les lignes du formulaire, telles qu'elles sont À L'INSTANT : lues par l'enregistrement et
 	   par le panneau du prompt (#719), qui décrit la liste en cours de saisie, pas celle qui a
-	   été enregistrée la dernière fois. */
-	function lireLignes(): LignesListe {
+	   été enregistrée la dernière fois.
+	   Deux lectures d'un même écran (#793 × #719). Par défaut, CE QUE L'ÉCRAN MONTRE : le prompt
+	   et le bilan des mots absents veulent les formes affichées, même chargées et jamais
+	   retouchées. Avec `pourEcrire`, ce qu'il faut ÉCRIRE en banque : un champ que le parent n'a
+	   pas touché ne part pas, sinon on effacerait le réglage d'un mot déjà configuré. */
+	function lireLignes(pourEcrire = false): LignesListe {
 		const val = (row: Element, cls: string) =>
 			(row.querySelector(cls) as HTMLInputElement | null)?.value.trim() ?? '';
 		// Deux passes sur les lignes : mots classiques d'un côté, verbes de l'autre (#261).
@@ -586,27 +590,28 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 				mascPlur: val(row, '.ortho-f-mp') || undefined,
 				femPlur: val(row, '.ortho-f-fp') || undefined,
 			};
+			// À l'écriture, toutes vides, elles effacent les formes du mot (critère 7) : seulement
+			// si le parent en a modifié une, sinon on effacerait celles d'un mot qu'on ajoute.
+			const avecFormes = pourEcrire ? !!suivi?.formesTouchees : Object.values(formes).some(Boolean);
 			mots.push({
 				mot: motVal,
 				// Vide : `''` efface l'actuel du mot si le PARENT a vidé le champ (critère 6) ;
 				// resté vide sans qu'il y touche, il ne dit rien (critère 16).
-				commeDans: val(row, '.ortho-comme') || (suivi?.commeTouche ? '' : undefined),
-				// Toutes vides, elles effacent les formes du mot (critère 7) : seulement si le
-				// parent en a modifié une, sinon on effacerait celles d'un mot qu'on ajoute.
-				formes: suivi?.formesTouchees ? formes : undefined,
+				commeDans: val(row, '.ortho-comme') || (pourEcrire && suivi?.commeTouche ? '' : undefined),
+				formes: avecFormes ? formes : undefined,
 			});
 		}
 		return { mots, verbes };
 	}
 
-	brancherPromptListe(el, lireLignes); // repli du prompt (#719, lot B)
+	brancherPromptListe(el, () => lireLignes()); // repli du prompt (#719, lot B)
 
 	el.querySelector('#orthoSave')!.addEventListener('click', async () => {
 		const label =
 			(el.querySelector('#orthoLabel') as HTMLInputElement).value.trim() || 'Liste de mots';
 		const date = (el.querySelector('#orthoDate') as HTMLInputElement).value || undefined;
 		const lignes = lireLignes();
-		const { mots, verbes } = lignes;
+		const { mots, verbes } = lireLignes(true);
 		const texte = texteEl.value;
 		if (!mots.length && !verbes.length) {
 			await uiAlert({ title: 'Écris au moins un mot ou un verbe.', emoji: '✏️' });

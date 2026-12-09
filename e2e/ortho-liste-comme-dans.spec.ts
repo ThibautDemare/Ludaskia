@@ -502,3 +502,58 @@ test('R3 : ligne chargée « verre », mot changé en « table » sans propositi
 	await expect(comme(page, 0)).toHaveValue('');
 	expect(errors).toEqual([]);
 });
+
+/* ------------------------------------------------------------
+   #719 × #793 : #793 n'envoie plus en écriture les formes NON retouchées, mais le prompt
+   et le bilan « mots absents » décrivent la liste telle qu'elle est à l'écran : les
+   formes chargées depuis la banque doivent y figurer, retouchées ou non.
+   La contrainte « seulement sous l'une de ces formes » est citée en entier : c'est le
+   format du prompt (dictee-prompt.ts) qui fait l'objet du test.
+   ------------------------------------------------------------ */
+test.describe('#719 × #793 : formes chargées et non retouchées, côté lecture', () => {
+	const FORMES_VERT = {
+		mascSing: 'vert',
+		femSing: 'verte',
+		mascPlur: 'verts',
+		femPlur: 'vertes',
+	};
+	const LISTE_VERT: ListeSeed[] = [
+		{
+			id: 'lv',
+			label: 'Couleurs',
+			mots: [{ mot: 'vert', formes: FORMES_VERT }, { mot: 'chat' }],
+		},
+	];
+
+	test('#719 × #793 : formes chargées non retouchées, le prompt de la liste porte les quatre formes', async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await seed(page, LISTE_VERT);
+		await horsDecembre(page);
+		await gotoHash(page, 'ortho-edit-lv');
+		await expect(ligne(page, 0).locator('.ortho-f-fp')).toHaveValue('vertes');
+		await page.locator('#orthoPrompt > summary').click();
+		await expect(page.locator('#orthoPromptCorps')).toContainText(
+			"seulement sous l'une de ces formes : vert, verte, verts, vertes",
+		);
+		expect(errors).toEqual([]);
+	});
+
+	test('#719 × #793 : texte avec seulement « vertes », aucune alerte n’annonce « vert » absent, formes intactes', async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await seed(page, LISTE_VERT);
+		await horsDecembre(page);
+		await gotoHash(page, 'ortho-edit-lv');
+		await expect(ligne(page, 0).locator('.ortho-f-fp')).toHaveValue('vertes');
+		await page.locator('#orthoTexte').fill('Le chat regarde les pommes vertes.');
+		await enregistrer(page);
+		// L'overlay d'`uiAlert` est le seul `.modal-overlay` sans id (les statiques en ont un).
+		await expect(page.locator('.modal-overlay:not([id])')).toHaveCount(0);
+		const banque = await lireBanque(page);
+		expect(banque['w-vert'].formes).toEqual(FORMES_VERT);
+		expect(errors).toEqual([]);
+	});
+});

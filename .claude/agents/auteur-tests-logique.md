@@ -120,6 +120,12 @@ code », mais **« ne pas dériver l'attendu depuis l'implémentation »** :
   utilise le **générateur `r` injecté** pour rendre un cas reproductible. **Jamais**
   de re-run « en espérant », de `Math.random` réel non maîtrisé, ni de dépendance à
   l'ordre.
+- **Déterminisme de l'horloge.** Un test qui évalue les trophées, les récompenses ou un
+  décor saisonnier fige la date (`vi.useFakeTimers({ toFake: ['Date'] })` +
+  `vi.setSystemTime`, motif de `tests/trophees-noel.test.ts`), HORS de la saison quand il
+  n'en parle pas. Sinon il casse un mois par an : `recompenses-fin.test.ts` échouait chaque
+  1er décembre, en CI comprise, depuis l'arrivée du trophée « Premier flocon » (#785,
+  relevé sur #719).
 - **Zéros et cas nuls / limites.** Zéro, valeur vide, plus petit / plus grand
   élément, égalité (`3,4` = `3,40`), off-by-one sur un encadrement ou un tri,
   collection à un seul élément, retenue/emprunt.

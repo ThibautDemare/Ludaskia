@@ -17,7 +17,7 @@
      (1 XP par bonne réponse, un essai `revision-espacee`, les stats de leçon), pour que
      les seuils tombent comme ils tomberaient en vrai.
    ============================================================ */
-import { beforeEach, describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { recompensesFin } from '../src/core/recompenses-fin';
 import type { CelebEntry } from '../src/core/recompenses-fin';
 import { initProfiles, touchActiveProfile } from '../src/core/profiles';
@@ -40,10 +40,19 @@ import { AVATARS_FORET, MASCOTTE } from '../src/core/unlocks';
 import { getAllLessons } from '../src/core/catalog';
 import { recordLessonRun } from '../src/core/lesson-run';
 
+/* Horloge figée HORS de décembre : depuis #785, toute partie terminée en décembre rapporte
+   le trophée « Premier flocon » (métrique joursDecembre). Sans ce gel, les scénarios « rien à
+   annoncer » échouaient chaque 1er décembre, sur toutes les machines et en CI. */
 beforeEach(() => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(new Date(2026, 6, 14, 10, 0)); // juillet : loin de décembre
 	localStorage.clear();
 	setOnDataWrite(touchActiveProfile);
 	initProfiles();
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 /* ---------- Petit outillage ---------- */

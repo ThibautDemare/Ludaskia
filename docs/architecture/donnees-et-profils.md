@@ -185,7 +185,9 @@ L'état SR des **mots**
 d'orthographe vit dans `ludaskia_ortho` (`MotOrtho.revision`). Un `MotOrtho`
 porte aussi des **formes fléchies** optionnelles (`formes?: FormesAccord` — masc/fém
 × sing/plur, #109), saisissables par le parent dans l'éditeur de listes et
-exploitées par la leçon d'accords. Le même `MotOrtho` (`atelierFait` + `validation`)
+exploitées par la leçon d'accords. Il porte un « comme dans » **actuel** (`commeDans?`) et,
+depuis #793, `dernierCommeDans?` : la dernière valeur non vide, mise de côté quand on vide
+l'actuel (champ facultatif, aucune migration ; cf. `core/orthographe/comme-dans.ts`). Le même `MotOrtho` (`atelierFait` + `validation`)
 alimente, depuis #424, l'**avancement par liste** (« à découvrir/en cours/acquis »)
 affiché dans l'espace encadrant — calculé en lecture seule par
 `core/orthographe/progression.ts`, lu par UUID via `loadOrthoFor` (cf.

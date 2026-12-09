@@ -17,7 +17,7 @@
    ============================================================ */
 import { test, expect, type Page } from '@playwright/test';
 import type { Exercise } from '../src/core/exercise';
-import { gotoHash, seedAideVue, watchErrors } from './helpers';
+import { gotoHash, horsDecembre, seedAideVue, watchErrors } from './helpers';
 import { codeDe, decoderResultat, envoiRunnerDe } from './partage-fixtures';
 
 type Verdict = 'juste' | 'faux' | 'jnsp';
@@ -677,6 +677,9 @@ test('23, 24, 26, 28 · premier passage : +5 XP, une entrée « partage », rien
 	baseURL,
 }) => {
 	const errors = watchErrors(page);
+	// Hors saison : en décembre, l'accueil charge `foret-pied-noel.svg`, que le filtre réseau
+	// ci-dessous ne connaît pas (#785). Le propos du test n'est pas le décor.
+	await horsDecembre(page);
 	const sortants: string[] = [];
 	const origine = new URL(baseURL ?? 'http://localhost:4173').origin;
 	page.on('request', (r) => {

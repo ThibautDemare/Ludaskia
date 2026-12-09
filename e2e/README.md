@@ -75,6 +75,9 @@ rapprocher le PID du bon worktree, ou dans le doute couper ce serveur avant de r
   avec décalage Paris explicite + `timezoneId: 'Europe/Paris'` ; `setFixedTime`, qui fige
   `Date` mais laisse tourner timers et animations CSS). Un échec qui n'apparaît qu'en décembre
   (ou en novembre) est donc un défaut de spec : lui ajouter `horsDecembre`.
+  Une fois l'horloge épinglée, une assertion qui compare une date produite par la page à
+  `Date.now()` de Node échoue (des mois d'écart) : la comparer à `DATE_HORS_DECEMBRE`
+  (cas des deux specs de partage, #719).
 - **Une fabrique de seed recopiée une troisième fois part dans un module partagé.**
   Recopier un seed d'un fichier à l'autre est normal tant que ça reste anecdotique ;
   au troisième exemplaire, ce n'est plus un emprunt, c'est une source de vérité

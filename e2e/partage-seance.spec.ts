@@ -15,7 +15,7 @@
    mainteneur ; ce sont elles l'objet du test là où elles sont citées.
    ============================================================ */
 import { test, expect, type Page } from '@playwright/test';
-import { gotoHash, watchErrors } from './helpers';
+import { DATE_HORS_DECEMBRE, gotoHash, horsDecembre, watchErrors } from './helpers';
 import {
 	alterer,
 	codeDe,
@@ -236,6 +236,9 @@ test('11, 13, 14, 17, 23, 24, 25, 26, 28, 32 · premier passage : fin, résultat
 	baseURL,
 }) => {
 	const errors = watchErrors(page);
+	// Hors saison : en décembre, l'accueil charge `foret-pied-noel.svg`, que le filtre réseau
+	// ci-dessous ne connaît pas (#785). Le propos du test n'est pas le décor.
+	await horsDecembre(page);
 	const sortants: string[] = [];
 	const origine = new URL(baseURL ?? 'http://localhost:4173').origin;
 	page.on('request', (r) => {
@@ -290,7 +293,8 @@ test('11, 13, 14, 17, 23, 24, 25, 26, 28, 32 · premier passage : fin, résultat
 	expect(r.pseudo).toBe('E2E');
 	expect(r.id).toMatch(/^[A-Za-z0-9_-]{12}$/);
 	expect(r.id).not.toBe(envoi.id);
-	expect(Math.abs(Date.now() - r.date)).toBeLessThan(10 * 60 * 1000);
+	// Horloge ÉPINGLÉE de la page (`horsDecembre`), pas celle de Node.
+	expect(Math.abs(DATE_HORS_DECEMBRE.getTime() - r.date)).toBeLessThan(10 * 60 * 1000);
 	expect(r.reponses.map((x) => x.statut)).toEqual(PLAN_MIXTE);
 	r.reponses.forEach((x, i) => {
 		expect(x.lecon).toBe(LECON_A);

@@ -268,7 +268,7 @@ const QUESTIONS_REPLI = new Map<string, (nombre: string) => string>(
 
 const REPLI: RepliListe = {
 	question: (consigne, nombre) => QUESTIONS_REPLI.get(consigne)?.(nombre),
-	consigneEcran: 'Réponds par oui ou par non.',
+	consigneEcran: 'Indique par oui ou par non.',
 	consigneFicheImprimee: 'Entoure les nombres qui conviennent.',
 };
 
@@ -286,7 +286,7 @@ function multiplesType(): ExerciseType {
 		levels: NIVEAUX,
 		modes: [MODE_COCHE],
 		// #777, critère 4 (avis pedagogue-primaire).
-		consigne: `Coche les nombres qui conviennent, puis valide. ${LIGNE_COMBIEN}`,
+		consigne: `Coche les nombres qui conviennent, puis vérifie. ${LIGNE_COMBIEN}`,
 		repliListe: REPLI,
 		// Toujours une liste, mode ou pas : la fiche, le bilan et l'impression génèrent sans
 		// mode, et doivent poser la même tâche que l'écran (critère 2, « chaque question »).

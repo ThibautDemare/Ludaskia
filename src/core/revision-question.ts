@@ -42,6 +42,9 @@ export type QuestionRevision = { lessonId: string } & (
 			// l'énoncé comme dans le runner leçon (lecon-qcm.ts).
 			consigneRenforcee?: string;
 			picto?: string;
+			// Mot complet d'un mot à trou, lu à la demande par un haut-parleur sur l'énoncé
+			// (#799), comme dans le runner leçon. Absent = pas de haut-parleur.
+			ecoute?: string;
 	  }
 	// Interactions « tuiles » rejouées telles quelles en révision (#186), sans clavier. Les
 	// champs venant de l'exercice sont pris en bloc via `TuilesSpec` (énoncé, bonne tuile,
@@ -150,6 +153,7 @@ export function questionDeRevision(lesson: LessonDef, level: SchoolLevel): Quest
 				variante: ex.variante,
 				consigneRenforcee: ex.consigne,
 				picto: ex.picto,
+				ecoute: ex.ecoute,
 			};
 		return null;
 	}

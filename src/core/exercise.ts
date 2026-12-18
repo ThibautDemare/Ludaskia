@@ -183,6 +183,11 @@ export type Exercise =
 	// + mot), et réinjection du signe dans la phrase après la réponse. Absent = QCM
 	// texte standard. Orthogonal à `choicesView` (le runner fabrique lui-même la vue
 	// des symboles à partir de cette variante).
+	// `ecoute` (#799) : texte d'un haut-parleur COMPACT posé sur l'énoncé, lu seulement
+	// quand l'enfant le touche (jamais automatiquement). Sert quand ce qu'il faut entendre
+	// n'est PAS la consigne : le mot complet d'un mot à trou (« pigeon » pour « pi@on »).
+	// `parle`, lui, peut être lu d'office (lecture auto du profil) : il ne doit donc pas
+	// contenir le mot complet. Absent = pas de haut-parleur, rendu inchangé.
 	| {
 			type: 'qcm';
 			question: string;
@@ -197,6 +202,7 @@ export type Exercise =
 			picto?: string;
 			ttsItems?: boolean;
 			variante?: QcmVariante;
+			ecoute?: string;
 	  }
 	// QCM MULTI-SÉLECTION (#253) — « Coche TOUTES les propriétés qui s'appliquent ». On
 	// montre une figure codée et EXACTEMENT 4 affirmations ; l'enfant coche celles qui

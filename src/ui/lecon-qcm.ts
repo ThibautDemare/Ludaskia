@@ -28,7 +28,7 @@ import {
 import { commKey } from '../core/utils';
 import { mathInline } from '../core/fraction-text';
 import { ttsAttr } from '../core/tts-text';
-import { bindConsigneTts, bindItemTts } from './consigne-tts';
+import { bindConsigneTts, bindEcouteMot, bindItemTts } from './consigne-tts';
 import { consigneRenforceeHTML } from './consigne-renforcee';
 import type { ItemTtsCible } from './consigne-tts';
 import { PONCT_MOTS, ponctView } from './ponctuation-view';
@@ -73,6 +73,7 @@ interface QcmQuestion {
 	picto?: string; // symbole décoratif doublant la consigne (#203, « ↔ » / « = »)
 	ttsItems?: boolean; // haut-parleur sur le mot-cible + chaque option (#203)
 	variante?: QcmVariante; // présentation boutons-symboles + cadre pointillé (#204)
+	ecoute?: string; // mot complet lu par le haut-parleur de l'énoncé (#799)
 }
 
 let lesson: LessonDef;
@@ -111,6 +112,7 @@ function questionDepuisExercice(l: LessonDef, ex: Extract<Exercise, { type: 'qcm
 		picto: ex.picto,
 		ttsItems: ex.ttsItems,
 		variante: ex.variante,
+		ecoute: ex.ecoute,
 	};
 }
 
@@ -280,6 +282,10 @@ function renderQuestion(): void {
 			.forEach((wrap, i) => cibles.push({ anchor: wrap, texte: q.choices[i], dans: true }));
 		bindItemTts(cibles);
 	}
+	// Mot à trou (#799) : un haut-parleur sur l'énoncé, qui lit le mot COMPLET. Jamais sur
+	// les options : « gu », « ge » lus seuls ne veulent rien dire, et souffleraient la
+	// réponse. La consigne, elle, garde son bouton « Écouter » (seule lue d'office).
+	bindEcouteMot(sheets().querySelector('.sprint-q-qcm'), q.ecoute);
 }
 
 function answer(choiceIdx: number): void {

@@ -138,6 +138,8 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			picto: facultatif(texte(10)),
 			ttsItems: facultatif(booleen),
 			variante: facultatif(parmi('ponctuation')),
+			// Mot complet lu à la demande (#799) : un mot ou une courte forme conjuguée.
+			ecoute: facultatif(texte(200)),
 		},
 		(e, chemin) => {
 			if (!contient(e.choices, e.answer)) refuser(chemin, 'réponse absente des choix');

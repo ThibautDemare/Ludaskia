@@ -167,6 +167,10 @@ describe('« clique sur le mot » — chaque classe reçoit la méthode de SA t�
 		// désigne la FONCTION demandée item par item. Un panneau CE2 servi à un CM1 décrirait
 		// donc un autre exercice, et l'inverse ferait lire « épithète » à un CE2.
 		'fr-gram-clic-adj',
+		// #799 : la lettre g. Le CM1 tire en plus des formes conjuguées en -ger et -guer, où
+		// la raison n'est plus la position mais le radical du verbe ; le panneau CM1 le dit,
+		// celui du CE2 n'annonce pas des formes que l'enfant n'y rencontre jamais.
+		'fr-lettre-g',
 	];
 
 	it('les deux niveaux reçoivent bien deux contenus DISTINCTS', () => {

@@ -45,7 +45,7 @@ import { bindClicMot } from './clic-mot-interaction';
 import { bindSegmentMot } from './segment-mot-interaction';
 import { renderProblemeBoardHTML } from './lecon-probleme';
 import { brouillonHTML, bindBrouillon } from './brouillon';
-import { bindConsigneTts } from './consigne-tts';
+import { bindConsigneTts, bindEcouteMot } from './consigne-tts';
 import { focaliserChamp } from './anti-suggestion';
 import { monterBoutonAide } from './aide-exercice';
 import { radioVisee } from './segment';
@@ -482,6 +482,9 @@ function monterQcm(
 				return html`<button type="button" class="bp-choice" role="radio" data-value="${c}" data-i="${i}" aria-checked="false" tabindex="${i === 0 ? '0' : '-1'}"${aria}>${vue(i)}</button>`;
 			}),
 		)}</div>`.balisage;
+	// Mot à trou (#799) : haut-parleur du mot complet sur l'énoncé, comme en leçon et en
+	// révision. Le bilan ne retire pas cet appui : c'est le mot qu'on aurait dicté en classe.
+	bindEcouteMot(stage.querySelector('.bp-enonce'), q.ecoute);
 	let choisi: string | null = null;
 	const boutons = [...stage.querySelectorAll<HTMLButtonElement>('.bp-choice')];
 	const caseTrou = stage.querySelector<HTMLElement>('.bp-trou');

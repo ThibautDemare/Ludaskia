@@ -63,8 +63,9 @@ describe('core/ordre — helpers', () => {
 		// sujet) + 1 leçon « Repère le groupe nominal » (#716, geste à deux bornes)
 		// + 1 leçon « Nomme les mots du groupe » (#731, appariement mot ↔ étiquette)
 		// + 1 leçon « Clique sur l'adjectif » (#528, partagée CE2/CM1 — au CM1 c'est la
-		// FONCTION, épithète ou attribut, qui est demandée) = 74.
-		expect(ordreLecons('francais', 'cm1')).toHaveLength(74);
+		// FONCTION, épithète ou attribut, qui est demandée)
+		// + 1 leçon « La lettre g : g, gu ou ge » (#799, partagée CE2/CM1) = 75.
+		expect(ordreLecons('francais', 'cm1')).toHaveLength(75);
 		// Niveau sans ordre défini → liste vide (fallback ordre de déclaration).
 		expect(ordreLecons('math', 'cp')).toEqual([]);
 		expect(ordreLecons('inconnue' as SubjectId, 'ce2')).toEqual([]);

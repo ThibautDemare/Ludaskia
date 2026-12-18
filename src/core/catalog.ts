@@ -33,6 +33,7 @@ import { ACCORD_GN_LESSONS } from '../data/francais/accord-groupe-nominal';
 import { PARTICIPE_LESSONS } from '../data/francais/participe-passe-etre';
 import { HOMOPHONE_LESSONS } from '../data/francais/homophones';
 import { MBP_LESSONS } from '../data/francais/mbp';
+import { LETTRE_G_LESSONS } from '../data/francais/lettre-g';
 import { MESURE_LESSONS } from '../data/maths/mesures';
 import { DUREE_ECOULEE_LESSONS } from '../data/maths/duree-ecoulee';
 import { MONNAIE_LESSONS } from '../data/maths/monnaie';
@@ -913,6 +914,17 @@ const MBP_LESSONS_DEFS: LessonDef[] = toLessonDefs(MBP_LESSONS, {
 	rubrique: (d) => d.rubrique,
 });
 
+/* ---------- Orthographe — la lettre g et ses sons : g, gu ou ge (#799) ----------
+   QCM 3 options sur banque taguée par niveau, rubrique « Les règles » (à côté du m/b/p).
+   Niveaux DÉRIVÉS de la banque (`bankByLevel`) : CE2 et CM1, le CM1 y ajoutant des formes
+   conjuguées en -ger et -guer. Pas de CE1, cf. l'issue. */
+const LETTRE_G_LESSONS_DEFS: LessonDef[] = toLessonDefs(LETTRE_G_LESSONS, {
+	subject: 'francais',
+	category: ORTHO_CATEGORY_ID,
+	levels: (d) => d.exerciseType.levels ?? ['ce2'],
+	rubrique: (d) => d.rubrique,
+});
+
 /* ---------- Catalogue des leçons « Vocabulaire » (#108) ----------
    Ordre alphabétique : l'enfant range une suite de mots (interaction tuiles,
    runner ui/lecon-ordre.ts). Mono-mode ; le repli texte (fiche/bilan/révision)
@@ -1128,6 +1140,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...ACCORD_GN_LESSONS_DEFS,
 	...HOMOPHONE_LESSONS_DEFS,
 	...MBP_LESSONS_DEFS,
+	...LETTRE_G_LESSONS_DEFS,
 	...VOCAB_LESSONS_DEFS,
 	...SENS_FIGURE_LESSONS_DEFS,
 	...HOMONYMIE_LESSONS_DEFS,

@@ -27,7 +27,7 @@ const SEED_CM1 = `(() => {
 	localStorage.removeItem('ludaskia_encadrant_lock');
 })();`;
 
-const HASH = 'app.html#mode-math-multiples-2-3-5';
+const HASH = 'mode-math-multiples-2-3-5';
 const TUILES = '#lqmChoices .lqcm-multi-choice';
 
 test.beforeEach(async ({ page }) => {
@@ -59,7 +59,7 @@ async function lireListe(page: Page): Promise<Liste> {
 }
 
 async function ouvrir(page: Page): Promise<void> {
-	await page.goto(HASH, { waitUntil: 'networkidle' });
+	await gotoHash(page, HASH);
 	await expect(page.locator('#lqmChoices')).toBeVisible();
 }
 
@@ -198,7 +198,7 @@ test('journal encadrant : une entrée par nombre mal traité, avec deux réponse
 	await cocherEtValider(page, [iErreur]);
 	const enCause = liste.multiples.filter(Boolean).length + 1; // les oublis + l'erreur
 
-	await page.goto('app.html#encadrant', { waitUntil: 'networkidle' });
+	await gotoHash(page, 'encadrant');
 	const carte = page.locator('.enc-err-lecon');
 	await expect(carte).toHaveCount(1);
 	await carte.locator('.enc-err-sum').click();
@@ -327,5 +327,67 @@ test('séance partagée : une liste validée sans rien cocher donne « aucun nom
 		expect(rep.attendue).not.toMatch(/^(Oui|Non)$/);
 	}
 
+	expect(errors).toEqual([]);
+});
+
+/* ---------- « Je ne sais pas, montre-moi » ---------- */
+
+async function montrerMoi(page: Page): Promise<void> {
+	await page.locator('#leconPasser').click();
+	await expect(page.locator('#lqmFeedback')).toBeVisible();
+	// La question est tranchée : plus de tuile à cocher, et le corrigé est affiché.
+	await expect(page.locator(`${TUILES}:disabled`)).not.toHaveCount(0);
+	await expect(page.locator('#lqmFeedback .lqm-synthese')).not.toBeEmpty();
+}
+
+async function ouvrirJournal(page: Page) {
+	await gotoHash(page, 'encadrant');
+	const carte = page.locator('.enc-err-lecon');
+	await expect(carte).toHaveCount(1);
+	await carte.locator('.enc-err-sum').click();
+	return carte.locator('.enc-err-item');
+}
+
+test('« montre-moi » sans rien cocher : le corrigé s’affiche, une seule entrée « n’a pas essayé » au journal', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrir(page);
+	const liste = await lireListe(page);
+	await montrerMoi(page);
+
+	// Le corrigé nomme les multiples (ou dit qu'il n'y en a aucun) : chaque multiple y figure.
+	const corrige = compact((await page.locator('#lqmFeedback .lqm-synthese').textContent()) ?? '');
+	for (const [i, n] of liste.nombres.entries()) {
+		if (liste.multiples[i]) expect(corrige).toContain(String(n));
+	}
+
+	const entrees = await ouvrirJournal(page);
+	await expect(entrees, 'une grille vide passée = un aveu, une seule entrée').toHaveCount(1);
+	await expect(entrees.first()).toHaveClass(/enc-err-item--passe/);
+	await expect(entrees.first().locator('.enc-err-q')).not.toBeEmpty();
+	await expect(entrees.first().locator('.enc-err-bonne')).toHaveText(/Réponse attendue\s*:\s*\S/);
+	expect(errors).toEqual([]);
+});
+
+test('« montre-moi » après une tuile cochée à tort : une entrée par nombre en cause, comme après « Vérifier »', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrir(page);
+	const liste = await jusquAUneListeMelee(page);
+	const iErreur = liste.multiples.indexOf(false);
+	await page.locator(TUILES).nth(iErreur).click();
+	await montrerMoi(page);
+
+	const enCause = liste.multiples.filter(Boolean).length + 1; // oublis + l'erreur
+	const entrees = await ouvrirJournal(page);
+	await expect(entrees).toHaveCount(enCause);
+	for (let k = 0; k < enCause; k++) {
+		const e = entrees.nth(k);
+		await expect(e).not.toHaveClass(/enc-err-item--passe/); // une tentative a eu lieu
+		await expect(e.locator('.enc-err-donnee')).toHaveText(/Réponse donnée\s*:\s*\S/);
+		await expect(e.locator('.enc-err-bonne')).toHaveText(/Réponse attendue\s*:\s*\S/);
+	}
 	expect(errors).toEqual([]);
 });

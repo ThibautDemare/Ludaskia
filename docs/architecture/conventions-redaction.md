@@ -781,6 +781,17 @@ Checklist de **jugement** (la présence d'une consigne, elle, est tenue par
 - **Un score nu** (« 4 sur 5 ») a un texte accessible qui dit ce qu'on compte
   (`libelleScoreLu`, `core/bilan-parcours.ts`).
 - **Une formule d'accompagnement** (« ensemble ») seulement si un adulte est présent.
+- **Le verbe de validation d'une consigne reprend le bouton de son écran** (#802) :
+  « vérifie » dans un runner de leçon (bouton « Vérifier »), « valide » seulement là où le
+  bouton s'appelle « Valider » (bilan guidé). Une consigne « puis valide » sous un bouton
+  « Vérifier » envoie l'enfant chercher un bouton qui n'existe pas.
+
+**Rejets écrits (#802, liste à cocher)** : (1) l'annonce de révélation « La réponse :
+Multiples de 3 : 12, 39 et 51. » (deux deux-points de suite) est gardée : le préfixe est le
+gabarit commun de #503 et la suite est la phrase de corrigé de la leçon, telle qu'imprimée ;
+(2) le journal parent écrit « 39 coché » / « 39 non coché » en réponses donnée et attendue,
+pas « à cocher » : sous les intitulés « Réponse donnée » / « Réponse attendue », la forme
+courte se lit sans ambiguïté.
 
 **Rejets écrits (#777)** : (1) le verbe de geste des boutons est « touche » (application
 pensée d'abord pour la tablette), pas « clique » ni « appuie » ; (2) « Je passe » (1re

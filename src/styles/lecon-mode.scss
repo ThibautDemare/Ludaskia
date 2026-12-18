@@ -712,6 +712,12 @@ html.anim-reduced .lqcm-ponct-trou.rempli {
 		padding-top: 6px;
 		background: var(--paper);
 	}
+	/* Focus non masqué (WCAG 2.4.11, #802) : une tuile atteinte au clavier défile AU-DESSUS du
+	   bloc collant (environ 145 px avec « Je ne sais pas » et la marge basse), pas dessous.
+	   Tenu par `e2e/multiples.spec.ts` (« petit écran, clavier »). */
+	.lqcm-multi--tuiles .lqcm-multi-choice {
+		scroll-margin-bottom: 170px;
+	}
 }
 /* Badge global TOUT-OU-RIEN + synthèse (redondante avec les cases marquées). */
 .lqm-badge {
@@ -789,12 +795,6 @@ html.anim-reduced .lqcm-ponct-trou.rempli {
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
 	line-height: 1.1;
-}
-/* Cochée : bordure plus épaisse en plus du fond plein (padding réduit d'autant, la tuile ne
-   bouge pas). */
-.lqcm-multi--tuiles .lqcm-multi-choice.is-selected {
-	border-width: 3px;
-	padding: 9px 7px;
 }
 /* Survol réservé aux appareils qui survolent vraiment : sur tablette (Firefox/Android), le
    survol reste collé après un tap, et une tuile DÉCOCHÉE garderait le contour accent d'une

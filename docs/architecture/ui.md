@@ -1507,6 +1507,13 @@ pas en fiche.
   quand le mode produit un `qcmMulti` ; parité `recordLessonRun` ; TTS via
   `bindConsigneTts`/`bindItemTts`. Utilisé par la leçon `geo-cm1-figures-proprietes` en
   **mode non recommandé** (le mode recommandé reste un vrai/faux mono-réponse sur `lecon-qcm.ts`).
+  **Rejets écrits (#802, relecteur-accessibilite, variante liste)** : (1) la légende de tuile
+  (`.lqm-legende`) reste à 14 px : une tuile fait environ 105 px de large à 360 px d'écran et
+  « coché à tort » doit tenir sur une ligne ; la légende double le picto et la ligne de
+  preuve, elle n'est pas la seule porteuse du sens ; (2) le verdict lu « Ce n'est pas ça. »
+  devant des oublis seuls, plus dur que le badge visible « Presque ! Regarde bien. », est le
+  verdict commun de tous les runners (`verdictKo`, #505) : l'adoucir pour cette seule variante
+  créerait un écart ; un changement de ton se décide pour tous les runners à la fois.
 - **`lecon-tuiles.ts`** — runner **tuiles** d'une leçon de numération (#98) : même
   forme « une question à la fois » que le QCM, mais l'enfant **pose une tuile**
   (signe/nombre) dans l'emplacement par **tap ou glisser-déposer** ; parité

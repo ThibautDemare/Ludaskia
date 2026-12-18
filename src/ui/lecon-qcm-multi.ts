@@ -479,7 +479,8 @@ function preuvesHTML(ex: QcmMulti, cochees: readonly string[]): SafeHtml {
 		const picto = n.sorte === 'oubli' ? 'question' : 'x';
 		return html`<li class="lqm-preuve lqm-preuve--${n.sorte}">${icon(picto)}<span><strong>${libelle}</strong> : ${preuveHTML(n.preuve)}</span></li>`;
 	});
-	return html`<ul class="lqm-preuves">${joindre(lignes)}</ul>`;
+	// `role="list"` : `list-style: none` fait perdre la sémantique de liste à WebKit/VoiceOver.
+	return html`<ul class="lqm-preuves" role="list">${joindre(lignes)}</ul>`;
 }
 
 /* Égalité d'une preuve (« 749 = 3 × 249 + 2 ») : elle se lit d'un bloc, donc ne se coupe

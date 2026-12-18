@@ -38,6 +38,7 @@ import {
 	renderItem,
 	TEXT_ANSWER_INPUT_ATTRS,
 	poserAuTrou,
+	trouAnnonceHTML,
 } from '../core/items';
 import { loadOrtho, saveOrtho, avancerMotRevision, motsDeListe } from '../core/orthographe/store';
 import { journaliserPaliersOrtho } from '../core/orthographe/paliers';
@@ -662,9 +663,13 @@ function renderQcm(it: Extract<RevItem, { kind: 'qcm' }>) {
 	// devient un cadre pointillé NEUTRE — jamais un « ? », qui est ici l'une des trois
 	// réponses — et les choix sont affichés par leur MOT (un « . » nu serait illisible).
 	const ponct = it.variante === 'ponctuation';
-	const blank = ponct
-		? html`<span class="lqcm-ponct-trou" aria-hidden="true"></span>`
-		: html`<span class="rev-blank">?</span>`;
+	// Le repère visuel est caché au lecteur d'écran, qui entend « (trou) » (#799), comme en
+	// leçon. Le cadre de ponctuation n'est jamais rempli ici : le marqueur reste.
+	const blank = trouAnnonceHTML(
+		ponct
+			? html`<span class="lqcm-ponct-trou" aria-hidden="true"></span>`
+			: html`<span class="rev-blank" aria-hidden="true">?</span>`,
+	);
 	// `enonceTexte` : échappe + GRAS « **…** » (#199/#203) + fractions empilées (#200),
 	// comme les runners leçon et sprint — le chemin QCM de la révision l'avait oublié (#264).
 	const q = poserAuTrou(enonceTexte(it.item.text), '@', blank);

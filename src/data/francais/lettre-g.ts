@@ -21,9 +21,14 @@
      (lange), figue (fige), mangue (mange), longue (longe), orgue (orge), collège
      (collègue), léger (léguer), large (largue), argent (arguent), linge (lingue),
      bagage (baguage), dragon (drageon), geai (gai) ;
-   - le tréma et le son de « aiguille » (critère 12), les mots rares ou étrangers ;
+   - le tréma et le son de « aiguille » (critère 12), les mots rares ou étrangers
+     (relecture pédagogique : zigzaguer, dirigeable, rechargeable) ;
    - « gare » et « girafe », qui servent de mots REPÈRES dans les explications et le
-     panneau d'étayage : en faire des questions donnerait la réponse en la nommant.
+     panneau d'étayage : en faire des questions donnerait la réponse en la nommant. Même
+     raison pour « blague » (le panneau CM1 cite « ils blaguaient ») et pour les verbes
+     protéger et blaguer, réservés aux exemples du panneau.
+   Formes de verbes en -ger : au moins trois prennent « g » (devant e ou i), sinon
+   l'enfant apprendrait « verbe en -ger = ge » au lieu de la règle de position.
 
    INVARIANT PROJET : la réponse est STOCKÉE dans l'item, jamais déduite au `check`. Le
    SON, lui, est DÉRIVÉ à la construction de la réponse et de la lettre suivante : c'est
@@ -58,10 +63,15 @@ export interface MotLettreG {
    quatre (a, e, i, o) : ni u, ni y, ni consonne, ni fin de mot (précision du 18/12 sur
    le critère 3). */
 export function lettreApresTrou(mot: string): string {
+	return lettreLue(mot).normalize('NFD').replace(/\p{M}/gu, '');
+}
+
+/* La même lettre, accent COMPRIS (« @êpe » → ê) : c'est celle que l'enfant voit, donc
+   celle que l'explication nomme. */
+function lettreLue(mot: string): string {
 	return mot
 		.slice(mot.indexOf('@') + 1, mot.indexOf('@') + 2)
-		.normalize('NFD')
-		.replace(/\p{M}/gu, '')
+		.normalize('NFC')
 		.toLowerCase();
 }
 
@@ -106,7 +116,7 @@ const GU_DEVANT_E_I: MotLettreG[] = [
 	commun('fati@e', 'gu'),
 	commun('@idon', 'gu'),
 	commun('@épard', 'gu'),
-	commun('bla@e', 'gu'),
+	commun('di@e', 'gu'),
 	commun('mu@et', 'gu'),
 	commun('ba@ette', 'gu'),
 	commun('@imauve', 'gu'),
@@ -154,6 +164,7 @@ const G_DEVANT_E_I: MotLettreG[] = [
 	commun('ma@ie', 'g'),
 	commun('a@ile', 'g'),
 	commun('fra@ile', 'g'),
+	commun('ti@e', 'g'),
 ];
 
 /* Le son de « girafe » devant a ou o : on écrit ge. */
@@ -167,15 +178,15 @@ const GE_DEVANT_A_O: MotLettreG[] = [
 	commun('bour@on', 'ge'),
 	commun('man@oire', 'ge'),
 	commun('villa@ois', 'ge'),
-	commun('diri@able', 'ge'),
-	commun('rechar@able', 'ge'),
+	commun('man@able', 'ge'),
 	commun('rou@ole', 'ge'),
 ];
 
-/* ---------- Formes conjuguées, CM1 seulement (12 [g] / 12 [ʒ]) ---------- */
+/* ---------- Formes conjuguées, CM1 seulement (12 [g] / 13 [ʒ]) ---------- */
 
-/* Verbes en -ger : le son de « girafe » se garde, d'où le e devant a ou o (et pas devant
-   e ou i, où g suffit — nous mangions, tu ranges : le contraste fait partie de la règle). */
+/* Verbes en -ger : le son de « girafe » se garde, d'où le e devant a ou o — et pas devant
+   e ou i, où g suffit (nous mangions, tu ranges, tu corriges, il neige) : le contraste
+   fait partie de la règle, sinon « verbe en -ger » se lirait « ge » partout. */
 const VERBES_GER: MotLettreG[] = [
 	forme('nous man@ons', 'ge', 'manger'),
 	forme('il na@ait', 'ge', 'nager'),
@@ -186,26 +197,27 @@ const VERBES_GER: MotLettreG[] = [
 	forme('nous voya@ons', 'ge', 'voyager'),
 	forme('je chan@ais', 'ge', 'changer'),
 	forme('nous corri@ons', 'ge', 'corriger'),
-	forme('il nei@ait', 'ge', 'neiger'),
 	forme('nous man@ions', 'g', 'manger'),
 	forme('tu ran@es', 'g', 'ranger'),
+	forme('tu corri@es', 'g', 'corriger'),
+	forme('il nei@e', 'g', 'neiger'),
 ];
 
 /* Verbes en -guer : le u fait partie du radical et reste dans toute la conjugaison,
-   MÊME devant a ou o, où la règle de position n'en demanderait pas. */
+   MÊME devant a ou o, où la règle de position n'en demanderait pas. Deux formes au plus
+   par verbe, pour que la règle ne se réduise pas à deux verbes reconnus de vue. */
 const VERBES_GUER: MotLettreG[] = [
 	forme('nous conju@ons', 'gu', 'conjuguer'),
-	forme('il navi@ait', 'gu', 'naviguer'),
-	forme('nous distin@ons', 'gu', 'distinguer'),
-	forme('nous dialo@ons', 'gu', 'dialoguer'),
-	forme('elle zigza@ait', 'gu', 'zigzaguer'),
-	forme('il fati@ait', 'gu', 'fatiguer'),
-	forme('nous navi@ons', 'gu', 'naviguer'),
-	forme('il distin@ait', 'gu', 'distinguer'),
 	forme('je conju@e', 'gu', 'conjuguer'),
-	forme('nous conju@ions', 'gu', 'conjuguer'),
-	forme('tu navi@es', 'gu', 'naviguer'),
+	forme('il navi@ait', 'gu', 'naviguer'),
+	forme('nous navi@ons', 'gu', 'naviguer'),
+	forme('nous distin@ons', 'gu', 'distinguer'),
+	forme('il distin@ait', 'gu', 'distinguer'),
+	forme('nous dialo@ons', 'gu', 'dialoguer'),
 	forme('vous dialo@iez', 'gu', 'dialoguer'),
+	forme('il fati@ait', 'gu', 'fatiguer'),
+	forme('nous fati@ons', 'gu', 'fatiguer'),
+	forme("ça m'intri@ait", 'gu', 'intriguer'),
 ];
 
 export const LETTRE_G_BANK: MotLettreG[] = [
@@ -220,10 +232,10 @@ export const LETTRE_G_BANK: MotLettreG[] = [
 /* Forme complète d'un item : le `@` rempli par la bonne réponse. */
 export const motCompletG = (item: MotLettreG): string => item.mot.replace('@', item.reponse);
 
-/* Le seul mot à trou, complété (« nous man@ons » → « mangeons ») : c'est lui que
-   l'explication cite, sans le pronom. */
+/* Le seul mot à trou, complété (« nous man@ons » → « mangeons », « ça m'intri@ait » →
+   « intriguait ») : c'est lui que l'explication cite, sans pronom ni élision. */
 function motCible(item: MotLettreG): string {
-	const jeton = item.mot.split(' ').find((m) => m.includes('@')) ?? item.mot;
+	const jeton = item.mot.split(/[\s']/).find((m) => m.includes('@')) ?? item.mot;
 	return jeton.replace('@', item.reponse);
 }
 
@@ -253,25 +265,29 @@ const AUTRE_SON: Record<SonLettreG, SonLettreG> = { dur: 'doux', doux: 'dur' };
 
 /* Explication affichée après la réponse (critère 7) : elle NOMME le son par son mot
    repère, puis donne la RAISON — la règle de position pour un mot, le radical du verbe
-   (infinitif cité) pour une forme conjuguée. */
+   (infinitif cité) pour une forme conjuguée. La lettre suivante est nommée telle que
+   l'enfant la voit, accent compris (« devant la lettre ê »). Les lettres ajoutées se
+   disent « un u », « un e », jamais « gu » ou « ge » écrits seuls, que l'œil comme
+   l'oreille liraient comme une syllabe. */
 export function explicationLettreG(item: MotLettreG): string {
 	const mot = motCible(item);
-	const lettre = lettreApresTrou(item.mot);
-	const son = `le g se prononce comme dans « ${REPERE[item.son]} »`;
-	const sinon = `un g tout seul se prononcerait comme dans « ${REPERE[AUTRE_SON[item.son]]} »`;
-	if (item.verbe !== undefined) {
-		const debut = `« ${mot} » vient du verbe « ${item.verbe} », où ${son}.`;
-		if (item.reponse === 'gu') {
-			const meme = ['a', 'o'].includes(lettre) ? `, même devant ${lettre}` : '';
-			return `${debut} Le u fait partie du radical : on le garde dans toute la conjugaison${meme}.`;
-		}
-		if (item.reponse === 'ge')
-			return `${debut} Devant ${lettre}, ${sinon} : on garde le e de « ${item.verbe} ».`;
-		return `${debut} Devant ${lettre}, le g tout seul suffit : pas besoin de e.`;
+	const lettre = `la lettre ${lettreLue(item.mot)}`;
+	const repere = REPERE[item.son];
+	const debut =
+		item.verbe === undefined
+			? `Dans « ${mot} », le g se prononce comme dans « ${repere} ».`
+			: `« ${mot} » vient du verbe « ${item.verbe} », où le g se prononce comme dans « ${repere} ».`;
+	if (item.verbe !== undefined && item.reponse === 'gu') {
+		const meme = ['a', 'o'].includes(lettreApresTrou(item.mot)) ? `, même devant ${lettre}` : '';
+		return `${debut} Le u fait partie du radical : on le garde dans toute la conjugaison${meme}.`;
 	}
-	const debut = `Dans « ${mot} », ${son}.`;
-	if (item.reponse === 'g') return `${debut} Devant ${lettre}, le g tout seul suffit.`;
-	return `${debut} Devant ${lettre}, ${sinon} : on écrit « ${item.reponse} ».`;
+	if (item.reponse === 'g') {
+		const sansE = item.verbe !== undefined ? ' : pas besoin de e' : '';
+		return `${debut} Devant ${lettre}, le g tout seul suffit${sansE}.`;
+	}
+	const ajout = item.reponse === 'gu' ? 'un u' : 'un e';
+	const sinon = `un g tout seul se prononcerait comme dans « ${REPERE[AUTRE_SON[item.son]]} »`;
+	return `${debut} Devant ${lettre}, ${sinon} : on ajoute ${ajout} pour garder le son de « ${repere} ».`;
 }
 
 /* ---------- Fabrique d'ExerciseType ---------- */
@@ -308,9 +324,10 @@ function lettreGType(): ExerciseType {
 	return {
 		levels: BANQUE_LETTRE_G.levels,
 		modes: MODES,
-		// Consigne de la fiche et du bilan (#777, critère 4) : sur papier, les trois choix
-		// se lisent et ne se prononcent pas.
-		consigne: 'Complète le mot avec « g », « gu » ou « ge ».',
+		// Consigne de la fiche à l'écran et de la séance partagée (#777, critère 4) : la même
+		// qu'en leçon, et pour la même raison (elle peut être lue à voix haute). Sur papier,
+		// la fiche d'un QCM porte « Coche la bonne réponse. » (`core/build.ts`).
+		consigne: CONSIGNE_ECRAN,
 		generate(opts?: GenerateOpts): Exercise {
 			return exerciceLettreG(tirerMotLettreG(opts?.level));
 		},
@@ -321,20 +338,26 @@ function lettreGType(): ExerciseType {
 /* ---------- Étayage de la notion (#490) ----------
    Les deux sons et leurs deux écritures, sans citer un mot de la banque : les exemples
    sont les deux mots repères (absents de la banque) et, au CM1, deux formes de verbes
-   qui n'y sont pas non plus (protéger, tanguer). Scopé par classe : le CM1 tire des
-   formes conjuguées, que le panneau du CE2 ne doit pas annoncer. */
+   qui n'y sont pas non plus (protéger, blaguer). Scopé par classe : le CM1 tire des
+   formes conjuguées, que le panneau du CE2 ne doit pas annoncer.
+   Le panneau est LU par son bouton « Écouter » (`ui/etayage-panneau.ts`), sans texte
+   parlé distinct : les écritures y sont donc NOMMÉES (« un g suivi d'un u »), jamais
+   écrites « gu » ou « ge » seules, que la synthèse vocale dirait comme une syllabe
+   (« ge » lu « je »). Exemples en phrase séparée, sans parenthèses (convention #528). */
 const REGLE_LETTRE_G =
-	'La lettre g se prononce comme dans « gare » ou comme dans « girafe ». Pour écrire le bon son, regarde la lettre qui suit.';
-const ETAPE_SON_GARE = 'Pour le g de « gare » : écris g devant a ou o, mais gu devant e ou i.';
-const ETAPE_SON_GIRAFE = 'Pour le g de « girafe » : écris g devant e ou i, mais ge devant a ou o.';
+	"La lettre g se prononce comme dans « gare » ou comme dans « girafe ». Pour savoir comment l'écrire, regarde la lettre qui suit.";
+const ETAPE_SON_GARE =
+	"Si tu entends le g de « gare », écris un g seul devant a ou o, mais un g suivi d'un u devant e ou i.";
+const ETAPE_SON_GIRAFE =
+	"Si tu entends le g de « girafe », écris un g seul devant e ou i, mais un g suivi d'un e devant a ou o.";
 
 const ETAYAGE_LETTRE_G_CE2 = etayageRedige(
 	'La lettre g et ses deux sons',
 	REGLE_LETTRE_G,
 	[
-		'Dis le mot dans ta tête : entends-tu le g de « gare » ou celui de « girafe » ?',
 		ETAPE_SON_GARE,
 		ETAPE_SON_GIRAFE,
+		'Ce u et ce e ne se prononcent pas : ils servent seulement à garder le son du g.',
 	],
 	'ce2',
 );
@@ -345,7 +368,7 @@ const ETAYAGE_LETTRE_G_CM1 = etayageRedige(
 	[
 		ETAPE_SON_GARE,
 		ETAPE_SON_GIRAFE,
-		'Un verbe garde le son de son infinitif : en -ger, il prend un e devant a ou o (nous protégeons) ; en -guer, il garde son u partout (le bateau tanguait).',
+		'Un verbe garde le son de son infinitif. Les verbes en -ger prennent un e devant a ou o. Exemple : « nous protégeons ». Les verbes en -guer gardent leur u à toutes les personnes. Exemple : « ils blaguaient ».',
 	],
 	'cm1',
 );
@@ -358,7 +381,8 @@ export const LETTRE_G_LESSONS: LettreGLessonDef[] = [
 	{
 		id: 'fr-lettre-g',
 		label: 'La lettre g : g, gu ou ge',
-		motsCles: ['g ou gu', 'g ou ge', 'lettre g', 'son du g', 'gu', 'ge'],
+		// Le vocabulaire de l'enfant, pas une redite du libellé (déjà indexé).
+		motsCles: ['son du g', 'g ou gu', 'g dur', 'g doux', 'gare girafe', 'guerre'],
 		rubrique: 'Les règles',
 		exerciseType: lettreGType(),
 		etayage: [ETAYAGE_LETTRE_G_CE2, ETAYAGE_LETTRE_G_CM1],

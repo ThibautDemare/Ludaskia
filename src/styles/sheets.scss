@@ -457,6 +457,50 @@ html.anim-reduced .mark.correct {
 	margin: 2px 0 4px;
 }
 
+/* Liste à cocher sur papier (#802) : la consigne « Entoure… », puis TOUS les nombres sur
+   une rangée (qui passe à la ligne si besoin), assez espacés pour qu'on les entoure au
+   crayon sans toucher le voisin. Pas de case : on entoure, on ne coche pas. Le séparateur
+   « ; » reste discret. Au corrigé, un CERCLE autour du nombre (indice de forme, survit au
+   N&B) entoure la valeur seule, pas son séparateur. */
+/* Marge HAUTE : dans un bilan, les listes se suivent sans filet, et le corrigé de l'une
+   collait à la consigne de la suivante. */
+.liste-print-consigne {
+	flex: 0 0 100%;
+	margin: 14px 0 8px;
+	font-weight: 600;
+}
+.qcm-print-choices.liste-print-nombres {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 18px;
+	padding: 4px 2px;
+}
+.liste-print-nombre {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 18px;
+	font-variant-numeric: tabular-nums;
+}
+.liste-print-valeur {
+	display: inline-block;
+	padding: 4px 10px;
+	border: 2px solid transparent;
+	border-radius: 999px;
+}
+.liste-print-nombre--entoure .liste-print-valeur {
+	border-color: var(--ink);
+	font-weight: 700;
+}
+.liste-print-sep {
+	color: var(--grey);
+}
+.liste-print-corrige {
+	flex: 0 0 100%;
+	margin: 8px 0 0;
+}
+
 /* Corrigé imprimable (#41) : réponses révélées sur la copie du parent. L'information
    est portée par le CONTENU (réponse écrite, ✓, chiffre) — pas par la couleur seule ;
    la teinte d'accent ne fait que distinguer du reste, et reste lisible en N&B. */

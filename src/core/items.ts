@@ -10,7 +10,8 @@ import { wrapGrandsNombres, parseNombreFr, formatReponseRevelee } from './nombre
 import { estSigneComparaison, paveSignesHTML } from './signes';
 import { attendueItem, corrigeIntercalation, libelleChoix } from './erreur-representation';
 import { normaliserRomain } from './chiffres-romains';
-import type { ChoiceView } from './exercise';
+import { separateurSuite, type ChoiceView } from './exercise';
+import { REPONSES_OUI_NON } from './qcm-liste';
 
 /* Opération posée (#97) : décrite par ses opérandes et son opérateur ; le rendu
    (grille de colonnes, cellules de résultat, produits partiels) est calculé par
@@ -21,6 +22,18 @@ export interface PosedSpec {
 	op: '+' | '-' | 'x';
 	a: number;
 	b: number;
+}
+
+/* Liste à cocher (#802) repliée en item : ce que le PAPIER en imprime. Voir `Item.liste`. */
+export interface ItemListe {
+	/** Consigne de la liste sur papier (« Entoure les multiples de 3. Il peut y en avoir… »). */
+	consigne: string;
+	/** Tous les nombres de la liste, dans son ordre. */
+	nombres: string[];
+	/** Ceux à entourer : le corrigé les entoure. */
+	aEntourer: string[];
+	/** Corrigé écrit (« Multiples de 3 : 39, 87 et 51. »). */
+	corrige: string;
 }
 
 export interface Item {
@@ -63,6 +76,14 @@ export interface Item {
 	// genLessonItem et renderItem.
 	choices?: string[];
 	choicesView?: ChoiceView[];
+	// Liste à cocher repliée (#802) : l'item a DEUX faces, chacune fidèle à son support.
+	// À l'écran (bilan guidé, révision, séance partagée), pas de grille à cocher : UNE
+	// question oui/non sur un nombre de la liste (`text`, `answer` « Oui »/« Non »), jouée
+	// en boutons radio. Sur papier, la liste ENTIÈRE, à entourer, et son corrigé. Les choix
+	// Oui/Non ne sont donc PAS dans `choices` : `choices` dit ce que le papier imprime
+	// (#289, gate `impression-gate`), et le papier imprime les nombres. `renderItem` les
+	// ajoute à l'écran seulement.
+	liste?: ItemListe;
 	_lesson?: string;
 	// Journal d'erreurs (#391) : posé sur les cellules-CHIFFRES du RÉSULTAT d'une
 	// opération posée. Permet à session.verify d'agréger les cellules d'une même grille
@@ -559,9 +580,40 @@ function groupeChoixHTML(it: Item, ctx: RenderContext, id: string, nom: string):
     <input type="hidden" class="ans"${attribut('id', id)}${attribut('data-answer', String(it.answer))}${attendue}${lessonAttr(ctx)}><span class="mark"${attribut('data-for', id)}></span>`;
 }
 
+/* Liste à cocher (#802) sur PAPIER : sa consigne (« Entoure… »), puis tous ses nombres
+   en rangée, espacés pour qu'on puisse les entourer au crayon. Le corrigé entoure ceux qui
+   étaient à entourer (un cercle : indice de forme, pas de couleur) et écrit le corrigé.
+   Les nombres sont les choix imprimés de l'item (`.qcm-print-choices`), sans case : on
+   n'y coche rien. Ils sont séparés par « ; » (`separateurSuite`) et pas seulement par
+   un blanc : deux nombres voisins comme « 41 696 » se liraient 41 696, un seul nombre à
+   cinq chiffres. Le cercle du corrigé n'entoure que le nombre, pas son séparateur. */
+function listePapierHTML(l: ItemListe, ctx: RenderContext): SafeHtml {
+	const aEntourer = new Set(l.aEntourer);
+	const sep = separateurSuite('nombres').trim();
+	const nombres = joindre(
+		l.nombres.map((n, i) => {
+			const entoure = ctx.corrigeMode && aEntourer.has(n);
+			const cls = entoure ? 'liste-print-nombre liste-print-nombre--entoure' : 'liste-print-nombre';
+			const suite =
+				i < l.nombres.length - 1 ? html`<span class="liste-print-sep">${sep}</span>` : VIDE;
+			return html`<li class="${cls}"><span class="liste-print-valeur">${n}</span>${suite}</li>`;
+		}),
+	);
+	const corrige = ctx.corrigeMode
+		? html`<p class="liste-print-corrige"><span class="ans-corrige">${l.corrige}</span></p>`
+		: VIDE;
+	return html`<p class="liste-print-consigne">${l.consigne}</p><ul class="qcm-print-choices liste-print-nombres">${nombres}</ul>${corrige}`;
+}
+
 export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 	// Opération posée : déployée en grille de colonnes (plusieurs champs .ans).
 	if (it.kind === 'posed' && it.posed) return posedGridHTML(it.posed, ctx);
+	// Liste à cocher repliée (#802) : la liste entière sur papier, une question oui/non à
+	// l'écran (cf. `Item.liste`).
+	if (it.liste) {
+		if (ctx.printMode) return listePapierHTML(it.liste, ctx);
+		return qcmChoixHTML({ ...it, choices: [...REPONSES_OUI_NON] }, ctx);
+	}
 	// QCM imprimable (#289) : un item porteur de `choices` est rendu en cases à cocher,
 	// à trou ou non, en impression.
 	if (ctx.printMode && estItemQcm(it)) return qcmCheckboxHTML(it, ctx);

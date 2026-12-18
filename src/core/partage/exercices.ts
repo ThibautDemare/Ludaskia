@@ -13,7 +13,14 @@
    choix. Faux, ils lèveraient une erreur chez l'enfant au lieu d'un refus propre
    du lien (critère 29).
    ============================================================ */
-import type { CalculEtape, ChoiceView, Exercise, ProblemeEtape, TableauColonne } from '../exercise';
+import type {
+	CalculEtape,
+	ChoiceView,
+	Exercise,
+	ListeACocher,
+	ProblemeEtape,
+	TableauColonne,
+} from '../exercise';
 import {
 	booleen,
 	chaine,
@@ -52,6 +59,14 @@ const valeur = nombre(-1e12, 1e12);
 const intervalle = tuple<[number, number]>(valeur, valeur);
 
 const vueChoix = objet<ChoiceView>({ html: fragment, label: nonVide(200) });
+
+/** Ce que porte une liste à cocher (#802), en plus de ses propositions. */
+const listeACocher = objet<ListeACocher>({
+	justifications: liste(nonVide(300), { min: 1, max: 8 }),
+	bravo: nonVide(600),
+	consignePapier: nonVide(300),
+	corrigePapier: nonVide(600),
+});
 
 /** Mot de l'atelier d'orthographe (formats `motCache`, `tuiles`, `dictee`). */
 const motOrtho = chaine({ min: 1, max: 40, motif: MOTIF_MOT });
@@ -152,13 +167,20 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			type: parmi('qcmMulti'),
 			question,
 			propositions: liste(nonVide(300), { min: 2, max: 8 }),
-			correctes: liste(nonVide(300), { min: 1, max: 8 }),
+			// Vide admis pour une liste à cocher (#802) : « aucun » y est une réponse. Sans
+			// liste, au moins une bonne proposition (vérifié ci-dessous).
+			correctes: liste(nonVide(300), { max: 8 }),
 			figure: facultatif(fragment),
 			parle: facultatif(parle),
+			liste: facultatif(listeACocher),
 		},
 		(e, chemin) => {
 			if (!e.correctes.every((c) => contient(e.propositions, c)))
 				refuser(chemin, 'bonne réponse hors des propositions');
+			if (!e.liste && e.correctes.length === 0) refuser(chemin, 'aucune bonne réponse');
+			// Le runner lit la preuve d'un nombre à SA place dans la liste.
+			if (e.liste && e.liste.justifications.length !== e.propositions.length)
+				refuser(chemin, 'preuves et propositions désalignées');
 		},
 	),
 	tuilesNombre: objet<Ex<'tuilesNombre'>>(

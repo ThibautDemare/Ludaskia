@@ -343,7 +343,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--ok',
 		arriere: '--ok-soft',
-		ou: 'lecon-mode.scss .mode-btn-badge, .sprint-choice.correct ; lessons.scss .posee-input.correct (fiche, et révision depuis #503) ; bilan-parcours.scss .bp-verdict--reussi (verdict « Réussi » du récapitulatif, #777)',
+		ou: 'lecon-mode.scss .mode-btn-badge, .sprint-choice.correct, .lqm-bravo et .lqm-legende sur .is-hit (liste à cocher, #802) ; lessons.scss .posee-input.correct (fiche, et révision depuis #503) ; bilan-parcours.scss .bp-verdict--reussi (verdict « Réussi » du récapitulatif, #777)',
 	},
 	// Bandeau des réussites en fin de partie du parcours de bilan (#777) : texte NOIR sur le
 	// vert pâle, la pastille verte n'étant que l'icône. Surface nouvelle pour `--ink`, absente
@@ -361,7 +361,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--ko',
 		arriere: '--ko-soft',
-		ou: 'lecon-mode.scss .sprint-choice.wrong ; lessons.scss .posee-input.wrong (fiche, et révision depuis #503)',
+		ou: 'lecon-mode.scss .sprint-choice.wrong, .lqm-legende sur .is-false (liste à cocher, #802) ; lessons.scss .posee-input.wrong (fiche, et révision depuis #503)',
 	},
 	{
 		avant: '--ko',
@@ -392,7 +392,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--warn-text',
 		arriere: '--warn-bg',
-		ou: 'lessons.scss .lz-level ; lecon-mode.scss .lqcm-multi-choice.is-missed, .lqm-badge--revoir ; guide.scss .g-badge--renforcer ; vitrine.scss .v-enc-badge--encours ; bilan-parcours.scss .bp-verdict--presque (verdict « Presque ») et .bp-seuil (règle des 60 %), #777',
+		ou: 'lessons.scss .lz-level ; lecon-mode.scss .lqcm-multi-choice.is-missed (et sa .lqm-legende, #802), .lqm-badge--revoir ; guide.scss .g-badge--renforcer ; vitrine.scss .v-enc-badge--encours ; bilan-parcours.scss .bp-verdict--presque (verdict « Presque ») et .bp-seuil (règle des 60 %), #777',
 	},
 ];
 

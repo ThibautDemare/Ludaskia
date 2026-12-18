@@ -25,11 +25,24 @@
    verdict avant la fin. « Valider » s'active dès qu'une proposition est cochée, comme en
    jeu libre ; il note la grille avec la même règle tout-ou-rien (`selectionJuste`), sans
    rien marquer, puis passe à la question suivante.
+
+   Variante LISTE À COCHER (#802), portée par la donnée (`liste` sur l'exercice) : 6 à 8
+   nombres en TUILES (`.lqcm-multi--tuiles`), de zéro à tous à cocher. Ce qui change, et
+   seulement quand la question porte une liste :
+   - zéro coché est une RÉPONSE : « Vérifier » est actif dès l'affichage (sans
+     confirmation, qui ferait deviner qu'« aucun » est suspect), et une ligne fixe sous la
+     grille dit qu'il peut n'y en avoir aucun ;
+   - la correction sépare les OUBLIS des nombres COCHÉS À TORT, chacun avec sa preuve
+     (`corrigerListe`, core/qcm-liste.ts), au lieu des « bonnes propriétés » ;
+   - le journal reçoit UNE entrée par nombre en cause (`erreursListe`), en jeu libre comme
+     en séance partagée ;
+   - pas de haut-parleur par tuile : lire « 39 » n'aide pas, la consigne lue suffit.
+   Sans `liste` (figures-proprietes, #253), rien ne change.
    ============================================================ */
 import { getLessonById } from '../core/catalog';
 import type { LessonDef } from '../core/catalog';
 import { niveauLecon } from '../core/niveau-actif';
-import type { Exercise, ExerciseMode } from '../core/exercise';
+import type { Exercise, ExerciseMode, ListeACocher } from '../core/exercise';
 import { figureBlock } from '../core/items';
 import { ttsAttr } from '../core/tts-text';
 import { icon } from './icon';
@@ -48,7 +61,21 @@ import {
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
 import { capterErreur } from './erreur-capture';
-import { entreeTentativePassee } from '../core/erreur-representation';
+import {
+	entreeTentativePassee,
+	enonceListeJournal,
+	erreursListe,
+} from '../core/erreur-representation';
+import {
+	corrigerListe,
+	nombresEnCause,
+	sortesListe,
+	LIBELLE_A_TORT,
+	LIBELLE_OUBLI,
+	LIGNE_COMBIEN,
+	type QcmMulti,
+	type SorteNombre,
+} from '../core/qcm-liste';
 import {
 	capterPasse,
 	decisionHTML,
@@ -57,7 +84,7 @@ import {
 	revelerSolution,
 	wirePasser,
 } from './lecon-passer';
-import { html, joindre, type SafeHtml, brut } from '../core/html';
+import { html, joindre, type SafeHtml, brut, VIDE } from '../core/html';
 import {
 	brancherDecisionPartage,
 	decisionPartageHTML,
@@ -79,6 +106,9 @@ interface QuestionMulti {
 	correctes: string[]; // sous-ensemble VRAI stocké
 	consigne: string;
 	parle: string;
+	/** Liste à cocher (#802) : présente, la question se joue en tuiles de nombres et se
+	 *  corrige nombre par nombre. Sérialisée avec la question (reprise #498). */
+	liste?: ListeACocher;
 }
 
 let lesson: LessonDef;
@@ -106,6 +136,21 @@ function questionDepuisExercice(ex: Extract<Exercise, { type: 'qcmMulti' }>): Qu
 		correctes: ex.correctes,
 		consigne: ex.question,
 		parle: ex.parle ?? ex.question,
+		liste: ex.liste,
+	};
+}
+
+/* La question redevient l'exercice qu'elle était : la correction d'une liste et sa mise en
+   forme pour le journal vivent dans core (`corrigerListe`, `erreursListe`), qui lisent un
+   exercice. Rien n'est recalculé : les bonnes réponses sont celles stockées. */
+function exerciceDe(q: QuestionMulti): QcmMulti {
+	return {
+		type: 'qcmMulti',
+		question: q.consigne,
+		propositions: q.propositions,
+		correctes: q.correctes,
+		figure: q.figure,
+		liste: q.liste,
 	};
 }
 
@@ -206,6 +251,13 @@ function renderQuestion(): void {
 	const consigneHTML = brut(
 		html`${q.consigne}`.balisage.replace(/toutes/i, (m) => html`<strong>${m}</strong>`.balisage),
 	);
+	// Liste à cocher (#802) : grille de tuiles au lieu de la pile de lignes, et ligne fixe
+	// « Il peut y en avoir… » sous la grille (sans compteur : elle ne dit rien de la liste).
+	const tuiles = q.liste !== undefined;
+	const classesGrille = tuiles
+		? 'lqcm-multi-choices lqcm-multi--tuiles'
+		: 'sprint-choices sprint-choices--pile lqcm-multi-choices';
+	const combien = tuiles ? html`<p class="lqm-combien">${LIGNE_COMBIEN}</p>` : VIDE;
 	sheets().innerHTML = html`
     <div class="sprint sprint-lecon">
       ${leconProgressHTML(idx, questions.length)}
@@ -213,7 +265,7 @@ function renderQuestion(): void {
         ${leconTitreHTML(lesson, s?.niveau)}
         ${figureBlock(q.figure)}
         <p class="sprint-q lqcm-multi-consigne"${ttsAttr(q.parle)}>${consigneHTML}</p>
-        <div class="sprint-choices sprint-choices--pile lqcm-multi-choices" id="lqmChoices" role="group" aria-label="${q.consigne}">
+        <div class="${classesGrille}" id="lqmChoices" role="group" aria-label="${q.consigne}">
           ${joindre(
 						q.propositions.map(
 							(p, i) => html`<div class="lqcm-multi-wrap">
@@ -225,10 +277,11 @@ function renderQuestion(): void {
 						),
 					)}
         </div>
+        ${combien}
         ${
 					s
 						? decisionPartageHTML('lqmValider', 'lqcm-multi-decide')
-						: decisionHTML('lqmValider', { classeBloc: 'lqcm-multi-decide' })
+						: decisionHTML('lqmValider', { classeBloc: 'lqcm-multi-decide', actif: tuiles })
 				}
         <!-- Région live (#467) : porte la RÉVÉLATION d'une question passée. Le verdict
              ordinaire, lui, est annoncé proposition par proposition (sr-only posé sur chaque
@@ -245,7 +298,8 @@ function renderQuestion(): void {
 	if (s)
 		decision = brancherDecisionPartage(sheets(), {
 			validerId: 'lqmValider',
-			repondu: () => selected.size > 0,
+			// Liste (#802) : une grille vide est une réponse, « Valider » reste actif.
+			repondu: () => tuiles || selected.size > 0,
 			onValider: () => validerPartage(s),
 		});
 	else {
@@ -253,6 +307,9 @@ function renderQuestion(): void {
 		wirePasser(sheets(), passer); // « Je ne sais pas, montre-moi » (#467)
 	}
 	bindConsigneTts(sheets()); // bouton « Écouter » sur la consigne (#42)
+	// Pas de haut-parleur par tuile pour une liste (#802, avis designer) : la consigne lue
+	// suffit, et huit haut-parleurs encombreraient une grille de nombres.
+	if (tuiles) return;
 	// TTS par proposition (#203) : haut-parleur ajouté DANS chaque ligne, après le toggle.
 	const cibles: ItemTtsCible[] = [];
 	sheets()
@@ -272,8 +329,10 @@ function toggle(i: number, btn: HTMLButtonElement): void {
 	if (box) box.innerHTML = icon(coche ? 'check-square' : 'square').balisage;
 	// Séance partagée : cocher ou décocher décoche « Je ne sais pas » et recalcule « Valider »
 	// (même règle : au moins une proposition cochée).
+	// Une liste (#802) garde « Vérifier » actif : zéro coché y est une réponse.
 	if (decision) decision.widgetTouche();
-	else (sheets().querySelector('#lqmValider') as HTMLButtonElement).disabled = selected.size === 0;
+	else if (!questions[idx].liste)
+		(sheets().querySelector('#lqmValider') as HTMLButtonElement).disabled = selected.size === 0;
 }
 
 function valider(): void {
@@ -281,6 +340,10 @@ function valider(): void {
 	if (valBtn.disabled || validated) return; // rien de coché, ou déjà validé
 	validated = true;
 	const q = questions[idx];
+	if (q.liste) {
+		validerListe(q, q.liste);
+		return;
+	}
 	const bonnes = new Set(q.correctes);
 	// TOUT-OU-RIEN, lu une seule fois (`selectionJuste`) : le même verdict sert au score, au
 	// journal et — question passée (#467) — à savoir si la grille cochée était déjà juste.
@@ -289,37 +352,12 @@ function valider(): void {
 	sheets()
 		.querySelectorAll<HTMLButtonElement>('#lqmChoices .lqcm-multi-choice')
 		.forEach((btn, i) => {
-			btn.classList.remove('is-selected');
 			const estBonne = bonnes.has(q.propositions[i]);
 			const cochee = selected.has(i);
-			const box = btn.querySelector('.lqcm-multi-box');
-			// Verdict annoncé au lecteur d'écran (la case est `aria-hidden` → l'état ne passe
-			// pas par le seul pictogramme ni la seule couleur). sr-only par bouton.
-			// Le verdict dit l'ÉTAT coché AVANT le jugement : une fois figé, le bouton n'annonce
-			// plus `aria-pressed` (#543), et « correcte » seul se comprenait « la proposition est
-			// vraie ». Aucun participe accordé : l'enfant entend le texte de la proposition, qui
-			// peut être masculin, pas le mot « proposition ».
-			let verdict = '';
-			if (estBonne && cochee) {
-				btn.classList.add('is-hit'); // coché à raison → vert + ✓
-				if (box) box.innerHTML = icon('check').balisage;
-				verdict = "tu as coché, c'est juste";
-			} else if (estBonne && !cochee) {
-				btn.classList.add('is-missed'); // oublié → ambre (pas rouge), picto « ? » distinct
-				if (box) box.innerHTML = icon('question').balisage;
-				verdict = 'pas coché, il fallait cocher';
-			} else if (!estBonne && cochee) {
-				btn.classList.add('is-false'); // coché à tort → rouge + ✗
-				if (box) box.innerHTML = icon('x').balisage;
-				verdict = "tu as coché, c'est faux";
-			}
-			// décoché à raison → neutre (aucune classe, aucune annonce)
-			if (verdict) {
-				const sr = document.createElement('span');
-				sr.className = 'sr-only';
-				sr.textContent = ` (${verdict})`;
-				btn.appendChild(sr);
-			}
+			let sorte: SorteNombre = 'bien';
+			if (estBonne && !cochee) sorte = 'oubli';
+			else if (!estBonne && cochee) sorte = 'erreur';
+			marquerTuile(btn, sorte, cochee, false);
 		});
 	if (correct) score++;
 	// Journal des erreurs (#391) : une entrée par question ratée. La garde `validated`
@@ -361,6 +399,204 @@ function valider(): void {
 			},
 		},
 	);
+}
+
+/* ---------- Liste à cocher (#802) ---------- */
+
+/* Nombres cochés, dans l'ORDRE DE LA LISTE (pas des clics) : la correction et le journal
+   lisent les tuiles de gauche à droite, comme l'enfant. */
+function cocheesListe(q: QuestionMulti, coches: ReadonlySet<number>): string[] {
+	return [...coches].sort((a, b) => a - b).map((i) => q.propositions[i]);
+}
+
+/* Marquage d'une proposition après « Valider », commun aux propriétés de figures et à la
+   liste (#802). Quatre états, jamais tout repassé en vert : coché à raison (vert + ✓),
+   oublié (ambre, pas rouge : un oubli n'est pas une faute ; picto « ? » distinct), coché à
+   tort (rouge + ✗), laissé à raison (neutre : aucune classe, aucune annonce).
+   Verdict annoncé au lecteur d'écran par un `sr-only` par bouton (la case est
+   `aria-hidden` : l'état ne passe ni par le seul picto ni par la seule couleur). Il dit
+   l'ÉTAT coché AVANT le jugement : une fois figé, le bouton n'annonce plus `aria-pressed`
+   (#543), et « correcte » seul se comprenait « la proposition est vraie ». Aucun participe
+   accordé : l'enfant entend le texte de la proposition, qui peut être masculin.
+   Liste seulement : une LÉGENDE écrite sous le nombre, visuelle (`aria-hidden`) puisque le
+   lecteur d'écran a déjà son verdict et l'entendrait deux fois. Pas d'opacité réduite sur
+   la tuile neutre (contraste). */
+const ETATS_TUILE: Record<
+	SorteNombre,
+	{ classe: string; picto: 'check' | 'question' | 'x'; legende: string; verdict: string }
+> = {
+	bien: {
+		classe: 'is-hit',
+		picto: 'check',
+		legende: 'bien coché',
+		verdict: "tu as coché, c'est juste",
+	},
+	oubli: {
+		classe: 'is-missed',
+		picto: 'question',
+		legende: LIBELLE_OUBLI.toLowerCase(),
+		verdict: 'pas coché, il fallait cocher',
+	},
+	erreur: {
+		classe: 'is-false',
+		picto: 'x',
+		legende: LIBELLE_A_TORT.toLowerCase(),
+		verdict: "tu as coché, c'est faux",
+	},
+};
+
+function marquerTuile(
+	btn: HTMLButtonElement,
+	sorte: SorteNombre,
+	cochee: boolean,
+	avecLegende: boolean,
+): void {
+	btn.classList.remove('is-selected');
+	if (sorte === 'bien' && !cochee) return; // laissée à raison : neutre
+	const etat = ETATS_TUILE[sorte];
+	btn.classList.add(etat.classe);
+	const box = btn.querySelector('.lqcm-multi-box');
+	if (box) box.innerHTML = icon(etat.picto).balisage;
+	if (avecLegende) {
+		const legende = document.createElement('span');
+		legende.className = 'lqm-legende';
+		legende.setAttribute('aria-hidden', 'true');
+		legende.textContent = etat.legende;
+		btn.appendChild(legende);
+	}
+	const sr = document.createElement('span');
+	sr.className = 'sr-only';
+	sr.textContent = ` (${etat.verdict})`;
+	btn.appendChild(sr);
+}
+
+/* Les preuves, une ligne par nombre en cause, dans l'ordre de la liste : picto, libellé en
+   tête (« Oublié », « Coché à tort »), puis la preuve par la multiplication ou la division.
+   Même texte que `corrigerListe(...).lignes`, lu par le lecteur d'écran. */
+function preuvesHTML(ex: QcmMulti, cochees: readonly string[]): SafeHtml {
+	const lignes = nombresEnCause(ex, cochees).map((n) => {
+		const libelle = n.sorte === 'oubli' ? LIBELLE_OUBLI : LIBELLE_A_TORT;
+		const picto = n.sorte === 'oubli' ? 'question' : 'x';
+		return html`<li class="lqm-preuve lqm-preuve--${n.sorte}">${icon(picto)}<span><strong>${libelle}</strong> : ${preuveHTML(n.preuve)}</span></li>`;
+	});
+	return html`<ul class="lqm-preuves">${joindre(lignes)}</ul>`;
+}
+
+/* Égalité d'une preuve (« 749 = 3 × 249 + 2 ») : elle se lit d'un bloc, donc ne se coupe
+   pas en fin de ligne (« 749 = 3 » puis « × 249 + 2 » à la ligne suivante). Le texte n'est
+   pas modifié : seul un `span` insécable l'entoure, à l'écran. */
+const EGALITE = /\d+ = \d+ × \d+(?: \+ \d+)?/g;
+function preuveHTML(preuve: string): SafeHtml {
+	const morceaux: SafeHtml[] = [];
+	let fin = 0;
+	for (const m of preuve.matchAll(EGALITE)) {
+		morceaux.push(
+			html`${preuve.slice(fin, m.index)}`,
+			html`<span class="lqm-egalite">${m[0]}</span>`,
+		);
+		fin = m.index + m[0].length;
+	}
+	morceaux.push(html`${preuve.slice(fin)}`);
+	return joindre(morceaux);
+}
+
+/* Journal (#391, critère 9) : une entrée par nombre en cause, jamais un « c'est faux »
+   global. Partagé par « Vérifier » et par une grille commencée puis passée (#467). */
+function erreursListeRunner(q: QuestionMulti, coches: ReadonlySet<number>): ErreurRunner[] {
+	return erreursListe(exerciceDe(q), cocheesListe(q, coches)).map((e) => ({
+		text: e.enonce,
+		donnee: e.donnee,
+		attendue: e.attendue,
+		lessonId: lesson.id,
+	}));
+}
+
+function journaliserErreursListe(q: QuestionMulti, coches: ReadonlySet<number>): void {
+	for (const e of erreursListeRunner(q, coches)) capterErreur({ ...e, mode: 'lecon' });
+}
+
+/* « Vérifier » sur une liste : marque les tuiles, compte, journalise, puis affiche le bravo
+   (liste juste) ou les preuves. */
+function validerListe(q: QuestionMulti, liste: ListeACocher): void {
+	const ex = exerciceDe(q);
+	const cochees = cocheesListe(q, selected);
+	const sortes = sortesListe(ex, cochees);
+	const correction = corrigerListe(ex, cochees);
+	sheets()
+		.querySelectorAll<HTMLButtonElement>('#lqmChoices .lqcm-multi-choice')
+		.forEach((btn, i) => marquerTuile(btn, sortes[i], selected.has(i), true));
+	if (correction.juste) score++;
+	else journaliserErreursListe(q, selected);
+	figerQuestion(sheets());
+	// Liste juste : le bravo du pédagogue, qui NOMME les nombres (ou dit qu'il n'y en avait
+	// aucun : sans ça, une grille vide juste n'aurait qu'un retour vide). Sinon : badge
+	// ambre non punitif, puis les preuves, sans décompte global.
+	const feedbackHTML = correction.juste
+		? html`<p class="lqm-bravo">${icon('check-circle')}<span>${liste.bravo}</span></p>`
+		: html`<span class="lqm-badge lqm-badge--revoir">Presque ! Regarde bien.</span>${preuvesHTML(ex, cochees)}`;
+	wireNext(
+		sheets().querySelector('#lqmActions') as HTMLElement,
+		sheets().querySelector('#lqmFeedback') as HTMLElement,
+		{
+			feedbackHTML,
+			// Le lecteur d'écran entend la même chose que ce qui s'affiche : le bravo, ou
+			// chaque nombre en cause avec sa preuve.
+			resume: correction.juste ? liste.bravo : verdictKo(correction.lignes.join(' ')),
+			statut: '#lqmStatus',
+			isLast: idx >= questions.length - 1,
+			onNext: () => {
+				idx++;
+				if (idx >= questions.length) finish();
+				else renderQuestion();
+			},
+		},
+	);
+}
+
+/* Liste passée par « Je ne sais pas, montre-moi » (#467). Une grille VIDE est ici un aveu,
+   pas la réponse « aucun » : l'enfant a demandé à voir au lieu de valider. Le reste suit la
+   règle commune (`entreeTentativePassee`) : grille commencée et juste, rien ; commencée et
+   fausse, une entrée par nombre en cause. */
+function journaliserPasseListe(q: QuestionMulti, liste: ListeACocher): void {
+	const ex = exerciceDe(q);
+	const cochees = cocheesListe(q, selected);
+	const entree = entreeTentativePassee({
+		tentee: selected.size > 0,
+		juste: corrigerListe(ex, cochees).juste,
+		donnee: cochees.join(' ; '),
+	});
+	if (!entree) return;
+	if (entree.sansTentative) {
+		capterPasse({
+			text: enonceListeJournal(ex),
+			attendue: liste.corrigePapier,
+			lessonId: lesson.id,
+		});
+		return;
+	}
+	journaliserErreursListe(q, selected);
+}
+
+/* Séance partagée : même correction qu'en jeu libre, sans rien montrer. Zéro coché est une
+   réponse (« aucun nombre coché ») ; seule la case « Je ne sais pas » fait un aveu. */
+function reponsePartageListe(q: QuestionMulti, liste: ListeACocher): ReponseRunner {
+	const ex = exerciceDe(q);
+	const attendue = liste.corrigePapier;
+	if (decision?.jnsp())
+		return {
+			statut: 'jnsp',
+			saisie: '',
+			attendue,
+			erreurs: [erreurPassee({ text: enonceListeJournal(ex), attendue, lessonId: lesson.id })],
+		};
+	const cochees = cocheesListe(q, selected);
+	const juste = corrigerListe(ex, cochees).juste;
+	return {
+		statut: juste ? 'juste' : 'faux',
+		saisie: cochees.length ? cochees.join(' ; ') : 'aucun nombre coché',
+		attendue,
+		erreurs: juste ? [] : erreursListeRunner(q, selected),
+	};
 }
 
 /* Bonnes propriétés, une par LIGNE (pas séparées d'un simple espace) : chacune est une phrase
@@ -457,7 +693,19 @@ function passer(): void {
 	if (validated) return;
 	validated = true;
 	const q = questions[idx];
-	journaliserPasseMulti(q, selected);
+	if (q.liste) journaliserPasseListe(q, q.liste);
+	else journaliserPasseMulti(q, selected);
+	// Liste (#802) : la réponse est la phrase de corrigé (« Multiples de 3 : 12, 39 et
+	// 51. », ou « Aucun multiple de 3 dans cette liste. ») ; figures : les propriétés.
+	const repHTML = q.liste
+		? ligneRevelation('la réponse')
+		: ligneRevelation('les bonnes propriétés');
+	const extraHTML = q.liste
+		? html`<p class="lqm-synthese">${q.liste.corrigePapier}</p>`
+		: html`<p class="lqm-synthese">${listeCorrectesHTML(q)}</p>`;
+	const annonce = q.liste
+		? `La réponse : ${q.liste.corrigePapier}`
+		: `Les bonnes propriétés : ${q.correctes.join(' ; ')}.`;
 	// L'index avance AVANT tout affichage : la photo de reprise (#498) est prise quand
 	// l'enfant quitte l'écran, et une question déjà révélée ne doit jamais lui être reposée.
 	idx++;
@@ -466,9 +714,9 @@ function passer(): void {
 		feedback: sheets().querySelector('#lqmFeedback') as HTMLElement,
 		actions: sheets().querySelector('#lqmActions') as HTMLElement,
 		// Réponse EN BLOC (plusieurs phrases) : la ligne l'annonce et s'arrête sur « : ».
-		repHTML: ligneRevelation('les bonnes propriétés'),
-		extraHTML: html`<p class="lqm-synthese">${listeCorrectesHTML(q)}</p>`,
-		annonce: `Les bonnes propriétés : ${q.correctes.join(' ; ')}.`,
+		repHTML,
+		extraHTML,
+		annonce,
 		isLast: idx >= questions.length,
 		onNext: () => {
 			if (idx >= questions.length) finish();
@@ -484,7 +732,9 @@ function validerPartage(s: SeanceRunner): void {
 	const q = questions[idx];
 	const attendue = correctesTexte(q);
 	let reponse: ReponseRunner;
-	if (decision?.jnsp() || selected.size === 0) {
+	if (q.liste) {
+		reponse = reponsePartageListe(q, q.liste);
+	} else if (decision?.jnsp() || selected.size === 0) {
 		reponse = {
 			statut: 'jnsp',
 			saisie: '',

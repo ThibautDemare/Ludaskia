@@ -20,9 +20,11 @@ import {
 	attendueLisibleItem,
 	enonceClicMotJournal,
 	enonceDroiteJournal,
+	enonceListeJournal,
 	enonceProblemeLisible,
 	questionPourJournal,
 } from '../erreur-representation';
+import { estListe } from '../qcm-liste';
 import { addXP, recordActivitePartage } from '../progress';
 import { lsGet, lsGetRaw, lsSet } from '../storage';
 import { enonceJournalOrtho } from '../orthographe/exercise';
@@ -139,10 +141,14 @@ export function preparerPassage(envoi: Envoi): Passage {
 			if (jeu !== 'fiche') runner = { type: jeu, mode };
 			enRunner = jeu !== 'fiche';
 		}
+		// Liste à cocher jouée en fiche (bilan) : chaque liste y devient une question oui/non
+		// (#802), que la consigne de la leçon (« Coche…, puis valide ») ne décrit pas.
+		const repli =
+			!enRunner && bloc.exercices.some(estListe) ? lecon.exerciseType.repliListe : undefined;
 		blocs.push({
 			lecon,
 			titre: labelLecon(lecon, envoi.niveau),
-			consigne: consigneFiche(lecon, envoi.niveau),
+			consigne: repli?.consigneEcran ?? consigneFiche(lecon, envoi.niveau),
 			items: bloc.exercices.map((ex) => itemPassage(lecon, ex, bloc.mode, enRunner)),
 		});
 	}
@@ -217,6 +223,8 @@ function enonceLisible(item: Item): string {
    fiche sait poser, et laisserait vide l'énoncé d'un tableau de conversion. */
 function enonceRunner(ex: Exercise): string {
 	if (ex.type === 'clicMot') return questionPourJournal(enonceClicMotJournal(ex));
+	// Une liste sans ses nombres ne dit pas sur quoi portait la consigne (#802).
+	if (estListe(ex)) return questionPourJournal(enonceListeJournal(ex));
 	if (ex.type === 'droiteGraduee') return questionPourJournal(enonceDroiteJournal(ex), true);
 	if (ex.type === 'probleme')
 		return questionPourJournal(enonceProblemeLisible(ex), !!ex.figure?.balisage);

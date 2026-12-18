@@ -39,7 +39,7 @@ export const FORMES_IMPRIMEES: Record<Exercise['type'], FormeImprimee> = {
 	},
 	qcmMulti: {
 		forme:
-			"Une seule proposition, posée en « Vrai ou faux ? » avec une ligne d'écriture ; le corrigé y écrit Vrai ou Faux.",
+			"Une seule proposition, posée en « Vrai ou faux ? » avec une ligne d'écriture ; le corrigé y écrit Vrai ou Faux. Une liste à cocher (#802) imprime à la place sa consigne papier (« Entoure… ») et TOUS ses nombres en rangée ; le corrigé entoure les bons et écrit la phrase de corrigé.",
 	},
 	tuilesNombre: {
 		forme:

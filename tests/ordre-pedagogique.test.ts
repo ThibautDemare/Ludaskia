@@ -42,7 +42,7 @@ describe('core/ordre — helpers', () => {
 		expect(ordreLecons('math', 'ce2')[0]).toBe('num-comparer');
 		// Math CM1 = numération « grands nombres » (#240 : 6 + #256 : droite graduée entiers,
 		// 1 → 7) + calcul mental (#241 : 2, #250 : divisibilité & ordre de grandeur, 2, #251 :
-		// division euclidienne, 1 → 5) + géométrie (#242, 6 + #253 : figure par ses propriétés,
+		// division euclidienne, 1, #802 : multiples de 2, de 3 et de 5, 1 → 6) + géométrie (#242, 6 + #253 : figure par ses propriétés,
 		// 1 + #252 : les angles CM1, 1 → 8) + nombres décimaux (#246, 5 + #256 : droite graduée
 		// décimaux, 1 + #247, 4 → 10) + conversions de mesures (#248, 4 + #253 : aire & périmètre,
 		// 1 + #252 : durée écoulée, 1 → 6) + fractions ouvertes au CM1 & fractions comme nombres
@@ -51,8 +51,8 @@ describe('core/ordre — helpers', () => {
 		// 2 (lire un diagramme en barres, lire un tableau à double entrée) + chiffres romains
 		// #717 : 1 + proportionnalité #258 : 2 (« Est-ce proportionnel ? », problèmes de
 		// proportionnalité) :
-		// 7 + 5 + 8 + 10 + 6 + 9 + 4 + 2 + 1 + 2 = 54 leçons.
-		expect(ordreLecons('math', 'cm1')).toHaveLength(54);
+		// 7 + 6 + 8 + 10 + 6 + 9 + 4 + 2 + 1 + 2 = 55 leçons.
+		expect(ordreLecons('math', 'cm1')).toHaveLength(55);
 		expect(ordreLecons('math', 'cm1')[0]).toBe('num-comparer');
 		// Français CM1 : 52 leçons verbe×temps + 3 QCM méta (#239) + 3 leçons de grammaire
 		// « Les phrases » (#245 : type, forme, transfo négative) + 2 leçons d'accords CM1

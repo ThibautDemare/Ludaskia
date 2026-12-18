@@ -21,6 +21,7 @@ import { separateurSuite } from './exercise';
 import type { ChoiceView, NatureOrdre } from './exercise';
 import { formatNombre, formatReponseRevelee } from './nombres';
 import type { Item } from './items';
+import { nombresEnCause, type QcmMulti } from './qcm-liste';
 import { joindrePhrase } from '../data/francais/grammaire-clic-mot-moteur';
 
 /* ---------- Énoncé et choix lisibles hors de l'appli (#391) ---------- */
@@ -343,6 +344,38 @@ export function pairesErreur(
    `pairesErreur` ne garde que les liens faux. */
 export function liensLisibles(liens: readonly LienPropose[]): string {
 	return liens.map((l) => `${l.gauche} → ${l.droite ?? '(non relié)'}`).join(' ; ');
+}
+
+/* ---------- Liste à cocher (#802) ---------- */
+/* Énoncé d'une liste lisible hors de l'appli : la consigne, puis TOUS les nombres de la
+   liste. La consigne seule (« Coche les multiples de 3. ») ne dit pas sur quels nombres.
+   Séparateur des NOMBRES (`separateurSuite`) : en français la virgule est décimale.
+   Partagé par le runner (jeu libre, question passée) et la séance partagée (#734). */
+export function enonceListeJournal(ex: Pick<QcmMulti, 'question' | 'propositions'>): string {
+	const consigne = ex.question.trim().replace(/[.:]$/, '');
+	return `${consigne} : ${ex.propositions.join(separateurSuite('nombres'))}.`;
+}
+
+/** Entrées de journal d'une liste cochée (critère 9) : UNE par nombre mal traité, oubli ou
+    erreur, aucune pour un nombre bien traité — tableau vide si la liste est juste. Un
+    « c'est faux » pour toute la liste ne dirait pas au parent sur QUEL nombre aider (même
+    parti pris que `motsMalClasses`). La réponse attendue porte la preuve : c'est elle qui
+    dit au parent pourquoi. */
+export function erreursListe(
+	ex: QcmMulti,
+	cochees: readonly string[],
+): { enonce: string; donnee: string; attendue: string }[] {
+	const enonce = enonceListeJournal(ex);
+	return nombresEnCause(ex, cochees).map((n) => {
+		const aCocher = n.sorte === 'oubli';
+		const coche = (oui: boolean): string => (oui ? 'coché' : 'non coché');
+		const preuve = n.preuve ? ` : ${n.preuve}` : '';
+		return {
+			enonce,
+			donnee: `${n.nombre} ${coche(!aCocher)}`,
+			attendue: `${n.nombre} ${coche(aCocher)}${preuve}`,
+		};
+	});
 }
 
 /* ---------- Tri par thème (mots dans deux colonnes) ---------- */

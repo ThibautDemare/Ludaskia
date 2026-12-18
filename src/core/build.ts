@@ -126,8 +126,15 @@ export function buildLessonFiche(
 	// En impression (#289), une fiche de QCM se remplit en cochant → consigne d'action
 	// dédiée (la question de chaque item reste affichée — décision produit).
 	const isQcm = items.some(estItemQcm);
-	const consigne =
-		ctx.printMode && isQcm
+	// Liste à cocher repliée (#802) : la consigne de la leçon décrit le geste du runner
+	// (« Coche…, puis valide »), fausse ici. Sur papier on entoure, à l'écran on répond par
+	// oui ou par non : deux consignes que la leçon déclare (`RepliListe`).
+	const repli = items.some((it) => it.liste) ? lesson.exerciseType.repliListe : undefined;
+	const consigne = repli
+		? ctx.printMode
+			? repli.consigneFicheImprimee
+			: repli.consigneEcran
+		: ctx.printMode && isQcm
 			? 'Coche la bonne réponse.'
 			: (consignePourNiveau(lesson.exerciseType, lvl) ??
 				(lesson.subject === 'math' ? 'Complète.' : 'Écris la forme correcte.'));

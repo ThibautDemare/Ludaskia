@@ -118,6 +118,45 @@ export function separateurSuite(nature?: NatureOrdre): string {
  *  (aide contextuelle du runner et de la révision), jamais la correction. */
 export type ColonneDroiteAppariement = 'mots' | 'etiquettes';
 
+/** Ce que porte une LISTE À COCHER (`qcmMulti` avec `liste`, #802) en plus des propositions.
+ *  Tout est CALCULÉ puis STOCKÉ à la génération, jamais reconstruit au moment de corriger :
+ *  le runner, la séance partagée et le papier lisent les mêmes phrases. */
+export interface ListeACocher {
+	/** Une phrase par proposition, ALIGNÉE sur `propositions` (même longueur, même ordre) :
+	 *  la preuve, sans le libellé de tête. Pour un nombre à cocher, la phrase d'oubli
+	 *  (« 39 est un multiple de 3, car 39 = 3 × 13. ») ; pour un nombre à laisser, la phrase
+	 *  d'erreur (« 52 n'est pas un multiple de 3, car 52 = 3 × 17 + 1. Il reste 1. »). La
+	 *  correction préfixe « Oublié : » ou « Coché à tort : » (`corrigerListe`). */
+	justifications: string[];
+	/** Message d'une liste juste, qui nomme les nombres à cocher (ou dit qu'il n'y en avait
+	 *  aucun : sinon le retour serait vide). */
+	bravo: string;
+	/** Consigne de la feuille imprimée : le papier n'a ni case ni bouton, on y ENTOURE. */
+	consignePapier: string;
+	/** Corrigé imprimé : les nombres à entourer, ou « aucun ». */
+	corrigePapier: string;
+}
+
+/** REPLI d'une liste à cocher hors de son runner (#802) : fiche, bilan guidé, révision,
+ *  séance partagée, impression. Déclaré par la leçon, sur le modèle de `questionRelier` :
+ *  le moteur ne sait pas de quoi parle la liste (des multiples de 3), la leçon si.
+ *
+ *  À l'écran, hors runner, il n'y a pas de grille à cocher : la liste devient UNE question
+ *  oui/non sur UN de ses nombres, qui nomme le nombre ET la tâche (jamais un « Vrai ou faux ?
+ *  39 » nu). Sur papier, la liste entière s'imprime et s'entoure. Les deux supports ont donc
+ *  chacun leur consigne, et aucune n'est celle de la leçon, qui décrit le geste du runner
+ *  (« Coche…, puis valide »). */
+export interface RepliListe {
+	/** Question oui/non sur `nombre`, pour la liste de consigne `consigne` (« 39 est-il un
+	 *  multiple de 3 ? »). `undefined` si la consigne n'est pas l'une des siennes (lien
+	 *  partagé d'une autre version) : le moteur pose alors une question générique. */
+	question(consigne: string, nombre: string): string | undefined;
+	/** Consigne de la question oui/non, à l'écran. */
+	consigneEcran: string;
+	/** Consigne d'une fiche IMPRIMÉE de listes, sans geste d'écran. */
+	consigneFicheImprimee: string;
+}
+
 // `parle` (#42) : texte LU à voix haute par le bouton « Écouter », quand
 // l'énoncé affiché est télégraphique/symbolique et ne se lit pas tel quel
 // (ex. « pouvoir · présent — je @ » → « Conjugue le verbe pouvoir au présent,
@@ -214,6 +253,11 @@ export type Exercise =
 	//   recalculé au check), garanti non vide ET de taille < 4 (au moins une vraie et une
 	//   fausse). Le runner compare l'ensemble coché à cette liste.
 	// `figure` : figure SVG codée ; `parle` : consigne lue à voix haute.
+	// `liste` (#802) : variante « LISTE À COCHER » (multiples de 2, de 3 et de 5) — voir
+	//   `ListeACocher`. Présent ⇒ 6 à 8 nombres, de ZÉRO à TOUS corrects (« aucun » est une
+	//   réponse), rendu en tuiles, correction nombre par nombre avec sa preuve. Absent ⇒ la
+	//   forme de #253 ci-dessus, strictement inchangée (4 affirmations, ≥ 1 vraie et ≥ 1
+	//   fausse).
 	| {
 			type: 'qcmMulti';
 			question: string;
@@ -221,6 +265,7 @@ export type Exercise =
 			correctes: string[];
 			figure?: SafeHtml;
 			parle?: string;
+			liste?: ListeACocher;
 	  }
 	// Numération (#98) — l'enfant déplace LA bonne tuile (signe ou nombre) parmi
 	// des distracteurs vers l'emplacement `@` de la question. Réponse = `answer`.
@@ -515,6 +560,9 @@ export interface ExerciseType {
 	 *  l'autre. Absente ⇒ les étiquettes de la manche, en ordre alphabétique. Sans objet
 	 *  pour un « relier » à mots. */
 	etiquettesRelier?: readonly string[];
+	/** Repli d'une LISTE À COCHER hors de son runner (#802) — voir `RepliListe`. Toute leçon
+	 *  dont un exercice porte une `liste` doit le déclarer ; sans objet ailleurs. */
+	repliListe?: RepliListe;
 	/** Niveaux scolaires couverts (#225), renseigné par les combinateurs multi-niveaux
 	 *  (`calibrated`, `bankByLevel`) : le catalogue en dérive `LessonDef.levels`. */
 	levels?: SchoolLevel[];

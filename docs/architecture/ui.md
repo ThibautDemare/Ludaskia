@@ -2322,12 +2322,21 @@ l'oral jusque-là — non par décision, par défaut de câblage).
   pas être lu automatiquement : `parle` reste la consigne (lisible en auto), et `ecoute` porte
   le **mot complet**, lu seulement quand l'enfant touche un **haut-parleur compact** posé sur
   l'énoncé (`bindEcouteMot`, libellé `LIBELLE_ECOUTE_MOT`, `ui/consigne-tts.ts`, sur
-  `bindItemTts`). Jamais automatique. Transporté en leçon (`lecon-qcm.ts`), sprint,
-  révision (`core/revision-question.ts`, `ui/revision.ts`), séances partagées
+  `bindItemTts`). Jamais automatique. Transporté en leçon (`lecon-qcm.ts`), révision
+  (`core/revision-question.ts`, `ui/revision.ts`), séances partagées
   (`core/partage/exercices.ts`) et bilan de parcours (`ui/bilan-parcours-question.ts`).
+  **REJET ÉCRIT — pas de haut-parleur du mot au sprint (#799).** Le sprint peut tirer un item
+  de `fr-lettre-g`, mais `bindItemTts` ne gèle pas le chrono (contrairement au bouton de
+  consigne du sprint, #630) : l'enfant qui écoute perdrait du temps compté. Le mot reste
+  lisible à l'écran. À rouvrir si le sprint apprend à geler son chrono pendant la lecture
+  d'un item.
 - **Trou annoncé au lecteur d'écran** : `trouAnnonceHTML` (`core/items.ts`) accole au repère
   visuel du trou d'un QCM (« ? » `aria-hidden`) un « (trou) » `.sr-only.trou-lu`, en leçon,
   révision et sprint (même marqueur `MARQUE_TROU` que le nom du groupe de choix).
+  **Checklist (#799, relecteur-qualite)** : tout écran qui REMPLIT un trou posé par
+  `trouAnnonceHTML` (signe de ponctuation choisi, réponse révélée) retire `.trou-lu` dans le
+  même geste, sinon le lecteur d'écran annonce « (trou) » à côté de la réponse ; un test le
+  vérifie (cas de la ponctuation en leçon, `lecon-qcm.ts`).
 - **Consigne de la fiche** : `ExerciseType.consigne` (optionnel) nomme la tâche
   (« Conjugue chaque verbe au présent. ») et remplace le générique « Écris la forme
   correcte. » (`core/build.ts`).

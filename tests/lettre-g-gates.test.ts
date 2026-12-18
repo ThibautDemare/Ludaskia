@@ -12,6 +12,11 @@
       compléter », identique en `aria-label` et en `title`, et ne cite jamais le mot.
    4. Banque (relecture pédagogique) : au moins trois formes de verbes en -ger prennent
       « g », sinon l'enfant apprend « verbe en -ger = ge ».
+   5. Haut-parleur du mot RENDU par les écrans (relecture qualité) : en révision et au
+      bilan de parcours, une question de `fr-lettre-g` en porte un, qui dit l'énoncé
+      complété ; une question de `fr-mbp` n'en porte aucun. Verts à l'écriture.
+   6. Ponctuation (#204) : une fois le signe posé dans la phrase, le trou ne se lit plus.
+      Vert à l'écriture.
 
    Attendus dérivés de ce que l'enfant voit ou entend, pas du balisage d'aujourd'hui :
    le texte accessible d'un énoncé est calculé ici (texte hors `aria-hidden`), et le mot
@@ -28,9 +33,11 @@ import { createRenderContext, MARQUE_TROU, renderItem, type Item } from '../src/
 import { initProfiles, touchActiveProfile } from '../src/core/profiles';
 import { LESSON_REVISION_KEY } from '../src/core/progress';
 import { etatNeuf, JOUR } from '../src/core/revision';
+import { questionDeRevision, type QuestionRevision } from '../src/core/revision-question';
 import { lsSet, setOnDataWrite } from '../src/core/storage';
 import { withSeed } from '../src/core/utils';
 import { LETTRE_G_BANK, motCompletG } from '../src/data/francais/lettre-g';
+import { afficherQuestion, type EcranQuestion } from '../src/ui/bilan-parcours-question';
 import { bindEcouteMot, LIBELLE_ECOUTE_MOT } from '../src/ui/consigne-tts';
 import { runLeconQcm } from '../src/ui/lecon-qcm';
 import { revisionCleanup, runRevisionEspacee } from '../src/ui/revision';
@@ -158,14 +165,18 @@ describe('2. le trou d’un QCM à « @ » se lit « (trou) »', () => {
 	});
 
 	it.each(LECONS_A_TROU)('en révision (%s)', (id) => {
-		const l = lecon(id);
-		// Due à tous ses niveaux : la vue scopée retient celui du profil.
-		const du = etatNeuf(Date.now() - 2 * JOUR);
-		lsSet(LESSON_REVISION_KEY, Object.fromEntries(l.levels.map((n) => [`${id}@${n}`, du])));
-		withSeed(799_900, () => runRevisionEspacee());
+		lancerRevision(id, 799_900);
 		attendreTrouLu(enonceAffiche('.rev-q'));
 	});
 });
+
+/* Révision espacée avec la seule leçon `id` due. Due à tous ses niveaux : la vue scopée
+   retient celui du profil. */
+function lancerRevision(id: string, graine: number): void {
+	const du = etatNeuf(Date.now() - 2 * JOUR);
+	lsSet(LESSON_REVISION_KEY, Object.fromEntries(lecon(id).levels.map((n) => [`${id}@${n}`, du])));
+	withSeed(graine, () => runRevisionEspacee());
+}
 
 /* ---------- 3. Nom du haut-parleur du mot ---------- */
 
@@ -216,5 +227,163 @@ describe('4. banque : formes de verbes en -ger', () => {
 		expect(ger.length).toBeGreaterThan(0);
 		const enG = ger.filter((it) => it.reponse === 'g').map((it) => it.mot);
 		expect(enG.length, `formes en -ger avec « g » : ${enG.join(', ')}`).toBeGreaterThanOrEqual(3);
+	});
+});
+
+/* ---------- 5. Haut-parleur du mot, RENDU en révision et au bilan de parcours ----------
+   Le point 3 tient la primitive ; ici, les écrans qui doivent la poser. Ce qui est DIT est
+   capté (stub de `speak`) : le mot entendu est comparé à l'énoncé complété, calculé ici. */
+
+const dits: string[] = [];
+
+class UtteranceStub extends EventTarget {
+	text: string;
+	voice: unknown = null;
+	lang = '';
+	rate = 1;
+	constructor(t: string) {
+		super();
+		this.text = t;
+	}
+}
+
+function installerVoix(): void {
+	dits.length = 0;
+	vi.stubGlobal('speechSynthesis', {
+		getVoices: () => [{ lang: 'fr-FR', localService: true, name: 'Amélie (locale)' }],
+		addEventListener: () => {},
+		removeEventListener: () => {},
+		cancel: () => {},
+		speak: (u: { text: string }) => dits.push(u.text),
+	});
+	vi.stubGlobal('SpeechSynthesisUtterance', UtteranceStub);
+	initTts();
+}
+
+const sansEspaces = (s: string): string => norm(s).replace(/\s+/g, '');
+
+const hautParleursDuMot = (racine: ParentNode): HTMLButtonElement[] =>
+	[...racine.querySelectorAll<HTMLButtonElement>('button')].filter(
+		(b) => b.getAttribute('aria-label') === LIBELLE_ECOUTE_MOT,
+	);
+
+/* Ce que dit un bouton quand on le touche (une seule lecture attendue). */
+function ecouter(btn: HTMLButtonElement): string {
+	dits.length = 0;
+	btn.click();
+	expect(dits, `« ${btn.getAttribute('aria-label')} » : une lecture attendue`).toHaveLength(1);
+	return dits[0];
+}
+
+/* Le haut-parleur du mot : unique, de nom exact, sans aucun mot de ce qu'il dit. */
+function attendreHautParleur(racine: ParentNode): string {
+	const boutons = hautParleursDuMot(racine);
+	expect(boutons, 'un seul haut-parleur du mot').toHaveLength(1);
+	const btn = boutons[0];
+	expect(btn.title).toBe(LIBELLE_ECOUTE_MOT);
+	const entendu = ecouter(btn);
+	const nom = mots(`${btn.getAttribute('aria-label')} ${btn.title} ${btn.textContent ?? ''}`);
+	for (const m of mots(entendu)) expect(nom, `entendu « ${entendu} »`).not.toContain(m);
+	return entendu;
+}
+
+const mots = (texte: string): string[] =>
+	norm(texte)
+		.split(/[^\p{L}]+/u)
+		.filter(Boolean);
+
+/* Les énoncés qu'on obtient en remplissant le trou lu par chacun des choix affichés. */
+function remplissages(enonceLu: string, choix: string[]): string[] {
+	return choix.map((c) => sansEspaces(enonceLu.replace(MARQUE_TROU, c)));
+}
+
+describe('5. haut-parleur du mot à l’écran : révision et bilan de parcours', () => {
+	beforeEach(() => {
+		mondeNeuf();
+		installerVoix();
+	});
+	afterEach(() => {
+		revisionCleanup();
+		vi.unstubAllGlobals();
+	});
+
+	it('révision, « La lettre g » : un haut-parleur qui dit l’énoncé complété', () => {
+		lancerRevision(ID_G, 799_910);
+		const choix = [...document.querySelectorAll('.rev-choice')].map((b) => b.textContent ?? '');
+		expect(choix.length).toBeGreaterThan(0);
+		const entendu = attendreHautParleur(document);
+		expect(remplissages(enonceAffiche('.rev-q'), choix)).toContain(sansEspaces(entendu));
+	});
+
+	it('révision, « m devant m, b, p » : aucun haut-parleur du mot, et rien ne dit le mot', () => {
+		lancerRevision(ID_MBP, 799_920);
+		expect(hautParleursDuMot(document)).toEqual([]);
+		const choix = [...document.querySelectorAll('.rev-choice')].map((b) => b.textContent ?? '');
+		expect(choix.length).toBeGreaterThan(0);
+		const fuites = remplissages(enonceAffiche('.rev-q'), choix);
+		const ecoutes = [...document.querySelectorAll<HTMLButtonElement>('button')].filter((b) =>
+			(b.getAttribute('aria-label') ?? '').startsWith('Écouter'),
+		);
+		// Au moins la consigne s'écoute : sans bouton, la boucle ci-dessous ne vérifierait rien.
+		expect(ecoutes.length).toBeGreaterThan(0);
+		for (const b of ecoutes) {
+			const dit = sansEspaces(ecouter(b));
+			for (const f of fuites) expect(dit, b.getAttribute('aria-label') ?? '').not.toContain(f);
+		}
+	});
+
+	const ecranBilan = (q: QuestionRevision): EcranQuestion => ({
+		nomBilan: 'Bilan',
+		rejeu: false,
+		categorie: 'Orthographe',
+		partie: { numero: 1, total: 1 },
+		question: { numero: 1, total: 1 },
+		avancee: { faites: 0, total: 1 },
+		q,
+		repondre: () => {},
+	});
+
+	it.each(lecon(ID_G).levels)(
+		'bilan de parcours, « La lettre g » (%s) : un haut-parleur qui dit le mot complet',
+		(niveau) => {
+			for (const graine of [799_930, 799_931, 799_932]) {
+				mondeNeuf();
+				const q = withSeed(graine, () => questionDeRevision(lecon(ID_G), niveau));
+				if (q?.kind !== 'qcm') throw new Error(`QCM attendu, reçu ${q?.kind}`);
+				afficherQuestion(ecranBilan(q));
+				const entendu = attendreHautParleur(document);
+				expect(entendu, q.item.text).toBe(q.item.text.replace('@', () => String(q.item.answer)));
+			}
+		},
+	);
+
+	it('bilan de parcours, « m devant m, b, p » : aucun haut-parleur du mot', () => {
+		const l = lecon(ID_MBP);
+		const q = withSeed(799_940, () => questionDeRevision(l, l.levels[0]));
+		if (q?.kind !== 'qcm') throw new Error(`QCM attendu, reçu ${q?.kind}`);
+		afficherQuestion(ecranBilan(q));
+		expect(document.querySelectorAll('.bp-choice').length).toBeGreaterThan(0);
+		expect(hautParleursDuMot(document)).toEqual([]);
+	});
+});
+
+/* ---------- 6. Ponctuation (#204) : le trou rempli n'est plus annoncé ---------- */
+
+describe('6. leçon de ponctuation : une fois le signe posé, le trou ne se lit plus', () => {
+	beforeEach(() => {
+		vi.unstubAllGlobals();
+		mondeNeuf();
+	});
+
+	it('avant la réponse « (trou) » est lu ; après, le signe est lu à sa place', () => {
+		withSeed(799_950, () => runLeconQcm('fr-gram-ponctuation', 'qcm'));
+		const avant = enonceAffiche('.sprint-q');
+		expect(avant.split(MARQUE_TROU).length - 1, `avant : « ${avant} »`).toBe(1);
+		const choix = document.querySelector<HTMLButtonElement>('#lqcmChoices .sprint-choice');
+		if (!choix) throw new Error('aucun choix à toucher');
+		choix.click();
+		const apres = enonceAffiche('.sprint-q');
+		expect(apres, `après : « ${apres} »`).not.toContain(MARQUE_TROU);
+		expect(apres, `après : « ${apres} »`).toMatch(/[.!?]$/);
 	});
 });

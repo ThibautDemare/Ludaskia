@@ -609,6 +609,23 @@ mm/mb/mp (le m de la règle blanchi, **majuscules/noms propres et adverbes en
 néanmoins). **`tiragePondere`** (pur, `r` injectable) sur-pondère les exceptions
 (poids 3 → ~10-12 % des tirages, calibré avec le pédagogue).
 
+#### `francais/lettre-g.ts` (#799)
+
+catégorie **Orthographe**, rubrique « Les règles » — leçon unique **« La lettre g : g, gu ou
+ge »** (`fr-lettre-g`, CE2 et CM1). Mot à trou (`@`), QCM **3 choix à ordre fixe** (g / gu /
+ge, positions stables). Banque **curatée** taguée par classe (`bankByLevel`) : mots courants
+communs, et au **CM1 seulement** des formes conjuguées de verbes en -ger / -guer (présent,
+imparfait ; « nous conjuguons » garde son u). Le **son** (`dur` = « gare », `doux` =
+« girafe ») est **dérivé** de la réponse, la réponse reste **stockée** ; `tirerMotLettreG`
+tire **d'abord un son** (50/50 par construction), puis un mot. Écartés : mots où un autre
+choix est aussi correct (langue/lange…), tréma, mots rares, et les mots repères « gare » /
+« girafe » (réservés aux explications). **Étayage par classe** (`etayage: [CE2, CM1]`),
+lu tel quel par la synthèse vocale : les écritures y sont nommées, jamais citées seules
+(cf. [Conventions](conventions-redaction.md)). Consigne unique et non révélatrice
+(`parle` = `consigne`) ; le **mot complet** passe par `ecoute` (voir [Rendu](ui.md),
+« Écouter le mot à compléter »). Câblée dans `core/catalog.ts`, placée dans
+`data/ordre-pedagogique.ts`.
+
 #### `francais/orthographe.ts` — listes & dictées prédéfinies
 
 La catégorie **Orthographe** ne se limite pas aux leçons « moteur » ci-dessus :

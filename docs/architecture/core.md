@@ -89,7 +89,11 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   boutons radio et même `.ans` caché — seule clé de correction, de journal et de reprise —,
   mais la phrase garde un **trou** `.fiche-trou[data-for]` où `afficherChoixAuTrou`
   (`ui/session.ts`) recopie le choix coché ; un item à trou **sans** choix garde son champ
-  au trou, et l'impression ses cases à cocher), `checkItemAnswer`
+  au trou, et l'impression ses cases à cocher ; **au corrigé imprimé** (`qcmCheckboxHTML`,
+  #799) le trou d'un QCM à trou est **rempli** par la réponse en gras (`.cloze-filled`,
+  `print.scss`), pour tous les QCM à trou ; fiche et bilan non corrigés gardent le cadre
+  vide ; à l'écran, `trouAnnonceHTML` annonce le trou « (trou) » aux lecteurs d'écran),
+  `checkItemAnswer`
   (correction numérique **ou** texte via `normalizeText`), `gridHTML`,
   `ficheHTML`/`ficheHTMLGeneric`, `lessonAttr(ctx)`.
   **`itemEstNumerique(it)`** — source UNIQUE de « cet item se corrige-t-il
@@ -307,7 +311,8 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   une leçon. Tokens de couleur dédiés (`--clock-min`…) ; styles dans
   `src/styles/figures.scss`.
 - **`exercise.ts`** — abstraction d'exercice : type `Exercise`
-  (`text` | `qcm` | `qcmMulti` (multi-sélection #253 : `{question, propositions:
+  (`text` | `qcm` (champ optionnel `ecoute?` #799 : mot complet d'un mot à trou, lu à la
+  demande seulement, distinct de `parle`, cf. [Rendu](ui.md)) | `qcmMulti` (multi-sélection #253 : `{question, propositions:
   string[]` — EXACTEMENT 4, ordre stable —, `correctes: string[]` — sous-ensemble
   vrai **stocké**, ≥ 1 et < 4 —, `figure?`, `parle?}` ; correction TOUT-OU-RIEN par
   son runner `lecon-qcm-multi.ts`, `checkAnswer` renvoie `false`) | `tuilesNombre`

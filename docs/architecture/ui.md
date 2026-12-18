@@ -2317,6 +2317,17 @@ l'oral jusque-là — non par décision, par défaut de câblage).
   trahiraient la solution) ; comparaison, conjugaison, pronom sujet, accord sujet-verbe,
   classe, article reçoivent une **phrase reconstruite** qui nomme la tâche. Les options de
   QCM ne sont jamais lues (le `data-tts` ne porte que l'énoncé).
+- **« Écouter le mot à compléter » (`ecoute`, #799)** : champ optionnel d'un `qcm`, distinct
+  de `parle`. Un mot à trou dont la bonne lecture **trahit** la réponse (g / gu / ge) ne peut
+  pas être lu automatiquement : `parle` reste la consigne (lisible en auto), et `ecoute` porte
+  le **mot complet**, lu seulement quand l'enfant touche un **haut-parleur compact** posé sur
+  l'énoncé (`bindEcouteMot`, libellé `LIBELLE_ECOUTE_MOT`, `ui/consigne-tts.ts`, sur
+  `bindItemTts`). Jamais automatique. Transporté en leçon (`lecon-qcm.ts`), sprint,
+  révision (`core/revision-question.ts`, `ui/revision.ts`), séances partagées
+  (`core/partage/exercices.ts`) et bilan de parcours (`ui/bilan-parcours-question.ts`).
+- **Trou annoncé au lecteur d'écran** : `trouAnnonceHTML` (`core/items.ts`) accole au repère
+  visuel du trou d'un QCM (« ? » `aria-hidden`) un « (trou) » `.sr-only.trou-lu`, en leçon,
+  révision et sprint (même marqueur `MARQUE_TROU` que le nom du groupe de choix).
 - **Consigne de la fiche** : `ExerciseType.consigne` (optionnel) nomme la tâche
   (« Conjugue chaque verbe au présent. ») et remplace le générique « Écris la forme
   correcte. » (`core/build.ts`).

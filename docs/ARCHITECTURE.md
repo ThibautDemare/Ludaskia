@@ -27,7 +27,7 @@ l'ordre alphabétique (#108), le **sens propre / figuré** (#112), les
 **familles de mots / préfixes / suffixes** (#113) et les **champs lexicaux**
 (#114), **orthographe** réunit les dictées de mots, les
 **accords** (pluriel/féminin, #109), les **homophones grammaticaux**
-(a/à, et/est…, #110) et les **règles** (m devant m/b/p, #111). Génération aléatoire
+(a/à, et/est…, #110) et les **règles** (m devant m/b/p, #111 ; la lettre g, #799). Génération aléatoire
 d'exercices, correction instantanée, chronomètre, et une couche de gamification
 (records, médailles, trophées, objectifs, XP) avec gestion de profils. 100 %
 **côté client** (aucun serveur) ; la progression est stockée en `localStorage`.

@@ -558,6 +558,14 @@ contient déjà). L'enfant qui lit ou écoute une phrase absurde cherche le sens
 grammaticale demandée. Aucun test n'en juge : c'est un contrôle de **relecture**
 (`redacteur-contenu-francais`), au même titre que la densité lexicale ci-dessus.
 
+## Un texte lu à voix haute ne cite pas seule une graphie qui se prononce autrement qu'elle ne s'écrit (#799)
+
+Une consigne ou un étayage dicté qui écrit « gu » ou « ge » seul est lu comme une syllabe
+(« ge » devient « je ») : l'enfant n'entend pas la lettre dont on parle. Nommer les lettres :
+« un g suivi d'un e », « un g suivi d'un u ». Même réflexe pour toute graphie à lettres
+muettes ou à son changeant (« ph », « ain »). Relève du jugement (checklist #585, pas de
+test) ; modèle : l'étayage de `data/francais/lettre-g.ts`.
+
 ## Une reprise anaphorique doit couvrir TOUTES les natures introduites par « ou » (#722)
 
 Quand une phrase introduit deux natures coordonnées par « ou » (« une leçon **ou** une

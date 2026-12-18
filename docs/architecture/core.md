@@ -1206,11 +1206,11 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   coupure normale d'une énumération, et le séparateur est ce qui empêche « 41 696 » de se
   lire comme un seul nombre ; (2) la phrase de corrigé côté diviseur (« Nombres dont 3 est
   un diviseur : 63, 855, 45 et 615. ») peut passer à la ligne : on ne la raccourcit pas
-  (« Diviseur 3 : … » ne dit plus la relation). Point OUVERT, non tranché : au bilan imprimé
-  de cette seule leçon, la règle à deux colonnes `.bilan-grid:has(.qcm-print-choices)`
-  (`print.scss`), que la liste déclenche en reprenant la classe `qcm-print-choices`, laisse
-  la moitié droite de la page vide ; pas encore comparé avec le bilan d'une autre leçon à
-  choix.
+  (« Diviseur 3 : … » ne dit plus la relation) ; (3) au bilan imprimé d'UNE seule leçon, la
+  règle à deux colonnes `.bilan-grid:has(.qcm-print-choices)` (`print.scss`), que la liste
+  déclenche en reprenant la classe `qcm-print-choices`, laisse la moitié droite de la page
+  vide : constaté à l'identique sur le bilan de `fr-mbp` (18/12/2026), donc commun aux
+  leçons à choix et hors du périmètre d'une leçon.
 - **`bilan-express.ts`** — express **borné** (~20 q, cible ~10 min CE2) :
   `expressQuestionsPerLesson` (≤ 3, 1 quand il y a beaucoup de leçons),
   `sampleExpressLessons` (tirage **pondéré** — leçons fragiles/jamais vues

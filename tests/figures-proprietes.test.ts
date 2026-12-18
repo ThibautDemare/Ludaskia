@@ -138,6 +138,20 @@ describe('Figures par propriétés CM1 — multi-sélection (mode coche → qcmM
 		});
 	});
 
+	it('#802, critère 14 : la liste à cocher ne déteint pas — pas de champ « liste », toujours 4 propositions', () => {
+		// `qcmMulti` gagne une variante « liste » (6 à 8 nombres, zéro correct admis) pour
+		// les multiples : les propriétés de figures restent l'autre forme, celle de #253.
+		const type = getType();
+		withSeed(909, () => {
+			for (let i = 0; i < 1000; i++) {
+				const ex = type.generate({ mode: 'coche', level: 'cm1' });
+				if (ex.type !== 'qcmMulti') throw new Error(`type inattendu : ${ex.type}`);
+				expect(Object.keys(ex)).not.toContain('liste');
+				expect(ex.propositions).toHaveLength(4);
+			}
+		});
+	});
+
 	it('jamais les deux affirmations du groupe « angle » ensemble (redondance visuelle)', () => {
 		const type = getType();
 		withSeed(606, () => {

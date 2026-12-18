@@ -315,7 +315,16 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   demande seulement, distinct de `parle`, cf. [Rendu](ui.md)) | `qcmMulti` (multi-sélection #253 : `{question, propositions:
   string[]` — EXACTEMENT 4, ordre stable —, `correctes: string[]` — sous-ensemble
   vrai **stocké**, ≥ 1 et < 4 —, `figure?`, `parle?}` ; correction TOUT-OU-RIEN par
-  son runner `lecon-qcm-multi.ts`, `checkAnswer` renvoie `false`) | `tuilesNombre`
+  son runner `lecon-qcm-multi.ts`, `checkAnswer` renvoie `false`. **`liste?: ListeACocher`**
+  (#802) en fait une **liste à cocher** : 6 à 8 nombres, de **zéro à tous** corrects (le
+  « ≥ 1 et < 4 » ne vaut plus), `{justifications[] (alignées sur `propositions`, la preuve
+  de chaque nombre), bravo, consignePapier, corrigePapier}`, tout **calculé puis stocké** à la
+  génération. Correction pure **`corrigerListe`** dans **`qcm-liste.ts`** (oublis / cochés à
+  tort, `LIGNE_COMBIEN`, `estListe`) ; journal via **`erreursListe`**
+  (`erreur-representation.ts`). Hors runner, le crochet **`ExerciseType.repliListe`**
+  (`RepliListe`, déclaré par la leçon sur le modèle de `questionRelier`) donne une question
+  oui/non sur un nombre à l'écran (fiche, bilan, révision, séance partagée) et une consigne
+  de fiche imprimée) | `tuilesNombre`
   (numération #98) | `tuilesOrdre` (rangement d'une suite : ordre
   alphabétique #108, ordre des nombres #448 — suite mélangée + suite triée, plus
   `nature?: 'mots' | 'nombres'` qui n'accorde que la **formulation** partagée
@@ -1189,7 +1198,19 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
 - **`impression-couverture.ts`** (#777, critère 23, pur) — **`FORMES_IMPRIMEES`** :
   `Record<Exercise['type'], { forme }>`, la forme imprimée de chaque format en une phrase.
   Un `type` ajouté sans entrée casse `npm run typecheck` ; `tests/impression-couverture.test.ts`
-  exige une entrée non vide pour chaque format que le catalogue produit.
+  exige une entrée non vide pour chaque format que le catalogue produit. Une liste à cocher
+  (`qcmMulti` avec `liste`, #802) s'imprime avec sa consigne papier (« Entoure… ») et **tous**
+  ses nombres en rangée ; le corrigé entoure les bons et écrit la phrase de corrigé.
+  **Rejets écrits (#802, relecteur-impression)** : (1) le « ; » entre deux nombres reste
+  collé au nombre qui le précède et peut finir une ligne (« 600 ; » puis « 720 ») : c'est la
+  coupure normale d'une énumération, et le séparateur est ce qui empêche « 41 696 » de se
+  lire comme un seul nombre ; (2) la phrase de corrigé côté diviseur (« Nombres dont 3 est
+  un diviseur : 63, 855, 45 et 615. ») peut passer à la ligne : on ne la raccourcit pas
+  (« Diviseur 3 : … » ne dit plus la relation). Point OUVERT, non tranché : au bilan imprimé
+  de cette seule leçon, la règle à deux colonnes `.bilan-grid:has(.qcm-print-choices)`
+  (`print.scss`), que la liste déclenche en reprenant la classe `qcm-print-choices`, laisse
+  la moitié droite de la page vide ; pas encore comparé avec le bilan d'une autre leçon à
+  choix.
 - **`bilan-express.ts`** — express **borné** (~20 q, cible ~10 min CE2) :
   `expressQuestionsPerLesson` (≤ 3, 1 quand il y a beaucoup de leçons),
   `sampleExpressLessons` (tirage **pondéré** — leçons fragiles/jamais vues

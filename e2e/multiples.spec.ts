@@ -16,7 +16,9 @@
    ============================================================ */
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { horsDecembre, watchErrors } from './helpers';
+import type { Exercise } from '../src/core/exercise';
+import { gotoHash, horsDecembre, watchErrors } from './helpers';
+import { codeDe, decoderResultat, envoiRunnerDe } from './partage-fixtures';
 
 const SEED_CM1 = `(() => {
 	localStorage.setItem('ludaskia_profiles', JSON.stringify({ list: [{ uuid: 'e2e', name: 'E2E', emoji: '\\uD83E\\uDD8A', updatedAt: 1, niveauReference: 'cm1' }], active: 'e2e' }));
@@ -267,4 +269,63 @@ test.describe('petit écran, clavier', () => {
 
 		expect(errors).toEqual([]);
 	});
+});
+
+/* ---------- Séance partagée (#734) ---------- */
+
+/* Liste figée d'un envoi : 12, 39 et 51 sont à cocher. Les phrases de corrigé sont
+   celles que l'encadrant doit lire. `decoderResultat` est le VRAI décodeur du lien de
+   résultat (celui que reçoit l'encadrant), pas une valeur interne du runner. */
+const CORRIGE = 'Multiples de 3 : 12, 39 et 51.';
+const listeFigee = (suffixe: string): Exercise => ({
+	type: 'qcmMulti',
+	question: 'Coche les multiples de 3.',
+	propositions: ['12', '25', '39', '40', '51', '76'],
+	correctes: ['12', '39', '51'],
+	liste: {
+		justifications: [
+			'12 est un multiple de 3, car 12 = 3 × 4.',
+			"25 n'est pas un multiple de 3, car 25 = 3 × 8 + 1. Il reste 1.",
+			'39 est un multiple de 3, car 39 = 3 × 13.',
+			"40 n'est pas un multiple de 3, car 40 = 3 × 13 + 1. Il reste 1.",
+			'51 est un multiple de 3, car 51 = 3 × 17.',
+			"76 n'est pas un multiple de 3, car 76 = 3 × 25 + 1. Il reste 1.",
+		],
+		bravo: 'Bravo, la liste est juste : les multiples de 3 sont 12, 39 et 51.',
+		consignePapier: `Entoure les multiples de 3. (${suffixe})`,
+		corrigePapier: CORRIGE,
+	},
+});
+
+test('séance partagée : une liste validée sans rien cocher donne « aucun nombre coché » et le corrigé à l’encadrant', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const code = await codeDe(
+		envoiRunnerDe('math-multiples-2-3-5', 'coche', [listeFigee('un'), listeFigee('deux')], 'cm1'),
+	);
+	await gotoHash(page, `envoi/${code}`);
+	await page.locator('#partageCommencer').click();
+	await expect(page.locator(TUILES)).toHaveCount(6);
+
+	// Zéro coché est une réponse : « Valider » est actif d'emblée, sans « Je ne sais pas ».
+	for (let i = 0; i < 2; i++) {
+		await expect(page.locator('[data-partage-valider]')).toBeEnabled();
+		await page.locator('[data-partage-valider]').click();
+		if (i === 0) await expect(page.locator('#partageAnnonce')).toContainText('Question 2');
+	}
+	await expect(page.locator('#partageFin')).toBeVisible();
+
+	const lien = await page.locator('#partageLien').inputValue();
+	const r = await decoderResultat(lien.slice(lien.indexOf('#resultat/') + '#resultat/'.length));
+	if (!r.ok) throw new Error(`résultat non décodable : ${r.raison}`);
+	expect(r.valeur.reponses).toHaveLength(2);
+	for (const rep of r.valeur.reponses) {
+		expect(rep.statut).toBe('faux'); // ce n'est pas un aveu « je ne sais pas »
+		expect(rep.saisie).toBe('aucun nombre coché');
+		expect(rep.attendue).toBe(CORRIGE);
+		expect(rep.attendue).not.toMatch(/^(Oui|Non)$/);
+	}
+
+	expect(errors).toEqual([]);
 });

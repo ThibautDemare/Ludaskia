@@ -1281,6 +1281,22 @@ Catégorie `math-calcul-mental`. Quatre origines :
     arrondi au chiffre significatif donne la **même classe** — voir la règle
     d'admissibilité en tête de `ordre-grandeur.ts`.
 
+- **`maths/multiples.ts` (#802) — « Multiples de 2, de 3 et de 5 »**
+  (`math-multiples-2-3-5`, CM1, `MULTIPLES_LESSONS` dans `CALCUL_MENTAL_CM1_LESSONS_DEFS`,
+  placée après `math-division-euclidienne` dans `math.cm1`) : **liste à cocher** (`qcmMulti`
+  avec `liste`, mode unique `coche`, cf. [Rendu & runners](ui.md)) de 6 à 8 nombres entre 10 et
+  1 000 (au moins un à 2 chiffres et un à 3), **un seul diviseur par liste** (3 sur la moitié
+  des listes, 2 et 5 sur le reste, cas faciles en contraste). De **zéro à tous** les nombres à
+  cocher, sans compte qui domine (`tirerCompte`) ; dans toute liste mêlée, le **piège** du
+  diviseur (`piegeDe` : par 3 un non-multiple fini par 3/6/9 ou un multiple fini autrement ; par
+  2 un nombre fini par 5 ; par 5 un pair). Environ une liste sur cinq formulée **côté diviseur**
+  (« Coche les nombres dont 3 est un diviseur. »). Preuve de chaque nombre par la multiplication
+  ou la division avec quotient et reste (« 52 = 3 × 17 + 1. Il reste 1. »), **jamais la somme
+  des chiffres** (critère par 3 = CM2) ; rappel du dernier chiffre pour 2 et 5 seulement. Distincte de
+  `math-divisibilite-2-5-10` (#250), qui reconnaît un multiple à son écriture, un nombre à la fois.
+  **Exclue du sprint** (une liste entière ne se joue pas sous chrono). Tour de 6 questions.
+  Hors runner, repli en question oui/non (`repliListe`) ; sur papier, consigne « Entoure… ».
+
 ### Grandeurs et mesures
 
 #### `maths/mesures.ts` (#89, multi-niveaux #287, décimaux CM1 #248, tableau de conversion #394, virgule à placer #711)

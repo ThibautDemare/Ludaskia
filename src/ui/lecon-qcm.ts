@@ -24,6 +24,7 @@ import {
 	enonceTexte,
 	figureBlock,
 	poserAuTrou,
+	trouAnnonceHTML,
 } from '../core/items';
 import { commKey } from '../core/utils';
 import { mathInline } from '../core/fraction-text';
@@ -219,9 +220,13 @@ function renderQuestion(): void {
 	// `enonceTexte` : échappe + GRAS « **…** » (mot-cible #203) + fractions empilées (#200).
 	// Ponctuation (#204) : le trou final est un cadre vide pointillé (PAS un « ? », qui se
 	// confondrait avec la réponse) ; sinon le repère « ? » standard du QCM.
-	const trou = ponct
-		? html`<span class="lqcm-ponct-trou" id="lqcmTrou" aria-hidden="true"></span>`
-		: html`<span class="sprint-blank">?</span>`;
+	// Le repère visuel est caché au lecteur d'écran, qui entend « (trou) » à la place (#799) :
+	// « ? » se lisait « point d'interrogation », et le cadre de ponctuation ne se lisait pas.
+	const trou = trouAnnonceHTML(
+		ponct
+			? html`<span class="lqcm-ponct-trou" id="lqcmTrou" aria-hidden="true"></span>`
+			: html`<span class="sprint-blank" aria-hidden="true">?</span>`,
+	);
 	const question = poserAuTrou(enonceTexte(q.item.text), '@', trou);
 	const ttsText = q.item.parle ?? q.item.text;
 	// Consigne renforcée optionnelle (#203) : ligne en gras précédée d'un picto
@@ -333,6 +338,8 @@ function answer(choiceIdx: number): void {
 			trou.textContent = ans;
 			trou.classList.add('rempli', 'rempli-ok');
 			trou.removeAttribute('aria-hidden');
+			// Le trou n'en est plus un : son marqueur lu part, le signe se lit à sa place.
+			sheets().querySelector('.sprint-q-qcm .trou-lu')?.remove();
 		}
 	}
 	wireNext(sheets().querySelector('#lqcmActions') as HTMLElement, fb, {

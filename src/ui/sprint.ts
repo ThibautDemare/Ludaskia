@@ -47,6 +47,7 @@ import {
 	TEXT_ANSWER_INPUT_ATTRS,
 	poserAuTrou,
 	texteItemParle,
+	trouAnnonceHTML,
 } from '../core/items';
 import { formatReponseRevelee, saisieEstNombre, sansSeparateurMilliers } from '../core/nombres';
 import type { Item } from '../core/items';
@@ -750,7 +751,13 @@ function renderSprintQcm(
 	sym = false,
 ) {
 	// `mathInline` : empile les fractions « num/den » de l'énoncé (barre horizontale).
-	const question = poserAuTrou(mathInline(q.text), '@', html`<span class="sprint-blank">?</span>`);
+	// Repère visuel caché au lecteur d'écran, qui entend « (trou) » (#799), comme en leçon et
+	// en révision : le « ? » se lisait « point d'interrogation ».
+	const question = poserAuTrou(
+		mathInline(q.text),
+		'@',
+		trouAnnonceHTML(html`<span class="sprint-blank" aria-hidden="true">?</span>`),
+	);
 	stage.innerHTML = html`
     ${sprintThemeHTML(def, q)}
     ${figureBlock(q.figure)}

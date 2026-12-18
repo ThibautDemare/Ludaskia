@@ -301,6 +301,16 @@ export function nomChampReponse(it: Item): string {
 /** Marqueur du trou dans le NOM d'un groupe de choix de QCM à trou (#777). */
 export const MARQUE_TROU = '(trou)';
 
+/** Trou d'un QCM à `@` à l'ÉCRAN (#799, relecture accessibilité) : le repère VISUEL de
+    l'appelant (« ? », cadre pointillé…), caché au lecteur d'écran, puis « (trou) » pour
+    lui seul. Sans ça, il lisait « pi point d'interrogation on », ou rien du tout. Les
+    espaces du marqueur détachent « (trou) » des lettres collées (« pi (trou) on »).
+    Le marqueur porte `.trou-lu` : un écran qui REMPLIT le trou après la réponse
+    (ponctuation, #204) le retire alors, le signe posé se lisant de lui-même. */
+export function trouAnnonceHTML(visuel: SafeHtml): SafeHtml {
+	return html`${visuel}<span class="sr-only trou-lu"> ${MARQUE_TROU} </span>`;
+}
+
 /** Nom du groupe de choix d'un QCM À TROU (#777, relecture accessibilité) : l'ÉNONCÉ, dont
     chaque `@` devient « (trou) ». Qui n'entend que ce nom sait la phrase ET où va le mot.
 
@@ -421,11 +431,17 @@ function qcmCheckboxHTML(it: Item, ctx: RenderContext): SafeHtml {
 	// Le `@` (emplacement de la réponse dans les QCM à trou : homophones, m/b/p…) ne doit
 	// pas s'imprimer tel quel — incompris d'un enfant. On le rend par un rectangle vide
 	// qui matérialise « le mot/la lettre va ici » (#41 suivi de #289).
-	const question = poserAuTrou(
-		enonceTexte(it.text),
-		'@',
-		html`<span class="cloze-box" aria-hidden="true"></span>`,
-	);
+	// Au CORRIGÉ (#799), le trou est REMPLI par la réponse, en gras : l'adulte lit le mot
+	// entier (« pigeon », « pinceau »), pas seulement une case cochée sous un rectangle
+	// vide qu'il devrait recomposer de tête. Commun à tous les QCM à trou. La réponse s'y
+	// écrit comme sur sa case (vue riche s'il y en a une : fraction empilée…), sous la
+	// classe des réponses révélées (`.ans-corrige`, comme un champ texte au corrigé) :
+	// c'est du CONTENU de réponse, que les gates d'impression lisent comme tel.
+	const vueReponse = it.choicesView?.[(it.choices ?? []).indexOf(answer)];
+	const trou = ctx.corrigeMode
+		? html`<strong class="ans-corrige cloze-filled">${vueReponse ? vueReponse.html : answer}</strong>`
+		: html`<span class="cloze-box" aria-hidden="true"></span>`;
+	const question = poserAuTrou(enonceTexte(it.text), '@', trou);
 	return html`${figureBlock(it.figure)}<p class="qcm-print-q">${question}</p><ul class="qcm-print-choices">${lis}</ul>`;
 }
 

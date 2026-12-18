@@ -248,6 +248,13 @@
 		vertical-align: middle;
 		margin: 0 2px;
 	}
+	/* Au corrigé (#799), le trou est rempli par la réponse, au style des réponses révélées
+	   (`.ans-corrige` : gras, accent, soulignée), mais SANS la marge intérieure de ce style :
+	   collées aux lettres voisines, les lettres ajoutées laissent le mot se lire d'un bloc
+	   (« pigeon », pas « pi ge on »). */
+	.ans-corrige.cloze-filled {
+		padding: 0;
+	}
 
 	/* (5) Fractions empilées (#200) : volontairement réduites à l'écran (0.82em, car
 	   elles occupent deux lignes). À la taille d'impression elles deviennent illisibles

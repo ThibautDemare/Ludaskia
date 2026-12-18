@@ -149,7 +149,33 @@ function assertExercise(type: ExerciseType, ex: Exercise, où: string): void {
 	// au runner), donc le round-trip ci-dessus est sauté. On éprouve sa bonne formation :
 	// exactement 4 propositions distinctes, au moins une vraie ET au moins une fausse, et
 	// l'ensemble des vraies inclus dans les propositions affichées.
-	if (ex.type === 'qcmMulti') {
+	// Variante « liste à cocher » (#802, champ `liste`) : une autre forme, donc d'autres
+	// bornes — 6 à 8 nombres, de zéro à tous corrects (« aucun » est une réponse), une
+	// justification par proposition. Sans `liste`, la règle de #253 tient inchangée
+	// (critère 14 de #802).
+	if (ex.type === 'qcmMulti' && ex.liste) {
+		const liste = ex.liste;
+		const n = ex.propositions.length;
+		expect(n, `${où} : liste de ${n} propositions (6 à 8 attendues)`).toBeGreaterThanOrEqual(6);
+		expect(n, `${où} : liste de ${n} propositions (6 à 8 attendues)`).toBeLessThanOrEqual(8);
+		expect(
+			new Set(ex.propositions).size,
+			`${où} : doublon dans la liste [${ex.propositions.join(' | ')}]`,
+		).toBe(n);
+		expect(new Set(ex.correctes).size, `${où} : doublon dans correctes`).toBe(ex.correctes.length);
+		for (const c of ex.correctes) {
+			expect(ex.propositions, `${où} : « ${c} » correcte mais absente de la liste`).toContain(c);
+		}
+		expect(liste.justifications.length, `${où} : justifications non alignées`).toBe(n);
+		for (const t of [
+			...liste.justifications,
+			liste.bravo,
+			liste.consignePapier,
+			liste.corrigePapier,
+		]) {
+			expect(t.trim(), `${où} : texte de liste vide`).not.toBe('');
+		}
+	} else if (ex.type === 'qcmMulti') {
 		expect(ex.propositions.length, `${où} : qcmMulti n'a pas 4 propositions`).toBe(4);
 		expect(
 			new Set(ex.propositions).size,

@@ -28,6 +28,8 @@ import { consignePourNiveau, hasMode } from '../src/core/exercise';
 import type { Exercise, GenerateOpts } from '../src/core/exercise';
 import { createRenderContext, renderItem } from '../src/core/items';
 import { buildPrintableDOM } from '../src/core/lessons';
+import { etayagePour } from '../src/core/etayage';
+import { texteParle } from '../src/core/tts-text';
 import { withSeed } from '../src/core/utils';
 import { premierGeste } from './gardes-gestes';
 
@@ -603,6 +605,112 @@ describe('critère 12 : aucun texte de la leçon n’invoque la somme des chiffr
 				const f = invoqueSommeDesChiffres(t);
 				if (f) fautes.push(`${decrire(L, i)} : « ${t} » — ${f}`);
 			}
+		});
+		sansFaute(fautes);
+	});
+});
+
+/* ---------- Texte DICTÉ : un signe d'opération se dit en mots ---------- */
+
+/* Ce que la synthèse vocale reçoit passe par `texteParle` (le panneau d'étayage, la consigne
+   lue, le texte `parle`). Un signe que `texteParle` ne convertit pas (collé à ses nombres,
+   « 87=60+27 ») est lu « égal » par un moteur, rien du tout par un autre : l'enfant qui
+   écoute parce qu'il lit mal n'entendrait pas l'exemple. */
+const SIGNES_DITS: [signe: string, mot: string][] = [
+	['×', 'fois'],
+	['=', 'égale'],
+	['+', 'plus'],
+];
+const occurrences = (texte: string, signe: string): number => texte.split(signe).length - 1;
+const motsDits = (texte: string, mot: string): number =>
+	[...texte.matchAll(new RegExp(`(?<!\\p{L})${mot}(?!\\p{L})`, 'gu'))].length;
+
+/** Fautes de lecture à voix haute d'un texte écrit : un signe qui reste tel quel, ou qui ne
+    devient pas son mot. */
+function fautesDictee(ecrit: string): string[] {
+	const dit = texteParle(ecrit);
+	const fautes: string[] = [];
+	for (const [signe, mot] of SIGNES_DITS) {
+		const n = occurrences(ecrit, signe);
+		if (!n) continue;
+		if (dit.includes(signe)) fautes.push(`« ${signe} » dicté tel quel : « ${dit} »`);
+		else if (motsDits(dit, mot) - motsDits(ecrit, mot) < n)
+			fautes.push(`« ${signe} » non dit « ${mot} » : « ${dit} »`);
+	}
+	return fautes;
+}
+
+describe('texte dicté : « × », « = » et « + » se disent « fois », « égale », « plus »', () => {
+	it('le détecteur attrape un signe collé et laisse passer un signe espacé', () => {
+		expect(fautesDictee('87 = 60 + 27. 39 = 3 × 13.')).toEqual([]);
+		expect(fautesDictee('87=60+27')).toHaveLength(2);
+		expect(fautesDictee('3×13')).toHaveLength(1);
+	});
+
+	it('panneau d’étayage, lu en entier (titre, règle, étapes), dans chaque mode', () => {
+		const l = lecon();
+		const fautes: string[] = [];
+		for (const mode of [undefined, 'coche']) {
+			const c = etayagePour(l, 'cm1', mode);
+			if (!c) {
+				fautes.push(`mode ${mode ?? '-'} : pas d'étayage`);
+				continue;
+			}
+			// Le panneau dicte le titre, puis la règle et les étapes à la suite.
+			const ecrit = [c.titre, c.regle ?? '', ...(c.etapes ?? [])].join(' ');
+			for (const f of fautesDictee(ecrit)) fautes.push(`mode ${mode ?? '-'} : ${f}`);
+		}
+		sansFaute(fautes);
+	});
+
+	it('consignes et texte lu des 1 000 listes, questions et consignes du repli', () => {
+		const l = lecon();
+		const repli = l.exerciseType.repliListe;
+		const fautes: string[] = [];
+		const fixes = [
+			consignePourNiveau(l.exerciseType, 'cm1') ?? '',
+			repli?.consigneEcran ?? '',
+			repli?.consigneFicheImprimee ?? '',
+		];
+		for (const t of fixes) for (const f of fautesDictee(t)) fautes.push(`« ${t} » : ${f}`);
+		echantillon().forEach((L, i) => {
+			const lus = [L.ex.parle ?? L.ex.question, itemDepuisExercice(l, L.ex).text];
+			for (const t of lus) for (const f of fautesDictee(t)) fautes.push(`${decrire(L, i)} : ${f}`);
+		});
+		sansFaute(fautes);
+	});
+});
+
+/* ---------- Règle #490 : l'étayage ne donne la réponse d'aucune liste ---------- */
+
+describe('règle #490 : aucun nombre cité dans l’étayage ne sort dans une liste tirée', () => {
+	/* Un nombre que le panneau tranche (« 12 est un multiple de 3, 13 non ») est une réponse
+	   donnée d'avance s'il sort dans une liste. Les nombres sont LUS dans le texte réel de
+	   chaque entrée d'étayage de la leçon (titre, règle, étapes), entiers ≥ 10 (une liste
+	   n'a rien en dessous) : le test suit le panneau si son texte change. */
+	function nombresDeLEtayage(): { texte: string; nombres: Set<number> } {
+		const texte = (lecon().etayage ?? [])
+			.map(({ contenu: c }) => [c.titre, c.regle ?? '', ...(c.etapes ?? [])].join(' '))
+			.join(' ');
+		const nombres = new Set(
+			[...aplatir(texte).matchAll(/(?<!\d)\d+(?!\d)/g)]
+				.map((m) => Number(m[0]))
+				.filter((n) => n >= 10),
+		);
+		return { texte, nombres };
+	}
+
+	it('sur 1 000 listes (trois diviseurs, deux formulations), aucun nombre de l’étayage', () => {
+		const { texte, nombres } = nombresDeLEtayage();
+		expect(texte.trim(), 'précondition : la leçon a un panneau d’étayage').not.toBe('');
+		const L = echantillon();
+		// Précondition : l'échantillon couvre ce que le critère vise.
+		expect(new Set(L.map((x) => x.d))).toEqual(new Set([2, 3, 5]));
+		expect(new Set(L.map((x) => x.cote))).toEqual(new Set(['multiples', 'diviseur']));
+		const fautes: string[] = [];
+		L.forEach((x, i) => {
+			const cites = x.valeurs.filter((v) => nombres.has(v));
+			if (cites.length) fautes.push(`${decrire(x, i)} : ${cites.join(', ')} cité(s) par l’étayage`);
 		});
 		sansFaute(fautes);
 	});

@@ -176,14 +176,36 @@ function piegeDe(
 	return pieges.length ? pieges[rnd(0, pieges.length - 1)] : null;
 }
 
+/* Étayage de la leçon (avis pedagogue-primaire), déclaré ici parce que le tirage en dépend :
+   règle #490, un exemple de l'aide ne donne jamais la réponse d'un nombre de la liste. Les
+   entiers ≥ 10 cités par le panneau (12, 13, 87, 60, 27, 52, 17) sont exclus du tirage, lus
+   dans le texte même pour suivre une réécriture. Tenu par `tests/multiples.test.ts`. */
+const ETAYAGE_TITRE = 'Multiples et diviseurs de 2, de 3 et de 5';
+const ETAYAGE_REGLE =
+	"Un nombre est un multiple de 3 quand on peut l'écrire 3 × un nombre entier. On dit alors que 3 est un diviseur de ce nombre.";
+const ETAYAGE_ETAPES = [
+	'Par 2 et par 5 : regarde le dernier chiffre. Un multiple de 2 finit par 0, 2, 4, 6 ou 8. Un multiple de 5 finit par 0 ou 5.',
+	'Par 3, le dernier chiffre ne suffit pas : 12 est un multiple de 3, 13 non. Découpe le nombre avec les tables. Exemple : 87 = 60 + 27. 60 et 27 sont des multiples de 3, donc 87 aussi.',
+	"Tu peux aussi diviser par 3. S'il ne reste rien, c'est un multiple. Exemple : 52 divisé par 3 donne 17 et il reste 1, donc 52 n'est pas un multiple de 3.",
+];
+const NOMBRES_ETAYAGE: ReadonlySet<number> = new Set(
+	[ETAYAGE_TITRE, ETAYAGE_REGLE, ...ETAYAGE_ETAPES]
+		.flatMap((texte) => texte.match(/\d+/g) ?? [])
+		.map(Number)
+		.filter((n) => n >= 10),
+);
+
 /* Le nombre d'une place : dans sa classe de taille, multiple ou non selon la place, piège
-   respecté, jamais déjà dans la liste. Tirage au hasard, puis, si la chance ne suffit pas,
+   respecté, jamais cité par l'étayage, jamais déjà dans la liste. Tirage au hasard, puis, si la chance ne suffit pas,
    balayage de la classe depuis un point tiré : il reste toujours un candidat (une liste
    n'a que 8 nombres, chaque classe en offre des dizaines de chaque sorte). */
 function tirerNombre(place: Place, d: Diviseur, deja: ReadonlySet<number>): number {
 	const [lo, hi] = place.petit ? PETITS : GRANDS;
 	const convient = (n: number): boolean =>
-		(n % d === 0) === place.multiple && (place.piege?.(n) ?? true) && !deja.has(n);
+		(n % d === 0) === place.multiple &&
+		(place.piege?.(n) ?? true) &&
+		!deja.has(n) &&
+		!NOMBRES_ETAYAGE.has(n);
 	for (let essai = 0; essai < 200; essai++) {
 		const n = rnd(lo, hi);
 		if (convient(n)) return n;
@@ -310,17 +332,7 @@ export const MULTIPLES_LESSONS: MultiplesLessonDef[] = [
 		exerciseType: multiplesType(),
 		// Trois pas (plafond de `etayage-redige.test.ts`) : 2 et 5 par le dernier chiffre,
 		// puis 3 par le calcul, découpe en tables ou division. Jamais la somme des chiffres.
-		etayage: [
-			etayageRedige(
-				'Multiples et diviseurs de 2, de 3 et de 5',
-				"Un nombre est un multiple de 3 quand on peut l'écrire 3 × un nombre entier. On dit alors que 3 est un diviseur de ce nombre.",
-				[
-					'Par 2 et par 5 : regarde le dernier chiffre. Un multiple de 2 finit par 0, 2, 4, 6 ou 8. Un multiple de 5 finit par 0 ou 5.',
-					'Par 3, le dernier chiffre ne suffit pas : 12 est un multiple de 3, 13 non. Découpe le nombre avec les tables. Exemple : 87 = 60 + 27. 60 et 27 sont des multiples de 3, donc 87 aussi.',
-					"Tu peux aussi diviser par 3. S'il ne reste rien, c'est un multiple. Exemple : 52 divisé par 3 donne 17 et il reste 1, donc 52 n'est pas un multiple de 3.",
-				],
-			),
-		],
+		etayage: [etayageRedige(ETAYAGE_TITRE, ETAYAGE_REGLE, ETAYAGE_ETAPES)],
 		// Une liste à cocher entière ne se joue pas « une réponse à la fois » sous le chrono.
 		excludeFromSprint: true,
 	},

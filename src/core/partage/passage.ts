@@ -189,7 +189,9 @@ function itemPassage(
 	const capture: ItemCapture = {
 		lecon: lecon.id,
 		enonce: enRunner ? enonceRunner(ex) : enonceLisible(item),
-		attendue: attendueLisibleItem(item),
+		// Une liste jouée dans son runner attend QUELS nombres cocher (la phrase de corrigé),
+		// pas le « Oui/Non » de son repli de fiche (#802).
+		attendue: enRunner && estListe(ex) ? ex.liste.corrigePapier : attendueLisibleItem(item),
 	};
 	if (mode !== undefined) capture.mode = mode;
 	return { item, capture };

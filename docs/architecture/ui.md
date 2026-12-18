@@ -1498,7 +1498,7 @@ pas en fiche.
   (« coche TOUTES les propriétés qui s'appliquent ») : une figure codée + **exactement 4**
   affirmations en **boutons-toggles** (`<button aria-pressed>`, case carrée ☐/☑ décorative,
   **toute la ligne** cliquable) empilés pleine largeur (`.sprint-choices--pile`). Bouton
-  **« Valider »** désactivé tant que 0 case cochée ; **correction TOUT-OU-RIEN** (juste ⇔
+  **« Valider »** désactivé tant que 0 case cochée (hors variante liste, ci-dessous) ; **correction TOUT-OU-RIEN** (juste ⇔
   toutes les bonnes cochées ET aucune mauvaise) contre la liste **stockée** `correctes` de
   l'`Exercise` `type: 'qcmMulti'` (jamais recalculée). **Feedback 4 états** dédié
   (`.lqcm-multi-choice.is-hit`/`.is-missed`/`.is-false`, jamais recyclé de
@@ -1507,6 +1507,18 @@ pas en fiche.
   quand le mode produit un `qcmMulti` ; parité `recordLessonRun` ; TTS via
   `bindConsigneTts`/`bindItemTts`. Utilisé par la leçon `geo-cm1-figures-proprietes` en
   **mode non recommandé** (le mode recommandé reste un vrai/faux mono-réponse sur `lecon-qcm.ts`).
+  **Variante LISTE À COCHER** (#802, `math-multiples-2-3-5`), portée par la **donnée** : l'`Exercise`
+  porte `liste` (cf. [Core](core.md), `ListeACocher`) et le runner change alors de forme,
+  sans autre branchement. **6 à 8 nombres** en **tuiles** (`.lqcm-multi--tuiles`) au lieu de
+  4 affirmations, de **zéro à tous** à cocher ; **zéro coché est une réponse** : le bouton
+  (« Vérifier ») est **actif dès l'affichage**, sans confirmation (elle ferait deviner
+  qu'« aucun » est suspect), et une ligne fixe sous la grille rappelle qu'il peut n'y en avoir
+  aucun (`LIGNE_COMBIEN`). La correction sépare **oublis** et **cochés à tort**, chacun avec sa
+  preuve stockée (`corrigerListe`, `core/qcm-liste.ts`) ; pas de haut-parleur par tuile (lire
+  « 39 » n'aide pas, la consigne lue suffit). Le journal reçoit **une entrée par nombre en
+  cause** (`erreursListe`, `core/erreur-representation.ts`), en jeu libre comme en séance
+  partagée. Hors runner (fiche, bilan, révision, lien partagé), le crochet
+  `ExerciseType.repliListe` ramène la liste à une question oui/non sur un nombre.
   **Rejets écrits (#802, relecteur-accessibilite, variante liste)** : (1) la légende de tuile
   (`.lqm-legende`) reste à 14 px : une tuile fait environ 105 px de large à 360 px d'écran et
   « coché à tort » doit tenir sur une ligne ; la légende double le picto et la ligne de

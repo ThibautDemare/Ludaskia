@@ -742,6 +742,158 @@ html.anim-reduced .lqcm-ponct-trou.rempli {
 	color: var(--ink);
 }
 
+/* ---- Liste à cocher (#802) : la variante TUILES du runner multi ----
+   Portée par la donnée (`liste` sur l'exercice), posée par `.lqcm-multi--tuiles` sur le
+   conteneur. Toutes les règles de la variante sont SOUS ce modificateur : la pile de lignes
+   des propriétés de figures (#253) n'en reçoit aucune. Chaque tuile reste le
+   `<button aria-pressed>` de base (case + libellé), mis en grille. */
+.lqcm-multi--tuiles {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 12px;
+	width: 100%;
+	max-width: 560px;
+	margin-inline: auto;
+}
+@media (min-width: 600px) {
+	.lqcm-multi--tuiles {
+		grid-template-columns: repeat(4, 1fr);
+	}
+}
+/* Nombre centré ; la case passe dans le coin pour ne pas le décentrer. */
+.lqcm-multi--tuiles .lqcm-multi-choice {
+	position: relative;
+	flex-direction: column;
+	justify-content: center;
+	gap: 2px;
+	width: 100%;
+	min-height: 72px;
+	padding: 10px 8px;
+	text-align: center;
+}
+.lqcm-multi--tuiles .lqcm-multi-box {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	width: 22px;
+	height: 22px;
+}
+.lqcm-multi--tuiles .lqcm-multi-box .ph-icon {
+	width: 20px;
+	height: 20px;
+}
+.lqcm-multi--tuiles .lqcm-multi-lab {
+	flex: 0 0 auto;
+	font-family: var(--ui);
+	font-size: 28px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+}
+/* Cochée : bordure plus épaisse en plus du fond plein (padding réduit d'autant, la tuile ne
+   bouge pas). */
+.lqcm-multi--tuiles .lqcm-multi-choice.is-selected {
+	border-width: 3px;
+	padding: 9px 7px;
+}
+/* Survol réservé aux appareils qui survolent vraiment : sur tablette (Firefox/Android), le
+   survol reste collé après un tap, et une tuile DÉCOCHÉE garderait le contour accent d'une
+   tuile cochée. La règle de base `.lqcm-multi-choice:hover` n'est pas touchée (figures) :
+   on la neutralise ici pour la seule variante, et seulement sur une tuile au repos. */
+@media (hover: none) {
+	.lqcm-multi--tuiles .lqcm-multi-choice:hover:not(.is-selected, .is-hit, .is-missed, .is-false) {
+		border-color: var(--control-line);
+		box-shadow: none;
+	}
+}
+/* Légende sous le nombre, après validation (« bien coché », « oublié », « coché à
+   tort ») : elle prend la couleur de l'état de sa tuile (couples --ok/--ok-soft,
+   --warn-text/--warn-bg, --ko/--ko-soft, tenus par tests/contraste-tokens.test.ts). Tuile
+   neutre : pas de légende, et pas d'opacité réduite. */
+.lqm-legende {
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+/* Ligne fixe sous la grille : « Il peut y en avoir plusieurs, un seul ou aucun. » */
+.lqm-combien {
+	margin: 10px auto 0;
+	max-width: 560px;
+	text-align: center;
+	font-size: 16px;
+	color: var(--grey);
+}
+/* Liste juste : le bravo du pédagogue, une phrase entière (donc pas une pastille). */
+.lqm-bravo {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 0 auto;
+	max-width: 560px;
+	padding: 10px 14px;
+	border-radius: 12px;
+	font-size: 18px;
+	font-weight: 700;
+	text-align: left;
+	color: var(--ok);
+	background: var(--ok-soft);
+}
+.lqm-bravo .ph-icon {
+	flex-shrink: 0;
+	width: 22px;
+	height: 22px;
+	margin-top: 2px;
+}
+/* Preuves : une ligne par nombre en cause, dans l'ordre de la liste. Picto + bordure
+   gauche de la couleur de l'état ; le texte reste en --ink (une preuve se LIT). */
+.lqm-preuves {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 12px auto 0;
+	padding: 0;
+	max-width: 560px;
+	list-style: none;
+	text-align: left;
+}
+.lqm-preuve {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 6px 10px;
+	border-left: 4px solid var(--control-line);
+	font-size: 18px;
+	line-height: 1.4;
+	color: var(--ink);
+}
+/* `.sprint-correction strong` met la bonne réponse en vert : ici le gras est le libellé
+   (« Oublié », « Coché à tort »), qui n'est pas une bonne réponse. */
+.lqm-preuve strong {
+	color: inherit;
+}
+/* Une égalité ne se coupe pas en fin de ligne. */
+.lqm-egalite {
+	white-space: nowrap;
+}
+.lqm-preuve .ph-icon {
+	flex-shrink: 0;
+	width: 22px;
+	height: 22px;
+	margin-top: 3px;
+}
+.lqm-preuve--oubli {
+	border-left-color: var(--warn);
+}
+.lqm-preuve--oubli .ph-icon {
+	color: var(--warn-text);
+}
+.lqm-preuve--erreur {
+	border-left-color: var(--ko);
+}
+.lqm-preuve--erreur .ph-icon {
+	color: var(--ko);
+}
+
 /* ---- Runner « tuiles » de numération (#98) ---- */
 .ltui-consigne {
 	font-family: var(--ui);

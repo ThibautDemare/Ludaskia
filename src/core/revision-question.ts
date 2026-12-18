@@ -22,6 +22,7 @@ import type {
 import type { Item } from './items';
 import type { SafeHtml } from './html';
 import { estSigneComparaison } from './signes';
+import { estListe, REPONSES_OUI_NON } from './qcm-liste';
 
 // `consigneAction` (#265, cas `num`/posé) : consigne d'ACTION du type d'exercice
 // (ExerciseType.consigne, ex. « Pose l'addition et calcule. »), propagée du repli
@@ -212,6 +213,20 @@ export function questionDeRevision(lesson: LessonDef, level: SchoolLevel): Quest
 			explicationNommeCible: ex.explicationNommeCible,
 			segment: ex.segment,
 		};
+	// Liste à cocher (#802) : la révision ne monte pas la grille du runner. Elle pose le
+	// repli de la liste (`itemDepuisExercice`) : une question oui/non sur un de ses nombres,
+	// en QCM, avec la consigne de ce repli et non celle de la leçon (« Coche…, puis
+	// valide »), qui décrit la grille.
+	if (estListe(ex)) {
+		const item = itemDepuisExercice(lesson, ex);
+		return {
+			kind: 'qcm',
+			lessonId,
+			item: { text: item.text, answer: item.answer, kind: 'text' },
+			choices: [...REPONSES_OUI_NON],
+			consigneRenforcee: type.repliListe?.consigneEcran,
+		};
+	}
 	// Comparaison (réponse = signe <, =, >) + mode tuiles disponible → on rejoue en
 	// tuiles plutôt qu'en saisie : un signe n'est pas saisissable au clavier numérique
 	// sur mobile (#186).

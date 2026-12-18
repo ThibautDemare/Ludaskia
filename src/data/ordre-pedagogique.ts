@@ -131,6 +131,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// grandeur (pour estimer le quotient) déjà travaillés juste au-dessus. Registre
 			// abstrait-numérique, distinct du « reste par le sens » du CE2.
 			'math-division-euclidienne',
+			// Multiples de 2, de 3 et de 5 (#802) : après la divisibilité par 2/5/10, dont elle
+			// reprend les critères, et après la division euclidienne, parce que ses preuves
+			// s'écrivent en quotient et reste (« 52 = 3 × 17 + 1. Il reste 1. »).
+			'math-multiples-2-3-5',
 			'num-decompose-10000',
 			'num-decompose-multiplicative',
 			'num-situer-10000',

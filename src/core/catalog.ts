@@ -4,12 +4,13 @@
    Chaque LessonDef porte un ExerciseType qui encapsule la
    génération et la vérification d'un exercice.
    ============================================================ */
-import type { ExerciseType, Exercise, ExerciseMode } from './exercise';
+import type { ExerciseType, Exercise, ExerciseMode, ListeACocher } from './exercise';
 import { separateurSuite } from './exercise';
 import type { IconName } from './icon-names';
 import type { Item } from './items';
 import { bilanQ } from './lessons';
 import { attenduEtapeTexte } from './probleme-etapes';
+import { NON, OUI } from './qcm-liste';
 import { CONJ_LESSONS, conjugationType } from '../data/francais/conjugaison';
 import { CONJ_META_LESSONS } from '../data/francais/conjugaison-meta';
 import { VOCAB_LESSONS } from '../data/francais/vocabulaire';
@@ -66,6 +67,7 @@ import { PROPORTIONNALITE_LESSONS } from '../data/maths/proportionnalite';
 import { DIVISION_LESSONS, DIVISION_EUCLIDIENNE_LESSONS } from '../data/maths/division';
 import { ETAYAGES_CALCUL_MENTAL } from '../data/maths/calcul-mental-etayage';
 import { DIVISIBILITE_LESSONS } from '../data/maths/divisibilite';
+import { MULTIPLES_LESSONS } from '../data/maths/multiples';
 import { ORDRE_GRANDEUR_LESSONS } from '../data/maths/ordre-grandeur';
 import type { LessonInput } from '../data/_shared';
 import { trierParOrdre } from './ordre';
@@ -805,6 +807,9 @@ const DIVISION_LESSONS_DEFS: LessonDef[] = toLessonDefs(DIVISION_LESSONS, {
    dans le sprint). */
 const CALCUL_MENTAL_CM1_INPUTS: (LessonInput & { excludeFromSprint?: boolean })[] = [
 	...DIVISIBILITE_LESSONS,
+	// Multiples de 2, de 3 et de 5 (#802) : liste à cocher, à côté des critères de
+	// divisibilité qu'elle prolonge (3 s'y décide par le calcul). Exclue du sprint.
+	...MULTIPLES_LESSONS,
 	...ORDRE_GRANDEUR_LESSONS,
 	...DIVISION_EUCLIDIENNE_LESSONS,
 ];
@@ -1267,6 +1272,7 @@ export function getAllLessons(): LessonDef[] {
 const SEPARATEURS_SUITE = [', ', ' , ', ',', ' ; ', '; ', ' ;', ';'];
 
 type MancheAppariement = Extract<Exercise, { type: 'appariement' }>;
+type QcmMulti = Extract<Exercise, { type: 'qcmMulti' }>;
 
 /* Repli d'une manche d'appariement hors de son widget (fiche, bilan, impression ; #777,
    critères 2, 19 et 20). Hors du widget, il n'y a plus deux colonnes : la manche devient
@@ -1381,6 +1387,39 @@ function empreinteTexte(texte: string): number {
 		h = Math.imul(h, 0x01000193);
 	}
 	return h >>> 0;
+}
+
+/* Repli d'une LISTE À COCHER hors de son runner (#802) : un item à deux faces (`Item.liste`).
+   - Papier : la liste entière, sa consigne « Entoure… » et son corrigé, tels que la
+     donnée les a écrits.
+   - Écran : il n'y a pas de grille à cocher dans une fiche, un bilan guidé ou une révision ;
+     la liste devient UNE question oui/non sur un de ses nombres, qui nomme le nombre ET la
+     tâche (`RepliListe.question` de la leçon : « 39 est-il un multiple de 3 ? »), jamais un
+     « Vrai ou faux ? 39 » nu. Réponse LUE dans `correctes`, jamais recalculée.
+   Le nombre interrogé est choisi par l'EMPREINTE de la liste, pas tiré : comme pour un
+   « relier » replié, le repli est une fonction pure de l'exercice (la séance partagée fige
+   les exercices dans le lien, la feuille et son corrigé rejouent les mêmes items). */
+function repliListe(lesson: LessonDef, ex: QcmMulti, liste: ListeACocher): Item {
+	const papier: Item['liste'] = {
+		consigne: liste.consignePapier,
+		nombres: [...ex.propositions],
+		aEntourer: [...ex.correctes],
+		corrige: liste.corrigePapier,
+	};
+	if (ex.propositions.length === 0)
+		return { text: ex.question, answer: '', kind: 'text', liste: papier, _lesson: lesson.id };
+	const empreinte = empreinteTexte(`${ex.question}|${ex.propositions.join('|')}`);
+	const nombre = ex.propositions[empreinte % ex.propositions.length];
+	const question =
+		lesson.exerciseType.repliListe?.question(ex.question, nombre) ??
+		`${ex.question} Faut-il cocher ${nombre} ?`;
+	return {
+		text: question,
+		answer: ex.correctes.includes(nombre) ? OUI : NON,
+		kind: 'text',
+		liste: papier,
+		_lesson: lesson.id,
+	};
 }
 
 /* Manche sans paire : jamais produite par une banque réelle (repli défensif des fabriques
@@ -1559,6 +1598,8 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			_lesson: lesson.id,
 		};
 	}
+	// Liste à cocher (#802) : la liste entière sur papier, une question oui/non à l'écran.
+	if (ex.type === 'qcmMulti' && ex.liste) return repliListe(lesson, ex, ex.liste);
 	// Multi-sélection (#253) : l'interaction (cocher plusieurs propriétés) vit dans son
 	// runner (ui/lecon-qcm-multi.ts). Ce repli n'est normalement PAS atteint (le mode par
 	// défaut de la leçon est le vrai/faux mono-réponse, qui produit un `qcm`) ; par sûreté

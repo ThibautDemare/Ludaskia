@@ -10,7 +10,7 @@ import type { IconName } from './icon-names';
 import type { Item } from './items';
 import { bilanQ } from './lessons';
 import { attenduEtapeTexte } from './probleme-etapes';
-import { NON, OUI } from './qcm-liste';
+import { NON, OUI, type QcmMulti } from './qcm-liste';
 import { CONJ_LESSONS, conjugationType } from '../data/francais/conjugaison';
 import { CONJ_META_LESSONS } from '../data/francais/conjugaison-meta';
 import { VOCAB_LESSONS } from '../data/francais/vocabulaire';
@@ -1272,7 +1272,6 @@ export function getAllLessons(): LessonDef[] {
 const SEPARATEURS_SUITE = [', ', ' , ', ',', ' ; ', '; ', ' ;', ';'];
 
 type MancheAppariement = Extract<Exercise, { type: 'appariement' }>;
-type QcmMulti = Extract<Exercise, { type: 'qcmMulti' }>;
 
 /* Repli d'une manche d'appariement hors de son widget (fiche, bilan, impression ; #777,
    critères 2, 19 et 20). Hors du widget, il n'y a plus deux colonnes : la manche devient

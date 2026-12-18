@@ -172,6 +172,18 @@ describe('lien d’une liste à cocher (qcmMulti avec liste, #802)', () => {
 		await attendreAcceptation(LECON, [UN_SUR_HUIT], 'témoin : 25 à cocher, dans la liste');
 		await attendreRefus(LECON, variante({ correctes: ['45'] }), '45 à cocher, absent de la liste');
 	});
+
+	it('refuse une liste de 9 nombres : le plafond du schéma est celui de la leçon (6 à 8)', async () => {
+		// Remontée relecteur-qualite (#802) : le 8 du schéma est écrit en dur ; ce test le
+		// relie à la fourchette de la leçon, des deux côtés de la borne.
+		await attendreAcceptation(LECON, [UN_SUR_HUIT], 'témoin : 8 nombres');
+		const neuf = [...UN_SUR_HUIT.propositions, '1000'];
+		await attendreRefus(
+			LECON,
+			variante({ propositions: neuf, justifications: neuf.map(preuve5) }),
+			'9 nombres',
+		);
+	});
 });
 
 describe('lien d’un qcmMulti SANS liste : les règles d’avant #802 (critère 14)', () => {

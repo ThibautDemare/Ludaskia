@@ -155,6 +155,12 @@ l'union `Exercise` (`src/core/exercise.ts`), une leçon d'exemple, le mode joué
   carte côté encadrant) et des réponses **non vides des deux côtés** — une entrée
   « Réponse attendue : » suivie de rien ne dit rien au parent.
 
+**Rejet écrit (#802, relecteur-qualite)** : la table ne déclare qu'un exemple par format,
+et l'entrée `qcmMulti` reste `geo-cm1-figures-proprietes`. La variante liste
+(`math-multiples-2-3-5`) n'y est pas ajoutée : son journal (une entrée par nombre en cause,
+« Valider » et « Je ne sais pas », jeu libre et séance partagée) est joué par
+`e2e/multiples.spec.ts`, avec énoncé et deux réponses non vides.
+
 C'est ce fichier qui porte les round-trips de correction ; `erreurs-encadrant.spec.ts`
 ne garde que l'**affichage** (regroupement, période, tri, dépliage) plus les deux
 scénarios hors couverture-par-format (seuil détaché, révision espacée).

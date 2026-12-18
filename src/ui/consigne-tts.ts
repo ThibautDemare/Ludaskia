@@ -18,7 +18,8 @@
 
    `bindItemTts` (#203) applique les mêmes règles à un bouton « haut-parleur »
    COMPACT, posé sur le mot-cible et sur chaque option d'un QCM (lecture mot à mot,
-   jamais automatique).
+   jamais automatique). `bindEcouteMot` (#799) en est le cas « mot à trou » : il lit
+   le mot COMPLET sous un nom qui ne le cite pas.
    ============================================================ */
 import { dicteeDisponible, dicterConsigne } from './tts';
 import { lectureConsigneAuto } from '../core/profiles';
@@ -166,6 +167,11 @@ export interface ItemTtsCible {
 	anchor: Element; // élément d'ancrage du bouton
 	texte: string; // mot lu à voix haute
 	dans?: boolean; // true : bouton ajouté DANS l'ancre (option) ; sinon JUSTE APRÈS (mot inline)
+	// Nom accessible (et `title`) sur mesure. Par défaut « Écouter le mot <texte> » : juste
+	// quand le mot est déjà à l'écran (contraires), mais une FUITE quand le texte lu est la
+	// réponse — le mot complet d'un mot à trou (#799) s'afficherait au survol et serait
+	// annoncé par le lecteur d'écran avant même l'écoute.
+	libelle?: string;
 }
 
 /** Greffe un bouton « haut-parleur » compact (icône seule) lisant UN mot, sur le
@@ -176,13 +182,14 @@ export interface ItemTtsCible {
     sous-jacent (stopPropagation). */
 export function bindItemTts(cibles: ItemTtsCible[]): void {
 	if (!dicteeDisponible()) return; // pas de voix → pas de bouton
-	for (const { anchor, texte, dans } of cibles) {
+	for (const { anchor, texte, dans, libelle } of cibles) {
 		if (!texte.trim()) continue;
+		const nom = libelle ?? `Écouter le mot ${texte}`;
 		const btn = document.createElement('button');
 		btn.type = 'button';
 		btn.className = 'item-tts';
-		btn.setAttribute('aria-label', `Écouter le mot ${texte}`);
-		btn.title = `Écouter le mot ${texte}`;
+		btn.setAttribute('aria-label', nom);
+		btn.title = nom;
 		btn.innerHTML = icon('speaker').balisage;
 		btn.addEventListener('click', (e) => {
 			e.preventDefault();
@@ -196,4 +203,17 @@ export function bindItemTts(cibles: ItemTtsCible[]): void {
 		if (dans) anchor.append(btn);
 		else anchor.insertAdjacentElement('afterend', btn);
 	}
+}
+
+/** Nom du haut-parleur d'un mot à trou : il ne cite pas le mot, qui est la réponse. */
+export const LIBELLE_ECOUTE_MOT = 'Écouter le mot à compléter';
+
+/** Haut-parleur compact du mot COMPLET d'un mot à trou (#799, champ `ecoute` d'un QCM),
+    posé DANS l'énoncé. Point d'entrée unique du runner de leçon, de la révision et du
+    bilan de parcours, pour que les trois écrans nomment et placent le bouton pareil.
+    Mêmes règles que `bindItemTts` (jamais automatique, aucun bouton sans voix
+    française) ; sans texte ou sans ancre, ne fait rien. */
+export function bindEcouteMot(anchor: Element | null, texte: string | undefined): void {
+	if (!anchor || !texte) return;
+	bindItemTts([{ anchor, texte, dans: true, libelle: LIBELLE_ECOUTE_MOT }]);
 }

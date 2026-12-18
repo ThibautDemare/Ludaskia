@@ -11,7 +11,7 @@
    montre-moi » (#467) — traitée comme une réponse fausse (cf. plus bas).
    ============================================================ */
 import { ttsAttr } from '../core/tts-text';
-import { bindConsigneTts } from './consigne-tts';
+import { bindConsigneTts, bindEcouteMot } from './consigne-tts';
 import { focaliserChamp } from './anti-suggestion';
 import { dicter, dicteeDisponible, stopTts } from './tts';
 import { renderAtelier } from './ortho-atelier';
@@ -701,6 +701,8 @@ function renderQcm(it: Extract<RevItem, { kind: 'qcm' }>) {
 			}),
 		)}</div>
     ${apresHTML(giveUpHTML())}`.balisage;
+	// Mot à trou (#799) : haut-parleur du mot complet sur l'énoncé, comme en leçon.
+	bindEcouteMot(stage.querySelector('.rev-q-qcm'), it.ecoute);
 	// Bonne réponse telle que le verdict l'AFFICHE : le mot d'un signe de ponctuation, comme
 	// sur les boutons et dans le rappel (un « . » nu au bout de « La bonne réponse : » ne se
 	// voit pas) ; sinon la valeur, que le verdict empile s'il s'agit d'une fraction.

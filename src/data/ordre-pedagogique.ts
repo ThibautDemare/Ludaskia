@@ -254,6 +254,9 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'fr-vocab-alpha-initiale',
 			'fr-gram-pronom-sujet',
 			'fr-mbp',
+			// La lettre g et ses sons (#799) : règle de position comme le m/b/p juste au-dessus,
+			// consolidation du code alphabétique (vu dès le CP) → en début d'année.
+			'fr-lettre-g',
 			'fr-vocab-alpha-deuxieme',
 			'fr-gram-accord-sujet-verbe',
 			'fr-conj-etre-present',
@@ -421,6 +424,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'fr-conj-vouloir-imparfait',
 			'fr-conj-prendre-imparfait',
 			'fr-conj-naitre-imparfait',
+			// La lettre g et ses sons (#799) : au CM1, la banque ajoute des formes conjuguées
+			// en -ger et -guer au présent ET À L'IMPARFAIT (il nageait, il naviguait) → placée
+			// juste après le bloc imparfait (on ne montre pas un temps non encore vu).
+			'fr-lettre-g',
 			// Vocabulaire — morphologie CM1 (#244) : familles de mots (dérivations un cran
 			// moins transparentes) PUIS préfixes/suffixes savants (anti-, trans-, bi-, -age,
 			// -eur qualité, -iste…). Placés plus tard que les synonymes/contraires : analyse

@@ -88,6 +88,7 @@ import { html, joindre } from '../core/html';
 import { lireFragment } from '../core/partage/liens';
 import { afficherEnvoi, partageCleanup } from './partage-seance';
 import { afficherResultat, resultatCleanup } from './partage-resultat';
+import { focaliserSansDefiler, grilleCm1De, premiereCaseCm1 } from './posee-cm1';
 
 // Icône de matière pour les cartes de reprise (#63).
 const SUBJECT_ICON: Record<string, string> = { math: 'calculator', francais: 'book-open' };
@@ -910,5 +911,9 @@ export function afterStart() {
 	bindConsigneTts(document.getElementById('sheets')!); // bouton « Écouter » sur la consigne (#42)
 	// Confort de saisie : on place le curseur sur le premier calcul.
 	const first = document.querySelector('#sheets input') as HTMLInputElement | null;
-	if (first) first.focus({ preventScroll: true });
+	// Grille de multiplication CM1 (#800) : son premier champ est une retenue, tout en haut ;
+	// jamais de focus automatique sur une retenue → la première case à calculer.
+	const grilleCm1 = grilleCm1De(first);
+	const cible = (grilleCm1 && premiereCaseCm1(grilleCm1)) || first;
+	if (cible) focaliserSansDefiler(cible);
 }

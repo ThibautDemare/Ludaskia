@@ -23,6 +23,13 @@ import { formatNombre, formatReponseRevelee } from './nombres';
 import type { Item } from './items';
 import { nombresEnCause, type QcmMulti } from './qcm-liste';
 import { joindrePhrase } from '../data/francais/grammaire-clic-mot-moteur';
+import {
+	diagnostiquerMultiplication,
+	lignesMultiplication,
+	nomLigne,
+	type NatureLigne,
+	type SaisieMultiplication,
+} from './posee-lignes';
 
 /* ---------- Énoncé et choix lisibles hors de l'appli (#391) ---------- */
 
@@ -243,6 +250,46 @@ export function analyserResultatPosee(cells: CellulePosee[]): ResultatPosee {
 		journaliser: true,
 		donnee: incomplet ? '(incomplet)' : triees.map((c) => c.saisie).join(''),
 	};
+}
+
+/* ---------- Multiplication posée CM1 (#800) : une entrée par ligne fausse ----------
+   Au CE2, une opération posée fausse donne UNE entrée (son résultat, cf. ci-dessus). Au
+   CM1, une ligne fausse est une erreur ciblable à elle seule (critère 7) : le parent doit
+   lire « la ligne de 389 × 8 » et pas seulement « résultat faux ». Une ligne écrite sans
+   son décalage puis additionnée de façon cohérente ne compte qu'une fois : l'addition
+   n'est journalisée que si `diagnostiquerMultiplication` la juge fausse. */
+
+/* Qualificatif d'une ligne fausse dans la réponse donnée (le parent n'a pas la grille). */
+const NATURE_JOURNAL: Record<NatureLigne, string> = {
+	decalage: ' (décalage faux)',
+	calcul: ' (calcul faux)',
+	vide: '',
+};
+
+export function journalMultiplication(
+	a: number,
+	b: number,
+	saisie: SaisieMultiplication,
+): { text: string; donnee: string; attendue: string }[] {
+	const operation = `${a} × ${b}`;
+	const lignes = lignesMultiplication(a, b);
+	const d = diagnostiquerMultiplication(a, b, saisie);
+	// Le nom sans article (« ligne de 389 × 8 ») de chaque libellé de phrase : deux lignes de
+	// même chiffre (389 × 44) ont le même libellé ET le même nom, la table ne perd donc rien.
+	const noms = new Map(lignes.map((l) => [l.libelle, nomLigne(a, l.chiffre)]));
+	const entrees = d.lignes.map((l) => ({
+		// Une seule ligne : elle EST le résultat, on la nomme par l'opération, comme au CE2.
+		text: lignes.length < 2 ? operation : `${operation} : ${noms.get(l.libelle) ?? l.libelle}`,
+		donnee: l.donnee + NATURE_JOURNAL[l.nature],
+		attendue: l.attendue,
+	}));
+	if (d.addition)
+		entrees.push({
+			text: `${operation} : addition des lignes`,
+			donnee: d.addition.donnee,
+			attendue: d.addition.attendue,
+		});
+	return entrees;
 }
 
 /* ---------- Rangement dans l'ordre (une rangée de tuiles) ---------- */

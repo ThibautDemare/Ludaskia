@@ -278,24 +278,88 @@
 	}
 }
 
-/* ---- Opérations posées (#97) : grille en colonnes ---- */
+/* ---- Opérations posées (#97) : grille en colonnes ----
+   Tailles (#800, critère 9, TOUTE grille posée, CE2 compris) : au moins 44 px de haut sur
+   tablette, 36 px sur un smartphone de 360 px, sans défilement horizontal pour la plus large
+   grille tirable (4 chiffres × 3 chiffres : signe + 7 colonnes). Avis `designer-ux-enfant` :
+   - base (smartphone) : colonnes de 38 px, interstice de 3 px (8 × 38 + 7 × 3 = 325 px) ;
+     case de 36 px de haut (plancher du critère, ne pas descendre) ; retenue 30 × 26 px ;
+   - dès 600 px : colonnes de 52 px, interstice de 6 px, case de 48 px, retenue 36 × 30 px.
+   Variables déclarées sur la grille, jamais en dur par cellule : la grille de démonstration
+   de l'étayage (`.posee-demo`) et l'impression les redéfinissent sans toucher aux cases. */
 .posee {
+	--posee-col: 38px;
+	--posee-case: 36px;
+	--posee-police: 1.25rem;
+	--posee-retenue-l: 30px;
+	--posee-retenue-h: 26px;
 	display: inline-grid;
-	gap: 4px;
+	gap: 3px;
+	max-width: 100%;
+	min-width: 0;
 	justify-items: center;
 	align-items: center;
 	margin: 8px 0 16px;
+	/* Porté par la grille pour que les champs (`font: inherit`) le reçoivent aussi. */
+	font-size: var(--posee-police);
 	font-variant-numeric: tabular-nums;
+}
+@media (min-width: 600px) {
+	.posee {
+		--posee-col: 52px;
+		--posee-case: 48px;
+		--posee-police: 1.5rem;
+		--posee-retenue-l: 36px;
+		--posee-retenue-h: 30px;
+		gap: 6px;
+	}
+}
+/* La place de la grille (#800, critère 9). À l'écran, la marge « cahier » de `.page`
+   (18 mm, soit ~68 px par côté) ne laisse que ~204 px à un smartphone de 360 px, quand la
+   grille la plus large en demande 325. Sous 700 px, une feuille qui porte une grille posée
+   s'allège donc (même procédé que `.page.relecture`) : 360 − 2 × 4 − 2 × 12 = 328 px. Dès
+   700 px, la marge d'origine laisse assez de place aux colonnes de 52 px (8 × 52 + 7 × 6 =
+   458 px). Dans une grille de fiche à plusieurs colonnes (révision `.grid.c3`), l'opération
+   posée prend toute la rangée : une colonne de 150 px ne la contient pas. Écran seulement,
+   l'impression garde sa mise en page A4. */
+@media screen and (max-width: 699.98px) {
+	.sheets:has(.posee) {
+		padding-inline: 4px;
+	}
+	.page:has(.posee) {
+		padding-inline: 12px;
+	}
+}
+@media screen {
+	.grid > .op:has(> .posee) {
+		grid-column: 1 / -1;
+	}
 }
 .posee-cell {
 	width: var(--posee-col, 2.1rem);
-	height: 2.4rem;
+	height: var(--posee-case, 2.4rem);
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 1.4rem;
+	font-size: var(--posee-police, 1.4rem);
 	font-weight: 700;
 	box-sizing: border-box;
+}
+/* Repère de ligne de la multiplication CM1 (#800) : « ×800 » dans la colonne du signe, en
+   petit et en accent (un repère, pas un nombre à lire dans l'opération). Ligne fausse après
+   correction : une icône s'y ajoute (pas la couleur seule), au-dessus du texte. */
+.posee-marque {
+	flex-direction: column;
+	gap: 1px;
+	font-size: 0.8rem;
+	color: var(--accent);
+	white-space: nowrap;
+}
+.posee-marque-icone {
+	display: inline-flex;
+	color: var(--ko);
+	font-size: 0.85rem;
+	line-height: 1;
 }
 .posee-op {
 	color: var(--accent);
@@ -306,7 +370,9 @@
 	color: var(--muted);
 	opacity: 0.6;
 }
-/* Champs : chiffre du résultat (noté) et retenue (aide, non notée). */
+/* Champs : chiffre du résultat (noté) et retenue (aide, non notée). `scroll-margin` : la
+   case amenée à l'écran au clavier garde de l'air sous la barre collante du haut et
+   au-dessus du bouton « Vérifier » du bas (#800, critère 10). */
 .posee-input,
 .posee-carry {
 	border: 2px solid var(--accent);
@@ -315,10 +381,11 @@
 	font: inherit;
 	padding: 0;
 	background: var(--paper);
+	scroll-margin: 96px 0;
 }
 .posee-carry {
-	width: 1.5rem;
-	height: 1.5rem;
+	width: var(--posee-retenue-l, 1.5rem);
+	height: var(--posee-retenue-h, 1.5rem);
 	font-size: 0.95rem;
 	border-style: dashed;
 	border-color: var(--grey);
@@ -334,6 +401,36 @@
 	background: var(--ko-soft);
 	color: var(--ko);
 }
+/* « À revoir » (#800, critère 6) : SOUS la grille CM1 corrigée, la ligne fautive nommée en
+   mots d'enfant. Ici plutôt que dans le bandeau du haut, qui sort de l'écran dès qu'on
+   défile jusqu'à la grille (avis `designer-ux-enfant`). Texte à l'encre sur le fond d'erreur
+   doux (couple mesuré, tests/contraste-tokens.test.ts) ; le titre en `--ko` porte une icône. */
+.posee-revoir {
+	max-width: 34rem;
+	margin: -8px 0 16px;
+	padding: 10px 14px;
+	border-radius: 10px;
+	background: var(--ko-soft);
+	color: var(--ink);
+	font-size: 0.95rem;
+	line-height: 1.4;
+}
+.posee-revoir-titre {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 4px;
+	font-weight: 700;
+	color: var(--ko);
+}
+.posee-revoir-liste {
+	margin: 0;
+	padding-left: 1.2rem;
+}
+.posee-revoir-liste li + li {
+	margin-top: 4px;
+}
+
 /* Trait de l'opération, sur toute la largeur de la grille (la grille a
    justify-items: center → il faut forcer l'étirement, sinon largeur nulle). */
 .posee-rule {

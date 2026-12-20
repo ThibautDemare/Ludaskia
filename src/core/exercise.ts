@@ -397,7 +397,9 @@ export type Exercise =
 	  }
 	// Calcul posé (#97) — opération en colonnes ; le catalogue en fait un Item
 	// `posed` (cellules-chiffres notées une à une). Pas de champ `answer` unique.
-	| { type: 'posed'; op: '+' | '-' | 'x'; a: number; b: number }
+	// `variante: 'cm1'` (#800) : multiplication posée à la mode du CM1 (une ligne par
+	// chiffre non nul du multiplicateur, zéros de décalage saisis), cf. `PosedSpec`.
+	| { type: 'posed'; op: '+' | '-' | 'x'; a: number; b: number; variante?: 'cm1' }
 	// Tableau de conversion (#394) — 2ᵉ mode des leçons de mesures : une colonne par
 	// unité, l'enfant place un chiffre par case (zéros de transit compris) via un pavé
 	// externe. Runner dédié (ui/lecon-tableau.ts), corrigé cellule par cellule comme

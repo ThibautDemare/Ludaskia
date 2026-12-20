@@ -215,17 +215,20 @@ test("Classe supérieure : la vue CM1 d'un profil CE2 porte le bandeau (#772 cri
 	expect(errors).toEqual([]);
 });
 
-test('Calcul (CE2 seul) : un profil CM1 arrive sur « Bientôt disponible » et peut passer en CE2 (#772 précision 1)', async ({
+/* La précision 1 portait sur « Calcul », CE2 seule jusqu'à #800 (multiplication posée CM1).
+   Aucune catégorie réelle n'est plus CE2 seule : le cas se joue dans l'autre sens, sur
+   « Organisation et gestion de données », CM1 seule, chez un profil CE2. */
+test('Données (CM1 seule) : un profil CE2 arrive sur « Bientôt disponible » et peut passer en CM1 (#772 précision 1)', async ({
 	page,
 }) => {
 	const errors = watchErrors(page);
-	await page.addInitScript(seedProfil('cm1'));
+	await page.addInitScript(seedProfil('ce2'));
 	await seedAideVue(page);
-	await gotoHash(page, 'categorie-math-calcul');
+	await gotoHash(page, 'categorie-math-donnees');
 
 	await expect(page.locator('.cat-empty')).toBeVisible();
-	await expect(radio(page, 'cm1')).toHaveAttribute('aria-checked', 'true');
-	await radio(page, 'ce2').click();
+	await expect(radio(page, 'ce2')).toHaveAttribute('aria-checked', 'true');
+	await radio(page, 'cm1').click();
 	await expect(page.locator('.cat-empty')).toHaveCount(0);
 	await expect(page.locator('.lesson-item').first()).toBeVisible();
 

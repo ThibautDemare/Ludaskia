@@ -698,15 +698,17 @@ describe('profil mêlé : chaque matière est jugée sur SA classe suivie', () =
    Catégories proposées
    ============================================================ */
 describe('catégories : avec autresClasses, une catégorie pourvue dans n’importe quelle classe peut sortir', () => {
-	it('« Calcul » (math-calcul, CE2 seulement) est proposée à un CM1 avec autresClasses, et seulement avec', () => {
-		// Prémisses : aucune leçon de Calcul en CM1, au moins une en CE2.
-		expect(getLessonsByCategory('math-calcul', 'cm1')).toEqual([]);
-		expect(getLessonsByCategory('math-calcul', 'ce2').length).toBeGreaterThan(0);
-		expect(idsCategories(rechercherLecons('calcul', reel(CM1)))).not.toContain('math-calcul');
+	it('« Organisation et gestion de données » (math-donnees, CM1 seulement) est proposée à un CE2 avec autresClasses, et seulement avec', () => {
+		// Ce cas portait sur « Calcul », CE2 seule jusqu'à #800 (multiplication posée CM1) ;
+		// la catégorie CM1 seule tient le même rôle dans l'autre sens.
+		// Prémisses : aucune leçon de données en CE2, au moins une en CM1.
+		expect(getLessonsByCategory('math-donnees', 'ce2')).toEqual([]);
+		expect(getLessonsByCategory('math-donnees', 'cm1').length).toBeGreaterThan(0);
+		expect(idsCategories(rechercherLecons('donnees', reel(CE2)))).not.toContain('math-donnees');
 		expect(
-			idsCategories(rechercherLecons('calcul', reel(CM1, { autresClasses: false }))),
-		).not.toContain('math-calcul');
-		expect(idsCategories(rechercherLecons('calcul', reel(CM1, TOUTES)))).toContain('math-calcul');
+			idsCategories(rechercherLecons('donnees', reel(CE2, { autresClasses: false }))),
+		).not.toContain('math-donnees');
+		expect(idsCategories(rechercherLecons('donnees', reel(CE2, TOUTES)))).toContain('math-donnees');
 	});
 
 	it('une catégorie pourvue seulement en CM2 (deux classes d’écart) est proposée à un CE2', () => {

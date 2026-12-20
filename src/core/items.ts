@@ -12,16 +12,21 @@ import { attendueItem, corrigeIntercalation, libelleChoix } from './erreur-repre
 import { normaliserRomain } from './chiffres-romains';
 import { separateurSuite, type ChoiceView } from './exercise';
 import { REPONSES_OUI_NON } from './qcm-liste';
+import { lignesMultiplication, nomLigne } from './posee-lignes';
 
 /* Opération posée (#97) : décrite par ses opérandes et son opérateur ; le rendu
    (grille de colonnes, cellules de résultat, produits partiels) est calculé par
    posedGridHTML. `kind: 'posed'` est un item « conteneur » : renderItem le déploie
    en PLUSIEURS champs `.ans` (un par chiffre de résultat), corrigés indépendamment
-   par verify(). Multiplicateur `b` à 2 chiffres → produits partiels. */
+   par verify(). Multiplicateur `b` à 2 chiffres → produits partiels.
+   `variante: 'cm1'` (#800, multiplication seulement) : la disposition de la classe de CM1
+   (une ligne par chiffre non nul du multiplicateur, zéros de décalage ÉCRITS par l'enfant,
+   une rangée de retenues par ligne), cf. `dispositionPosee`. Absente : la grille CE2. */
 export interface PosedSpec {
 	op: '+' | '-' | 'x';
 	a: number;
 	b: number;
+	variante?: 'cm1';
 }
 
 /* Liste à cocher (#802) repliée en item : ce que le PAPIER en imprime. Voir `Item.liste`. */
@@ -90,6 +95,11 @@ export interface Item {
 	// en UNE entrée d'erreur (l'opération et son résultat attendu) plutôt qu'une par
 	// chiffre. `groupe` identifie la grille (chaîne stable, sérialisable pour la reprise).
 	posedResult?: { groupe: string; operation: string; attendue: string; pos: number };
+	// Journal d'erreurs d'une multiplication posée CM1 (#800, critère 7) : posé sur TOUTES
+	// les cases à trouver de la grille (lignes et résultat). session.verify les regroupe par
+	// `groupe` et en tire une entrée par ligne fausse (`journalMultiplication`) au lieu de
+	// l'entrée unique du CE2. Les opérandes y sont parce que l'item d'une case ne les a pas.
+	posedGrille?: { groupe: string; a: number; b: number };
 }
 
 /* Un item est-il un QCM ? (source unique #289 : rendu PAPIER en cases à cocher dans
@@ -751,13 +761,20 @@ export type CellulePosee =
 	| { role: 'signe'; texte: string }
 	/** Chiffre DONNÉ d'un opérande. */
 	| { role: 'chiffre'; chiffre: string }
-	/** Case de retenue : aide visible, jamais notée. */
-	| { role: 'retenue' }
-	/** Le 0 FOURNI du 2ᵉ produit partiel (porte le décalage, #154). */
+	/** Case de retenue : aide visible, jamais notée. `ligne` (CM1, #800) : la ligne de
+	    multiplication dont cette rangée reçoit les retenues ; absent = retenues du calcul
+	    lui-même (addition, soustraction, ×1 chiffre au CE2) ou de l'addition des lignes. */
+	| { role: 'retenue'; ligne?: number }
+	/** Le 0 FOURNI du 2ᵉ produit partiel (porte le décalage, #154). CE2 seulement. */
 	| { role: 'zeroDecalage' }
+	/** Repère de marge d'une ligne de multiplication CM1 (#800), dans la colonne du signe :
+	    « ×800 », lu « ligne de 389 × 8 ». */
+	| { role: 'marque'; texte: string; libelle: string }
 	/** Chiffre à TROUVER. `resultat` marque les cellules du résultat final (#391) et
-	    donne le rang du chiffre ; absent = cellule d'un produit partiel. */
-	| { role: 'saisie'; chiffre: string; resultat?: { pos: number } };
+	    donne le rang du chiffre ; absent = cellule d'un produit partiel. `ligne` (CM1,
+	    #800) : indice de la ligne de multiplication (`lignesMultiplication`) — zéros de
+	    décalage compris ; une seule ligne, c'est le résultat, et ses cases portent les deux. */
+	| { role: 'saisie'; chiffre: string; resultat?: { pos: number }; ligne?: number };
 
 /** Une rangée de la grille : la colonne du signe puis `colonnes` cellules alignées à
     droite. `barre` = trait horizontal de l'opération (pas de cellules). */
@@ -776,8 +793,13 @@ export interface DispositionPosee {
 }
 
 /** Disposition d'une opération posée : rangées et cellules, sans une ligne de HTML.
-    Multiplicateur à 2 chiffres → deux produits partiels puis leur addition. */
+    Multiplicateur à 2 chiffres → deux produits partiels puis leur addition.
+    Variante CM1 (#800) : voir `dispositionMultiplicationCm1`. */
 export function dispositionPosee(spec: PosedSpec): DispositionPosee {
+	if (spec.variante === 'cm1' && spec.op === 'x') {
+		const cm1 = dispositionMultiplicationCm1(spec.a, spec.b);
+		if (cm1) return cm1;
+	}
 	const { op, a, b } = spec;
 	const resultat = op === '+' ? a + b : op === '-' ? a - b : a * b;
 	const signe = op === '+' ? '+' : op === '-' ? '−' : '×';
@@ -845,6 +867,85 @@ export function dispositionPosee(spec: PosedSpec): DispositionPosee {
 	return { colonnes, rangees, operation: `${a} ${signe} ${b}`, resultat };
 }
 
+/* Multiplication posée CM1 (#800), de haut en bas :
+   1. une rangée de retenues PAR LIGNE, empilées au-dessus du multiplicande : celle de la
+      1re ligne juste au-dessus des chiffres, les suivantes par-dessus (arbitrage du fil
+      principal, 20/12/2026). Une rangée partagée laissait sous les yeux une retenue périmée
+      de la ligne d'avant ; une rangée entre les lignes mêlait des retenues aux nombres à
+      additionner. Chaque rangée couvre les chiffres du multiplicande sauf les unités : une
+      retenue va au-dessus du chiffre qu'on multipliera ensuite, et la dernière s'écrit en
+      tête de ligne, jamais en retenue ;
+   2. le multiplicande, puis le multiplicateur avec le signe ×, puis le trait ;
+   3. deux lignes ou plus : la rangée de retenues de l'addition (comme au CE2, #154), les
+      lignes, chacune avec sa marque « ×800 » dans la colonne du signe (le « + » du CE2
+      disparaît : la colonne porte la marque, le trait et la rangée de retenues suffisent à
+      dire l'addition), un trait, le résultat ;
+      une seule ligne : elle EST le résultat (ni marque ni addition).
+   Chaque chiffre d'une ligne, ZÉROS DE DÉCALAGE COMPRIS, est une case à trouver : un oubli
+   de décalage doit se voir (critère 4). Aucune ligne pour un 0 du multiplicateur.
+   `undefined` si le multiplicateur n'a aucun chiffre non nul (b = 0, hors calibrage) :
+   l'appelant retombe alors sur la grille CE2. */
+function dispositionMultiplicationCm1(a: number, b: number): DispositionPosee | undefined {
+	const lignes = lignesMultiplication(a, b);
+	if (!lignes.length) return undefined;
+	const resultat = a * b;
+	const digits = (n: number | string) => String(n).split('');
+	// Le produit est le plus long nombre de la grille : chaque ligne vaut au plus a × b.
+	const colonnes = Math.max(digits(resultat).length, digits(a).length, digits(b).length);
+	const rangee = (cellules: CellulePosee[], signeCell?: CellulePosee): RangeePosee => {
+		const slots: CellulePosee[] = Array.from({ length: colonnes }, () => ({ role: 'vide' }));
+		const start = colonnes - cellules.length;
+		for (let i = 0; i < cellules.length; i++) slots[start + i] = cellules[i];
+		return { cellules: [signeCell ?? { role: 'vide' }, ...slots] };
+	};
+	const largeurA = digits(a).length;
+	// Retenues d'une ligne : au-dessus des chiffres du multiplicande, unités exceptées.
+	const retenuesLigne = (ligne: number): RangeePosee =>
+		rangee([
+			...Array.from({ length: largeurA - 1 }, (): CellulePosee => ({ role: 'retenue', ligne })),
+			{ role: 'vide' },
+		]);
+	const rangees: RangeePosee[] = [];
+	for (let i = lignes.length - 1; i >= 0; i--) rangees.push(retenuesLigne(i));
+	rangees.push(rangee(digits(a).map((chiffre): CellulePosee => ({ role: 'chiffre', chiffre }))));
+	rangees.push(
+		rangee(
+			digits(b).map((chiffre): CellulePosee => ({ role: 'chiffre', chiffre })),
+			{ role: 'signe', texte: '×' },
+		),
+	);
+	rangees.push({ barre: true, cellules: [] });
+	const resultatCells = (ligne?: number): CellulePosee[] =>
+		digits(resultat).map((chiffre, pos): CellulePosee => ({
+			role: 'saisie',
+			chiffre,
+			resultat: { pos },
+			...(ligne !== undefined ? { ligne } : {}),
+		}));
+	if (lignes.length === 1) {
+		rangees.push(rangee(resultatCells(0)));
+	} else {
+		rangees.push(
+			rangee(Array.from({ length: colonnes }, (): CellulePosee => ({ role: 'retenue' }))),
+		);
+		lignes.forEach((l, i) =>
+			rangees.push(
+				rangee(
+					digits(l.attendue).map((chiffre): CellulePosee => ({
+						role: 'saisie',
+						chiffre,
+						ligne: i,
+					})),
+					{ role: 'marque', texte: l.marque, libelle: nomLigne(a, l.chiffre) },
+				),
+			),
+		);
+		rangees.push({ barre: true, cellules: [] });
+		rangees.push(rangee(resultatCells()));
+	}
+	return { colonnes, rangees, operation: `${a} × ${b}`, resultat };
+}
+
 /** Enveloppe de la grille posée : la grille CSS de C+1 colonnes (1 pour le signe + C
     colonnes de chiffres). Partagée par la grille jouable et par la démonstration du
     panneau d'étayage, pour que les deux aient la MÊME largeur de colonne.
@@ -860,8 +961,10 @@ export function poseeGrilleHTML(
 ): SafeHtml {
 	// `data-pose-*` et non `data-posee-*` : ce dernier contiendrait la sous-chaîne
 	// « posee-op », qui sert de repère de comptage des opérateurs dans les tests.
+	// `data-pose-variante` (#800) : la variante relue par le panneau d'étayage (il rejoue la
+	// grille CM1, pas une grille CE2) et par la navigation au clavier de la grille CM1.
 	const data = spec
-		? html`${attribut('data-pose-op', spec.op)}${attribut('data-pose-a', spec.a)}${attribut('data-pose-b', spec.b)}`
+		? html`${attribut('data-pose-op', spec.op)}${attribut('data-pose-a', spec.a)}${attribut('data-pose-b', spec.b)}${spec.variante ? attribut('data-pose-variante', spec.variante) : VIDE}`
 		: VIDE;
 	const colonnes = `repeat(${disposition.colonnes + 1}, var(--posee-col, 2.1rem))`;
 	return html`<div class="posee${classe ? ' ' + classe : ''}"${data} style="grid-template-columns: ${colonnes}">${cellules}</div>`;
@@ -880,6 +983,14 @@ function posedGridHTML(spec: PosedSpec, ctx: RenderContext): SafeHtml {
 	const groupe = 'posee-' + ctx.counter;
 	const operation = disposition.operation;
 	const attendue = String(disposition.resultat);
+	// Multiplication CM1 (#800) : ses lignes nomment les cases (lecteur d'écran) et toutes ses
+	// cases à trouver sont taguées pour le journal par ligne (`Item.posedGrille`).
+	const cm1 = spec.variante === 'cm1' && spec.op === 'x';
+	const lignesCm1 = cm1 ? lignesMultiplication(spec.a, spec.b) : [];
+	const nomDeLigne = (i: number): string | undefined => {
+		const l = lignesCm1[i];
+		return l ? nomLigne(spec.a, l.chiffre) : undefined;
+	};
 
 	const celluleHTML = (c: CellulePosee): SafeHtml => {
 		switch (c.role) {
@@ -894,18 +1005,35 @@ function posedGridHTML(spec: PosedSpec, ctx: RenderContext): SafeHtml {
 			// réaligne la ligne sous la somme (#154, avis pedagogue-primaire).
 			case 'zeroDecalage':
 				return html`<span class="posee-cell posee-digit posee-zero" aria-label="zéro du décalage">0</span>`;
-			case 'retenue':
-				return html`<input class="ans-free posee-cell posee-carry" maxlength="1" inputmode="numeric" autocomplete="off" aria-label="retenue">`;
+			case 'retenue': {
+				// CM1 : la rangée appartient à UNE ligne, que le nom dit (plusieurs rangées empilées).
+				const nom = c.ligne !== undefined ? nomDeLigne(c.ligne) : undefined;
+				const libelle = nom ? `retenue de la ${nom}` : 'retenue';
+				return html`<input class="ans-free posee-cell posee-carry" maxlength="1" inputmode="numeric" autocomplete="off"${attribut('aria-label', libelle)}>`;
+			}
+			// Repère de ligne CM1 (#800) : texte court à l'écran, nom complet à l'oreille.
+			case 'marque':
+				return html`<span class="posee-cell posee-marque"${attribut('aria-label', c.libelle)}>${c.texte}</span>`;
 			case 'saisie': {
 				// Corrigé (#41) : le chiffre du résultat révélé dans la cellule (au lieu du champ).
+				// Au CM1, les zéros de décalage sont des cases comme les autres : le corrigé les
+				// montre, la fiche vierge non (critère 11).
 				if (ctx.corrigeMode)
 					return html`<span class="posee-cell posee-input posee-corrige">${c.chiffre}</span>`;
 				const id = nextInputId(ctx);
 				const item: Item = { text: '', answer: Number(c.chiffre), kind: 'num' };
 				// Seules les cellules du RÉSULTAT sont taguées pour le journal (#391).
 				if (c.resultat) item.posedResult = { groupe, operation, attendue, pos: c.resultat.pos };
+				if (cm1) item.posedGrille = { groupe, a: spec.a, b: spec.b };
 				ctx.items[id] = item;
-				return html`<input class="ans posee-cell posee-input" id="${id}" data-answer="${c.chiffre}"${lessonAttr(ctx)} maxlength="1" inputmode="numeric" autocomplete="off" aria-label="chiffre du résultat">`;
+				// CM1 : la case dit sa ligne (`data-ligne`, ordre de saisie de droite à gauche,
+				// ligne après ligne) ; le résultat d'une grille à plusieurs lignes vient après.
+				// Aucune classe ni aucun nom ne distingue un zéro de décalage (critère 4).
+				const ligne = c.ligne ?? (cm1 ? lignesCm1.length : undefined);
+				const nom = c.ligne !== undefined && lignesCm1.length > 1 ? nomDeLigne(c.ligne) : undefined;
+				const libelle = nom ? `chiffre de la ${nom}` : 'chiffre du résultat';
+				const dataLigne = ligne !== undefined ? attribut('data-ligne', ligne) : VIDE;
+				return html`<input class="ans posee-cell posee-input" id="${id}" data-answer="${c.chiffre}"${lessonAttr(ctx)}${dataLigne} maxlength="1" inputmode="numeric" autocomplete="off"${attribut('aria-label', libelle)}>`;
 			}
 		}
 	};

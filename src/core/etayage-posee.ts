@@ -20,10 +20,18 @@
    Aucun DOM, aucun stockage, `PosedSpec` pour seule entrée : testable seul, et
    utilisable indifféremment sur l'opération que l'enfant vient de rater ou sur
    l'exemple canonique de sa leçon (avant-série, où il n'y a pas encore d'item).
+
+   Multiplication CM1 (#800, `variante: 'cm1'`) : une ligne par chiffre NON NUL du
+   multiplicateur (`lignesMultiplication`), dont l'enfant écrit lui-même les zéros de
+   décalage, chacune avec SA rangée de retenues ; puis l'addition des lignes (deux ou
+   trois). Les zéros de décalage s'écrivent au premier pas de leur ligne, avec le premier
+   chiffre calculé : un pas de plus par zéro ferait passer l'exemple de la leçon (307 × 205)
+   au-dessus du plafond de pas (`PAS_MAX`) sans rien expliquer de plus que l'annonce.
    ============================================================ */
 import type { DerouleEtayage, EcritureEtayage, PasEtayage } from './etayage-deroule';
 import type { PosedSpec } from './items';
 import { nomRang, quantiteRang } from './nombres';
+import { lignesMultiplication, type LigneMultiplication } from './posee-lignes';
 
 /** Une colonne de l'opération, du point de vue de l'enfant qui la traite. */
 export interface EtapePosee {
@@ -46,8 +54,13 @@ export interface EtapePosee {
    - `produit-partiel` : la multiplication par le chiffre des UNITÉS du multiplicateur ;
    - `produit-partiel-dizaines` : celle par le chiffre des DIZAINES, dont le 0 de décalage
      est FOURNI par la grille (cf. `posedGridHTML`) — donc jamais une étape ici ;
-   - `somme-partiels` : l'addition finale des deux produits partiels. */
-export type RolePosee = 'total' | 'produit-partiel' | 'produit-partiel-dizaines' | 'somme-partiels';
+   - `somme-partiels` : l'addition finale des deux produits partiels (des deux ou trois
+     lignes au CM1) ;
+   - `ligne-cm1` : une ligne de multiplication CM1 (#800), zéros de décalage ÉCRITS par
+     l'enfant et retenues notées dans la rangée de la ligne. Une seule ligne : c'est le
+     résultat. */
+export type RolePosee =
+	'total' | 'produit-partiel' | 'produit-partiel-dizaines' | 'somme-partiels' | 'ligne-cm1';
 
 export interface LignePosee {
 	role: RolePosee;
@@ -61,6 +74,10 @@ export interface LignePosee {
 	    `colonne + decalage`. Confondre les deux écrirait le chiffre dans la mauvaise case
 	    et nommerait la mauvaise colonne. */
 	decalage?: number;
+	/** Ligne CM1 (#800) : la ligne de multiplication qu'elle déroule (son rang donne le
+	    décalage, que l'enfant écrit lui-même en zéros), son indice (celui de sa rangée de
+	    retenues) et le multiplicande (au-dessus duquel ses retenues s'écrivent). */
+	cm1?: { ligne: LigneMultiplication; indice: number; multiplicande: number };
 	etapes: EtapePosee[];
 }
 
@@ -69,7 +86,8 @@ export interface LignePosee {
     retenues des produits partiels se gardent « dans la tête », les multiplicateurs étant
     calibrés doux — cf. data/maths/posee.ts et `dispositionPosee`). */
 export function retenueDansLaGrille(ligne: LignePosee): boolean {
-	return ligne.role === 'total' || ligne.role === 'somme-partiels';
+	// Au CM1, chaque ligne a sa rangée de retenues, empilée au-dessus du multiplicande.
+	return ligne.role === 'total' || ligne.role === 'somme-partiels' || ligne.role === 'ligne-cm1';
 }
 
 /** Cette ligne écrit-elle un chiffre dans la colonne d'ÉCRAN `rang` ? Non pour un zéro de
@@ -79,7 +97,9 @@ export function retenueDansLaGrille(ligne: LignePosee): boolean {
     gauche, et sa dernière case est d'autant plus à gauche. */
 export function ligneEcritEn(ligne: LignePosee, rang: number): boolean {
 	const decalage = ligne.decalage ?? 0;
-	return rang >= decalage && rang < decalage + String(ligne.valeur).length;
+	// CM1 : les zéros de décalage sont des cases de la ligne, que l'enfant remplit.
+	const debut = ligne.role === 'ligne-cm1' ? 0 : decalage;
+	return rang >= debut && rang < decalage + String(ligne.valeur).length;
 }
 
 export interface ResolutionPosee {
@@ -119,6 +139,39 @@ function etapesAddition(a: number, b: number): EtapePosee[] {
 		etapes.push({
 			colonne: i,
 			chiffres: [x, y],
+			retenueEntrante: retenue,
+			ecrit: somme % 10,
+			retenueSortante: Math.floor(somme / 10),
+		});
+		retenue = Math.floor(somme / 10);
+	}
+	if (retenue) {
+		etapes.push({
+			colonne: etapes.length,
+			chiffres: [],
+			retenueEntrante: retenue,
+			ecrit: retenue,
+			retenueSortante: 0,
+		});
+	}
+	return etapes;
+}
+
+/* Colonnes de l'ADDITION DES LIGNES d'une multiplication CM1 (deux ou trois termes). Ne
+   sont lus que les chiffres ÉCRITS dans la colonne : une ligne plus courte n'y a pas de
+   case, et lui prêter un 0 ferait énoncer « 0 + 0 + 8 », que l'enfant n'a pas sous les yeux.
+   Une retenue peut valoir 2 (trois lignes : 9 + 9 + 9 + 2 = 29). */
+function etapesSommeLignes(termes: readonly number[]): EtapePosee[] {
+	const parTerme = termes.map(parRang);
+	const largeur = Math.max(...parTerme.map((t) => t.length));
+	const etapes: EtapePosee[] = [];
+	let retenue = 0;
+	for (let i = 0; i < largeur; i++) {
+		const chiffres = parTerme.flatMap((t) => (i < t.length ? [t[i]] : []));
+		const somme = chiffres.reduce((s, c) => s + c, 0) + retenue;
+		etapes.push({
+			colonne: i,
+			chiffres,
 			retenueEntrante: retenue,
 			ecrit: somme % 10,
 			retenueSortante: Math.floor(somme / 10),
@@ -242,6 +295,21 @@ export function phrasePosee(e: EtapePosee, op: PosedSpec['op'], ligne: LignePose
 	const rang = e.colonne + (ligne.decalage ?? 0);
 	const enTete = !retenueDansLaGrille(ligne);
 	const colonne = `Colonne des ${nomColonne(rang)}`;
+	if (ligne.cm1) return phraseLigneCm1(e, ligne.cm1, rang);
+	// Addition des lignes CM1 : deux ou trois termes, et seulement les chiffres écrits
+	// (`etapesSommeLignes`). Le cas à deux chiffres lus se raconte comme au CE2, plus bas.
+	if (ligne.role === 'somme-partiels' && e.chiffres.length !== 2) {
+		if (!e.chiffres.length) return `Il reste la retenue : j'écris ${e.ecrit} tout à gauche.`;
+		const somme = e.chiffres.reduce((s, c) => s + c, 0) + e.retenueEntrante;
+		const termes = e.chiffres.join(' + ');
+		const calcul =
+			e.chiffres.length === 1 && !e.retenueEntrante
+				? `il n'y a que le ${e.chiffres[0]}.`
+				: e.retenueEntrante
+					? `${termes} + ${e.retenueEntrante} (la retenue) = ${somme}.`
+					: `${termes} = ${somme}.`;
+		return `${colonne} : ${calcul} ${phraseEcriture(e, somme, rang, false)}`;
+	}
 	// C'est la LIGNE qui commande le calcul raconté, pas l'opération : l'addition finale d'une
 	// multiplication à deux chiffres est une ADDITION, et la raconter comme une multiplication
 	// (elle n'a pas de multiplicateur) énonçait un fait numérique faux — « 8 × undefined = 0 »
@@ -310,12 +378,65 @@ export function phrasePosee(e: EtapePosee, op: PosedSpec['op'], ligne: LignePose
 	return `${colonne} : ${retirer} Mais ${haut} est trop petit. ${suite}`;
 }
 
+/* Une colonne d'une ligne CM1 (#800). Même fait numérique et même valeur de position qu'au
+   CE2 ; seul change le sort de la retenue : elle a une case, AU-DESSUS DU CHIFFRE DU
+   MULTIPLICANDE qu'on multiplie ensuite (c'est là qu'on l'écrit en classe, pas au-dessus de
+   la colonne de la ligne, décalée). On dit donc où l'écrire, en nommant ce chiffre. La
+   dernière retenue n'a pas de case : elle devient le chiffre de tête de la ligne, au pas
+   suivant. */
+function phraseLigneCm1(e: EtapePosee, cm1: NonNullable<LignePosee['cm1']>, rang: number): string {
+	if (!e.chiffres.length) return `Il reste la retenue : j'écris ${e.ecrit} tout à gauche.`;
+	const chiffre = e.chiffres[0];
+	const multiplicateur = cm1.ligne.chiffre;
+	const produit = chiffre * multiplicateur;
+	const total = produit + e.retenueEntrante;
+	const calcul = e.retenueEntrante
+		? `${chiffre} × ${multiplicateur} = ${produit}, plus la retenue de ${e.retenueEntrante}, ça fait ${total}.`
+		: `${chiffre} × ${multiplicateur} = ${produit}.`;
+	const suivant = parRang(cm1.multiplicande)[e.colonne + 1];
+	let ecriture = `J'écris ${e.ecrit}.`;
+	if (e.retenueSortante) {
+		const ou =
+			suivant === undefined
+				? `je retiens ${e.retenueSortante}.`
+				: `je retiens ${e.retenueSortante}, que je note au-dessus du ${suivant}.`;
+		ecriture =
+			`${total}, c'est ${quantiteRang(e.retenueSortante, rang + 1)} et ${quantiteRang(e.ecrit, rang)} : ` +
+			`j'écris ${e.ecrit} et ${ou}`;
+	}
+	return `Colonne des ${nomColonne(rang)} : ${calcul} ${ecriture}`;
+}
+
+/* « un zéro », « deux zéros » : les zéros de décalage, en toutes lettres (texte lu). */
+function zerosEnLettres(n: number): string {
+	return n === 1 ? 'un zéro' : n === 2 ? 'deux zéros' : `${n} zéros`;
+}
+
+/* Annonce d'une ligne CM1 : par quel chiffre on multiplie, le 0 sauté s'il y en a un, et
+   les zéros à écrire d'abord. Une seule ligne au rang des unités (389 × 7) : rien à
+   annoncer, c'est une multiplication par un chiffre. */
+function chapeauLigneCm1(cm1: NonNullable<LignePosee['cm1']>, spec: PosedSpec): string | undefined {
+	const { ligne, indice } = cm1;
+	if (ligne.rang === 0 && lignesMultiplication(spec.a, spec.b).length === 1) return undefined;
+	const nom = nomColonne(ligne.rang);
+	const debut =
+		indice === 0
+			? `D'abord, je multiplie ${spec.a} par ${ligne.chiffre}, le chiffre des ${nom} de ${spec.b}.`
+			: `Maintenant, je multiplie ${spec.a} par ${ligne.chiffre}, le chiffre des ${nom} de ${spec.b}.`;
+	if (ligne.rang === 0) return debut;
+	const saute = ligne.apresZeroSaute
+		? ` Le chiffre des ${nomColonne(ligne.rang - 1)} est 0 : je n'écris pas de ligne pour lui.`
+		: '';
+	return `${debut}${saute} J'écris d'abord ${zerosEnLettres(ligne.rang)} : c'est ce qui décale la ligne.`;
+}
+
 /** Annonce d'une LIGNE, quand il y en a plusieurs : sans ce chapeau, l'enfant perd le fil
     entre les deux produits partiels bien avant l'addition finale (avis
     `pedagogue-primaire`). `undefined` quand l'opération n'a qu'une ligne — il n'y a alors
     rien à annoncer. Affiché en tête de la PREMIÈRE colonne de sa ligne, pas comme une
     étape de plus : le volume est déjà à la limite haute du suivable. */
 export function chapeauLigne(ligne: LignePosee, spec: PosedSpec): string | undefined {
+	if (ligne.cm1) return chapeauLigneCm1(ligne.cm1, spec);
 	switch (ligne.role) {
 		// « de ${spec.b} » : sans lui, le référent du « chiffre des unités » n'est porté que par
 		// le titre du panneau, qu'un enfant qui a perdu le fil ne relie plus au calcul.
@@ -324,7 +445,9 @@ export function chapeauLigne(ligne: LignePosee, spec: PosedSpec): string | undef
 		case 'produit-partiel-dizaines':
 			return `Maintenant, je multiplie ${spec.a} par ${ligne.multiplicateur}, le chiffre des dizaines de ${spec.b}. Le 0 est déjà écrit : c'est lui qui décale la ligne.`;
 		case 'somme-partiels':
-			return `Il ne reste plus qu'à additionner mes deux lignes.`;
+			return spec.variante === 'cm1' && lignesMultiplication(spec.a, spec.b).length === 3
+				? `Il ne reste plus qu'à additionner mes trois lignes.`
+				: `Il ne reste plus qu'à additionner mes deux lignes.`;
 		default:
 			return undefined;
 	}
@@ -351,6 +474,10 @@ export function resolutionPosee(spec: PosedSpec): ResolutionPosee {
 			resultat,
 			lignes: [{ role: 'total', valeur: resultat, etapes: etapesSoustraction(a, b) }],
 		};
+	}
+	if (spec.variante === 'cm1') {
+		const cm1 = resolutionMultiplicationCm1(a, b);
+		if (cm1.length) return { operation, resultat, lignes: cm1 };
 	}
 	if (b < 10) {
 		return {
@@ -391,6 +518,30 @@ export function resolutionPosee(spec: PosedSpec): ResolutionPosee {
 	};
 }
 
+/* Lignes d'une multiplication CM1 (#800) : une par chiffre non nul du multiplicateur, puis
+   l'addition des lignes s'il y en a au moins deux. Vide si le multiplicateur n'a aucun
+   chiffre non nul (hors calibrage) : l'appelant retombe sur la résolution CE2. */
+function resolutionMultiplicationCm1(a: number, b: number): LignePosee[] {
+	const lignes = lignesMultiplication(a, b);
+	const resolues: LignePosee[] = lignes.map((ligne, indice) => ({
+		role: 'ligne-cm1',
+		valeur: a * ligne.chiffre,
+		multiplicateur: ligne.chiffre,
+		decalage: ligne.rang,
+		cm1: { ligne, indice, multiplicande: a },
+		etapes: etapesMultiplication(a, ligne.chiffre),
+	}));
+	if (lignes.length < 2) return resolues;
+	return [
+		...resolues,
+		{
+			role: 'somme-partiels',
+			valeur: a * b,
+			etapes: etapesSommeLignes(lignes.map((l) => Number(l.attendue))),
+		},
+	];
+}
+
 /* ---------- Déroulé (contrat commun des moteurs, cf. core/etayage-deroule.ts) ---------- */
 
 /** Clé de la case où la ligne `ligne` écrit son chiffre de la colonne d'écran `rang`. */
@@ -398,9 +549,11 @@ export function cibleChiffrePosee(ligne: number, rang: number): string {
 	return `l${ligne}c${rang}`;
 }
 
-/** Clé de la case de retenue posée AU-DESSUS de la colonne d'écran `rang`. */
-export function cibleRetenuePosee(rang: number): string {
-	return `r${rang}`;
+/** Clé de la case de retenue posée AU-DESSUS de la colonne d'écran `rang`. `ligne` (CM1,
+    #800) : la rangée de retenues propre à cette ligne de multiplication ; absente, la rangée
+    unique du calcul (ou de l'addition des lignes). */
+export function cibleRetenuePosee(rang: number, ligne?: number): string {
+	return ligne === undefined ? `r${rang}` : `r${rang}l${ligne}`;
 }
 
 /** Titre du panneau : l'OPÉRATION elle-même, pour que l'enfant voie tout de suite que ce
@@ -424,12 +577,27 @@ export function deroulePosee(spec: PosedSpec): DerouleEtayage {
 			// Une colonne peut n'avoir RIEN à écrire (zéro de tête que le résultat n'écrit pas) :
 			// elle se raconte quand même — son calcul existe, et c'est souvent là que la dizaine
 			// empruntée est rendue — mais elle ne désigne aucune case.
+			// CM1 : les zéros de décalage s'écrivent au premier pas de la ligne, avant son
+			// premier chiffre calculé (cf. l'en-tête du module).
+			if (ligne.cm1 && j === 0) {
+				for (let z = 0; z < (ligne.decalage ?? 0); z++)
+					ecritures.push({ cible: cibleChiffrePosee(i, z), texte: '0' });
+			}
 			if (ligneEcritEn(ligne, rang)) {
 				ecritures.push({ cible: cibleChiffrePosee(i, rang), texte: String(etape.ecrit) });
 			}
 			// Les retenues d'un produit partiel se gardent « dans la tête » : la grille n'a
-			// qu'une rangée de retenues, celle de l'addition finale.
-			if (etape.retenueSortante && retenueDansLaGrille(ligne)) {
+			// qu'une rangée de retenues, celle de l'addition finale. Au CM1, chaque ligne a
+			// la sienne, au-dessus du chiffre suivant du MULTIPLICANDE (colonne de calcul,
+			// pas colonne d'écran) ; la dernière retenue n'y a pas de case.
+			if (ligne.cm1) {
+				const suivant = etape.colonne + 1;
+				if (etape.retenueSortante && suivant < String(ligne.cm1.multiplicande).length)
+					ecritures.push({
+						cible: cibleRetenuePosee(suivant, ligne.cm1.indice),
+						texte: String(etape.retenueSortante),
+					});
+			} else if (etape.retenueSortante && retenueDansLaGrille(ligne)) {
 				ecritures.push({
 					cible: cibleRetenuePosee(rang + 1),
 					texte: String(etape.retenueSortante),

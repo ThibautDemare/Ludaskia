@@ -46,6 +46,8 @@ describe("opérations posées — consigne d'action (#265)", () => {
 			'calc-addition-posee': "Pose l'addition et calcule.",
 			'calc-soustraction-posee': 'Pose la soustraction et calcule.',
 			'calc-multiplication-posee': 'Pose la multiplication et calcule.',
+			// La leçon CM1 (#800) garde la consigne du CE2 : elle ne souffle pas le décalage.
+			'calc-multiplication-posee-cm1': 'Pose la multiplication et calcule.',
 		};
 		for (const l of POSEE_LESSONS) {
 			expect(l.exerciseType.consigne).toBe(attendu[l.id]);

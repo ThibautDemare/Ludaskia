@@ -108,6 +108,8 @@ const TABLE_ATTENDUE: Record<string, readonly ExigencePrerequis[]> = {
 	'fr-accords-groupe-nominal': [ACCORDS_REG],
 	[AFFIXES_CM1]: [FAMILLES],
 	[FAMILLES_CM1]: [[FAMILLES, FAMILLES_RELIER]],
+	// #800 : la multiplication posée CM1 a la leçon CE2 pour appoint.
+	'calc-multiplication-posee-cm1': ['calc-multiplication-posee'],
 };
 const membres = (table: Record<string, readonly ExigencePrerequis[]>) =>
 	Object.values(table).flatMap((exigences) =>
@@ -161,7 +163,7 @@ describe('prémisses (vrai catalogue)', () => {
 });
 
 describe('critère 1 : contenu de la table', () => {
-	it('critère 1 : la table porte exactement les neuf paires validées', () => {
+	it('critère 1 : la table porte exactement les dix paires validées', () => {
 		expect(canonique(PREREQUIS)).toEqual(canonique(TABLE_ATTENDUE));
 	});
 

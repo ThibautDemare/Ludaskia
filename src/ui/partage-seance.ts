@@ -75,7 +75,8 @@ import { scoreItems } from '../core/scoring';
 import { activeProfile } from '../core/profiles';
 import { icon } from './icon';
 import { capterErreur } from './erreur-capture';
-import { saisieLisibleItem } from '../core/erreur-representation';
+import { journalMultiplication, saisieLisibleItem } from '../core/erreur-representation';
+import { decouperSaisieMultiplication } from '../core/posee-lignes';
 import { bindConsigneTts } from './consigne-tts';
 import { annoncer, causeRefus, copierTexte, urlDuLien } from './lien-partage';
 import {
@@ -475,7 +476,13 @@ function brancherQuestions(el: HTMLElement): void {
 const MESSAGE_SEUIL =
 	'Il reste des questions sans réponse. Réponds-y, ou coche « Je ne sais pas ».';
 
-type Verdict = { statut: StatutReponse; saisie: string };
+/* `lignes` : multiplication posée CM1 fausse (#800), une entrée de journal par ligne fausse
+   (et l'addition), comme sur la fiche ordinaire. */
+type Verdict = {
+	statut: StatutReponse;
+	saisie: string;
+	lignes?: { text: string; donnee: string; attendue: string }[];
+};
 
 function terminer(el: HTMLElement): void {
 	const s = seance;
@@ -491,7 +498,8 @@ function terminer(el: HTMLElement): void {
 	const { statuses } = scoreItems(scored);
 	const parId = new Map(scored.map((x) => [x.id, x]));
 	const questions = [...el.querySelectorAll<HTMLElement>('.partage-item')];
-	const verdicts = questions.map((question): Verdict => {
+	const items = s.blocs.flatMap((b) => b.items);
+	const verdicts = questions.map((question, i): Verdict => {
 		const jnsp = question.querySelector<HTMLInputElement>('.partage-jnsp input')!.checked;
 		const champs = [...question.querySelectorAll<HTMLInputElement>('input.ans')].map(
 			(inp): ChampCorrige => {
@@ -504,7 +512,27 @@ function terminer(el: HTMLElement): void {
 				};
 			},
 		);
-		return statutItem(champs, jnsp);
+		const verdict = statutItem(champs, jnsp);
+		const posed = items[i]?.item.posed;
+		if (verdict.statut !== 'faux' || posed?.variante !== 'cm1' || posed.op !== 'x') return verdict;
+		// Multiplication CM1 (#800) : l'adulte lit le RÉSULTAT écrit (les lignes n'en font pas
+		// partie), et le journal reçoit une entrée par ligne fausse.
+		const cases = [...question.querySelectorAll<HTMLInputElement>('input.posee-input')].map(
+			(c) => c.value,
+		);
+		const resultat = statutItem(
+			champs.filter((c) => c.pos !== undefined),
+			false,
+		);
+		return {
+			...verdict,
+			saisie: resultat.saisie || '(incomplet)',
+			lignes: journalMultiplication(
+				posed.a,
+				posed.b,
+				decouperSaisieMultiplication(posed.a, posed.b, cases),
+			),
+		};
 	});
 	if (!passageTermine(verdicts.map((v) => v.statut))) {
 		// Rien n'est figé, la fiche reste : le premier passage n'est pas consommé. L'enfant est
@@ -517,7 +545,6 @@ function terminer(el: HTMLElement): void {
 		premiere?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		return;
 	}
-	const items = s.blocs.flatMap((b) => b.items);
 	verdicts.forEach((v, i) => {
 		if (v.statut !== 'vide')
 			noterReponse(s.capture, i, {
@@ -573,6 +600,11 @@ function journaliser(
 	verdicts.forEach((v, i) => {
 		if (v.statut !== 'faux' && v.statut !== 'jnsp') return;
 		const ip = items[i];
+		if (v.lignes?.length) {
+			for (const e of v.lignes)
+				capterErreur({ ...e, lessonId: ip.capture.lecon, mode: MODE_PARTAGE, niveau });
+			return;
+		}
 		capterErreur({
 			text: ip.capture.enonce,
 			donnee: v.statut === 'jnsp' ? '' : saisieLisibleItem(ip.item, v.saisie),

@@ -93,10 +93,13 @@ import { brouillonHTML, bindBrouillon } from './brouillon';
 import { monterBoutonAide, maybeAutoAide } from './aide-exercice';
 import {
 	etayageDisponible,
+	exemplePoseeRejouable,
 	lienEtayageHTML,
 	ouvrirEtayage,
 	type EtayageDemande,
 } from './etayage-panneau';
+import { grilleCm1De, ordreSaisieCm1, poserBlocsARevoir } from './posee-cm1';
+import { decouperSaisieMultiplication } from '../core/posee-lignes';
 import { typeAideDuGeste } from '../core/aide';
 import { capterErreur, libelleChoix } from './erreur-capture';
 /* « Je ne sais pas, montre-moi » (#467) : fond COMMUN avec le mode leçon
@@ -123,6 +126,7 @@ import {
 	attendueItem,
 	attendueIntervalle,
 	enonceEtapeLisible,
+	journalMultiplication,
 	type ResultatPosee,
 } from '../core/erreur-representation';
 import { reponseLisible } from '../core/signes';
@@ -537,7 +541,9 @@ function renderPosed(it: Extract<RevItem, { kind: 'num' }>) {
     ${apresHTML(decideHTML())}`.balisage;
 	document.getElementById('revValidate')!.addEventListener('click', () => {
 		const cells = [...stage.querySelectorAll<HTMLInputElement>('.posee-input')];
-		const vide = cells.find((c) => c.value.trim() === '');
+		// Grille CM1 (#800) : la case vide à montrer est la première dans l'ordre du CALCUL.
+		const grilleCm1 = grilleCm1De(cells[0] ?? null);
+		const vide = (grilleCm1 ? ordreSaisieCm1(grilleCm1) : cells).find((c) => c.value.trim() === '');
 		if (vide) return vide.focus();
 		// Règle partagée avec la correction différée du bilan (`core/regles-justesse`).
 		// Une case sans `data-answer` (jamais rendue ainsi) ne peut pas être juste : NaN.
@@ -549,12 +555,14 @@ function renderPosed(it: Extract<RevItem, { kind: 'num' }>) {
 		);
 		if (reussi) return grade(true, String(it.item.answer));
 		const analyse = resultatPosee(it, cells);
-		journaliserPosee(it, analyse);
+		journaliserPosee(it, analyse, cells);
 		// Chaque case de la grille figée est marquée juste ou fausse (#503), comme dans la fiche
 		// (`.posee-input.correct` / `.wrong`) : l'enfant voit OÙ il s'est trompé — une retenue
 		// oubliée se lit dans le chiffre faux qu'elle a produit. Même comparaison que la
 		// validation : une case marquée fausse est bien celle qui a fait rater la question.
 		for (const c of cells) c.classList.add(juste(c) ? 'correct' : 'wrong');
+		// Multiplication CM1 (#800) : la ligne fautive nommée sous la grille, comme sur la fiche.
+		poserBlocsARevoir(stage);
 		gradeErreur({
 			correct: String(it.item.answer),
 			// Rappel (#503) seulement quand c'est le RÉSULTAT qui est faux. Une multiplication à
@@ -1367,8 +1375,21 @@ function capterRev(o: {
 function journaliserPosee(
 	it: Extract<RevItem, { kind: 'num' }>,
 	analyse: ResultatPosee | null,
+	cells: readonly HTMLInputElement[],
 ): void {
 	const p = it.item.posed;
+	// Multiplication CM1 (#800, critère 7) : une entrée par ligne fausse, et une pour
+	// l'addition si elle est fausse — comme la fiche (`entreesGrillesCm1`, ui/session.ts).
+	if (p?.variante === 'cm1' && p.op === 'x') {
+		const saisie = decouperSaisieMultiplication(
+			p.a,
+			p.b,
+			cells.map((c) => c.value),
+		);
+		for (const e of journalMultiplication(p.a, p.b, saisie))
+			capterRev({ ...e, lessonId: it.lessonId });
+		return;
+	}
 	if (!p || !analyse?.journaliser) return;
 	capterRev({
 		text: enoncePosee(p),
@@ -1551,10 +1572,12 @@ function etayageDemande(): EtayageDemande | null {
 	const niveau = it.niveau ? effectiveLevel(lesson, it.niveau) : niveauLecon(lesson);
 	if (!etayageDisponible(lesson, niveau)) return null;
 	const posed = it.kind === 'num' ? it.item.posed : undefined;
+	// Hors plafond de pas (multiplication CM1 à 4 × 3 chiffres, #800) : l'exemple de la leçon.
+	const exemple = posed ? exemplePoseeRejouable(posed) : undefined;
 	return {
 		lesson,
 		niveau,
-		...(posed ? { exemple: { moteur: 'posee' as const, spec: posed } } : {}),
+		...(exemple ? { exemple } : {}),
 	};
 }
 

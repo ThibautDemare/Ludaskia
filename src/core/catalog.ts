@@ -1063,6 +1063,9 @@ const PHRASES_LESSONS_DEFS: LessonDef[] = toLessonDefs(PHRASES_LESSONS, {
 const CALCUL_LESSONS_DEFS: LessonDef[] = toLessonDefs(POSEE_LESSONS, {
 	subject: 'math',
 	category: 'math-calcul',
+	// Niveaux portés par la donnée : les trois leçons CE2, et la multiplication CM1 (#800),
+	// leçon distincte dont la leçon CE2 est l'appoint.
+	levels: (d) => d.levels ?? ['ce2'],
 });
 
 /* ---------- Catalogue des leçons « Géométrie » (figures planes, #100) ----------
@@ -1622,7 +1625,8 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			text: '',
 			answer: result,
 			kind: 'posed',
-			posed: { op: ex.op, a: ex.a, b: ex.b },
+			// La variante CM1 (#800) suit l'opération : sans elle, la grille serait celle du CE2.
+			posed: { op: ex.op, a: ex.a, b: ex.b, ...(ex.variante ? { variante: ex.variante } : {}) },
 			_lesson: lesson.id,
 		};
 	}

@@ -135,6 +135,12 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// reprend les critères, et après la division euclidienne, parce que ses preuves
 			// s'écrivent en quotient et reste (« 52 = 3 × 17 + 1. Il reste 1. »).
 			'math-multiples-2-3-5',
+			// Multiplication posée « grands nombres » (#800) : renforcement de PÉRIODE 1 au CM1
+			// (repères de progressivité), en sortie du bloc de calcul de début d'année. Après
+			// l'ordre de grandeur d'un produit, qui apprend à estimer le résultat et à replacer
+			// les zéros d'un multiplicateur arrondi (cousin du décalage) ; avant la numération
+			// des grands nombres, dont elle ne dépend pas (le produit se pose chiffre à chiffre).
+			'calc-multiplication-posee-cm1',
 			'num-decompose-10000',
 			'num-decompose-multiplicative',
 			'num-situer-10000',
@@ -536,6 +542,9 @@ export const PREREQUIS: Record<string, readonly ExigencePrerequis[]> = {
 	'math-division-euclidienne': ['math-div-reste', 'math-tables-multiplication'],
 	// Multiplier vite des nombres arrondis et replacer les zéros.
 	'math-ordre-grandeur-produit': ['math-tables-multiplication', 'math-multiplier-10-100'],
+	// La leçon CE2 (multiplicateur à un ou deux chiffres) sert d'appoint (#800) : la leçon
+	// CM1 ne réexplique pas la disposition en colonnes ni la première ligne.
+	'calc-multiplication-posee-cm1': ['calc-multiplication-posee'],
 	// Vocabulaire faces, arêtes, sommets, introduit au CE2.
 	'geo-cm1-solides-comptage': ['geo-solides-proprietes'],
 	// La nouveauté est l'aire, le périmètre est supposé (programme CM1 §2.1). La leçon

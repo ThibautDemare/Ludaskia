@@ -42,17 +42,16 @@ import { poserLiensEtayagePosee } from './etayage-panneau';
 import {
 	analyserResultatPosee,
 	attendueLisibleItem,
-	journalMultiplication,
 	saisieLisibleItem,
 	type CellulePosee,
 } from '../core/erreur-representation';
-import { decouperSaisieMultiplication } from '../core/posee-lignes';
 import {
 	caseApresRetenue,
 	caseSuivanteCm1,
 	defilerVers,
 	grilleCm1De,
 	initGrillesCm1,
+	journalGrillesCm1,
 	poserBlocsARevoir,
 	premiereCaseCm1,
 } from './posee-cm1';
@@ -209,35 +208,15 @@ export function lireSaisies(
 }
 
 /* Journal d'une multiplication posée CM1 (#800, critère 7) : une entrée par ligne fausse et
-   une pour l'addition si elle est fausse, au lieu de l'entrée unique du CE2. Les cases d'une
-   même grille (`posedGrille.groupe`) sont lues dans l'ordre de la grille, qui est celui de
-   `scored` (ordre du document). Partagé avec la séance partagée (#734), qui journalise la
-   même grille de la même façon. */
+   une pour l'addition si elle est fausse, au lieu de l'entrée unique du CE2. Le découpage
+   est celui de `journalGrillesCm1` (ui/posee-cm1.ts), que la séance partagée appelle aussi ;
+   ici, chaque entrée reçoit en plus la leçon de sa grille. */
 export function entreesGrillesCm1(
 	scored: readonly ScoredInput[],
 	lessonParDefaut: string | null,
 ): { text: string; donnee: string; attendue: string; lessonId: string | null }[] {
-	const grilles = new Map<
-		string,
-		{ a: number; b: number; lessonId: string | null; cases: string[] }
-	>();
-	for (const s of scored) {
-		const g = s.item?.posedGrille;
-		if (!g) continue;
-		const grille = grilles.get(g.groupe) ?? {
-			a: g.a,
-			b: g.b,
-			lessonId: s.lesson ?? lessonParDefaut,
-			cases: [],
-		};
-		grille.cases.push(s.saisie);
-		grilles.set(g.groupe, grille);
-	}
-	return [...grilles.values()].flatMap((g) =>
-		journalMultiplication(g.a, g.b, decouperSaisieMultiplication(g.a, g.b, g.cases)).map((e) => ({
-			...e,
-			lessonId: g.lessonId,
-		})),
+	return journalGrillesCm1(scored).flatMap(({ premier, entrees }) =>
+		entrees.map((e) => ({ ...e, lessonId: premier.lesson ?? lessonParDefaut })),
 	);
 }
 

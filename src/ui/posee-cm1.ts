@@ -19,9 +19,12 @@ import {
 	diagnostiquerMultiplication,
 	type DiagnosticMultiplication,
 } from '../core/posee-lignes';
+import { journalMultiplication } from '../core/erreur-representation';
+import type { ScoredInput } from '../core/scoring';
 import { html, joindre } from '../core/html';
 import { icon } from './icon';
 import { animationsReduites } from './preferences';
+import { mouvementReduitSysteme } from './footer';
 
 const GRILLE_CM1 = '.posee[data-pose-variante="cm1"]';
 
@@ -70,16 +73,10 @@ export function caseApresRetenue(grille: HTMLElement): HTMLInputElement | null {
 	return ordre.find((c) => c.value.trim() === '') ?? ordre[0] ?? null;
 }
 
-/* Marge confortable autour de la case active (même valeur que `scroll-margin` en CSS) :
-   en deçà, le bandeau collant du haut ou le bouton « Vérifier » du bas la recouvrent. */
-const MARGE_VISIBLE = 96;
-
+/* Mouvement réduit : réglage du profil OU préférence de l'appareil, par les deux lecteurs
+   existants (aucune requête média relue ici). */
 function comportementDefilement(): ScrollBehavior {
-	const reduit =
-		animationsReduites() ||
-		(typeof window !== 'undefined' &&
-			window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true);
-	return reduit ? 'auto' : 'smooth';
+	return animationsReduites() || mouvementReduitSysteme() ? 'auto' : 'smooth';
 }
 
 /** Ramène la case au centre de la partie VISIBLE de l'écran si elle en sort (critère 10).
@@ -90,8 +87,45 @@ function comportementDefilement(): ScrollBehavior {
 export function garderCaseVisible(cellule: HTMLElement): void {
 	const haut = window.visualViewport?.height ?? window.innerHeight;
 	const r = cellule.getBoundingClientRect();
-	if (r.top >= MARGE_VISIBLE && r.bottom <= haut - MARGE_VISIBLE) return;
+	// Marge confortable : le `scroll-margin` de la case (lessons.scss), seule source de la
+	// valeur. En deçà, la barre collante du haut ou le bouton « Vérifier » du bas la couvrent.
+	const style = getComputedStyle(cellule);
+	const margeHaut = parseFloat(style.scrollMarginTop) || 0;
+	const margeBas = parseFloat(style.scrollMarginBottom) || 0;
+	if (r.top >= margeHaut && r.bottom <= haut - margeBas) return;
 	cellule.scrollIntoView({ block: 'center', inline: 'nearest' });
+}
+
+/* ---------- Journal encadrant d'une grille corrigée ---------- */
+
+/** Une grille CM1 lue dans des champs notés : son premier champ (qui porte la leçon) et son
+    journal, une entrée par ligne fausse et une pour l'addition si elle est fausse. */
+export interface JournalGrilleCm1<T> {
+	premier: T;
+	entrees: { text: string; donnee: string; attendue: string }[];
+}
+
+/** Journal des grilles CM1 (#800, critère 7) contenues dans `champs`, une entrée de tableau
+    par grille. Les champs d'une même grille (`posedGrille.groupe`) doivent arriver dans
+    l'ordre de la grille, qui est celui du document : c'est l'ordre que
+    `decouperSaisieMultiplication` lit. Les autres champs sont ignorés. Seul découpage des
+    grilles CM1 corrigées à l'écran : la fiche (`ui/session.ts`) et la séance partagée
+    (`ui/partage-seance.ts`) l'appellent toutes les deux. */
+export function journalGrillesCm1<T extends Pick<ScoredInput, 'item' | 'saisie'>>(
+	champs: readonly T[],
+): JournalGrilleCm1<T>[] {
+	const grilles = new Map<string, { a: number; b: number; premier: T; cases: string[] }>();
+	for (const champ of champs) {
+		const g = champ.item?.posedGrille;
+		if (!g) continue;
+		const grille = grilles.get(g.groupe) ?? { a: g.a, b: g.b, premier: champ, cases: [] };
+		grille.cases.push(champ.saisie);
+		grilles.set(g.groupe, grille);
+	}
+	return [...grilles.values()].map((g) => ({
+		premier: g.premier,
+		entrees: journalMultiplication(g.a, g.b, decouperSaisieMultiplication(g.a, g.b, g.cases)),
+	}));
 }
 
 /* ---------- Correction : « À revoir » sous la grille ---------- */

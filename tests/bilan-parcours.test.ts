@@ -1405,6 +1405,10 @@ function rangsResultat(spec: PosedSpec): number[] {
     format qui n'a pas de partie à laisser (saisie, choix, tuile, ordre, mots à toucher). */
 function reponseAmputee(q: QuestionRevision): { reponse: ReponseQuestion; manque: string } | null {
 	const r = bonneReponse(q);
+	// Multiplication CM1 (#800) : un résultat à moitié écrit est une TENTATIVE (erreur
+	// d'addition), seule une grille entièrement vide est une non-tentative — règle tenue par
+	// `multiplication-posee-cm1-gates.test.ts`. Ce gate-ci garde la règle des autres posées.
+	if (r.kind === 'posee' && q.kind === 'num' && q.item.posed?.variante === 'cm1') return null;
 	if (r.kind === 'posee' && q.kind === 'num' && q.item.posed) {
 		const rangs = rangsResultat(q.item.posed);
 		const chiffres = [...r.chiffres];

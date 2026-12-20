@@ -9,12 +9,17 @@
    - les zéros de décalage sont ÉCRITS par l'enfant (au CE2, la grille les fournit), pour
      qu'un oubli de décalage se voie.
 
-   Ce module dit ce que vaut chaque ligne (`lignesMultiplication`), puis lit une grille
-   remplie pour nommer la ligne fautive en mots d'enfant (`diagnostiquerMultiplication`,
-   critère 6 : jamais « produit partiel »). Il ne connaît ni le DOM ni la disposition de la
-   grille : `core/items.ts` (disposition) et `core/erreur-representation.ts` (journal
-   encadrant) s'appuient sur lui, pas l'inverse.
+   Ce module dit ce que vaut chaque ligne (`lignesMultiplication`), range ces lignes dans la
+   grille (`dispositionMultiplicationCm1`, appelée par `dispositionPosee` de `core/items.ts`),
+   puis lit une grille remplie pour nommer la ligne fautive en mots d'enfant
+   (`diagnostiquerMultiplication`, critère 6 : jamais « produit partiel »). Il ne connaît pas
+   le DOM. `core/items.ts` (rendu) et `core/erreur-representation.ts` (journal encadrant)
+   s'appuient sur lui ; il ne reprend de `items.ts` que des TYPES de disposition.
    ============================================================ */
+import { nomRang } from './nombres';
+// Types seulement (effacés à la compilation) : `items.ts` importe ce module à l'exécution,
+// pas l'inverse ; aucun cycle d'import au chargement.
+import type { CellulePosee, DispositionPosee, RangeePosee } from './items';
 
 /** Une ligne d'une multiplication posée CM1 : le multiplicande multiplié par UN chiffre non
     nul du multiplicateur, décalé du rang de ce chiffre. */
@@ -41,6 +46,23 @@ export function nomLigne(a: number, chiffre: number): string {
 	return `ligne de ${a} × ${chiffre}`;
 }
 
+/** Nom de la COLONNE de rang `rang` (0 = unités) d'une grille posée, au pluriel : celui du
+    tableau de numération du CM1 (« unités de mille », « unités de million »), où chaque
+    classe a ses unités, dizaines et centaines. `nomRang` (« milliers », « millions ») nomme
+    une quantité ; ici on nomme une case, rangée sous sa colonne. `undefined` au-delà des
+    millions (aucune grille tirée n'y va : 9999 × 999 a 7 chiffres). */
+export function nomColonne(rang: number): string | undefined {
+	if (rang === 3) return 'unités de mille';
+	if (rang === 6) return 'unités de million';
+	return nomRang(rang);
+}
+
+/** Nom d'une opération CM1 pour le lecteur d'écran (nom du groupe de la grille) : les
+    opérandes seulement, jamais le résultat, que l'enfant doit trouver. */
+export function nomOperationCm1(a: number, b: number): string {
+	return `Multiplication posée : ${a} × ${b}`;
+}
+
 /** Les lignes d'une multiplication posée CM1, de haut en bas (l'ordre d'écriture : unités,
     puis dizaines, puis centaines). Aucune ligne pour un 0 du multiplicateur. */
 export function lignesMultiplication(a: number, b: number): LigneMultiplication[] {
@@ -58,6 +80,87 @@ export function lignesMultiplication(a: number, b: number): LigneMultiplication[
 		});
 	});
 	return lignes;
+}
+
+/* ---------- Disposer la grille ---------- */
+
+/* Multiplication posée CM1 (#800), de haut en bas :
+   1. une rangée de retenues PAR LIGNE, empilées au-dessus du multiplicande : celle de la
+      1re ligne juste au-dessus des chiffres, les suivantes par-dessus (arbitrage du fil
+      principal, 20/12/2026). Une rangée partagée laissait sous les yeux une retenue périmée
+      de la ligne d'avant ; une rangée entre les lignes mêlait des retenues aux nombres à
+      additionner. Chaque rangée couvre les chiffres du multiplicande sauf les unités : une
+      retenue va au-dessus du chiffre qu'on multipliera ensuite, et la dernière s'écrit en
+      tête de ligne, jamais en retenue ;
+   2. le multiplicande, puis le multiplicateur avec le signe ×, puis le trait ;
+   3. deux lignes ou plus : la rangée de retenues de l'addition (comme au CE2, #154), les
+      lignes, chacune avec sa marque « ×800 » dans la colonne du signe (le « + » du CE2
+      disparaît : la colonne porte la marque, le trait et la rangée de retenues suffisent à
+      dire l'addition), un trait, le résultat ;
+      une seule ligne : elle EST le résultat (ni marque ni addition).
+   Chaque chiffre d'une ligne, ZÉROS DE DÉCALAGE COMPRIS, est une case à trouver : un oubli
+   de décalage doit se voir (critère 4). Aucune ligne pour un 0 du multiplicateur.
+   `undefined` si le multiplicateur n'a aucun chiffre non nul (b = 0, hors calibrage) :
+   l'appelant retombe alors sur la grille CE2. */
+export function dispositionMultiplicationCm1(a: number, b: number): DispositionPosee | undefined {
+	const lignes = lignesMultiplication(a, b);
+	if (!lignes.length) return undefined;
+	const resultat = a * b;
+	const digits = (n: number | string) => String(n).split('');
+	// Le produit est le plus long nombre de la grille : chaque ligne vaut au plus a × b.
+	const colonnes = Math.max(digits(resultat).length, digits(a).length, digits(b).length);
+	const rangee = (cellules: CellulePosee[], signeCell?: CellulePosee): RangeePosee => {
+		const slots: CellulePosee[] = Array.from({ length: colonnes }, () => ({ role: 'vide' }));
+		const start = colonnes - cellules.length;
+		for (let i = 0; i < cellules.length; i++) slots[start + i] = cellules[i];
+		return { cellules: [signeCell ?? { role: 'vide' }, ...slots] };
+	};
+	const largeurA = digits(a).length;
+	// Retenues d'une ligne : au-dessus des chiffres du multiplicande, unités exceptées.
+	const retenuesLigne = (ligne: number): RangeePosee =>
+		rangee([
+			...Array.from({ length: largeurA - 1 }, (): CellulePosee => ({ role: 'retenue', ligne })),
+			{ role: 'vide' },
+		]);
+	const rangees: RangeePosee[] = [];
+	for (let i = lignes.length - 1; i >= 0; i--) rangees.push(retenuesLigne(i));
+	rangees.push(rangee(digits(a).map((chiffre): CellulePosee => ({ role: 'chiffre', chiffre }))));
+	rangees.push(
+		rangee(
+			digits(b).map((chiffre): CellulePosee => ({ role: 'chiffre', chiffre })),
+			{ role: 'signe', texte: '×' },
+		),
+	);
+	rangees.push({ barre: true, cellules: [] });
+	const resultatCells = (ligne?: number): CellulePosee[] =>
+		digits(resultat).map((chiffre, pos): CellulePosee => ({
+			role: 'saisie',
+			chiffre,
+			resultat: { pos },
+			...(ligne !== undefined ? { ligne } : {}),
+		}));
+	if (lignes.length === 1) {
+		rangees.push(rangee(resultatCells(0)));
+	} else {
+		rangees.push(
+			rangee(Array.from({ length: colonnes }, (): CellulePosee => ({ role: 'retenue' }))),
+		);
+		lignes.forEach((l, i) =>
+			rangees.push(
+				rangee(
+					digits(l.attendue).map((chiffre): CellulePosee => ({
+						role: 'saisie',
+						chiffre,
+						ligne: i,
+					})),
+					{ role: 'marque', texte: l.marque, libelle: nomLigne(a, l.chiffre) },
+				),
+			),
+		);
+		rangees.push({ barre: true, cellules: [] });
+		rangees.push(rangee(resultatCells()));
+	}
+	return { colonnes, rangees, operation: `${a} × ${b}`, resultat };
 }
 
 /* ---------- Lire une grille remplie ---------- */
@@ -116,7 +219,7 @@ const VIDE = '(vide)';
 /* Ajout au message de décalage quand la ligne vient juste après un 0 sauté : c'est LE cas
    où l'enfant décale d'un rang seulement (31120 au lieu de 311200). */
 const RAPPEL_ZERO_SAUTE =
-	" Quand un chiffre est 0, on n'écrit pas de ligne : on décale la suivante d'un rang de plus.";
+	" Quand un chiffre du multiplicateur est 0, on n'écrit pas de ligne : on décale la suivante d'un rang de plus.";
 
 const NOMBRES_ZEROS = ['', 'un zéro', 'deux zéros', 'trois zéros'];
 

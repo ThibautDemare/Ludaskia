@@ -647,13 +647,15 @@ function corrigerPosee(
 		return JUSTE;
 	const resultat = cellules.map((c, i) => ({ c, i })).filter(({ c }) => c.resultat !== undefined);
 	const attendue = attendueItem({ answer: String(dispositionPosee(spec).resultat) });
-	if (resultat.some(({ i }) => donne(i) === ''))
-		return { reussi: false, erreurs: [erreurRienDonne(enonceQuestion(q), attendue)] };
 	// Multiplication CM1 (#800, critère 7) : une erreur par ligne fausse, et une pour
 	// l'addition si elle est fausse — le même découpage que la fiche et la révision. Les
 	// cases arrivent dans l'ordre de la grille, celui que `decouperSaisieMultiplication` lit.
-	// APRÈS la règle de non-tentative ci-dessus, qui vaut pour toute posée du parcours.
+	// Seule une grille ENTIÈREMENT vide y est une non-tentative (décision du 21/12/2026) : un
+	// résultat incomplet, lignes écrites, est une réponse (ligne non décalée puis addition
+	// cohérente, 1556 + 3112 = 4668 écrit sur quatre cases de six).
 	if (spec.variante === 'cm1' && spec.op === 'x') {
+		if (cellules.every((_, i) => donne(i) === ''))
+			return { reussi: false, erreurs: [erreurRienDonne(enonceQuestion(q), attendue)] };
 		const entrees = journalMultiplication(
 			spec.a,
 			spec.b,
@@ -665,6 +667,9 @@ function corrigerPosee(
 				erreurs: entrees.map((e) => ({ enonce: e.text, donnee: e.donnee, attendue: e.attendue })),
 			};
 	}
+	// Les autres posées : un chiffre du résultat laissé vide fait une non-tentative.
+	if (resultat.some(({ i }) => donne(i) === ''))
+		return { reussi: false, erreurs: [erreurRienDonne(enonceQuestion(q), attendue)] };
 	const resultatEcrit = resultat.map(({ i }) => donne(i)).join('');
 	const resultatJuste = resultat.every(({ i }) => juste(i));
 	return fausse(

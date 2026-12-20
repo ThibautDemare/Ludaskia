@@ -168,6 +168,12 @@ faut.**
   (`juste()` d'un widget, `jugerTableau`, `etapeJuste`), jamais une copie. Deux
   copies d'une règle de correction divergent au premier correctif. Cas d'origine : les
   runners en séance partagée (#734).
+- **Un chemin qui journalise une grille composite appelle le même helper que la fiche,
+  et chaque chemin a son test.** Leçon, révision, bilan-parcours et séance partagée
+  découpent la saisie et la jugent par les mêmes fonctions (`decouperSaisieMultiplication`
+  puis `journalMultiplication`, `src/core/`) ; un chemin sans test
+  repasse en silence à l'entrée agrégée. Cas d'origine : la multiplication posée CM1
+  (#800), journal par ligne non testé sur trois chemins sur quatre.
 - **Un widget répondu ne recrée plus d'élément interactif.** Le figeage (`figerScene`,
   `src/ui/figeage.ts`) passe APRÈS le dernier rendu de `verify()` : un binder qui redessine
   ensuite (observer, minuteur, écouteur clavier global) doit être gardé par `frozen` et ne

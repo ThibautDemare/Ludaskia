@@ -1822,6 +1822,27 @@ niveau, sans DOM ni stockage :
   jamais un tirage, qui donnerait tantôt un cas sans retenue qui ne montre rien,
   tantôt le pire cas au pire moment. **`deroulePosee(spec)`** met tout ça au format
   commun (une colonne = un pas, l'annonce de ligne en tête de sa première colonne).
+  **Variante CM1 (#800)** : `PosedSpec.variante?: 'cm1'` (porté aussi par l'`Exercise`
+  `posed`) fait lire la multiplication par ses LIGNES (`posee-lignes.ts`), pas par les deux
+  produits partiels du CE2. L'exemple fixe de la leçon est 307 × 205 ; le panneau d'étayage
+  relit `variante` dans `data-pose-*` pour rejouer l'opération RATÉE avec la bonne
+  disposition. **`exemplePoseeRejouable`** (`ui/etayage-panneau.ts`) renvoie `undefined` quand
+  le déroulé dépasse `PAS_MAX` (12 pas, ex. 9999 × 999) : le panneau montre alors l'exemple
+  307 × 205 au lieu de rejouer l'opération ratée.
+- **`posee-lignes.ts`** (#800, pur, sans DOM) — la multiplication posée CM1 par lignes.
+  `lignesMultiplication(a, b)` : une `LigneMultiplication` par chiffre NON NUL du
+  multiplicateur (valeur attendue avec ses zéros de décalage, `libelle` « la ligne de
+  389 × 8 », `marque` « ×800 » pour la marge, `apresZeroSaute`). `dispositionMultiplicationCm1`
+  range ces lignes dans la grille : `n` rangées de retenues empilées au-dessus du
+  multiplicande (une par ligne), le multiplicande, le multiplicateur, un trait, la rangée de
+  retenues de l'addition, les lignes (zéros de décalage compris, tous à saisir), un trait, le
+  résultat ; une seule ligne EST le résultat. `decouperSaisieMultiplication` redécoupe les
+  cases lues en lignes et résultat ; `diagnostiquerMultiplication` nomme la ligne fautive en
+  mots d'enfant (nature `vide` / `decalage` / `calcul`, puis l'addition seulement si elle est
+  fausse **en soi** : des lignes fausses additionnées juste ne comptent qu'une fois). Jamais
+  « produit partiel » dans les messages. Noms accessibles : `nomLigne`, `nomColonne`
+  (« unités de mille »… « unités de million »), `nomOperationCm1`. Importé à l'exécution par
+  `items.ts` ; il n'en reprend que des types (aucun cycle).
 - **`etayage-conversion.ts`** — le tableau de conversion, frère du calcul posé : des
   RANGS, un chiffre par case, et un zéro qui tient une place. Un pas = **une colonne**.
   **`lireDansUnite(colonnes, i)`** porte la notion entière en une fonction (le même
@@ -2053,7 +2074,14 @@ jouable. La couche UI (`ui/etayage-panneau.ts` et les visuels par moteur de
   cellules-chiffres du RÉSULTAT d'UNE opération posée en une seule entrée (rien si la
   grille est vierge ou entièrement juste ; `donnee` reconstruit le nombre dans l'ordre
   des positions, ou `'(incomplet)'` si des cellules manquent) — consommé par
-  `ui/session.ts:verify` ; **`ordreErreur(propose, ordre, nature?)`** joint une suite
+  `ui/session.ts:verify` ; **`journalMultiplication(a, b, saisie)`** (#800) fait l'inverse au
+  CM1 : **une entrée par ligne fausse** (« 389 × 804 : ligne de 389 × 8 », réponse donnée
+  qualifiée « décalage faux » / « calcul faux ») plus une pour l'addition si elle est fausse,
+  À LA PLACE de l'entrée unique du résultat ; le CE2 est inchangé. Un seul helper, appelé par
+  les **quatre chemins** qui corrigent une grille : la fiche et la séance partagée via
+  `journalGrillesCm1` (`ui/posee-cm1.ts`, un seul découpage des champs en grilles), la
+  révision (`ui/revision.ts`, `journaliserPosee`) et le bilan-parcours
+  (`core/bilan-parcours.ts`, `corrigerPosee`). Chaque chemin a son test ; **`ordreErreur(propose, ordre, nature?)`** joint une suite
   proposée/attendue par le séparateur de sa **nature** (#448, `separateurSuite` de
   `exercise.ts` : « , » pour des mots, « ; » pour des nombres — sinon le parent lisait
   « donné : 95, 104, 98 », avec l'ambiguïté virgule-décimale que le repli texte évite) —

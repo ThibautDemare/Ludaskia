@@ -1130,7 +1130,7 @@ entières, ≤ 3 barres).
 
 #### `maths/posee.ts` (#97)
 
-3 leçons d'**opérations posées** (catégorie
+3 leçons d'**opérations posées** au CE2 (catégorie
 `math-calcul`) — `calc-addition-posee`, `calc-soustraction-posee` (a ≥ b garanti),
 `calc-multiplication-posee` (×1 chiffre et ×2 chiffres avec produits partiels). Le
 générateur produit un `Exercise` `posed` (op + opérandes) ; le catalogue en fait un
@@ -1139,6 +1139,20 @@ générateur produit un `Exercise` `posed` (op + opérandes) ; le catalogue en f
 `.ans` noté individuellement, des cellules de retenue `.ans-free` servent d'aide.
 verify() corrige chaque cellule (sans-faute = toutes justes). Exclu du sprint
 (multi-cellules), pris en charge en bilans/impression/révision.
+
+**Quatrième leçon, CM1 seulement (#800) : `calc-multiplication-posee-cm1`**
+(« La multiplication posée : grands nombres », `levels: ['cm1']`). Le générateur tire un
+multiplicande et un multiplicateur de 1 à 3 chiffres (répartition 20 / 40 / 40 %, un 0 dans
+le multiplicateur dans au moins 25 % des tirages) et produit un `Exercise` `posed` portant
+`variante: 'cm1'` (champ optionnel de `PosedSpec`, absent au CE2 : c'est lui qui aiguille
+`dispositionPosee` vers la disposition CM1). Même consigne qu'au CE2 (« Pose la
+multiplication et calcule. ») : elle ne souffle pas les zéros du décalage. Méthode :
+**une ligne par chiffre NON NUL du multiplicateur**, un 0 du multiplicateur ne donne pas de
+ligne mais décale la suivante d'un rang de plus, et l'enfant **écrit lui-même les zéros de
+décalage** (au CE2 la grille les fournit). Une rangée de retenues par ligne (non corrigée),
+plus celle de l'addition. Étayage : exemple fixe **307 × 205** (`EXEMPLE_MULTIPLICATION_CM1`,
+jamais tiré). Logique des lignes : `core/posee-lignes.ts` ; rendu et clavier :
+`ui/posee-cm1.ts` (cf. [Core](core.md) et [Rendu & interactions](ui.md)).
 
 **Étayage de la notion** (#490, cf. [Logique pure](core.md) et [Rendu &
 interactions](ui.md)) : ces 3 leçons portent un champ `etayage` (idée-force en une

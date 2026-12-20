@@ -68,6 +68,10 @@ la récompense à l'écran.
   quelles confusions de lettres éviter, besoin de multimodalité), le
   **[[specialiste-troubles-apprentissage]]** définit le besoin ; toi tu tranches
   la valeur et l'intègres au système de styles.
+- **Fiche d'opérations longues : compter les pages.** Pour une leçon dont chaque item
+  est une grande grille (opération posée CM1, potence), estime le nombre de pages A4 de
+  la fiche (aujourd'hui `QUESTIONS_PAR_FICHE` items) et signale-le au-delà de 2,5 pages.
+  Cas d'origine : la multiplication posée CM1 (#800), environ 3,2 pages pour 8 opérations.
 - **Cohérence.** Tu réutilises le système existant plutôt que d'inventer : les
   **tokens de couleur** (`--blue`, `--ink`, `--ok`, `--ko`, `--warn`…) et les
   polices (`--ui` = Nunito, `--serif` = feuilles) déclarés dans

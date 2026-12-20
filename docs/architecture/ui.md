@@ -1916,6 +1916,53 @@ pas en fiche.
   finale : mapping glyphe → mot (`PONCT_MOTS`), vue riche `ponctView` (gros glyphe + mot,
   libellé accessible) pour les **boutons-symboles** de « Quel point à la fin ? » et les
   libellés lisibles en révision.
+- **`posee-cm1.ts`** (#800) — comportement des grilles de la **multiplication posée CM1**
+  (logique des lignes dans `core/posee-lignes.ts`, cf. [Core](core.md)). Une grille CM1 se
+  reconnaît à `data-pose-variante` sur `.posee` (`GRILLE_CM1`, `grilleCm1De`) ; une grille CE2
+  n'est jamais touchée. Ce qu'il porte : (1) **ordre de saisie** `ordreSaisieCm1` : ligne après
+  ligne (`data-ligne`), de droite à gauche en commençant par les cases de décalage, **jamais
+  une retenue** ; (2) **avance automatique** : un chiffre tapé envoie le focus à la case
+  suivante de cet ordre (`initGrillesCm1`, écouteurs délégués posés UNE fois sur le document,
+  car les grilles sont rendues par `innerHTML` en fiche, révision, bilan et séance partagée) ;
+  Retour arrière ne déplace pas le focus ; Entrée sur une retenue reprend à la première case
+  vide (`caseApresRetenue`) ; (3) **visibilité** : au focus, `garderCaseVisible` recentre la
+  case (`scrollIntoView({ block: 'center' })`, `scroll-margin` côté SCSS), y compris quand le
+  clavier natif rétrécit la zone visible (`visualViewport`) ; l'ouverture d'une fiche donne le
+  focus SANS défiler (`focaliserSansDefiler`) ; (4) **correction** : `poserBlocsARevoir` pose,
+  sous chaque grille CM1 fausse, le bloc `.posee-revoir` (`role="status"`, titre « À revoir »,
+  une entrée par message de `diagnostiquerMultiplication`, 4 au plus), marque d'une icône le
+  repère des lignes fausses (pas seulement une couleur) et défile vers la première ligne à
+  revoir, même vide ; (5) **journal** : `journalGrillesCm1` est le **seul** découpage des champs
+  en grilles CM1 corrigées (fiche et séance partagée), cf. `journalMultiplication`.
+  **Nom accessible** : la grille est un `role="group"` (« Multiplication posée : 389 × 804 »,
+  opérandes seulement, jamais le résultat) ; la marque d'une ligne est un texte visible `×800`
+  en `aria-hidden` doublé d'un `.sr-only` « ligne de 389 × 8 » ; chaque case dit son rang
+  (« chiffre des centaines, ligne de 389 × 8 ») ; un `aria-label` sur un `span` sans rôle est
+  ignoré, donc proscrit. **Tailles (critère 9, toute grille posée, CE2 compris)** : variables
+  déclarées sur `.posee` (`--posee-col`, `--posee-case`, `--posee-police`,
+  `--posee-retenue-l/h`, `lessons.scss`), pas en dur par cellule ; base à 360 px : colonne
+  38 px, case 36 px, retenue 30 × 26 px (8 × 38 + 7 × 3 = 325 px) ; à partir de 600 px :
+  colonne 52 px, case 48 px, retenue 36 × 30 px ; jamais sous 36 px.
+  **Rejets écrits (#800)** : (1) **retenues** : une rangée partagée + un bouton « effacer »
+  est écartée (une retenue périmée de la ligne d'avant reste sous les yeux et fausse la
+  suivante, et le bouton est une action de plus), de même qu'une rangée au-dessus de chaque
+  ligne (des retenues s'intercalent entre les nombres à additionner, que l'enfant risque de
+  compter dans l'addition) ; retenu : `n` rangées empilées au-dessus du multiplicande ;
+  (2) **plus de « + » devant la dernière ligne** en CM1 : la colonne de signe porte la marque
+  `×4` / `×30` / `×800`, le trait et la rangée de retenues de l'addition suffisent ;
+  (3) le message dit « la ligne de 389 × 8 » (le chiffre) alors que la marque montre
+  « ×800 » (sa valeur, qui explique les zéros) : écart assumé ; (4) le journal répète
+  l'opération et le nom de ligne (« 389 × 804 : ligne de 389 × 8 ») : même nom de ligne
+  partout, répétition assumée ; (5) cases de 36 px et retenues de 30 × 26 px à 360 px, sous le
+  repère de 44 px : compromis de largeur, au-dessus du minimum WCAG 2.5.8 (24 px), retenues
+  facultatives et non notées ; (6) le panneau d'étayage ne rejoue pas une opération CM1 ratée
+  dont le déroulé dépasse `PAS_MAX` (12) : il montre l'exemple 307 × 205 ; (7) sous 700 px,
+  une feuille qui porte une grille posée a des marges réduites (sinon 204 px utiles pour une
+  grille de 325 px) ; (8) corrigé papier : les rangées de retenues restent vides ; (9) repère
+  `×800` collé au bord gauche sur papier (environ 14 px) : lisible, laissé tel quel ;
+  (10) le nom accessible de groupe et de case (ci-dessus) n'est **pas** appliqué aux grilles
+  CE2 : le critère 13 de #800 les gèle (taille de case seulement) ; amélioration possible, à
+  proposer au mainteneur comme issue.
 - **`brouillon.ts`** (#199) — **ardoise de dessin tactile** repliable (« J'ai besoin d'un
   brouillon ») pour poser un calcul (canvas au doigt/stylet, `touch-action: none`, mise à
   l'échelle `devicePixelRatio`) ; jetable, recréée vierge à chaque problème.

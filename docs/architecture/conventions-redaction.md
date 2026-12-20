@@ -598,6 +598,15 @@ graphies cohabitant selon la leçon lue le jour même se liraient comme deux rè
 corrigé : « Multiplier par 20, 30, 40 » devenu « Multiplier par 20, par 30, par 40 »
 (`core/catalog.ts` / `core/lessons.ts`, même gate que ci-dessus).
 
+## Un chiffre 0 se dit « du multiplicateur » (ou « du diviseur »), jamais « un chiffre est 0 » seul (#800)
+
+Dans un message d'opération posée, « Quand un chiffre est 0, on n'écrit pas de ligne » laisse
+croire que le 0 peut être celui du multiplicande, du résultat ou d'un produit : l'enfant ne
+sait pas quel chiffre regarder. Le chiffre est toujours nommé avec son nombre : « Quand un
+chiffre du multiplicateur est 0, on n'écrit pas de ligne : on décale la suivante d'un rang de
+plus » (`core/posee-lignes.ts`, `RAPPEL_ZERO_SAUTE`). Même règle pour la division posée
+(« du diviseur »).
+
 ## Jamais d'article genré devant un libellé de classe (#723)
 
 Un libellé de classe (`LEVEL_LABEL` : « CE2 », « CM1 »…) ne prend pas d'article accolé dans

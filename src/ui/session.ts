@@ -42,9 +42,20 @@ import { poserLiensEtayagePosee } from './etayage-panneau';
 import {
 	analyserResultatPosee,
 	attendueLisibleItem,
+	journalMultiplication,
 	saisieLisibleItem,
 	type CellulePosee,
 } from '../core/erreur-representation';
+import { decouperSaisieMultiplication } from '../core/posee-lignes';
+import {
+	caseApresRetenue,
+	caseSuivanteCm1,
+	defilerVers,
+	grilleCm1De,
+	initGrillesCm1,
+	poserBlocsARevoir,
+	premiereCaseCm1,
+} from './posee-cm1';
 import { html, brut, VIDE, type SafeHtml } from '../core/html';
 import { enNombre, libelleRegleRomaine, regleEnfreinte } from '../core/chiffres-romains';
 import { MODE_PARTAGE } from '../core/partage/passage';
@@ -197,6 +208,39 @@ export function lireSaisies(
 	return scored;
 }
 
+/* Journal d'une multiplication posée CM1 (#800, critère 7) : une entrée par ligne fausse et
+   une pour l'addition si elle est fausse, au lieu de l'entrée unique du CE2. Les cases d'une
+   même grille (`posedGrille.groupe`) sont lues dans l'ordre de la grille, qui est celui de
+   `scored` (ordre du document). Partagé avec la séance partagée (#734), qui journalise la
+   même grille de la même façon. */
+export function entreesGrillesCm1(
+	scored: readonly ScoredInput[],
+	lessonParDefaut: string | null,
+): { text: string; donnee: string; attendue: string; lessonId: string | null }[] {
+	const grilles = new Map<
+		string,
+		{ a: number; b: number; lessonId: string | null; cases: string[] }
+	>();
+	for (const s of scored) {
+		const g = s.item?.posedGrille;
+		if (!g) continue;
+		const grille = grilles.get(g.groupe) ?? {
+			a: g.a,
+			b: g.b,
+			lessonId: s.lesson ?? lessonParDefaut,
+			cases: [],
+		};
+		grille.cases.push(s.saisie);
+		grilles.set(g.groupe, grille);
+	}
+	return [...grilles.values()].flatMap((g) =>
+		journalMultiplication(g.a, g.b, decouperSaisieMultiplication(g.a, g.b, g.cases)).map((e) => ({
+			...e,
+			lessonId: g.lessonId,
+		})),
+	);
+}
+
 /* ---------- Vérification (arrête le chrono) ---------- */
 export function verify() {
 	// Séance partagée (#734) : terminer FIGE le premier passage, ce qu'aucune touche ne
@@ -277,13 +321,19 @@ export function verify() {
 	// La garde n'est consommée QUE s'il y a au moins une réponse fausse à journaliser :
 	// une 1re validation vide/sans faute (ex. avertissement « 60 % ») ne doit pas « griller »
 	// la journalisation d'une validation ultérieure du même essai (child qui complète ensuite).
-	const aDesErreurs = Object.values(statuses).some((st) => st === 'wrong');
+	// Multiplication CM1 (#800) : une ligne laissée sans ses zéros de décalage est une erreur
+	// (critère 4) sans qu'aucune case ne soit « fausse » — les cases vides restent neutres au
+	// score (#467). C'est donc le diagnostic des lignes, pas le statut des cases, qui dit s'il
+	// y a quelque chose à journaliser pour ces grilles.
+	const entreesCm1 = entreesGrillesCm1(scored, currentLessonId);
+	const aDesErreurs = Object.values(statuses).some((st) => st === 'wrong') || entreesCm1.length > 0;
 	if (recordable && aDesErreurs && !getSessionErreursLoggees()) {
 		setSessionErreursLoggees(true);
 		// Champs simples : une entrée par réponse fausse. Les cellules d'opération posée
-		// (posedResult) sont exclues ici et agrégées ci-dessous (une entrée par opération).
+		// (posedResult) sont exclues ici et agrégées ci-dessous (une entrée par opération) ;
+		// celles d'une grille CM1 (posedGrille) le sont ligne par ligne, plus bas.
 		scored.forEach((s) => {
-			if (statuses[s.id] !== 'wrong' || s.item?.posedResult) return;
+			if (statuses[s.id] !== 'wrong' || s.item?.posedResult || s.item?.posedGrille) return;
 			capterErreur({
 				text: s.item?.text ?? '',
 				figure: s.item?.figure,
@@ -306,7 +356,7 @@ export function verify() {
 		>();
 		scored.forEach((s) => {
 			const pr = s.item?.posedResult;
-			if (!pr) return;
+			if (!pr || s.item?.posedGrille) return;
 			let g = posees.get(pr.groupe);
 			if (!g) {
 				g = {
@@ -330,7 +380,11 @@ export function verify() {
 				mode: currentMode!,
 			});
 		});
+		for (const e of entreesCm1) capterErreur({ ...e, mode: currentMode! });
 	}
+	// Sous chaque grille CM1 fausse, ce qu'il faut revoir, en mots d'enfant (critère 6).
+	// Posé ici, après les liens d'étayage : il s'intercale entre la grille et le lien.
+	const ligneARevoir = poserBlocsARevoir(document.getElementById('sheets')!);
 
 	// Bandeau résultat en tête de la zone
 	const old = document.getElementById('resultBanner');
@@ -418,8 +472,22 @@ export function verify() {
 	// son groupe de choix, ce que l'enfant voit.
 	const cible =
 		firstWrong?.type === 'hidden' ? (groupeDeChoix(firstWrong) ?? firstWrong) : firstWrong;
-	if (cible) cible.scrollIntoView({ behavior: 'smooth', block: 'center' });
+	// Grille CM1 : la première ligne à revoir peut n'avoir aucune case fausse (laissée vide,
+	// ou sans ses zéros de décalage). On défile vers ce qui vient en premier dans la page,
+	// sans animation en mouvement réduit (avis `designer-ux-enfant`, #800).
+	if (ligneARevoir && (!cible || avant(ligneARevoir, cible))) defilerVers(ligneARevoir);
+	else if (cible) cible.scrollIntoView({ behavior: 'smooth', block: 'center' });
 	else window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* Tous les champs d'une grille posée, dans l'ordre du document (retenues comprises). */
+function casesDe(grille: HTMLElement): HTMLInputElement[] {
+	return [...grille.querySelectorAll<HTMLInputElement>('input.posee-cell')];
+}
+
+/* `x` précède-t-il `y` dans le document ? */
+function avant(x: Node, y: Node): boolean {
+	return (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }
 
 /* Marquage DOM selon les verdicts : on efface l'ancien marquage puis on pose ✓ / ✗ (avec
@@ -693,6 +761,19 @@ export function initSession() {
 		)
 			return;
 		e.preventDefault();
+		// Grille CM1 (#800) : Entrée suit l'ordre du CALCUL (de droite à gauche, ligne après
+		// ligne), jamais une retenue ; en fin de grille, on reprend le parcours de la fiche
+		// après sa dernière case.
+		const grilleCm1 = grilleCm1De(t);
+		if (grilleCm1) {
+			const suivante = t.classList.contains('posee-input')
+				? caseSuivanteCm1(t)
+				: caseApresRetenue(grilleCm1);
+			if (suivante) {
+				suivante.focus();
+				return;
+			}
+		}
 		// Le `.ans` CACHÉ d'un QCM joué en séance partagée (#734) n'est pas une étape : le
 		// viser rendrait Entrée muette juste avant la question.
 		const all = [
@@ -700,10 +781,20 @@ export function initSession() {
 				'#sheets input.ans:not([type="hidden"]), #sheets input.ans-free, #sheets input.heure-min',
 			),
 		];
-		const i = all.indexOf(t);
-		if (i > -1 && i < all.length - 1) focaliserChamp(all[i + 1]);
-		else verify(); // dernier champ
+		// En fin de grille CM1, la case de départ est la DERNIÈRE de la grille (la case active,
+		// elle, est à gauche de la rangée du résultat) : la suite est le premier champ après.
+		const depart = grilleCm1 ? (casesDe(grilleCm1).at(-1) ?? t) : t;
+		const i = all.indexOf(depart);
+		if (i > -1 && i < all.length - 1) {
+			// Entrer dans une grille CM1 : par sa première case à calculer, pas par la retenue
+			// du haut qui ouvre la grille dans l'ordre du document.
+			const prochain = all[i + 1];
+			const grilleSuivante = grilleCm1De(prochain);
+			focaliserChamp((grilleSuivante && premiereCaseCm1(grilleSuivante)) || prochain);
+		} else verify(); // dernier champ
 	});
+	// Grilles de multiplication CM1 (#800) : avance automatique et case active visible.
+	initGrillesCm1();
 	// Grille posée (#97) : navigation entre cellules aux flèches ← →.
 	document.addEventListener('keydown', (e: KeyboardEvent) => {
 		const t = e.target as HTMLElement | null;

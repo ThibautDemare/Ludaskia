@@ -35,12 +35,14 @@ import {
 import { questionDeRevision, type QuestionRevision } from './revision-question';
 import { QUESTIONS_PAR_FICHE } from './build';
 import { checkItemAnswer, dispositionPosee, type PosedSpec } from './items';
+import { decouperSaisieMultiplication } from './posee-lignes';
 import { classeDeCategorie, niveauLecon } from './niveau-actif';
 import { labelLecon } from './levels';
 import {
 	attendueIntervalle,
 	attendueItem,
 	enonceClicMotJournal,
+	journalMultiplication,
 	enonceEtapeLisible,
 	enonceProblemeLisible,
 	etapesLisibles,
@@ -647,6 +649,22 @@ function corrigerPosee(
 	const attendue = attendueItem({ answer: String(dispositionPosee(spec).resultat) });
 	if (resultat.some(({ i }) => donne(i) === ''))
 		return { reussi: false, erreurs: [erreurRienDonne(enonceQuestion(q), attendue)] };
+	// Multiplication CM1 (#800, critère 7) : une erreur par ligne fausse, et une pour
+	// l'addition si elle est fausse — le même découpage que la fiche et la révision. Les
+	// cases arrivent dans l'ordre de la grille, celui que `decouperSaisieMultiplication` lit.
+	// APRÈS la règle de non-tentative ci-dessus, qui vaut pour toute posée du parcours.
+	if (spec.variante === 'cm1' && spec.op === 'x') {
+		const entrees = journalMultiplication(
+			spec.a,
+			spec.b,
+			decouperSaisieMultiplication(spec.a, spec.b, chiffres),
+		);
+		if (entrees.length)
+			return {
+				reussi: false,
+				erreurs: entrees.map((e) => ({ enonce: e.text, donnee: e.donnee, attendue: e.attendue })),
+			};
+	}
 	const resultatEcrit = resultat.map(({ i }) => donne(i)).join('');
 	const resultatJuste = resultat.every(({ i }) => juste(i));
 	return fausse(

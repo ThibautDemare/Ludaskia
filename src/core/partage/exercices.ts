@@ -283,10 +283,19 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			op: parmi('+', '-', 'x'),
 			a: entier(0, 10_000_000),
 			b: entier(0, 10_000_000),
+			variante: facultatif(parmi('cm1')),
 		},
 		(e, chemin) => {
 			if (e.op === '-' && e.a < e.b) refuser(chemin, 'soustraction négative');
-			if (e.op === 'x' && e.b >= 100) refuser(chemin, 'multiplicateur à plus de deux chiffres');
+			// Multiplication CM1 (#800) : jusqu'à 4 chiffres × 3 chiffres, les bornes de la
+			// leçon — au-delà, la grille dépasserait le seuil des 25 cases (critère 14). Un
+			// multiplicateur sans chiffre non nul n'a aucune ligne à poser.
+			if (e.variante === 'cm1') {
+				if (e.op !== 'x') refuser(chemin, 'variante CM1 hors multiplication');
+				if (e.a > 9999 || e.b > 999) refuser(chemin, 'multiplication CM1 hors bornes');
+				if (e.b < 1) refuser(chemin, 'multiplicateur nul');
+			} else if (e.op === 'x' && e.b >= 100)
+				refuser(chemin, 'multiplicateur à plus de deux chiffres');
 		},
 	),
 	tableauConversion: objet<Ex<'tableauConversion'>>(

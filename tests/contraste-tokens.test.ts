@@ -361,7 +361,15 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--ko',
 		arriere: '--ko-soft',
-		ou: 'lecon-mode.scss .sprint-choice.wrong, .lqm-legende sur .is-false (liste à cocher, #802) ; lessons.scss .posee-input.wrong (fiche, et révision depuis #503)',
+		ou: 'lecon-mode.scss .sprint-choice.wrong, .lqm-legende sur .is-false (liste à cocher, #802) ; lessons.scss .posee-input.wrong (fiche, et révision depuis #503), .posee-revoir-titre (titre « À revoir » sous la grille CM1, #800)',
+	},
+	// Bloc « À revoir » sous une multiplication posée CM1 corrigée (#800, critère 6) : les
+	// messages, à l'encre, sur le fond d'erreur doux. Surface nouvelle pour `--ink` (14,35:1 en
+	// thème clair, 12,43:1 en Nuit, mesurés le 20/12/2026).
+	{
+		avant: '--ink',
+		arriere: '--ko-soft',
+		ou: 'lessons.scss .posee-revoir (messages « À revoir » sous la grille CM1, #800)',
 	},
 	{
 		avant: '--ko',

@@ -139,7 +139,8 @@ describe('préconditions sur les données réelles', () => {
 		expect(lecon(COMMUNE).levels).toEqual(expect.arrayContaining(['ce2', 'cm1']));
 		expect(lecon(CE2_SEULE)).toMatchObject({ category: NUMERATION, levels: ['ce2'] });
 		expect(lecon(CM1_SEULE)).toMatchObject({ category: NUMERATION, levels: ['cm1'] });
-		expect(niveauxDe('math-calcul')).toEqual(['ce2']);
+		// #800 : « Calcul » n'est plus CE2 seule (multiplication posée CM1).
+		expect(niveauxDe('math-calcul')).toEqual(['ce2', 'cm1']);
 		expect(niveauxDe('math-donnees')).toEqual(['cm1']);
 		expect(lecon('fr-gram-clic-noyau').category).toBe('fr-grammaire');
 		expect(lecon('fr-gram-clic-noyau').levels).toEqual(expect.arrayContaining(['ce2', 'cm1']));
@@ -164,7 +165,11 @@ describe('critère 1 : classes proposées par catégorie (classesPourvues)', () 
 	});
 
 	it('une catégorie pourvue dans une seule classe ne propose que celle-là', () => {
-		expect(classesPourvues(getAllLessons(), 'math-calcul')).toEqual(['ce2']);
+		// Depuis #800, aucune catégorie réelle n'est CE2 seule : ce côté-là passe par une fixture.
+		const ce2Seule: { category: string; levels: SchoolLevel[] }[] = [
+			{ category: 'cat-ce2', levels: ['ce2'] },
+		];
+		expect(classesPourvues(ce2Seule, 'cat-ce2')).toEqual(['ce2']);
 		expect(classesPourvues(getAllLessons(), 'math-donnees')).toEqual(['cm1']);
 	});
 
@@ -204,9 +209,10 @@ describe('critère 1 : classes proposées par catégorie (classesPourvues)', () 
 		];
 		expect(classesPourvues(donnees, 'cat-a', ['cm1'])).toEqual(['ce2', 'cm1']);
 		expect(classesPourvues(donnees, 'cat-a', ['ce1', 'ce2'])).toEqual(['ce1', 'ce2']);
-		// Précision 1 du 20/10 : « Calcul », CE2 seul, garde l'option de la classe suivie (CM1)
-		// quand l'appelant la fournit.
-		expect(classesPourvues(getAllLessons(), 'math-calcul', ['cm1'])).toEqual(['ce2', 'cm1']);
+		// Précision 1 du 20/10, posée sur « Calcul » quand elle était CE2 seule (avant #800) :
+		// une catégorie d'une seule classe garde l'option de la classe suivie quand l'appelant
+		// la fournit. Cas symétrique réel : « Organisation et gestion de données », CM1 seule.
+		expect(classesPourvues(getAllLessons(), 'math-donnees', ['ce2'])).toEqual(['ce2', 'cm1']);
 	});
 });
 
@@ -374,7 +380,7 @@ describe('sous une classe choisie', () => {
 			expect(classeChoisie()).toEqual({ categoryId: NUMERATION, niveau: 'ce2' });
 			expect(classeDeCategorie(NUMERATION)).toBe('ce2');
 			// Une autre catégorie, même de la même matière, reste dans la classe suivie —
-			// y compris « Calcul », qui n'a pourtant que du CE2.
+			// y compris « Calcul ».
 			expect(classeDeCategorie('math-calcul')).toBe('cm1');
 			expect(classeDeCategorie('fr-grammaire')).toBe('cm1');
 		});

@@ -36,15 +36,24 @@
 	text-align: left;
 }
 
-/* Grille de DÉMONSTRATION : même disposition et même largeur de colonne que la grille
-   jouable. Colonnes resserrées sur les très petits écrans — une multiplication à deux
-   chiffres peut faire 5 colonnes, et la carte n'offre que ~220 px utiles à 320 px. */
-.posee-demo {
+/* Grille de DÉMONSTRATION : même disposition que la grille jouable. Elle garde les
+   dimensions d'avant #800 : les tailles de la grille jouable (critère 9) sont celles de
+   cases à TOUCHER, et la carte du panneau n'a pas la largeur de la fiche. Deux classes
+   (`.posee.posee-demo`) pour primer sur les variables de `.posee` (lessons.scss), media
+   query comprise. Colonnes resserrées sur les très petits écrans — une multiplication à
+   deux chiffres peut faire 5 colonnes, et la carte n'offre que ~220 px utiles à 320 px. */
+.posee.posee-demo {
+	--posee-col: 2.1rem;
+	--posee-case: 2.4rem;
+	--posee-police: 1.4rem;
+	--posee-retenue-l: 1.5rem;
+	--posee-retenue-h: 1.5rem;
+	gap: 4px;
 	display: inline-grid;
 	margin: 4px auto 10px;
 }
 @media (max-width: 360px) {
-	.posee-demo {
+	.posee.posee-demo {
 		--posee-col: 1.8rem;
 	}
 }

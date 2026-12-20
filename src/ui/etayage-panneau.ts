@@ -33,6 +33,7 @@ import {
 	type EtayageExemple,
 } from '../core/etayage';
 import { derouleMontrable, type PasEtayage } from '../core/etayage-deroule';
+import { deroulePosee } from '../core/etayage-posee';
 import { moteurEtayage, type MoteurEtayage } from './etayage-visuels';
 import type { PosedSpec } from '../core/items';
 import { loadRevoir, revoirActives, toggleRevoirFor } from '../core/encadrant-stats';
@@ -341,7 +342,18 @@ function specDeGrille(grille: HTMLElement): PosedSpec | undefined {
 	const b = Number(grille.dataset.poseB);
 	if ((op !== '+' && op !== '-' && op !== 'x') || !Number.isFinite(a) || !Number.isFinite(b))
 		return undefined;
-	return { op, a, b };
+	// La variante CM1 (#800) : sans elle, le panneau rejouerait une grille CE2.
+	return grille.dataset.poseVariante === 'cm1' ? { op, a, b, variante: 'cm1' } : { op, a, b };
+}
+
+/** L'opération ratée, à dérouler dans le panneau — si son déroulé tient dans le plafond de
+    pas (`PAS_MAX`). Une multiplication CM1 de 4 chiffres × 3 chiffres le dépasse de loin
+    (jusqu'à 22 pas) : on ne la donne pas, et le panneau déroule l'exemple FIXE de la leçon
+    (307 × 205, 12 pas), titré par son opération, plutôt que de n'en montrer que la règle
+    (décision d'implémentation #800, à confirmer par le mainteneur). Aucun effet au CE2, dont
+    toutes les opérations tiennent dans le plafond. */
+export function exemplePoseeRejouable(spec: PosedSpec): EtayageExemple | undefined {
+	return derouleMontrable(deroulePosee(spec)) ? { moteur: 'posee', spec } : undefined;
 }
 
 /** Pose le lien « Comprendre la méthode » sous chaque grille posée où l'enfant s'est trompé,
@@ -367,8 +379,9 @@ export function poserLiensEtayagePosee(racine: ParentNode, lessonParDefaut: stri
 		hote.innerHTML = lienEtayageHTML('etay-lien', '').balisage;
 		const bouton = hote.querySelector<HTMLButtonElement>('button')!;
 		bouton.removeAttribute('id'); // plusieurs grilles par fiche : pas d'id à dupliquer
+		const exemple = exemplePoseeRejouable(spec);
 		bouton.addEventListener('click', () =>
-			ouvrirEtayage({ lesson, niveau, exemple: { moteur: 'posee', spec }, trigger: bouton }),
+			ouvrirEtayage({ lesson, niveau, ...(exemple ? { exemple } : {}), trigger: bouton }),
 		);
 		grille.insertAdjacentElement('afterend', hote);
 	}

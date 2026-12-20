@@ -1921,10 +1921,11 @@ describe('Numération : valeur de position et décomposition (#94)', () => {
 
 describe('Calcul : opérations posées (#97)', () => {
 	const ids = ['calc-addition-posee', 'calc-soustraction-posee', 'calc-multiplication-posee'];
-	test('les 3 leçons peuplent « Calcul »', () => {
+	test('les 3 leçons peuplent « Calcul », plus la multiplication CM1 (#800)', () => {
 		const cat = getLessonsByCategory('math-calcul').map((l) => l.id);
 		for (const id of ids) expect(cat).toContain(id);
-		expect(cat.length).toBe(3);
+		expect(cat).toContain('calc-multiplication-posee-cm1');
+		expect(cat.length).toBe(4);
 	});
 	test('genLessonItem → item posed cohérent (op, opérandes, résultat)', () => {
 		for (const id of ids) {

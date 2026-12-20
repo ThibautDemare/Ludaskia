@@ -110,6 +110,16 @@
 	      aligné en colonnes ;
 	   3. la rangée de RETENUES (`.posee-carry`, gris très clair à l'écran) doit
 	      rester visible sur le papier. */
+	/* Tailles d'ÉCRAN de la grille (#800, critère 9 : cibles tactiles) sans objet sur le
+	   papier : on y garde les dimensions d'avant, calibrées pour la fiche A4. */
+	.posee {
+		--posee-col: 2.1rem;
+		--posee-case: 2.4rem;
+		--posee-police: 1.4rem;
+		--posee-retenue-l: 1.5rem;
+		--posee-retenue-h: 1.5rem;
+		gap: 4px;
+	}
 	.posee-rule {
 		height: 0;
 		background: transparent !important;

@@ -103,8 +103,12 @@ function visuelPosee(spec: PosedSpec, deroule: DerouleEtayage, i: number): SafeH
 							return html`<span class="posee-cell posee-digit">${c.chiffre}</span>`;
 						case 'zeroDecalage':
 							return html`<span class="posee-cell posee-digit posee-zero">0</span>`;
+						// Repère de ligne CM1 (#800) : le même qu'en jeu, pour qu'on s'y retrouve.
+						case 'marque':
+							return html`<span class="posee-cell posee-marque"${attribut('aria-label', c.libelle)}>${c.texte}</span>`;
 						case 'retenue': {
-							const cible = cibleRetenuePosee(rang);
+							// CM1 : une rangée de retenues par ligne, chacune sa clé.
+							const cible = cibleRetenuePosee(rang, c.ligne);
 							return html`<span${marqueCase(cible, actifs, 'posee-cell posee-carry')}>${ecrites.get(cible) ?? ''}</span>`;
 						}
 						case 'saisie': {

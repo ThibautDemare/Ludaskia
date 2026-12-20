@@ -1,0 +1,202 @@
+/* ============================================================
+   Multiplication posée CM1 (#800) : lignes de produits partiels dont les zéros de
+   décalage se saisissent, diagnostic « ligne par ligne » sous la grille, journal
+   encadrant (une entrée par ligne fausse), tailles de la grille (critère 9).
+
+   Écrite AVANT l'implémentation, contre `contrat.md` § 8. Aucun import de `src/`.
+   ============================================================ */
+import { test, expect, type Page, type Locator } from '@playwright/test';
+import { watchErrors, gotoHash, horsDecembre, seedAideVue } from './helpers';
+
+const CM1 = 'lecon-calc-multiplication-posee-cm1';
+const CE2 = 'lecon-calc-multiplication-posee';
+const MAX_TIRAGES = 30;
+
+async function ouvrir(page: Page, hash: string): Promise<void> {
+	await gotoHash(page, hash);
+	await expect(page.locator('.posee').first()).toBeVisible();
+}
+
+/* Recharge la leçon jusqu'à une grille à au moins deux lignes (multiplicateur à 2 ou
+   3 chiffres non nuls : ~80 % des tirages). Borné, échec franc sinon. `gotoHash` force
+   un reload quand le hash est déjà affiché (README e2e). */
+async function ouvrirGrilleADeuxLignes(page: Page): Promise<Locator> {
+	const grille = page.locator('.posee').first();
+	for (let i = 0; i < MAX_TIRAGES; i++) {
+		await ouvrir(page, CM1);
+		if ((await grille.locator('.posee-marque').count()) >= 2) return grille;
+	}
+	throw new Error(`Aucune grille à 2 lignes (.posee-marque) en ${MAX_TIRAGES} tirages`);
+}
+
+async function remplirBonnesReponses(grille: Locator): Promise<void> {
+	const cases = grille.locator('.posee-input');
+	const n = await cases.count();
+	for (let i = 0; i < n; i++) {
+		const c = cases.nth(i);
+		await c.fill((await c.getAttribute('data-answer')) ?? '');
+	}
+}
+
+test("#800 critère 4 : la leçon s'ouvre, les zéros de décalage sont des cases vides indiscernables", async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await horsDecembre(page);
+	await seedAideVue(page);
+	await ouvrir(page, CM1);
+	const grille = page.locator('.posee').first();
+	const cases = grille.locator('.posee-input');
+	expect(await cases.count()).toBeGreaterThan(0);
+	// Aucun zéro fourni, aucune case préremplie : rien ne distingue une case de décalage.
+	await expect(grille.locator('.posee-zero')).toHaveCount(0);
+	for (const v of await cases.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value))) {
+		expect(v).toBe('');
+	}
+	expect(errors).toEqual([]);
+});
+
+test('#800 : tout juste (zéros de décalage compris) -> tout est correct, aucun bloc « à revoir »', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await horsDecembre(page);
+	await seedAideVue(page);
+	await ouvrir(page, CM1);
+	const grille = page.locator('.posee').first();
+	const n = await grille.locator('.posee-input').count();
+	await remplirBonnesReponses(grille);
+	await page.locator('#btnVerify').click();
+	await expect(grille.locator('.posee-input.correct')).toHaveCount(n);
+	await expect(grille.locator('.posee-input.wrong')).toHaveCount(0);
+	await expect(page.locator('.posee-revoir')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#800 critères 6-7 : une ligne sans ses zéros de décalage -> message sous la grille + entrée de journal par ligne', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await horsDecembre(page);
+	await page.addInitScript(`localStorage.removeItem('ludaskia_encadrant_lock');`);
+	await seedAideVue(page);
+	const grille = await ouvrirGrilleADeuxLignes(page);
+
+	// La 2e ligne a un rang >= 1 : sa marque (« ×30 », « ×800 »…) porte autant de zéros
+	// que de cases de décalage. Ces dernières cases sont laissées vides, le reste est juste.
+	const marque = grille.locator('.posee-marque').nth(1);
+	const rang = ((await marque.innerText()).match(/0/g) ?? []).length;
+	expect(rang).toBeGreaterThanOrEqual(1);
+	const yMarque = (await marque.boundingBox())!.y;
+
+	const cases = grille.locator('.posee-input');
+	const n = await cases.count();
+	const decalage: number[] = [];
+	for (let i = 0; i < n; i++) {
+		const box = (await cases.nth(i).boundingBox())!;
+		if (Math.abs(box.y - yMarque) < 4) decalage.push(i); // cases de la 2e ligne, gauche -> droite
+	}
+	expect(decalage.length).toBeGreaterThan(rang);
+	const aLaisserVides = new Set(decalage.slice(-rang));
+
+	for (let i = 0; i < n; i++) {
+		if (aLaisserVides.has(i)) continue;
+		await cases.nth(i).fill((await cases.nth(i).getAttribute('data-answer')) ?? '');
+	}
+	await page.locator('#btnVerify').click();
+
+	const revoir = page.locator('.posee-revoir[role="status"]');
+	await expect(revoir).toBeVisible();
+	// Libellé testé tel quel : c'est le message validé au contrat (§ 5), pas une paraphrase.
+	await expect(revoir).toContainText("n'est pas bien décalée");
+	// « SOUS la grille »
+	const bGrille = (await grille.boundingBox())!;
+	const bRevoir = (await revoir.boundingBox())!;
+	expect(bRevoir.y).toBeGreaterThanOrEqual(bGrille.y + bGrille.height - 1);
+
+	await gotoHash(page, 'encadrant');
+	const carte = page.locator('.enc-err-lecon');
+	await expect(carte).toHaveCount(1);
+	await carte.locator('.enc-err-sum').click();
+	await expect(carte.locator('.enc-err-q').first()).toContainText('ligne de');
+	await expect(carte.locator('.enc-err-donnee').first()).toHaveText(/Réponse donnée\s*:\s*\S/);
+	await expect(carte.locator('.enc-err-bonne').first()).toHaveText(/Réponse attendue\s*:\s*\S/);
+	expect(errors).toEqual([]);
+});
+
+for (const [nom, hash] of [
+	['CE2', CE2],
+	['CM1', CM1],
+] as const) {
+	test(`#800 critère 9 (${nom}) : cases assez grandes et grille sans défilement horizontal`, async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await horsDecembre(page);
+		await seedAideVue(page);
+
+		await page.setViewportSize({ width: 800, height: 900 });
+		await ouvrir(page, hash);
+		const hauteur800 = (await page.locator('.posee-input').first().boundingBox())!.height;
+		expect(hauteur800).toBeGreaterThanOrEqual(44);
+
+		await page.setViewportSize({ width: 360, height: 800 });
+		await ouvrir(page, hash);
+		const hauteur360 = (await page.locator('.posee-input').first().boundingBox())!.height;
+		expect(hauteur360).toBeGreaterThanOrEqual(36);
+
+		// Déterministe : pire cas 4 chiffres x 3 chiffres = 8 colonnes (signe + 7 chiffres),
+		// donc 8 x largeur de colonne + 7 interstices, comparé à la place disponible.
+		const mesures = await page
+			.locator('.posee')
+			.first()
+			.evaluate((el) => {
+				const cs = getComputedStyle(el);
+				const col = parseFloat(cs.gridTemplateColumns.split(' ')[0]);
+				const gap = parseFloat(cs.columnGap) || 0;
+				const parent = el.parentElement!;
+				const ps = getComputedStyle(parent);
+				const dispo = parent.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+				return { pire: 8 * col + 7 * gap, dispo };
+			});
+		expect(mesures.pire).toBeLessThanOrEqual(mesures.dispo);
+		// Et rien ne déborde réellement de la page.
+		const defile = await page.evaluate(
+			() => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+		);
+		expect(defile).toBe(false);
+		expect(errors).toEqual([]);
+	});
+}
+
+test('#800 critère 10 : une case qui reçoit le focus au clavier est dans la fenêtre (360 px)', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await horsDecembre(page);
+	await seedAideVue(page);
+	await page.setViewportSize({ width: 360, height: 500 });
+	await ouvrir(page, CM1);
+
+	const cases = page.locator('.posee-input');
+	const derniere = cases.last();
+	await derniere.scrollIntoViewIfNeeded();
+	// Focus clavier : on part de la 1re case et on avance au Tab jusqu'à une case-chiffre.
+	await cases.first().focus();
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await page.keyboard.press('Shift+Tab');
+	await page.keyboard.press('Tab');
+	await expect(cases.first()).toBeFocused();
+
+	const box = (await cases.first().boundingBox())!;
+	const vh = page.viewportSize()!.height;
+	expect(box.y).toBeGreaterThanOrEqual(0);
+	expect(box.y + box.height).toBeLessThanOrEqual(vh);
+	// Pas masquée par le bloc de décision collant (bouton Vérifier).
+	const verif = await page.locator('#btnVerify').boundingBox();
+	if (verif) {
+		const chevauche = box.y < verif.y + verif.height && box.y + box.height > verif.y;
+		expect(chevauche).toBe(false);
+	}
+	expect(errors).toEqual([]);
+});

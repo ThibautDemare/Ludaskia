@@ -75,8 +75,8 @@ import { scoreItems } from '../core/scoring';
 import { activeProfile } from '../core/profiles';
 import { icon } from './icon';
 import { capterErreur } from './erreur-capture';
-import { journalMultiplication, saisieLisibleItem } from '../core/erreur-representation';
-import { decouperSaisieMultiplication } from '../core/posee-lignes';
+import { saisieLisibleItem } from '../core/erreur-representation';
+import { journalGrillesCm1 } from './posee-cm1';
 import { bindConsigneTts } from './consigne-tts';
 import { annoncer, causeRefus, copierTexte, urlDuLien } from './lien-partage';
 import {
@@ -516,10 +516,12 @@ function terminer(el: HTMLElement): void {
 		const posed = items[i]?.item.posed;
 		if (verdict.statut !== 'faux' || posed?.variante !== 'cm1' || posed.op !== 'x') return verdict;
 		// Multiplication CM1 (#800) : l'adulte lit le RÉSULTAT écrit (les lignes n'en font pas
-		// partie), et le journal reçoit une entrée par ligne fausse.
-		const cases = [...question.querySelectorAll<HTMLInputElement>('input.posee-input')].map(
-			(c) => c.value,
-		);
+		// partie), et le journal reçoit une entrée par ligne fausse, par le même découpage que
+		// la fiche ordinaire (`journalGrillesCm1`), sur les champs lus de cette question.
+		const lus = [...question.querySelectorAll<HTMLInputElement>('input.ans')].flatMap((inp) => {
+			const lu = parId.get(inp.id);
+			return lu ? [lu] : [];
+		});
 		const resultat = statutItem(
 			champs.filter((c) => c.pos !== undefined),
 			false,
@@ -527,11 +529,7 @@ function terminer(el: HTMLElement): void {
 		return {
 			...verdict,
 			saisie: resultat.saisie || '(incomplet)',
-			lignes: journalMultiplication(
-				posed.a,
-				posed.b,
-				decouperSaisieMultiplication(posed.a, posed.b, cases),
-			),
+			lignes: journalGrillesCm1(lus)[0]?.entrees ?? [],
 		};
 	});
 	if (!passageTermine(verdicts.map((v) => v.statut))) {

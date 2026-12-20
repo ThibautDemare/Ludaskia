@@ -148,13 +148,22 @@ describe('multiplication posée CM1 — rendu de 389 × 804 (critères 4, 11)', 
 	});
 
 	it('chaque ligne porte sa marque de marge : texte ×4 / ×800 et nom lisible au lecteur d’écran', () => {
-		const marques = [...grille(SPEC).querySelectorAll('.posee-marque')].map((m) => [
-			m.textContent?.trim(),
-			m.getAttribute('aria-label'),
-		]);
+		// G3 (relecture #800) : un aria-label sur un span sans rôle est ignoré. Le nom passe
+		// par un texte `.sr-only`, et la marque visible est masquée au lecteur d'écran.
+		const marques = [...grille(SPEC).querySelectorAll('.posee-marque')].map((m) => {
+			const lu = [...m.querySelectorAll('.sr-only')].map((s) => s.textContent?.trim()).join(' ');
+			const visibles = [...m.querySelectorAll('[aria-hidden="true"]')].filter(
+				(h) => !h.closest('.sr-only'),
+			);
+			return {
+				visible: visibles.map((h) => h.textContent?.trim()).join(''),
+				lu,
+				ariaLabel: m.getAttribute('aria-label'),
+			};
+		});
 		expect(marques).toEqual([
-			['×4', 'ligne de 389 × 4'],
-			['×800', 'ligne de 389 × 8'],
+			{ visible: '×4', lu: 'ligne de 389 × 4', ariaLabel: null },
+			{ visible: '×800', lu: 'ligne de 389 × 8', ariaLabel: null },
 		]);
 	});
 

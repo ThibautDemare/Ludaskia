@@ -48,8 +48,10 @@ function diagnostic(
 const journal = (a: number, b: number, lignes: string[], resultat: string) =>
 	journalMultiplication(a, b, grille(lignes, resultat)).map((e) => ({ ...e, text: norm(e.text) }));
 
+/* G8 (relecture #800) : « un chiffre » seul est ambigu (le 0 d'une ligne écrite est aussi
+   un chiffre) ; le 0 qui n'a pas de ligne est celui DU MULTIPLICATEUR. */
 const ZERO_SAUTE =
-	" Quand un chiffre est 0, on n'écrit pas de ligne : on décale la suivante d'un rang de plus.";
+	" Quand un chiffre du multiplicateur est 0, on n'écrit pas de ligne : on décale la suivante d'un rang de plus.";
 
 /* ============================================================
    1. LES LIGNES

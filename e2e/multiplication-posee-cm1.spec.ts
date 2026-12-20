@@ -7,6 +7,7 @@
    ============================================================ */
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { watchErrors, gotoHash, horsDecembre, seedAideVue } from './helpers';
+import { codeDe, envoiRunnerDe } from './partage-fixtures';
 
 const CM1 = 'lecon-calc-multiplication-posee-cm1';
 const CE2 = 'lecon-calc-multiplication-posee';
@@ -198,5 +199,149 @@ test('#800 critère 10 : une case qui reçoit le focus au clavier est dans la fe
 		const chevauche = box.y < verif.y + verif.height && box.y + box.height > verif.y;
 		expect(chevauche).toBe(false);
 	}
+	expect(errors).toEqual([]);
+});
+
+/* ---------- Journal ligne par ligne sur les autres chemins (G1, G2) et focus (G7) ---------- */
+
+const LECON_CM1 = 'calc-multiplication-posee-cm1';
+const SEED_PROFIL_CM1 = `(() => {
+	localStorage.setItem('ludaskia_profiles', JSON.stringify({ list: [{ uuid: 'e2e', name: 'E2E', emoji: '\\uD83E\\uDD8A', updatedAt: 1, niveauReference: 'cm1' }], active: 'e2e' }));
+	localStorage.setItem('e2e/ludaskia_tour_seen', 'true');
+	localStorage.setItem('e2e/ludaskia_parents_seen', 'true');
+	localStorage.removeItem('ludaskia_encadrant_lock');
+})();`;
+
+/* Les cases d'une ligne de produit partiel, dans l'ordre du calcul (de droite à gauche),
+   dérivées de `data-ligne` : le test ne se fie pas à l'ordre d'implémentation du focus. */
+const casesDeLigne = (grille: Locator, ligne: number): Locator =>
+	grille.locator(`.posee-input[data-ligne="${ligne}"]`);
+
+test('#800 G1 révision : une ligne fausse en révision -> une entrée « ligne de » au journal encadrant', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await horsDecembre(page);
+	await seedAideVue(page);
+	await page.addInitScript(SEED_PROFIL_CM1);
+	await page.addInitScript(
+		`localStorage.setItem('e2e/ludaskia_lessonRevision', JSON.stringify({
+			'${LECON_CM1}': { palier: 0, prochaineRevision: 1, reussites: 0, dernierTest: null }
+		}));`,
+	);
+	const grille = page.locator('.posee').first();
+	for (let i = 0; i < MAX_TIRAGES; i++) {
+		await gotoHash(page, 'revision-espacee');
+		await expect(grille).toBeVisible();
+		if ((await grille.locator('.posee-marque').count()) >= 2) break;
+	}
+	expect(await grille.locator('.posee-marque').count()).toBeGreaterThanOrEqual(2);
+
+	// Tout juste, sauf un chiffre de la 2e ligne (pas un zéro de décalage : la révision
+	// refuse de valider une case vide).
+	const cases = grille.locator('.posee-input');
+	const n = await cases.count();
+	for (let i = 0; i < n; i++) {
+		await cases.nth(i).fill((await cases.nth(i).getAttribute('data-answer')) ?? '');
+	}
+	const fautive = casesDeLigne(grille, 1).first();
+	const attendu = Number((await fautive.getAttribute('data-answer')) ?? '0');
+	await fautive.fill(String((attendu + 1) % 10));
+	await page.locator('#revValidate').click();
+	await expect(page.locator('.rev-feedback.ko')).toBeVisible();
+
+	// Une révision en cours bloque la navigation : on la termine d'abord.
+	await page.locator('#revNext').click();
+	await expect(page.locator('.rev-done')).toContainText('terminée');
+
+	await gotoHash(page, 'encadrant');
+	const carte = page.locator('.enc-err-lecon');
+	await expect(carte).toHaveCount(1);
+	await carte.locator('.enc-err-sum').click();
+	await expect(carte.locator('.enc-err-q').first()).toContainText('ligne de');
+	await expect(carte.locator('.enc-err-meta').first()).toContainText('révision');
+	expect(errors).toEqual([]);
+});
+
+test('#800 G1+G2 séance partagée : ligne aux zéros de décalage vides mais RÉSULTAT juste -> la ligne est journalisée', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await horsDecembre(page);
+	await seedAideVue(page);
+	await page.addInitScript(SEED_PROFIL_CM1);
+	// 389 × 24 : deux lignes, la 2e (389 × 2, rang 1) porte UN zéro de décalage.
+	const code = await codeDe(
+		envoiRunnerDe(
+			LECON_CM1,
+			undefined,
+			[{ type: 'posed', op: 'x', a: 389, b: 24, variante: 'cm1' }],
+			'cm1',
+		),
+	);
+	await gotoHash(page, `envoi/${code}`);
+	await page.locator('#partageCommencer').click();
+	const grille = page.locator('.posee').first();
+	await expect(grille).toBeVisible();
+
+	const cases = grille.locator('.posee-input');
+	const n = await cases.count();
+	const decalage = casesDeLigne(grille, 1).last(); // unités de la 2e ligne = zéro de décalage
+	const idDecalage = await decalage.evaluate((el) => (el as HTMLInputElement).id);
+	for (let i = 0; i < n; i++) {
+		const c = cases.nth(i);
+		if ((await c.evaluate((el) => (el as HTMLInputElement).id)) === idDecalage) continue;
+		await c.fill((await c.getAttribute('data-answer')) ?? '');
+	}
+	await expect(decalage).toHaveValue('');
+	await page.locator('#partageFini').click();
+	await expect(page.locator('#partageFin')).toBeVisible();
+
+	await gotoHash(page, 'encadrant');
+	const carte = page.locator('.enc-err-lecon');
+	await expect(carte).toHaveCount(1);
+	await carte.locator('.enc-err-sum').click();
+	await expect(carte.locator('.enc-err-q').first()).toContainText('ligne de');
+	expect(errors).toEqual([]);
+});
+
+test("#800 G7 : un chiffre tapé envoie le focus à la case suivante de l'ordre de saisie, jamais à une retenue ; Retour arrière ne le déplace pas", async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await horsDecembre(page);
+	await seedAideVue(page);
+	const grille = await ouvrirGrilleADeuxLignes(page);
+
+	// Ordre attendu, dérivé ici : ligne après ligne, chacune de droite à gauche.
+	const ids = await grille.evaluate((g) => {
+		const cs = [...g.querySelectorAll<HTMLInputElement>('input.posee-input')];
+		const lignes = [...new Set(cs.map((c) => Number(c.dataset.ligne ?? 0)))].sort((a, b) => a - b);
+		return lignes.flatMap((l) =>
+			cs
+				.filter((c) => Number(c.dataset.ligne ?? 0) === l)
+				.reverse()
+				.map((c) => c.id),
+		);
+	});
+	expect(ids.length).toBeGreaterThan(3);
+	const actif = () =>
+		page.evaluate(() => {
+			const a = document.activeElement as HTMLElement | null;
+			return { id: a?.id ?? '', retenue: a?.classList.contains('posee-carry') ?? false };
+		});
+
+	await page.locator(`[id="${ids[0]}"]`).focus();
+	for (let i = 0; i < 3; i++) {
+		await page.keyboard.type('7');
+		await expect.poll(actif).toEqual({ id: ids[i + 1], retenue: false });
+	}
+
+	// Retour arrière : la case vidée garde le focus.
+	await page.locator(`[id="${ids[1]}"]`).focus();
+	await page.keyboard.press('Backspace');
+	await expect(page.locator(`[id="${ids[1]}"]`)).toHaveValue('');
+	await expect(page.locator(`[id="${ids[1]}"]`)).toBeFocused();
+	expect(await actif()).toEqual({ id: ids[1], retenue: false });
 	expect(errors).toEqual([]);
 });

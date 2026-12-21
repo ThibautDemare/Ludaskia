@@ -1963,6 +1963,36 @@ pas en fiche.
   (10) le nom accessible de groupe et de case (ci-dessus) n'est **pas** appliqué aux grilles
   CE2 : le critère 13 de #800 les gèle (taille de case seulement) ; amélioration possible, à
   proposer au mainteneur comme issue.
+- **`lecon-division-posee.ts`** (#801) — runner d'écran de la **division posée CM1** (une
+  division par écran, `runLeconDivisionPosee`). L'enfant touche d'abord le dernier chiffre du
+  premier nombre à diviser ; les étapes apparaissent ensuite une à une (la ligne « 0 × d = 0 »
+  est facultative). Aucune correction avant « Vérifier » ; la correction est
+  `core/division-posee.ts` : `.wrong` sur la case fautive, bloc « À revoir » sous la potence
+  (même gabarit que la grille CM1, `blocARevoir`), une entrée de journal par erreur
+  (`capterErreur`), « Je ne sais pas » (`wirePasser`, `erreurPassee`). Il gère aussi la
+  **reprise** (`enregistrerRunner`) et la **séance partagée** (`runner-partage.ts` : divisions
+  figées, « Valider » note avec la même correction). Un seul `role="status"` par verdict :
+  `.posee-revoir` ; `#divStatus` ne porte que le rappel du premier geste et la révélation.
+  Chaque étape est un `role="group"` nommé (« Étape 2 »), les chiffres du dividende un groupe
+  « Dividende 618 ».
+  **Vérification déléguée** (`deleguerVerification`, `ui/session.ts`) : un runner qui corrige
+  lui-même mais garde le bouton « Vérifier » de la barre inscrit `{ ecran, verifier }` ;
+  `verify` lui passe la main **seulement si `ecran.isConnected`**, sinon il oublie l'inscription
+  et corrige la fiche (certaines routes changent d'écran sans passer par `resetSessionUI`).
+  Capacité réutilisable par un autre runner. `resetSessionUI` (`navigation.ts`) appelle
+  `leconDivisionCleanup` : délégué remis à `null` et écouteur `visualViewport` retiré.
+  **Rejets écrits (#801)** : (R1) en révision et en bilan, seul le **quotient** est demandé
+  (pas de potence hors de son runner ; un repli à deux champs demanderait une variante de
+  question de révision) : candidat à une issue, à proposer au mainteneur ; (R2) cases de 36 px à
+  360 px : même compromis que le rejet (5) de #800 ; (R3) papier : 8 rangées d'écriture pour
+  4 étapes au plus, sans marge (la forme longue tient toujours ; une rangée de plus trahirait
+  le nombre d'étapes) ; (R4) pas de `PREREQUIS` : l'ordre CM1 place déjà
+  `math-division-euclidienne` avant ; (R5) après un 0 au quotient, le focus saute au chiffre
+  abaissé (forme courte, celle de l'étayage), les cases de la ligne facultative gardent leur
+  aspect et restent touchables ; (R6) **remettre le délégué à `null` dans `demarrer` (séance
+  partagée) n'est pas fait** : le seul chemin vers `demarrer` est `route()` → `showEnvoiView`
+  (`navigation.ts`, qui appelle `resetSessionUI`) → `afficherEnvoi` → `demarrer`, et la séance
+  partagée n'inscrit jamais le délégué.
 - **`brouillon.ts`** (#199) — **ardoise de dessin tactile** repliable (« J'ai besoin d'un
   brouillon ») pour poser un calcul (canvas au doigt/stylet, `touch-action: none`, mise à
   l'échelle `devicePixelRatio`) ; jetable, recréée vierge à chaque problème.

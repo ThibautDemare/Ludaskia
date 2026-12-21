@@ -60,7 +60,7 @@ l'unité adaptée à un objet nommé.
 | Notion | Raison | Pour la rouvrir |
 |---|---|---|
 | Construire le symétrique d'une figure sur quadrillage (ma. l.274-276) | Fidèle : sur quadrillage, le clic remplace le crayon, pas le raisonnement. La leçon `geo-symetrie-axiale` ne fait que de la **reconnaissance**. | Une grille de points cliquables, un axe horizontal ou vertical (seuls attendus du CM1), des cibles tactiles suffisantes, une correction par ensemble de points. |
-| Calcul posé, technique écrite : retenues **corrigées**, alignement libre des chiffres, virgule des décimaux, division posée (ma. l.136-140) | Faisable dans une grille : seul le coût l'a fait différer (note ci-dessous). La division posée est traitée par #801. | Un runner `posed` dont le `check` accepte toutes les traces valides de retenue ; pour la virgule, des colonnes à placer ; pour la division, un gabarit de restes successifs (#801). |
+| Calcul posé, technique écrite : retenues **corrigées**, alignement libre des chiffres, virgule des décimaux, division posée à **diviseur à deux chiffres** et à **quotient décimal** (ma. l.136-140) | Faisable dans une grille : seul le coût l'a fait différer (note ci-dessous). La division posée à diviseur à un chiffre est livrée (#801) ; le diviseur à deux chiffres relève du CM2 et le quotient décimal reste différé. | Un runner `posed` dont le `check` accepte toutes les traces valides de retenue ; pour la virgule, des colonnes à placer ; pour la division, étendre la potence de #801 (essais de quotient pour un diviseur à deux chiffres, virgule au quotient). |
 | Compréhension fine de l'implicite (fr. 1.3, l.37-38) | Faisable en QCM ; le risque de réponse devinée par élimination se neutralise par construction, comme pour la proportionnalité (#258). | Des textes courts originaux, des distracteurs tous ancrés dans le texte, un test du recouvrement lexical, une banque de 50 à 100 items. |
 | Reconnaître un patron de cube (ma. l.293) | Faisable et auto-corrigeable : les patrons valides du cube forment un ensemble fini. Distinct de « construire un patron » (A). | Une figure de patron générée (assemblages de six carrés), lisible sur tablette, avec des patrons invalides discriminants (quatre carrés alignés, faces qui se chevauchent) ; à mutualiser avec le rendu des solides. |
 | Résoudre des problèmes d'assemblages de cubes (ma. 3.3, l.302) | Faisable en QCM ou en saisie sur une figure d'assemblage. | Un rendu d'assemblages de cubes en perspective, lisible sur tablette, avec des cubes cachés maîtrisés. |
@@ -68,12 +68,14 @@ l'unité adaptée à un objet nommé.
 **Calcul posé, ce qui existe et ce qui est écarté.** Il existe quatre leçons `posed`
 (addition, soustraction et multiplication posées au CE2, multiplication posée « grands
 nombres » au CM1) où l'enfant saisit le résultat chiffre par chiffre, en colonnes
-(`src/data/maths/posee.ts`), et un brouillon libre, jetable et non corrigé, pour poser son
+(`src/data/maths/posee.ts`), une leçon de **division posée** au CM1 (diviseur à un chiffre,
+potence pas à pas, corrigée sur les valeurs de l'enfant, `src/data/maths/division-posee.ts`),
+et un brouillon libre, jetable et non corrigé, pour poser son
 calcul (`src/ui/brouillon.ts`). Au CM1, le multiplicateur compte jusqu'à trois chiffres :
 l'enfant écrit **lui-même les zéros de décalage** de chaque ligne, et il peut noter les
 retenues de chaque ligne dans des cases prévues, qui ne sont **pas corrigées**. Reste écarté
-ce que la grille ne sait pas juger : la correction des retenues, la virgule des décimaux, et
-la division posée (traitée par #801). Risque à traiter si les retenues devaient un jour être
+ce que la grille ne sait pas juger : la correction des retenues, la virgule des décimaux, le
+diviseur à deux chiffres et le quotient décimal de la division. Risque à traiter si les retenues devaient un jour être
 corrigées : des retenues notées au hasard, que la grille ne distingue pas d'un vrai calcul.
 
 ## C. Faisable mais faux-ami

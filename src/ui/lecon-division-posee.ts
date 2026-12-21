@@ -354,9 +354,9 @@ function surSaisie(t: HTMLInputElement): void {
 	if (propre !== t.value) t.value = propre;
 	const { i, champ } = champDe(t);
 	if (i === 0 && champ === 'q') majChiffres();
-	potence()
-		.querySelector(`.div-etape[data-etape="${i}"]`)
-		?.classList.toggle('div-etape--zero', valeur(i, 'q') === '0');
+	// Après un 0 au quotient, les cases de la ligne « 0 × d = 0 » gardent EXACTEMENT leur
+	// aspect (#801, arbitrage du 20/12) : les griser ou les pointiller soufflerait qu'elles
+	// sont facultatives, donc que le 0 est juste. Seul le focus saute au chiffre abaissé.
 	decision?.widgetTouche();
 	if (revelerSuivante(i)) return;
 	if (propre.length >= longueurAttendue(i, champ)) caseSuivante(t)?.focus();

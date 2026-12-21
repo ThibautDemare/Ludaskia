@@ -296,7 +296,8 @@ test('#801 G4 reprise : après une division jouée et un rechargement, « Contin
 	await page.locator('#btnHome').click();
 	await expect(page.locator('#home')).toBeVisible();
 	// Rechargement COMPLET : le registre des runners se reconstruit à froid.
-	await page.goto('app.html#accueil', { waitUntil: 'networkidle' });
+	// On est déjà sur `#accueil` (vérifié ci-dessus) : `reload` est ce qui recharge pour de vrai.
+	await page.reload({ waitUntil: 'networkidle' });
 	const carte = page.locator('.reprise-card[data-key="lecon-calc-division-posee"]');
 	await expect(carte).toBeVisible();
 	await expect(carte.locator('.reprise-count')).toHaveText(/^1\/\d+$/);
@@ -403,6 +404,37 @@ test('#801 G4 jeu libre puis séance partagée sans recharger : « Vérifier » 
 	await expect(page.locator('#partageAnnonce')).toContainText('Question 2');
 	expect(errors).toEqual([]);
 });
+
+/* Gate d'un bug corrigé : « Vérifier » de la barre était délégué à la potence quittée, et
+   corrigeait une division disparue de la page (TypeError) sur la fiche ordinaire ouverte
+   ensuite. Deux chemins de sortie : `gotoHash` (navigation par `page.goto`, même document) et
+   un changement de `location.hash` pur. */
+for (const chemin of ['gotoHash', 'location.hash'] as const) {
+	test(`#801 G9 (${chemin}) : quitter la potence en cours de division vers une fiche ordinaire, « Vérifier » corrige la fiche`, async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await preparer(page);
+		const op = await ouvrirEtLire(page);
+		await choisirK(page, bonK(op)); // division commencée
+
+		if (chemin === 'gotoHash') await gotoHash(page, 'lecon-num-comparer');
+		else await page.evaluate(() => (window.location.hash = '#lecon-num-comparer'));
+
+		const champs = page.locator('.ans');
+		await expect(champs.first()).toBeVisible();
+		await expect(page.locator('.div-chiffre')).toHaveCount(0);
+		const n = await champs.count();
+		for (let i = 0; i < n; i++) {
+			const bon = await champs.nth(i).getAttribute('data-answer');
+			await champs.nth(i).fill(bon ?? '');
+		}
+		await page.locator('#btnVerify').click();
+		await expect(page.locator('.mark').first()).toBeVisible();
+		await expect(page.locator('.mark.correct').first()).toBeVisible();
+		expect(errors).toEqual([]);
+	});
+}
 
 test('#801 G5 : les chiffres du dividende sont dans un groupe nommé « Dividende … »', async ({
 	page,

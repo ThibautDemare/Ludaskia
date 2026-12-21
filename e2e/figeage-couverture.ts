@@ -248,6 +248,28 @@ export const COUVERTURE_FIGEAGE: Record<string, EntreeFigeage[]> = {
 		},
 	],
 
+	'lecon-division-posee': [
+		{
+			titre: 'division posée CM1 (potence pas à pas)',
+			ecran: 'lecon',
+			source: { lecon: 'calc-division-posee', niveau: 'cm1' },
+			geste:
+				'choisir le premier dividende partiel, puis remplir toutes les étapes avec les valeurs justes',
+			amorce: async (page) => {
+				await page.addInitScript(SEED_CM1);
+			},
+			ouvrir: async (page) => {
+				await ouvrirLecon(page, 'calc-division-posee');
+				await page.locator('.div-chiffre').first().waitFor();
+			},
+			completer: async (page) => {
+				await remplirDivisionPosee(page);
+				await page.locator('#btnVerify:not([disabled])').waitFor();
+			},
+			valider: '#btnVerify',
+		},
+	],
+
 	'lecon-tableau': [
 		{
 			titre: 'tableau de conversion (longueurs)',
@@ -446,6 +468,44 @@ async function viderBac(page: Page, tuile: string): Promise<void> {
 	// Une tuile posée reste dans le bac, désactivée : on ne compte que les actives.
 	const tuiles = page.locator(`${tuile}:enabled`);
 	for (let reste = await tuiles.count(); reste > 0; reste--) await tuiles.first().click();
+}
+
+/* Potence de la division posée : lit le dividende et le diviseur affichés, choisit le plus
+   court préfixe qui contient le diviseur, puis écrit les étapes justes une à une
+   (même démarche que `e2e/division-posee.spec.ts`). */
+async function remplirDivisionPosee(page: Page): Promise<void> {
+	const chiffres = (await page.locator('.div-chiffre').allInnerTexts()).map((t) =>
+		Number(t.trim()),
+	);
+	const v = Number((await page.locator('.div-diviseur').first().innerText()).replace(/\D/g, ''));
+	let k = chiffres.length;
+	for (let j = 1, x = 0; j <= chiffres.length; j++) {
+		x = x * 10 + chiffres[j - 1];
+		if (x >= v) {
+			k = j;
+			break;
+		}
+	}
+	await page
+		.locator('.div-chiffre')
+		.nth(k - 1)
+		.click();
+	let partiel = Number(chiffres.slice(0, k).join(''));
+	for (let i = 0; i <= chiffres.length - k; i++) {
+		const q = Math.floor(partiel / v);
+		const r = partiel - q * v;
+		const dernier = i === chiffres.length - k;
+		const etape = page.locator(`.div-etape[data-etape="${i}"]`);
+		await etape.waitFor();
+		await etape.locator('.div-q').fill(String(q));
+		await etape.locator('.div-p').fill(String(q * v));
+		await etape.locator('.div-r').fill(String(r));
+		if (!dernier) {
+			const b = chiffres[k + i];
+			await etape.locator('.div-b').fill(String(b));
+			partiel = r * 10 + b;
+		}
+	}
 }
 
 async function classerToutDansPremiereColonne(page: Page): Promise<void> {

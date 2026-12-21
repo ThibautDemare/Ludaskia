@@ -1843,6 +1843,18 @@ niveau, sans DOM ni stockage :
   « produit partiel » dans les messages. Noms accessibles : `nomLigne`, `nomColonne`
   (« unités de mille »… « unités de million »), `nomOperationCm1`. Importé à l'exécution par
   `items.ts` ; il n'en reprend que des types (aucun cycle).
+- **`division-posee.ts`** (#801, pur, sans DOM) — la division posée CM1 (potence, diviseur à
+  un chiffre). `resolutionDivision(D, v)` donne le déroulé attendu (`premierPartiel`,
+  `nombreEtapes`) ; `corrigerDivision(D, v, saisie)` juge **chaque étape sur les valeurs de
+  l'enfant** (la ligne facultative « 0 × d = 0 » est admise) et renvoie des `ErreurDivision` (`nature` :
+  `premier-court`, `zero-oublie`, `quotient-petit`, `produit`…, `champ` : `k | q | p | r | b`)
+  avec leur message en mots d'enfant ; `partielsSaisis` relit les
+  nombres à diviser saisis (robuste à un `k` faux). Géométrie de la grille : `colonnePartiel`,
+  `colonnesNombre`, `rangeesEtape`, `colonneBarre`, `colonneQuotient`. Vocabulaire unique
+  (« tenir dans », « groupe de »), cf. [conventions de rédaction](conventions-redaction.md).
+- **`division-papier.ts`** (#801) — `potencePapierHTML(D, v, corrige)` : la potence imprimée
+  (fiche, bilan, corrigé). Fiche vide à **nombre FIXE de rangées** (`ETAPES_PAPIER` = 4),
+  identique pour toutes les divisions, pour ne pas trahir le nombre d'étapes.
 - **`etayage-conversion.ts`** — le tableau de conversion, frère du calcul posé : des
   RANGS, un chiffre par case, et un zéro qui tient une place. Un pas = **une colonne**.
   **`lireDansUnite(colonnes, i)`** porte la notion entière en une fonction (le même

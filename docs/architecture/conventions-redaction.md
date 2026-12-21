@@ -607,6 +607,16 @@ chiffre du multiplicateur est 0, on n'écrit pas de ligne : on décale la suivan
 plus » (`core/posee-lignes.ts`, `RAPPEL_ZERO_SAUTE`). Même règle pour la division posée
 (« du diviseur »).
 
+## Division posée : un verbe par notion, une consigne d'action, les mêmes termes partout (#801)
+
+- **Un seul verbe par notion** : « 3 tient dans 6 », « un groupe de 3 ». Jamais « paquet »,
+  « partager », « contient », « combien de fois » dans l'écran, l'étayage ni le journal.
+- **Un message à l'enfant est une consigne d'action, pas un constat d'absence** : « Écris le
+  résultat de 4 × 3 » et non « Il manque le calcul q × v ».
+- **Mêmes termes à l'écran, dans l'étayage et dans le journal** (« premier nombre à diviser »,
+  non « à partager »). Tenu par un test sur `core/division-posee.ts` et l'étayage de
+  `maths/division-posee.ts`.
+
 ## Jamais d'article genré devant un libellé de classe (#723)
 
 Un libellé de classe (`LEVEL_LABEL` : « CE2 », « CM1 »…) ne prend pas d'article accolé dans

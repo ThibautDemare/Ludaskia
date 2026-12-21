@@ -1,0 +1,240 @@
+/* ============================================================
+   Division posée CM1 (#801) : potence dont les étapes apparaissent une à une, premier
+   dividende partiel choisi par l'enfant, diagnostic « étape par étape » sous la grille,
+   journal encadrant, tailles (critères 3, 4, 5, 6, 7, 10, 15).
+
+   Écrite AVANT l'implémentation, contre `contrat.md` § 4. Aucun import de `src/`.
+   Le tirage est aléatoire : la spec LIT le dividende et le diviseur affichés et calcule
+   les bonnes valeurs elle-même ; une relance bornée amène le cas visé.
+   Sélecteur supposé au-delà du contrat : `.div-diviseur` (le diviseur affiché).
+   ============================================================ */
+import { test, expect, type Page, type Locator } from '@playwright/test';
+import { watchErrors, gotoHash, horsDecembre, seedAideVue } from './helpers';
+
+const LECON = 'lecon-calc-division-posee';
+const MAX_TIRAGES = 40;
+
+interface Op {
+	D: number;
+	v: number;
+	chiffres: number[];
+}
+interface Etape {
+	partiel: number;
+	q: number;
+	p: number;
+	r: number;
+	b?: number;
+}
+
+/** Premier dividende partiel correct : le plus court préfixe qui contient le diviseur. */
+function bonK({ chiffres, v }: Op): number {
+	let x = 0;
+	for (let k = 1; k <= chiffres.length; k++) {
+		x = x * 10 + chiffres[k - 1];
+		if (x >= v) return k;
+	}
+	return chiffres.length;
+}
+
+/* Étapes de l'enfant. `fauteR` remplace le reste écrit à l'étape 0 (la suite est alors
+   juste SUR SES valeurs : le partiel suivant se forme avec le reste écrit). */
+function etapes(op: Op, k: number, fauteR?: number): Etape[] {
+	const res: Etape[] = [];
+	let partiel = Number(op.chiffres.slice(0, k).join(''));
+	for (let i = 0; i <= op.chiffres.length - k; i++) {
+		const q = Math.floor(partiel / op.v);
+		const p = q * op.v;
+		const r = i === 0 && fauteR !== undefined ? fauteR : partiel - p;
+		const dernier = i === op.chiffres.length - k;
+		const b = dernier ? undefined : op.chiffres[k + i];
+		res.push({ partiel, q, p, r, b });
+		if (!dernier) partiel = r * 10 + b!;
+	}
+	return res;
+}
+
+async function ouvrirEtLire(page: Page): Promise<Op> {
+	await gotoHash(page, LECON);
+	const chiffresLoc = page.locator('.div-chiffre');
+	await expect(chiffresLoc.first()).toBeVisible();
+	const chiffres = (await chiffresLoc.allInnerTexts()).map((t) => Number(t.trim()));
+	const diviseur = page.locator('.div-diviseur').first();
+	await expect(diviseur).toBeVisible();
+	const v = Number((await diviseur.innerText()).replace(/\D/g, ''));
+	return { D: Number(chiffres.join('')), v, chiffres };
+}
+
+/* Relance jusqu'à un tirage qui satisfait `veut`. Échec franc sinon. */
+async function ouvrirTirage(page: Page, veut: (op: Op) => boolean, quoi: string): Promise<Op> {
+	for (let i = 0; i < MAX_TIRAGES; i++) {
+		const op = await ouvrirEtLire(page);
+		if (veut(op)) return op;
+	}
+	throw new Error(`Aucun tirage « ${quoi} » en ${MAX_TIRAGES} essais`);
+}
+
+const etapeLoc = (page: Page, i: number): Locator => page.locator(`.div-etape[data-etape="${i}"]`);
+
+async function choisirK(page: Page, k: number): Promise<void> {
+	await page
+		.locator('.div-chiffre')
+		.nth(k - 1)
+		.click();
+	await expect(etapeLoc(page, 0)).toBeVisible();
+}
+
+/* Remplit les étapes avec les valeurs données. `sansLigneZero` : à une étape intermédiaire
+   dont le chiffre du quotient est 0, on n'écrit ni le produit ni le reste (ligne facultative). */
+async function remplir(page: Page, liste: Etape[], sansLigneZero = false): Promise<void> {
+	for (let i = 0; i < liste.length; i++) {
+		const e = liste[i];
+		const loc = etapeLoc(page, i);
+		await expect(loc).toBeVisible();
+		const dernier = i === liste.length - 1;
+		await loc.locator('.div-q').fill(String(e.q));
+		if (!(sansLigneZero && e.q === 0 && !dernier)) {
+			await loc.locator('.div-p').fill(String(e.p));
+			await loc.locator('.div-r').fill(String(e.r));
+		}
+		if (!dernier) await loc.locator('.div-b').fill(String(e.b));
+	}
+}
+
+async function preparer(page: Page): Promise<void> {
+	await horsDecembre(page);
+	await page.addInitScript(`localStorage.removeItem('ludaskia_encadrant_lock');`);
+	await seedAideVue(page);
+}
+
+test("#801 critère 3 : la leçon s'ouvre, rien d'autre que le dividende et le diviseur avant le choix du premier partiel", async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	await ouvrirEtLire(page);
+	await expect(page.locator('#btnVerify')).toBeVisible();
+	await expect(page.locator('.div-etape:visible')).toHaveCount(0);
+	await expect(page.locator('.div-chiffre.est-pris')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test("#801 critère 4 : choisir le bon dernier chiffre prend les chiffres, l'étape suivante apparaît sans correction ni blocage, et reçoit le focus", async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op = await ouvrirTirage(page, (o) => o.chiffres.length - bonK(o) >= 1, 'au moins 2 étapes');
+	const k = bonK(op);
+	await choisirK(page, k);
+	// Les k premiers chiffres, et eux seuls, sont pris.
+	await expect(page.locator('.div-chiffre.est-pris')).toHaveCount(k);
+	for (let j = 0; j < k; j++)
+		await expect(page.locator('.div-chiffre').nth(j)).toHaveClass(/est-pris/);
+	await expect(etapeLoc(page, 1)).toHaveCount(0);
+
+	const e0 = etapes(op, k)[0];
+	const loc = etapeLoc(page, 0);
+	await loc.locator('.div-q').fill(String(e0.q));
+	await loc.locator('.div-p').fill(String(e0.p));
+	await loc.locator('.div-r').fill(String(e0.r));
+	await loc.locator('.div-b').fill(String(e0.b));
+
+	await expect(etapeLoc(page, 1)).toBeVisible();
+	await expect(etapeLoc(page, 1).locator('input').first()).toBeFocused();
+	// Rien n'est corrigé avant « Vérifier ».
+	await expect(page.locator('.wrong, .correct, .posee-revoir')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#801 critère 5 : division juste avec un zéro au quotient, sans la ligne facultative -> ni « à revoir » ni champ faux, égalité affichée', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const veut = (o: Op): boolean => {
+		const k = bonK(o);
+		return etapes(o, k).some((e, i, l) => e.q === 0 && i > 0 && i < l.length - 1);
+	};
+	const op = await ouvrirTirage(page, veut, 'zéro intermédiaire au quotient');
+	const k = bonK(op);
+	await choisirK(page, k);
+	const liste = etapes(op, k);
+	await remplir(page, liste, true);
+	await page.locator('#btnVerify').click();
+
+	await expect(page.locator('.div-egalite')).toBeVisible();
+	// L'égalité annoncée contient les vraies valeurs : le dividende et le diviseur.
+	const egalite = (await page.locator('.div-egalite').innerText()).replace(/\s/g, '');
+	expect(egalite).toContain(String(op.D));
+	expect(egalite).toContain(String(op.v));
+	await expect(page.locator('.posee-revoir li')).toHaveCount(0);
+	await expect(page.locator('.wrong')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test("#801 critères 6-7 : une soustraction fausse, la suite juste sur les valeurs de l'enfant -> UN seul message, une entrée de journal", async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op = await ouvrirTirage(page, (o) => o.chiffres.length - bonK(o) >= 1, 'au moins 2 étapes');
+	const k = bonK(op);
+	await choisirK(page, k);
+	const juste = etapes(op, k)[0].r;
+	const faux = juste > 0 ? juste - 1 : 1;
+	await remplir(page, etapes(op, k, faux));
+	await page.locator('#btnVerify').click();
+
+	const revoir = page.locator('.posee-revoir[role="status"]');
+	await expect(revoir).toBeVisible();
+	// Une seule faute, donc un seul message ; l'erreur ne se propage pas aux étapes suivantes.
+	await expect(revoir.locator('li')).toHaveCount(1);
+	await expect(etapeLoc(page, 0).locator('.div-r')).toHaveClass(/wrong/);
+	await expect(page.locator('.wrong')).toHaveCount(1);
+
+	await gotoHash(page, 'encadrant');
+	const carte = page.locator('.enc-err-lecon');
+	await expect(carte).toHaveCount(1);
+	await carte.locator('.enc-err-sum').click();
+	// Énoncé lisible hors de l'appli : il commence par l'opération (le dividende peut porter
+	// une espace de milliers).
+	const sep = '[\\s\\u00a0\\u202f]?';
+	const dividende = String(op.D).split('').join(sep);
+	await expect(carte.locator('.enc-err-q').first()).toHaveText(
+		new RegExp(`^\\s*${dividende}\\s*÷\\s*${op.v}`),
+	);
+	await expect(carte.locator('.enc-err-donnee').first()).toHaveText(/Réponse donnée\s*:\s*\S/);
+	await expect(carte.locator('.enc-err-bonne').first()).toHaveText(/Réponse attendue\s*:\s*\S/);
+	expect(errors).toEqual([]);
+});
+
+test('#801 critère 10 : champs assez grands (44 px à 800 px) ; 4 chiffres à 360 px -> champs >= 36 px, aucun défilement horizontal', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+
+	await page.setViewportSize({ width: 800, height: 900 });
+	const op800 = await ouvrirEtLire(page);
+	await choisirK(page, bonK(op800));
+	const h800 = (await page.locator('.div-q').first().boundingBox())!.height;
+	expect(h800).toBeGreaterThanOrEqual(44);
+
+	await page.setViewportSize({ width: 360, height: 800 });
+	const op = await ouvrirTirage(page, (o) => o.chiffres.length === 4, 'dividende à 4 chiffres');
+	const k = bonK(op);
+	await choisirK(page, k);
+	await remplir(page, etapes(op, k));
+	const champs = page.locator('.div-etape input');
+	const n = await champs.count();
+	expect(n).toBeGreaterThan(4);
+	for (let i = 0; i < n; i++) {
+		expect((await champs.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(36);
+	}
+	const defile = await page.evaluate(
+		() => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+	);
+	expect(defile).toBe(false);
+	expect(errors).toEqual([]);
+});

@@ -70,6 +70,33 @@ const SEED = 20260713;
    partagé. Ne pas chercher ailleurs, et ne pas « corriger » en graines par leçon sans
    mesurer ce qu'on y gagne : la graine unique est ce qui rend la galerie reproductible. */
 
+/* Fiches rendues en DEUX captures (#801). La spec agrandit le viewport à la plus haute
+   capture, sous la limite de texture de Chromium (16 384 px physiques, soit ~5 950 px au
+   DPR 2,75 du profil mobile). Une fiche dont la hauteur dépend du TIRAGE peut franchir
+   cette limite quand le flux décale (cf. ci-dessus) : le miroir magique mêle des questions
+   « oui / non » et des questions à trois images, et un tirage riche en images l'a portée à
+   6 158 px quand la division posée est entrée au catalogue. Sa seconde moitié de questions
+   passe donc dans un article `<id>--suite`, capturé à part : le rendu de chaque question
+   reste celui de la fiche, seul le découpage en captures change. */
+const FICHES_DECOUPEES: ReadonlySet<string> = new Set(['geo-symetrie-axiale']);
+
+function decouperFiche(container: HTMLElement, lessonId: string): void {
+	const art = container.querySelector<HTMLElement>(`[data-gallery-lesson="${lessonId}"]`);
+	const ops = art ? [...art.querySelectorAll<HTMLElement>('.conj-list > .conj-op')] : [];
+	// Échec bruyant plutôt qu'une capture géante silencieuse : la leçon a changé de forme.
+	if (!art || ops.length < 2)
+		throw new Error(`Galerie : fiche « ${lessonId} » introuvable ou indécoupable.`);
+	art.insertAdjacentHTML(
+		'afterend',
+		html`<article class="gal-lesson" data-gallery-lesson="${lessonId}--suite">
+    <p class="gal-lesson-meta"><code>${lessonId}</code> · suite de la fiche</p>
+    <div class="page"><div class="conj-list"></div></div>
+  </article>`.balisage,
+	);
+	const liste = art.nextElementSibling!.querySelector('.conj-list')!;
+	for (const op of ops.slice(Math.ceil(ops.length / 2))) liste.appendChild(op);
+}
+
 /* Options de widget « inertes » : on ne joue pas la galerie, on ne fait que la
    RENDRE — `onState` est un no-op (aucun bouton « Vérifier » à (dé)activer). */
 const OPTS_INERTES: TuileOptions = { variant: 'lecon', onState: () => {} };
@@ -313,6 +340,7 @@ export function renderGalerie(container: HTMLElement): void {
     ${fichesHTML}
     ${runnersHTML}
   </div>`.balisage;
+		for (const id of FICHES_DECOUPEES) decouperFiche(container, id);
 
 		// 3. Génération + rendu des boards de runner (toujours DANS le withSeed).
 		for (const r of RUNNER_EXEMPLES) {

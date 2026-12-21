@@ -1487,6 +1487,13 @@ liste des fautives en message d'échec, un garde-fou contre la limite de texture
 compositeur, et un refus de passer sur un sélecteur vide. Rien du rendu n'est épinglé
 ni arrondi : la largeur ne change pas, donc la mise en page des fiches non plus.
 
+Quand le garde-fou de texture saute, on **découpe** la fiche fautive au lieu d'agrandir :
+`FICHES_DECOUPEES` (`src/ui/galerie.ts`) rend la seconde moitié de ses questions dans un
+article `<id>--suite`, capturé à part. Cas d'origine (#801) : la division posée, entrée au
+catalogue, a décalé le flux de tirage, et la fiche du miroir magique (hauteur qui dépend
+du nombre de questions à trois images tirées) est passée à 6 158 px pour un plafond
+d'environ 5 950 px au DPR 2,75.
+
 **Ce que ce régime ne voit plus, écrit noir sur blanc** : tout ce qui ne s'exprime qu'à
 viewport court — règles en `vh`, `position: sticky`, media queries de hauteur
 (`@media (orientation: landscape) and (max-height: 540px)` sur `.figure-svg`). Aucune

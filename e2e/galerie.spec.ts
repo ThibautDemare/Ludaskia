@@ -154,7 +154,8 @@ test.describe('Galerie visuelle (#412)', () => {
 		expect(
 			viewport * dpr,
 			`Viewport nécessaire ${viewport} px × DPR ${dpr} : au-delà de la limite de texture ` +
-				`de Chromium. Il faut alors découper la plus grande fiche, pas agrandir davantage.`,
+				`de Chromium. Il faut alors découper la plus grande fiche (FICHES_DECOUPEES, ` +
+				`src/ui/galerie.ts), pas agrandir davantage.`,
 		).toBeLessThan(16384);
 
 		const nLessons = await lessons.count();

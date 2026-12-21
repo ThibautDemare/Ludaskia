@@ -63,6 +63,11 @@ quelle capture, quel défaut, qui corrige). Pas de code.
   corrigé en donne un autre).
 - **Mise en page cassée** : débordement, texte coupé, figure tronquée ou illisible en
   noir et blanc, question coupée entre deux pages, tableau qui sort de la marge.
+- **Bloc qui ne se lit qu'entier** (potence, grille d'opération posée, figure) : les
+  captures de l'outil sont des PNG continus, sans saut de page visible. La coupure ne se
+  voit donc pas sur l'image : vérifier que le bloc porte `break-inside: avoid` dans sa
+  feuille, et dire que la preuve vient de la règle, pas de la capture. Cas d'origine : la
+  potence de la division posée CM1 (#801).
 - **Une question qui n'a pas de sens sans l'écran** : dépend d'un son, d'une
   animation, d'un tri en deux tas visibles, d'un glisser-déposer.
 

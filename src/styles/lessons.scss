@@ -486,7 +486,14 @@
 .div-aide--rappel {
 	font-weight: 700;
 }
-/* Un chiffre du dividende se TOUCHE pour choisir le premier nombre à partager (critère 3) :
+/* Les chiffres du dividende, groupe nommé « Dividende … » (a11y) posé en sous-grille sur les
+   n premières colonnes : chaque chiffre garde la colonne de la potence. */
+.div-dividende {
+	display: grid;
+	grid-template-columns: subgrid;
+	justify-self: stretch;
+}
+/* Un chiffre du dividende se TOUCHE pour choisir le premier nombre à diviser (critère 3) :
    bordure pointillée tant qu'il n'est pas pris, fond d'accent et trait plein une fois pris.
    Désactivé une fois le choix fait, il garde l'encre pleine : c'est un nombre à lire. */
 .div-chiffre {
@@ -578,6 +585,15 @@
 	margin: 0 auto 16px;
 	text-align: left;
 }
+/* Le lien d'étayage ferme le bloc « À revoir » (seule région live du verdict) : à l'encre,
+   couple déjà mesuré sur le fond d'erreur doux, plutôt que le gris du lien ailleurs. */
+.div-revoir .etay-lien {
+	color: var(--ink);
+}
+/* Révélation (« Je ne sais pas ») : l'égalité se lit d'un bloc, comme sous la potence. */
+.lecon-reveal .div-egalite {
+	white-space: nowrap;
+}
 .div-egalite {
 	margin: 8px 0 0;
 	font-size: 1.05rem;
@@ -609,6 +625,19 @@
 /* Potence sur PAPIER (#801, critère 12, core/division-papier.ts) : huit lignes d'écriture
    sous le dividende, autant pour toutes les divisions ; au corrigé, les chiffres écrits à la
    main, sans case (le cadre de `.posee-corrige` sert aux cases de la grille posée). */
+/* Une potence ne se coupe pas entre deux pages ou deux colonnes (fiche, bilan, corrigé), et
+   son égalité reste avec elle. La marge gauche loge le « − » d'un produit en première
+   colonne sans qu'il touche le bord de la colonne du bilan (14 px à l'écran : trop juste
+   pour le chiffre imprimé, plus gros). */
+.div-potence--papier {
+	padding-left: 1.2em;
+	break-inside: avoid;
+	page-break-inside: avoid;
+}
+.div-egalite-papier {
+	break-before: avoid;
+	page-break-before: avoid;
+}
 .div-chiffre-papier,
 .div-potence--papier .posee-corrige {
 	display: flex;

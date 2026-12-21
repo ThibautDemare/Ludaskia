@@ -115,11 +115,11 @@ export const DIVISION_POSEE_LESSONS: DivisionPoseeLessonInput[] = [
 		etayage: [
 			etayageRedige(
 				'La division posée, pas à pas',
-				'Tu partages le dividende en commençant par la gauche : à chaque étape, tu cherches combien de fois le diviseur tient dans le nombre à partager.',
+				'Tu commences par la gauche du dividende. À chaque étape, tu cherches combien de groupes du diviseur tiennent dans le nombre à diviser.',
 				[
-					'618 ÷ 3 : 6 contient déjà 3, tu commences par 6. En 6, il y a 2 fois 3 : tu écris 2 au quotient, 6 − 6 = 0, puis tu abaisses le 1.',
-					"1 est plus petit que 3 : il n'y a pas de paquet de 3. Tu écris 0 au quotient et tu abaisses le 8 à côté du 1. Tu peux aussi écrire 0 × 3 = 0 et soustraire.",
-					'En 18, il y a 6 fois 3 : 18 − 18 = 0. Le quotient est 206 et le reste 0 : 618 = 3 × 206 + 0.',
+					'618 ÷ 3 : 3 tient déjà dans 6, tu commences par 6. Dans 6, il y a 2 groupes de 3 : tu écris 2 au quotient, 6 − 6 = 0, puis tu abaisses le 1.',
+					"1 est plus petit que 3 : il n'y a pas de groupe de 3 dans 1. Tu écris 0 au quotient et tu abaisses le 8 à côté du 1. Tu peux aussi écrire 0 × 3 = 0 et soustraire.",
+					'Dans 18, il y a 6 groupes de 3 : 18 − 18 = 0. Le quotient est 206 et le reste 0 : 618 = 3 × 206 + 0.',
 				],
 			),
 		],

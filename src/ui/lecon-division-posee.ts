@@ -16,9 +16,18 @@
 
    « Vérifier » est le bouton de la BARRE (`#btnVerify`), comme sur une fiche : la potence se
    valide d'un seul geste, quand l'enfant a fini. `ui/session.ts` lui délègue (cf.
-   `deleguerVerification`). Pas de « Je ne sais pas, montre-moi » : la potence se remplit à
-   son rythme, et une division vide validée ne compte pas (on redit de choisir le premier
-   nombre).
+   `deleguerVerification`). Une potence vide VALIDÉE ne compte pas : on redit de choisir le
+   premier nombre.
+
+   « Je ne sais pas, montre-moi » (#467), sous la potence comme dans les autres runners à
+   widget : la division passée est révélée par son égalité, sur le verdict neutre commun
+   (`revelerSolution`), et journalisée « sans tentative » si rien n'était écrit, avec les
+   erreurs de ce qui l'était sinon (règle de `entreeTentativePassee`).
+
+   Une seule région live par verdict : le bloc « À revoir » (ou « juste ») sous la potence,
+   gabarit commun avec la grille posée (#800, `blocARevoir`). Le lien d'étayage y loge,
+   pour être annoncé avec lui ; `#divStatus` ne porte que le rappel du premier geste et
+   l'annonce d'une révélation.
 
    Séance partagée (#734, `runner-partage.ts`) : les divisions FIGÉES d'un envoi, sans
    verdict avant la fin ; « Valider » note la potence avec la même correction.
@@ -33,6 +42,7 @@ import {
 	colonneQuotient,
 	colonnesNombre,
 	corrigerDivision,
+	egaliteDivision,
 	nombreEtapes,
 	operationDivision,
 	partielsSaisis,
@@ -55,9 +65,18 @@ import {
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
 import { capterErreur } from './erreur-capture';
-import { figerQuestion } from './lecon-passer';
+import {
+	capterPasse,
+	figerQuestion,
+	ligneRevelation,
+	PASSER_ID,
+	revelerSolution,
+	wirePasser,
+} from './lecon-passer';
+import { lienPasserHTML } from './revelation-neutre';
 import { deleguerVerification } from './session';
-import { garderCaseVisible } from './posee-cm1';
+import { blocARevoir, garderCaseVisible } from './posee-cm1';
+import { etayageDisponible, lienEtayageHTML, ouvrirEtayage } from './etayage-panneau';
 import { icon } from './icon';
 import {
 	brancherDecisionPartage,
@@ -76,7 +95,7 @@ const NB_DIVISIONS = 4;
 /* Nom du runner dans le registre de reprise (#498) — stable, il vit dans les instantanés. */
 const RUNNER = 'divisionPosee';
 
-const AIDE_PREMIER = 'Commence par toucher le dernier chiffre du premier nombre à partager.';
+const AIDE_PREMIER = 'Commence par toucher le dernier chiffre du premier nombre à diviser.';
 
 interface QuestionDivision {
 	dividende: number;
@@ -194,16 +213,20 @@ const place = (rangee: number | string, colonne: number | string): string =>
 
 /* La potence vide : chiffres du dividende (à toucher), barre, diviseur. Les colonnes du
    quotient sont toujours n : leur nombre ne dit rien de la réponse. Les rangées, implicites,
-   naissent avec les étapes : la potence ne s'allonge qu'au fil du calcul. */
+   naissent avec les étapes : la potence ne s'allonge qu'au fil du calcul.
+   Les chiffres du dividende forment un groupe nommé (« Dividende 618 »), posé en sous-grille
+   sur les n premières colonnes : chaque chiffre reste dans la colonne de la potence. Les
+   noms portent le nombre SANS séparateur de milliers : ils partent à l'oreille (#501). */
 function potenceHTML(q: QuestionDivision): SafeHtml {
 	const chiffres = String(q.dividende).split('');
 	const n = chiffres.length;
 	const style = `grid-template-columns: repeat(${n}, var(--posee-col)) 3px repeat(${n}, var(--posee-col)); grid-auto-rows: var(--posee-case)`;
 	const boutons = chiffres.map(
 		(c, j) =>
-			html`<button type="button" class="div-chiffre" data-j="${j}" aria-pressed="false"${attribut('aria-label', `Commencer par ${chiffres.slice(0, j + 1).join('')}`)}${attribut('style', place(1, j + 1))}>${c}</button>`,
+			html`<button type="button" class="div-chiffre" data-j="${j}" aria-pressed="false"${attribut('aria-label', `Premier nombre : ${chiffres.slice(0, j + 1).join('')}`)}${attribut('style', `grid-column: ${j + 1}`)}>${c}</button>`,
 	);
-	return html`<div class="posee div-potence" id="divPotence"${attribut('style', style)}>${joindre(boutons)}<span class="div-barre" aria-hidden="true"${attribut('style', place('1 / span 2', colonneBarre(n)))}></span><span class="div-diviseur"${attribut('aria-label', `divisé par ${q.diviseur}`)}${attribut('style', place(1, `${colonneQuotient(n, 0)} / -1`))}>${q.diviseur}</span></div>`;
+	const dividende = html`<div class="div-dividende" role="group"${attribut('aria-label', `Dividende ${q.dividende}`)}${attribut('style', place(1, `1 / ${n + 1}`))}>${joindre(boutons)}</div>`;
+	return html`<div class="posee div-potence" id="divPotence"${attribut('style', style)}>${dividende}<span class="div-barre" aria-hidden="true"${attribut('style', place('1 / span 2', colonneBarre(n)))}></span><span class="div-diviseur"${attribut('aria-label', `divisé par ${q.diviseur}`)}${attribut('style', place(1, `${colonneQuotient(n, 0)} / -1`))}>${q.diviseur}</span></div>`;
 }
 
 const champHTML = (classe: string, longueur: number, label: string, style = ''): SafeHtml =>
@@ -219,7 +242,7 @@ function etapeHTML(q: QuestionDivision, i: number): SafeHtml {
 	const { debut, fin } = colonnesNombre(c);
 	const { produit, reste } = rangeesEtape(i);
 	const etape = `Étape ${i + 1}`;
-	return html`<div class="div-etape" data-etape="${i}">${champHTML('div-q', 1, `Chiffre ${i + 1} du quotient`, place(2, colonneQuotient(n, i)))}<span class="div-produit"${attribut('style', place(produit, `${debut} / ${fin}`))}><span class="div-moins" aria-hidden="true">−</span>${champHTML('div-p', 2, `${etape} : nombre à soustraire`)}</span>${champHTML('div-r', 2, `${etape} : reste`, place(reste, `${debut} / ${fin}`))}${i < total - 1 ? champHTML('div-b', 1, `${etape} : chiffre abaissé`, place(reste, c + 2)) : VIDE}</div>`;
+	return html`<div class="div-etape" data-etape="${i}">${champHTML('div-q', 1, `${etape} : chiffre du quotient`, place(2, colonneQuotient(n, i)))}<span class="div-produit"${attribut('style', place(produit, `${debut} / ${fin}`))}><span class="div-moins" aria-hidden="true">−</span>${champHTML('div-p', 2, `${etape} : nombre à soustraire`)}</span>${champHTML('div-r', 2, `${etape} : reste`, place(reste, `${debut} / ${fin}`))}${i < total - 1 ? champHTML('div-b', 1, `${etape} : chiffre abaissé`, place(reste, c + 2)) : VIDE}</div>`;
 }
 
 function renderQuestion(): void {
@@ -237,7 +260,7 @@ function renderQuestion(): void {
           <p class="div-consigne">Calcule le quotient et le reste de <span class="div-op">${operationDivision(q.dividende, q.diviseur)}</span>.</p>
           <p class="div-aide" id="divAide">${AIDE_PREMIER}</p>
           ${potenceHTML(q)}
-          ${s ? decisionPartageHTML('divValider') : VIDE}
+          ${s ? decisionPartageHTML('divValider') : html`<div class="lecon-decide">${lienPasserHTML('lecon-passer', PASSER_ID)}</div>`}
           <p class="sr-only" id="divStatus" role="status" aria-live="polite" aria-atomic="true"></p>
           <div class="sprint-correction" id="divFeedback" hidden></div>
           <div class="sprint-actions" id="divActions" hidden></div>
@@ -245,6 +268,26 @@ function renderQuestion(): void {
       </div>
     </div>`.balisage;
 	const pot = potence();
+	brancherPotence(pot);
+	brancherRedimensionnement();
+	if (s) {
+		decision = brancherDecisionPartage(sheets(), {
+			validerId: 'divValider',
+			repondu: () => k !== null,
+			onValider: () => validerPartage(s),
+		});
+	} else {
+		// « Vérifier » de la barre, présent dès le début (critère 4), délégué à cet écran.
+		setToolbar({ verify: true, home: true, profile: false });
+		deleguerVerification({ ecran: pot, verifier });
+		wirePasser(sheets(), passer); // « Je ne sais pas, montre-moi » (#467)
+	}
+	window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* Les gestes de la potence, délégués à son conteneur : toucher un chiffre du dividende,
+   écrire dans une case, Entrée pour avancer (ou valider sur la dernière case). */
+function brancherPotence(pot: HTMLElement): void {
 	pot.addEventListener('click', (e) => {
 		const bouton = (e.target as Element).closest<HTMLButtonElement>('.div-chiffre');
 		if (bouton) choisirPremier(Number(bouton.dataset.j) + 1);
@@ -266,32 +309,38 @@ function renderQuestion(): void {
 	pot.addEventListener('focusin', (e) => {
 		if (e.target instanceof HTMLInputElement) garderCaseVisible(e.target);
 	});
-	brancherRedimensionnement();
-	if (s) {
-		decision = brancherDecisionPartage(sheets(), {
-			validerId: 'divValider',
-			repondu: () => k !== null,
-			onValider: () => validerPartage(s),
-		});
-	} else {
-		// « Vérifier » de la barre, présent dès le début (critère 4), délégué à cet écran.
-		setToolbar({ verify: true, home: true, profile: false });
-		deleguerVerification(verifier);
-	}
-	window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 /* Le clavier natif qui s'ouvre rétrécit la partie visible : la case active y reste.
-   Branché une fois ; sans effet hors de la potence. */
-let redimensionnementBranche = false;
+   L'écouteur vit sur `window.visualViewport`, hors de l'écran : branché une fois, retiré à
+   la sortie (`leconDivisionCleanup`), et il se retire seul s'il survit à la potence (une
+   route qui change d'écran sans passer par `resetSessionUI`). */
+let surRedimension: (() => void) | null = null;
 function brancherRedimensionnement(): void {
-	if (redimensionnementBranche) return;
-	redimensionnementBranche = true;
-	window.visualViewport?.addEventListener('resize', () => {
+	if (surRedimension) return;
+	const f = (): void => {
+		if (!document.getElementById('divPotence')) {
+			debrancherRedimensionnement();
+			return;
+		}
 		const actif = document.activeElement;
 		if (actif instanceof HTMLInputElement && actif.classList.contains('div-case'))
 			garderCaseVisible(actif);
-	});
+	};
+	surRedimension = f;
+	window.visualViewport?.addEventListener('resize', f);
+}
+function debrancherRedimensionnement(): void {
+	if (!surRedimension) return;
+	window.visualViewport?.removeEventListener('resize', surRedimension);
+	surRedimension = null;
+}
+
+/** Sortie de l'écran (`resetSessionUI`, ui/navigation.ts, et fin de série) : « Vérifier »
+    rendu à la fiche, écouteur du clavier natif retiré. */
+export function leconDivisionCleanup(): void {
+	deleguerVerification(null);
+	debrancherRedimensionnement();
 }
 
 /* ---------- Saisie ---------- */
@@ -301,15 +350,17 @@ function caseDe(i: number, champ: Champ): HTMLInputElement | null {
 }
 const valeur = (i: number, champ: Champ): string => caseDe(i, champ)?.value.trim() ?? '';
 
+/* La classe d'une case dit son champ (cf. `champHTML`). */
+const CHAMP_PAR_CLASSE: readonly (readonly [string, Champ])[] = [
+	['div-q', 'q'],
+	['div-p', 'p'],
+	['div-r', 'r'],
+	['div-b', 'b'],
+];
+
 function champDe(t: HTMLInputElement): { i: number; champ: Champ } {
 	const i = Number(t.closest<HTMLElement>('.div-etape')?.dataset.etape ?? 0);
-	const champ: Champ = t.classList.contains('div-q')
-		? 'q'
-		: t.classList.contains('div-p')
-			? 'p'
-			: t.classList.contains('div-r')
-				? 'r'
-				: 'b';
+	const champ = CHAMP_PAR_CLASSE.find(([classe]) => t.classList.contains(classe))?.[1] ?? 'b';
 	return { i, champ };
 }
 
@@ -334,6 +385,7 @@ function choisirPremier(nouveau: number): void {
 		if (c) c.value = garde[champ];
 	}
 	sheets().querySelector('#divAide')?.classList.remove('div-aide--rappel');
+	viderStatut(); // le rappel du premier geste est servi
 	caseDe(0, 'q')?.focus();
 	decision?.widgetTouche();
 }
@@ -399,15 +451,20 @@ function longueurAttendue(i: number, champ: Champ): number {
    la ligne « 0 × d = 0 » reste facultative (on peut toujours la toucher). */
 function caseSuivante(t: HTMLInputElement): HTMLInputElement | null {
 	const { i, champ } = champDe(t);
-	const ordre: Champ[] = champ === 'q' && valeur(i, 'q') === '0' ? ['b'] : suivants(champ);
+	const ordre: readonly Champ[] = champ === 'q' && valeur(i, 'q') === '0' ? ['b'] : suivants(champ);
 	for (const c of ordre) {
 		const el = caseDe(i, c);
 		if (el) return el;
 	}
 	return caseDe(i + 1, 'q');
 }
-const suivants = (champ: Champ): Champ[] =>
-	champ === 'q' ? ['p', 'r', 'b'] : champ === 'p' ? ['r', 'b'] : champ === 'r' ? ['b'] : [];
+const SUIVANTS: Record<Champ, readonly Champ[]> = {
+	q: ['p', 'r', 'b'],
+	p: ['r', 'b'],
+	r: ['b'],
+	b: [],
+};
+const suivants = (champ: Champ): readonly Champ[] => SUIVANTS[champ];
 
 /* La potence telle que l'enfant l'a remplie (les étapes pas encore apparues sont vides). */
 function lireSaisie(): SaisieDivision {
@@ -418,6 +475,24 @@ function lireSaisie(): SaisieDivision {
 		return i < total - 1 ? { ...e, b: valeur(i, 'b') } : e;
 	});
 	return { k, etapes };
+}
+
+/* La potence n'a rien d'écrit : aucun premier nombre, ou aucune case remplie. */
+function rienEcrit(s: SaisieDivision): boolean {
+	return s.k === null || s.etapes.every((e) => !e.q && !e.p && !e.r && !e.b);
+}
+
+/* Réponse attendue lisible hors de l'appli : journal du jeu libre et de la séance partagée. */
+function attendueDivision(q: QuestionDivision): string {
+	const solution = resolutionDivision(q.dividende, q.diviseur);
+	return `quotient ${formatNombre(solution.quotient)}, reste ${solution.reste}`;
+}
+
+/* `#divStatus` ne porte qu'un rappel ou une révélation, jamais le verdict d'une potence
+   validée : il est vidé dès que ce qu'il disait est dépassé. */
+function viderStatut(): void {
+	const statut = sheets().querySelector('#divStatus');
+	if (statut) statut.textContent = '';
 }
 
 /* ---------- Correction (jeu libre) ---------- */
@@ -436,15 +511,13 @@ function verifier(): void {
 	}
 	const c = corrigerDivision(q.dividende, q.diviseur, lireSaisie());
 	fige = true;
-	deleguerVerification(null);
-	setToolbar({ verify: false, home: true, profile: false });
+	quitterSaisie();
 	if (c.juste) score++;
 	marquer(c);
 	poserBilan(c);
 	for (const e of c.erreurs) capterErreur({ ...e.journal, lessonId: lesson.id, mode: 'lecon' });
 	// Après le dernier rendu de la potence (marques et bilan), avant « Continuer ▶ ».
 	figerQuestion(sheets());
-	sheets().querySelector('#divAide')?.setAttribute('hidden', '');
 	wireNext(
 		sheets().querySelector('#divActions') as HTMLElement,
 		sheets().querySelector('#divFeedback') as HTMLElement,
@@ -452,13 +525,10 @@ function verifier(): void {
 			feedbackHTML: c.juste
 				? html`<span class="lqcm-ok">Bravo ! 🎉</span>`
 				: html`<span class="lqcm-ko">Lis ce qui est à revoir sous la potence, puis continue.</span>`,
-			resume: c.juste
-				? 'Bravo, ta division est juste.'
-				: 'Ta division est à revoir : lis les messages sous la potence.',
-			statut: '#divStatus',
+			// Le bloc posé sous la potence est la SEULE région qui annonce ce verdict (#801,
+			// G6) : résumé vide = « déjà annoncé », sinon le lecteur d'écran l'entendrait deux fois.
+			resume: '',
 			isLast: idx >= questions.length - 1,
-			// Étayage (#490) proposé après une erreur : la méthode rédigée sur 618 ÷ 3.
-			...(c.juste ? {} : { etayage: { lesson, niveau: niveauLecon(lesson) } }),
 			onNext: () => {
 				idx++;
 				if (idx >= questions.length) finish();
@@ -486,26 +556,76 @@ function marquer(c: CorrectionDivision): void {
 	if (c.juste) pot.querySelectorAll('.div-case').forEach((x) => x.classList.add('correct'));
 }
 
-/* Le bilan SOUS la potence : « À revoir » et un message par erreur, ou « juste » ; puis
-   l'égalité de la division, toujours aux valeurs justes (critère 8). */
+/* La question est tranchée (vérifiée ou révélée) : « Vérifier » de la barre rendu à la
+   fiche, rappel du premier geste retiré. */
+function quitterSaisie(): void {
+	deleguerVerification(null);
+	setToolbar({ verify: false, home: true, profile: false });
+	viderStatut();
+	sheets().querySelector('#divAide')?.setAttribute('hidden', '');
+}
+
+/* Le bilan SOUS la potence, seule région live du verdict : « À revoir » et un message par
+   erreur, ou « juste » ; puis l'égalité de la division, toujours aux valeurs justes
+   (critère 8). Après une erreur, le lien d'étayage (#490, la méthode rédigée sur 618 ÷ 3)
+   ferme le bloc : annoncé avec lui, sans seconde région. */
 function poserBilan(c: CorrectionDivision): void {
-	const bloc = document.createElement('div');
-	bloc.setAttribute('role', 'status');
 	const egalite = html`<p class="div-egalite">${c.juste ? VIDE : html`<span>La bonne réponse : </span>`}<strong>${c.egalite}</strong></p>`;
+	let bloc: HTMLDivElement;
 	if (c.juste) {
+		bloc = document.createElement('div');
 		bloc.className = 'div-reussite';
+		bloc.setAttribute('role', 'status');
 		bloc.innerHTML =
 			html`<p class="div-reussite-titre">${icon('check')}<span>Ta division est juste.</span></p>${egalite}`.balisage;
 	} else {
-		bloc.className = 'posee-revoir div-revoir';
-		bloc.innerHTML =
-			html`<p class="posee-revoir-titre">${icon('magnifying-glass')}<span>À revoir</span></p>${
-				c.erreurs.length
-					? html`<ul class="posee-revoir-liste">${joindre(c.erreurs.map((e) => html`<li>${e.message}</li>`))}</ul>`
-					: VIDE
-			}${egalite}`.balisage;
+		const niveau = niveauLecon(lesson);
+		const etayage = etayageDisponible(lesson, niveau)
+			? lienEtayageHTML('etay-lien', 'divEtayage')
+			: VIDE;
+		bloc = blocARevoir(
+			c.erreurs.map((e) => e.message),
+			html`${egalite}${etayage}`,
+			'div-revoir',
+		);
+		const lien = bloc.querySelector<HTMLButtonElement>('#divEtayage');
+		lien?.addEventListener('click', () => ouvrirEtayage({ lesson, niveau, trigger: lien }));
 	}
 	potence().insertAdjacentElement('afterend', bloc);
+}
+
+/* ---------- « Je ne sais pas, montre-moi » (jeu libre, #467) ----------
+   Verdict NEUTRE : ni marque rouge ni « À revoir », l'égalité de la division et
+   « Continuer ▶ ». Journal : rien d'écrit → une entrée « sans tentative » ; sinon les
+   erreurs de ce qui était écrit, comme « Vérifier » les aurait relevées (aucune si c'était
+   juste). La division compte au dénominateur, sans point. */
+function passer(): void {
+	if (fige) return;
+	fige = true;
+	const q = questions[idx];
+	const saisie = lireSaisie();
+	const text = operationDivision(q.dividende, q.diviseur);
+	if (rienEcrit(saisie)) capterPasse({ text, attendue: attendueDivision(q), lessonId: lesson.id });
+	else
+		for (const e of corrigerDivision(q.dividende, q.diviseur, saisie).erreurs)
+			capterErreur({ ...e.journal, lessonId: lesson.id, mode: 'lecon' });
+	quitterSaisie();
+	const egalite = egaliteDivision(q.dividende, q.diviseur);
+	// L'index avance AVANT tout affichage : la photo de reprise (#498) ne doit jamais
+	// reposer une division déjà révélée.
+	idx++;
+	revelerSolution({
+		root: sheets(),
+		feedback: sheets().querySelector('#divFeedback') as HTMLElement,
+		actions: sheets().querySelector('#divActions') as HTMLElement,
+		repHTML: ligneRevelation('la réponse', html`<span class="div-egalite">${egalite}</span>`),
+		annonce: `La réponse : ${egalite}.`,
+		isLast: idx >= questions.length,
+		onNext: () => {
+			if (idx >= questions.length) finish();
+			else renderQuestion();
+		},
+	});
 }
 
 /* ---------- Séance partagée ---------- */
@@ -526,8 +646,7 @@ function saisieLisible(s: SaisieDivision): string {
 
 function validerPartage(s: SeanceRunner): void {
 	const q = questions[idx];
-	const solution = resolutionDivision(q.dividende, q.diviseur);
-	const attendue = `quotient ${formatNombre(solution.quotient)}, reste ${solution.reste}`;
+	const attendue = attendueDivision(q);
 	const text = operationDivision(q.dividende, q.diviseur);
 	let reponse: ReponseRunner;
 	if (decision?.jnsp() || k === null) {
@@ -555,7 +674,7 @@ function validerPartage(s: SeanceRunner): void {
 }
 
 function finish(): void {
-	deleguerVerification(null);
+	leconDivisionCleanup();
 	renderLeconResult({
 		out: finishLeconRun(lesson.id, score, questions.length),
 		score,

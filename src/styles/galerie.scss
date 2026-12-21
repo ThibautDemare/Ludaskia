@@ -45,6 +45,15 @@ body.galerie-active .site-footer {
 	border-bottom: 2px solid #cccccc;
 }
 
+/* Une grille posée CM1 de 7 chiffres demande 325 px (#800). Dans la galerie, la page est
+   déjà enveloppée de deux marges (galerie + section) que l'écran de leçon n'a pas : sans
+   ce resserrement, l'article de 393 px ne lui laissait que ~319 px, et la capture coupait
+   la colonne des unités. L'écran réel est tenu, lui, par la spec
+   `multiplication-posee-cm1.spec.ts` (aucun défilement horizontal à 360 px). */
+.gal-lesson .page:has(.posee) {
+	padding-inline: 4px;
+}
+
 .gal-lesson {
 	margin: 0 0 16px;
 

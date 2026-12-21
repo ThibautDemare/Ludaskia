@@ -133,6 +133,9 @@ function textesDeLExercice(ex: Exercise): string[] {
 			return [ex.consigne];
 		case 'probleme':
 			return [ex.enonce];
+		case 'divisionPosee':
+			// L'opération elle-même (#801) : dividende de 4 chiffres au plus, sans séparateur.
+			return [`${ex.dividende} ÷ ${ex.diviseur}`];
 		default:
 			return 'question' in ex ? [ex.question] : [];
 	}
@@ -151,6 +154,7 @@ const morceaux = (s: string): string[] =>
 const DIX_TYPES_RUNNER = [
 	'appariement',
 	'clicMot',
+	'divisionPosee',
 	'droiteGraduee',
 	'probleme',
 	'qcm',
@@ -174,6 +178,8 @@ const UNE_LECON_PAR_RUNNER: [Exercise['type'], string, SchoolLevel, ExerciseMode
 	['probleme', 'math-prob-composition', 'ce2', undefined],
 	['clicMot', 'fr-gram-clic-verbe', 'ce2', 'clic'],
 	['droiteGraduee', 'num-droite-entiers', 'ce2', 'placer'],
+	// Onzième runner (#801) : le nom « dix » des tables est resté.
+	['divisionPosee', 'calc-division-posee', 'cm1', undefined],
 ];
 
 describe('préconditions : la table des leçons couvre les dix runners du contrat', () => {

@@ -25,6 +25,7 @@ import {
 	questionPourJournal,
 } from '../erreur-representation';
 import { estListe } from '../qcm-liste';
+import { operationDivision } from '../division-posee';
 import { addXP, recordActivitePartage } from '../progress';
 import { lsGet, lsGetRaw, lsSet } from '../storage';
 import { enonceJournalOrtho } from '../orthographe/exercise';
@@ -228,6 +229,9 @@ function enonceRunner(ex: Exercise): string {
 	// Une liste sans ses nombres ne dit pas sur quoi portait la consigne (#802).
 	if (estListe(ex)) return questionPourJournal(enonceListeJournal(ex));
 	if (ex.type === 'droiteGraduee') return questionPourJournal(enonceDroiteJournal(ex), true);
+	// La division posée (#801) se raconte par son opération, comme dans son journal.
+	if (ex.type === 'divisionPosee')
+		return questionPourJournal(operationDivision(ex.dividende, ex.diviseur));
 	if (ex.type === 'probleme')
 		return questionPourJournal(enonceProblemeLisible(ex), !!ex.figure?.balisage);
 	if (!('question' in ex)) return '';

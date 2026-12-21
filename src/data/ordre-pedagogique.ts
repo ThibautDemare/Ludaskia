@@ -141,6 +141,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// les zéros d'un multiplicateur arrondi (cousin du décalage) ; avant la numération
 			// des grands nombres, dont elle ne dépend pas (le produit se pose chiffre à chiffre).
 			'calc-multiplication-posee-cm1',
+			// Division posée, potence (#801) : juste après la multiplication posée, qu'elle
+			// réinvestit à chaque étape (q × d), et bien après la division euclidienne (sens du
+			// quotient et du reste, l'égalité 618 = 3 × 206 + 0), plus haut dans la liste.
+			'calc-division-posee',
 			'num-decompose-10000',
 			'num-decompose-multiplicative',
 			'num-situer-10000',

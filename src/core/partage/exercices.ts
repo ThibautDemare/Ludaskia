@@ -298,6 +298,12 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 				refuser(chemin, 'multiplicateur à plus de deux chiffres');
 		},
 	),
+	// Division posée CM1 (#801) : les bornes de la leçon, diviseur à un chiffre (critère 16).
+	divisionPosee: objet<Ex<'divisionPosee'>>({
+		type: parmi('divisionPosee'),
+		dividende: entier(10, 9999),
+		diviseur: entier(2, 9),
+	}),
 	tableauConversion: objet<Ex<'tableauConversion'>>(
 		{
 			type: parmi('tableauConversion'),

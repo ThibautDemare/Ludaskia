@@ -23,6 +23,7 @@ import { runLeconTri } from './lecon-tri';
 import { runLeconAppariement } from './lecon-appariement';
 import { runLeconClicMot } from './lecon-clic-mot';
 import { runLeconDroiteGraduee } from './lecon-droite-graduee';
+import { runLeconDivisionPosee } from './lecon-division-posee';
 import { runLeconProbleme } from './lecon-probleme';
 import { runLeconTableau, leconTableauCleanup } from './lecon-tableau';
 import { brancherEtayageEcran } from './etayage-panneau';
@@ -45,7 +46,7 @@ import { startChrono, resetChrono } from './chrono';
 // Message d'ouverture de fiche (#467). Cycle d'import assumé avec session.ts (qui lit
 // l'état de session exporté ici) : usage uniquement dans un corps de fonction, comme
 // pour sprint.ts / bilan.ts.
-import { afficherAstuceReponseVide } from './session';
+import { afficherAstuceReponseVide, deleguerVerification } from './session';
 import { bindConsigneTts } from './consigne-tts';
 import { stopTts } from './tts';
 import { renderToolbarProfile, renderHomeStats, renderProfiles } from './render';
@@ -549,6 +550,7 @@ function resetSessionUI() {
 	revisionCleanup(); // remet à zéro le drapeau « révision en cours » (#63)
 	leconTableauCleanup(); // retire les listeners hors #sheets du runner tableau (clavier #394, redimensionnement #711)
 	partageCleanup(); // séance partagée (#734) : oublie la séance et annule un décodage en vol
+	deleguerVerification(null); // « Vérifier » de la barre rendu à la fiche (division posée, #801)
 	resultatCleanup(); // résultat reçu (#734) : annule un décodage en vol
 	currentMode = null;
 	currentLessonId = null;
@@ -828,6 +830,7 @@ const RUNNERS: Record<TypeRunner, (id: string, mode: ExerciseMode | undefined) =
 	tuilesTri: (id, mode) => runLeconTri(id, mode!),
 	tableauConversion: (id, mode) => runLeconTableau(id, mode!),
 	appariement: (id, mode) => runLeconAppariement(id, mode!),
+	divisionPosee: runLeconDivisionPosee,
 };
 export function runLecon(id: string) {
 	const lesson = getLessonById(id);

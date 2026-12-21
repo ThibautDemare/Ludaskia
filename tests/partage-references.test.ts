@@ -76,6 +76,7 @@ const FORMATS = {
 	clicMot: true,
 	droiteGraduee: true,
 	posed: true,
+	divisionPosee: true,
 	tableauConversion: true,
 	probleme: true,
 	motCache: true,
@@ -754,6 +755,25 @@ const ENVOIS: Reference<EnvoiJson>[] = [
 			],
 		},
 		code: 'AUXT55Vbfcw7DsIwEIThq6BpKNhI4CQQtqPnBiiFY29hyYqtPBAo8oE4BxdD5tHSznz6FzgLhra2KKtDVE19AsG7TrwXMM5rba2bXOhXMYzPh4DQ62ke8unFhD4P7ip6BsOIAqHzwYzgy_IFDKO9KX6hIoZRckduMhhn5GOne8zNfFoQQgRjA4IGl9WB0IFVUyf6K3dq27zpcZ_a1KYX',
+	},
+	{
+		nom: 'leçon divisionPosee : potence CM1 avec un zéro au quotient',
+		json: {
+			id: 'div-2405d4-a',
+			libelle: 'La division posée',
+			nature: 'lecon',
+			niveau: 'cm1',
+			blocs: [
+				{
+					lecon: 'calc-division-posee',
+					exercices: [
+						{ type: 'divisionPosee', dividende: 2405, diviseur: 4 },
+						{ type: 'divisionPosee', dividende: 87, diviseur: 6 },
+					],
+				},
+			],
+		},
+		code: 'AUWZDsarjY5NCsIwFISvUmadgEr9IWdw4V66SF_e4kFMStMWpeRAnsOLSWwFly5n5pthZoiDgZNJ7-rN3tXaQsFLy94zDM62cjJJkhiqLqbXk6EQ7DD2JfVMMRRDJrYjDOi2hULrIyWY67wCBmQ96e-Q7mLissN37kmIF3Z4dLxc-VCXFSracXAMUx4uRuKxh6mz-qd2Ov6WDrnJTX4D',
 	},
 	{
 		nom: 'leçon tableauConversion : conversion entière (tableau)',

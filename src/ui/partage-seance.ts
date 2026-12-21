@@ -101,6 +101,7 @@ import { jouerPartageClicMot } from './lecon-clic-mot';
 import { jouerPartageQcmMulti } from './lecon-qcm-multi';
 import { jouerPartageTableau } from './lecon-tableau';
 import { jouerPartageDroiteGraduee } from './lecon-droite-graduee';
+import { jouerPartageDivisionPosee } from './lecon-division-posee';
 import { jouerPartageProbleme } from './lecon-probleme';
 import { jouerPartageDictee } from './dictee-partage';
 import {
@@ -129,6 +130,7 @@ const RUNNERS_PARTAGE: Record<TypeRunner, (s: SeanceRunner) => void> = {
 	tableauConversion: jouerPartageTableau,
 	droiteGraduee: jouerPartageDroiteGraduee,
 	probleme: jouerPartageProbleme,
+	divisionPosee: jouerPartageDivisionPosee,
 };
 
 type PassageOk = Extract<Passage, { ok: true }>;

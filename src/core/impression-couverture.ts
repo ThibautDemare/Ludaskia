@@ -65,6 +65,10 @@ export const FORMES_IMPRIMEES: Record<Exercise['type'], FormeImprimee> = {
 		forme:
 			"L'opération posée en colonnes, cases du résultat vides ; le corrigé remplit chaque chiffre.",
 	},
+	divisionPosee: {
+		forme:
+			"La potence : dividende et diviseur, puis huit lignes d'écriture vides, autant pour toutes les divisions ; le corrigé remplit la potence (forme courte au zéro du quotient) et écrit l'égalité de la division.",
+	},
 	tableauConversion: {
 		forme:
 			"Jamais imprimé en tableau : l'impression tire le mode par défaut de la leçon, une conversion à écrire sur une ligne.",

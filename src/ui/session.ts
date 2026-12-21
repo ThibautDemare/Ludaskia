@@ -220,8 +220,24 @@ export function entreesGrillesCm1(
 	);
 }
 
+/* ---------- Vérification déléguée (#801) ----------
+   Un runner qui corrige lui-même mais garde le bouton « Vérifier » de la barre (division
+   posée : la potence se valide d'un seul geste, en bas de l'écran comme une fiche) s'inscrit
+   ici, et `verify` lui passe la main. L'inscription tombe à chaque changement d'écran
+   (`resetSessionUI`, ui/navigation.ts) : un écran quitté ne garde pas le bouton. */
+let verificationDeleguee: (() => void) | null = null;
+
+/** Inscrit (ou retire, avec `null`) la correction à laquelle « Vérifier » délègue. */
+export function deleguerVerification(f: (() => void) | null): void {
+	verificationDeleguee = f;
+}
+
 /* ---------- Vérification (arrête le chrono) ---------- */
 export function verify() {
+	if (verificationDeleguee) {
+		verificationDeleguee();
+		return;
+	}
 	// Séance partagée (#734) : terminer FIGE le premier passage, ce qu'aucune touche ne
 	// doit faire par mégarde. Entrée sur le dernier champ mène donc au bouton « J'ai
 	// fini », que l'enfant appuie lui-même.

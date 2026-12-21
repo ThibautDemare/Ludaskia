@@ -10,6 +10,7 @@ import type { IconName } from './icon-names';
 import type { Item } from './items';
 import { bilanQ } from './lessons';
 import { attenduEtapeTexte } from './probleme-etapes';
+import { operationDivision } from './division-posee';
 import { NON, OUI, type QcmMulti } from './qcm-liste';
 import { CONJ_LESSONS, conjugationType } from '../data/francais/conjugaison';
 import { CONJ_META_LESSONS } from '../data/francais/conjugaison-meta';
@@ -55,6 +56,7 @@ import { renderFigure } from './figures';
 import { DECIMAUX_ECRITURES_LESSONS } from '../data/maths/decimaux-ecritures';
 import { FRACTIONS_LESSONS } from '../data/maths/fractions';
 import { POSEE_LESSONS } from '../data/maths/posee';
+import { DIVISION_POSEE_LESSONS } from '../data/maths/division-posee';
 import { GEOMETRIE_LESSONS } from '../data/maths/geometrie';
 import { CERCLE_LESSONS } from '../data/maths/cercle';
 import { SOLIDE_LESSONS } from '../data/maths/solides';
@@ -1067,6 +1069,14 @@ const CALCUL_LESSONS_DEFS: LessonDef[] = toLessonDefs(POSEE_LESSONS, {
 	// leçon distincte dont la leçon CE2 est l'appoint.
 	levels: (d) => d.levels ?? ['ce2'],
 });
+/* La division posée (#801), CM1 seulement : potence jouée dans son runner d'écran
+   (ui/lecon-division-posee.ts), hors sprint comme toute opération posée. */
+const DIVISION_POSEE_LESSONS_DEFS: LessonDef[] = toLessonDefs(DIVISION_POSEE_LESSONS, {
+	subject: 'math',
+	category: 'math-calcul',
+	levels: (d) => d.levels,
+	excludeFromSprint: true,
+});
 
 /* ---------- Catalogue des leçons « Géométrie » (figures planes, #100) ----------
    Clientes du moteur de figures SVG : reconnaissance visuelle (modes QCM/saisie)
@@ -1133,6 +1143,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...DONNEES_LESSONS_DEFS,
 	...FRACTIONS_LESSONS_DEFS,
 	...CALCUL_LESSONS_DEFS,
+	...DIVISION_POSEE_LESSONS_DEFS,
 	...GRANDEURS_LESSONS,
 	...GEOMETRIE_LESSONS_DEFS,
 	...GEOMETRIE_CM1_LESSONS_DEFS,
@@ -1226,6 +1237,12 @@ export function isDroiteGradueeLesson(lesson: LessonDef): boolean {
 	return lesson.exerciseType.exerciseKind === 'droiteGraduee';
 }
 
+/* Une division posée (#801) se joue dans une potence à plusieurs étapes (runner d'écran
+   ui/lecon-division-posee.ts) : incompatible avec le sprint « une réponse à la fois ». */
+export function isDivisionPoseeLesson(lesson: LessonDef): boolean {
+	return lesson.exerciseType.exerciseKind === 'divisionPosee';
+}
+
 /* Une leçon peut-elle être TIRÉE par le sprint chronométré ? Réunit l'exclusion
    déclarative (`excludeFromSprint`, posée sur les notions à charge cognitive
    élevée) et les sept formats d'écran dédié ci-dessus, incompatibles avec le
@@ -1248,7 +1265,8 @@ export function estEligibleSprintHorsNiveau(lesson: LessonDef): boolean {
 		!isProblemeLesson(lesson) &&
 		!isPairingLesson(lesson) &&
 		!isClicMotLesson(lesson) &&
-		!isDroiteGradueeLesson(lesson)
+		!isDroiteGradueeLesson(lesson) &&
+		!isDivisionPoseeLesson(lesson)
 	);
 }
 
@@ -1615,6 +1633,20 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			kind: 'text',
 			figure: ex.figure,
 			parle: ex.parle,
+			_lesson: lesson.id,
+		};
+	}
+	// Division posée (#801) : la potence vit dans son runner. Hors de lui (bilan, révision,
+	// séance partagée en bilan), le repli le plus simple qui se corrige et se journalise :
+	// le QUOTIENT, en saisie numérique. Sur PAPIER, `division` fait imprimer la potence
+	// (vide, ou complète au corrigé) à la place du champ (`renderItem`).
+	if (ex.type === 'divisionPosee') {
+		const operation = operationDivision(ex.dividende, ex.diviseur);
+		return {
+			text: `${operation} : quel est le quotient ? @`,
+			answer: Math.floor(ex.dividende / ex.diviseur),
+			kind: 'num',
+			division: { dividende: ex.dividende, diviseur: ex.diviseur },
 			_lesson: lesson.id,
 		};
 	}

@@ -23,7 +23,7 @@ import { runLeconTri } from './lecon-tri';
 import { runLeconAppariement } from './lecon-appariement';
 import { runLeconClicMot } from './lecon-clic-mot';
 import { runLeconDroiteGraduee } from './lecon-droite-graduee';
-import { runLeconDivisionPosee } from './lecon-division-posee';
+import { leconDivisionCleanup, runLeconDivisionPosee } from './lecon-division-posee';
 import { runLeconProbleme } from './lecon-probleme';
 import { runLeconTableau, leconTableauCleanup } from './lecon-tableau';
 import { brancherEtayageEcran } from './etayage-panneau';
@@ -46,7 +46,7 @@ import { startChrono, resetChrono } from './chrono';
 // Message d'ouverture de fiche (#467). Cycle d'import assumé avec session.ts (qui lit
 // l'état de session exporté ici) : usage uniquement dans un corps de fonction, comme
 // pour sprint.ts / bilan.ts.
-import { afficherAstuceReponseVide, deleguerVerification } from './session';
+import { afficherAstuceReponseVide } from './session';
 import { bindConsigneTts } from './consigne-tts';
 import { stopTts } from './tts';
 import { renderToolbarProfile, renderHomeStats, renderProfiles } from './render';
@@ -550,7 +550,7 @@ function resetSessionUI() {
 	revisionCleanup(); // remet à zéro le drapeau « révision en cours » (#63)
 	leconTableauCleanup(); // retire les listeners hors #sheets du runner tableau (clavier #394, redimensionnement #711)
 	partageCleanup(); // séance partagée (#734) : oublie la séance et annule un décodage en vol
-	deleguerVerification(null); // « Vérifier » de la barre rendu à la fiche (division posée, #801)
+	leconDivisionCleanup(); // division posée (#801) : « Vérifier » rendu à la fiche, écouteur du clavier natif retiré
 	resultatCleanup(); // résultat reçu (#734) : annule un décodage en vol
 	currentMode = null;
 	currentLessonId = null;

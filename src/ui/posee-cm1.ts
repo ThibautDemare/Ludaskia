@@ -21,7 +21,7 @@ import {
 } from '../core/posee-lignes';
 import { journalMultiplication } from '../core/erreur-representation';
 import type { ScoredInput } from '../core/scoring';
-import { html, joindre } from '../core/html';
+import { html, joindre, VIDE, type SafeHtml } from '../core/html';
 import { icon } from './icon';
 import { animationsReduites } from './preferences';
 import { mouvementReduitSysteme } from './footer';
@@ -154,6 +154,27 @@ function ligneARevoir(grille: HTMLElement, ligne: number): boolean {
 
 const CLASSE_MARQUE_A_REVOIR = 'posee-marque--a-revoir';
 
+/** Le bloc « À revoir » d'une opération posée CM1 : titre, un message par erreur, puis
+    `suite` (l'égalité d'une division, #801). Gabarit COMMUN à la grille posée (#800) et à
+    la potence (#801) : `.posee-revoir[role="status"]` est le contrat que lisent leurs specs,
+    et la seule région qui annonce le verdict. `screen-only` : l'impression de l'écran
+    courant (chemin A, #40) n'emporte pas ce bloc. */
+export function blocARevoir(
+	messages: readonly string[],
+	suite: SafeHtml = VIDE,
+	classe = '',
+): HTMLDivElement {
+	const bloc = document.createElement('div');
+	bloc.className = `posee-revoir screen-only${classe ? ` ${classe}` : ''}`;
+	bloc.setAttribute('role', 'status');
+	const liste = messages.length
+		? html`<ul class="posee-revoir-liste">${joindre(messages.map((m) => html`<li>${m}</li>`))}</ul>`
+		: VIDE;
+	bloc.innerHTML =
+		html`<p class="posee-revoir-titre">${icon('magnifying-glass')}<span>À revoir</span></p>${liste}${suite}`.balisage;
+	return bloc;
+}
+
 /** Après correction, pose sous chaque grille CM1 fausse le bloc « À revoir » (une entrée
     par ligne fausse, puis l'addition) et marque d'une icône le repère des lignes fausses.
     Idempotent : une nouvelle correction efface d'abord les blocs et les icônes. Renvoie la
@@ -185,14 +206,7 @@ export function poserBlocsARevoir(racine: ParentNode): HTMLElement | null {
 			...d.lignes.map((l) => l.message),
 			...(d.addition ? [d.addition.message] : []),
 		];
-		const bloc = document.createElement('div');
-		// `screen-only` : l'impression de l'écran courant (chemin A, #40) n'emporte pas ce bloc.
-		bloc.className = 'posee-revoir screen-only';
-		bloc.setAttribute('role', 'status');
-		bloc.innerHTML =
-			html`<p class="posee-revoir-titre">${icon('magnifying-glass')}<span>À revoir</span></p>
-      <ul class="posee-revoir-liste">${joindre(messages.map((m) => html`<li>${m}</li>`))}</ul>`.balisage;
-		grille.insertAdjacentElement('afterend', bloc);
+		grille.insertAdjacentElement('afterend', blocARevoir(messages));
 		if (!premiere) premiere = premiereCaseARevoir(grille, d);
 	}
 	return premiere;

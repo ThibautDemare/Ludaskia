@@ -96,7 +96,7 @@ const chiffresDe = (D: number): number[] => String(D).split('').map(Number);
 const prefixe = (D: number, k: number): number => Number(String(D).slice(0, k));
 
 /** Le premier dividende partiel correct, en nombre de chiffres : le plus court début du
-    dividende qui contient déjà le diviseur (618 ÷ 3 → 1, 2 405 ÷ 4 → 2). Tout le dividende
+    dividende dans lequel le diviseur tient déjà (618 ÷ 3 → 1, 2 405 ÷ 4 → 2). Tout le dividende
     s'il n'y en a pas de plus court. */
 export function premierPartiel(D: number, v: number): number {
 	const n = String(D).length;
@@ -267,13 +267,13 @@ export function corrigerDivision(D: number, v: number, saisie: SaisieDivision): 
 			0,
 			'k',
 			'premier-court',
-			`${P0} est plus petit que ${v} : on ne peut pas encore partager. Prends un chiffre de plus.`,
-			['premier nombre à partager', formatNombre(P0), formatNombre(bonP0)],
+			`${P0} est plus petit que ${v} : ${v} ne tient pas encore dans ${P0}. Prends un chiffre de plus.`,
+			['premier nombre à diviser', formatNombre(P0), formatNombre(bonP0)],
 		);
 	} else if (k > solution.k) {
 		premierFaux = true;
-		ajouter(0, 'k', 'premier-long', `Tu peux commencer plus tôt : ${bonP0} contient déjà ${v}.`, [
-			'premier nombre à partager',
+		ajouter(0, 'k', 'premier-long', `Tu peux commencer plus tôt : ${v} tient déjà dans ${bonP0}.`, [
+			'premier nombre à diviser',
 			formatNombre(P0),
 			formatNombre(bonP0),
 		]);
@@ -344,7 +344,7 @@ export function corrigerDivision(D: number, v: number, saisie: SaisieDivision): 
 				i,
 				'q',
 				'quotient-petit',
-				`Après ${Pi} − ${q * v}, il reste ${reste}, et ${reste} contient encore ${v} : ton chiffre peut être plus grand.`,
+				`Après ${Pi} − ${q * v}, il reste ${reste}, et ${v} tient encore dans ${reste} : ton chiffre peut être plus grand.`,
 				[`chiffre du quotient pour ${Pi}`, String(q), String(Math.floor(Pi / v))],
 			);
 			return false;
@@ -357,7 +357,7 @@ export function corrigerDivision(D: number, v: number, saisie: SaisieDivision): 
 					inacheve(i, 'p', messageFin(i));
 					return true;
 				}
-				ajouter(i, 'p', 'produit', `Il manque le calcul ${q} × ${v}.`, [
+				ajouter(i, 'p', 'produit', `Écris le résultat de ${q} × ${v}.`, [
 					`calcul ${q} × ${v}`,
 					VIDE_JOURNAL,
 					String(q * v),
@@ -378,7 +378,7 @@ export function corrigerDivision(D: number, v: number, saisie: SaisieDivision): 
 					inacheve(i, 'r', messageFin(i));
 					return true;
 				}
-				ajouter(i, 'r', 'soustraction', `Il manque le résultat de ${Pi} − ${p}.`, [
+				ajouter(i, 'r', 'soustraction', `Écris le résultat de ${Pi} − ${p}.`, [
 					`soustraction ${Pi} − ${p}`,
 					VIDE_JOURNAL,
 					String(Pi - p),
@@ -402,7 +402,7 @@ export function corrigerDivision(D: number, v: number, saisie: SaisieDivision): 
 				inacheve(i, 'b', `Il reste des chiffres à abaisser : abaisse le ${attendu}.`);
 				return true;
 			}
-			ajouter(i, 'b', 'abaisse-faux', `Tu as oublié d'abaisser le ${attendu}.`, [
+			ajouter(i, 'b', 'abaisse-faux', `Abaisse le ${attendu} à côté du reste.`, [
 				'chiffre abaissé',
 				VIDE_JOURNAL,
 				String(attendu),
@@ -426,7 +426,7 @@ export function corrigerDivision(D: number, v: number, saisie: SaisieDivision): 
 			i,
 			'q',
 			'zero-oublie',
-			`${Pi} est plus petit que ${v} : on ne peut pas faire de paquet. Écris 0 au quotient, puis abaisse le chiffre suivant.`,
+			`${Pi} est plus petit que ${v} : ${v} ne tient pas dans ${Pi}. Écris 0 au quotient, puis abaisse le chiffre suivant.`,
 			['zéro oublié au quotient', donnee, '0'],
 		);
 	}

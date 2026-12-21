@@ -10,6 +10,7 @@
    ============================================================ */
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { watchErrors, gotoHash, horsDecembre, seedAideVue } from './helpers';
+import { codeDe, envoiRunnerDe } from './partage-fixtures';
 
 const LECON = 'lecon-calc-division-posee';
 const MAX_TIRAGES = 40;
@@ -56,6 +57,11 @@ function etapes(op: Op, k: number, fauteR?: number): Etape[] {
 
 async function ouvrirEtLire(page: Page): Promise<Op> {
 	await gotoHash(page, LECON);
+	return lirePotence(page);
+}
+
+/* Lit la potence AFFICHÉE (sans naviguer) : dividende et diviseur. */
+async function lirePotence(page: Page): Promise<Op> {
 	const chiffresLoc = page.locator('.div-chiffre');
 	await expect(chiffresLoc.first()).toBeVisible();
 	const chiffres = (await chiffresLoc.allInnerTexts()).map((t) => Number(t.trim()));
@@ -238,3 +244,246 @@ test('#801 critère 10 : champs assez grands (44 px à 800 px) ; 4 chiffres à 3
 	expect(defile).toBe(false);
 	expect(errors).toEqual([]);
 });
+
+/* ---------- Gates des relecteurs (G2, G4, G5, G6) ---------- */
+
+const divisionJuste = async (page: Page, op: Op): Promise<void> => {
+	const k = bonK(op);
+	await choisirK(page, k);
+	await remplir(page, etapes(op, k));
+};
+
+test("#801 G2 : sur une potence vide, « Je ne sais pas » mène à l'issue de secours et journalise une entrée « sans tentative »", async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op = await ouvrirEtLire(page);
+	// Pas de `#btnVerify` à presser : la potence est vide. Le lien est celui des autres runners à widget (#467).
+	await page.locator('#leconPasser').click();
+
+	await expect(page.locator('.lecon-reveal')).toBeVisible();
+	await expect(page.locator('#leconPasser')).toBeHidden();
+	await expect(page.locator('.wrong')).toHaveCount(0);
+	// La bonne réponse est annoncée : le quotient et le reste réels de la division lue.
+	const egalite = (await page.locator('.div-egalite').innerText()).replace(/\s/g, '');
+	expect(egalite).toContain(String(Math.floor(op.D / op.v)));
+	await expect(page.locator('#divActions button')).toBeVisible();
+
+	await gotoHash(page, 'encadrant');
+	const carte = page.locator('.enc-err-lecon');
+	await expect(carte).toHaveCount(1);
+	await carte.locator('.enc-err-sum').click();
+	await expect(carte.locator('.enc-err-item--passe')).toHaveCount(1);
+	expect(errors).toEqual([]);
+});
+
+test('#801 G4 reprise : après une division jouée et un rechargement, « Continuer » reprend la MÊME division suivante, potence vide', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op1 = await ouvrirEtLire(page);
+	await divisionJuste(page, op1);
+	await page.locator('#btnVerify').click();
+	await expect(page.locator('.div-egalite')).toBeVisible();
+	await page.locator('#divActions button').click();
+	// Division 2 affichée, pas encore commencée : c'est elle que la reprise doit rendre.
+	await expect(page.locator('.div-etape')).toHaveCount(0);
+	const op2 = await lirePotence(page);
+
+	await page.locator('#toolbarBurger').click();
+	await page.locator('#btnHome').click();
+	await expect(page.locator('#home')).toBeVisible();
+	// Rechargement COMPLET : le registre des runners se reconstruit à froid.
+	await page.goto('app.html#accueil', { waitUntil: 'networkidle' });
+	const carte = page.locator('.reprise-card[data-key="lecon-calc-division-posee"]');
+	await expect(carte).toBeVisible();
+	await expect(carte.locator('.reprise-count')).toHaveText(/^1\/\d+$/);
+	await carte.locator('.reprise-continue').click();
+
+	await expect(page.locator('.div-chiffre').first()).toBeVisible();
+	expect(await lirePotence(page)).toEqual(op2);
+	await expect(page.locator('.div-chiffre.est-pris')).toHaveCount(0);
+	await expect(page.locator('.div-etape')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#801 G4 séance partagée : valider enchaîne sur la division suivante, potence neuve, puis la fin', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await horsDecembre(page);
+	await seedAideVue(page);
+	const code = await codeDe(
+		envoiRunnerDe(
+			LECON.replace(/^lecon-/, ''),
+			undefined,
+			[
+				{ type: 'divisionPosee', dividende: 618, diviseur: 3 },
+				{ type: 'divisionPosee', dividende: 845, diviseur: 5 },
+			],
+			'cm1',
+		),
+	);
+	await gotoHash(page, `envoi/${code}`);
+	await page.locator('#partageCommencer').click();
+	await expect(page.locator('.div-chiffre')).toHaveCount(3);
+	const op1 = await lirePotence(page);
+	expect(op1.D).toBe(618);
+	await divisionJuste(page, op1);
+	await page.locator('[data-partage-valider]').click();
+
+	await expect(page.locator('#partageAnnonce')).toContainText('Question 2');
+	const op2 = await lirePotence(page);
+	expect(op2.D).toBe(845);
+	await expect(page.locator('.div-chiffre.est-pris')).toHaveCount(0);
+	await expect(page.locator('.div-etape')).toHaveCount(0);
+	await divisionJuste(page, op2);
+	await page.locator('[data-partage-valider]').click();
+	await expect(page.locator('#partageFin')).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('#801 G4 vérifier puis continuer : « Vérifier » corrige bien la NOUVELLE division', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op1 = await ouvrirEtLire(page);
+	await divisionJuste(page, op1);
+	await page.locator('#btnVerify').click();
+	await expect(page.locator('.div-egalite')).toBeVisible();
+	await page.locator('#divActions button').click();
+
+	const op2 = await lirePotence(page);
+	await expect(page.locator('.div-egalite')).toHaveCount(0);
+	await divisionJuste(page, op2);
+	await page.locator('#btnVerify').click();
+	// Le verdict porte sur la division 2 : son dividende est dans l'égalité.
+	const egalite = (await page.locator('.div-egalite').innerText()).replace(/[\s\u00a0\u202f]/g, '');
+	expect(egalite).toContain(String(op2.D));
+	await expect(page.locator('.div-case.correct').first()).toBeVisible();
+	await expect(page.locator('.wrong')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#801 G4 jeu libre puis séance partagée sans recharger : « Vérifier » ne corrige pas une potence fantôme', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	await ouvrirEtLire(page); // jeu libre : « Vérifier » est délégué à cet écran
+	const code = await codeDe(
+		envoiRunnerDe(
+			LECON.replace(/^lecon-/, ''),
+			undefined,
+			[
+				{ type: 'divisionPosee', dividende: 618, diviseur: 3 },
+				{ type: 'divisionPosee', dividende: 845, diviseur: 5 },
+			],
+			'cm1',
+		),
+	);
+	// Navigation par hash dans le MÊME document : l'état de module du jeu libre survit.
+	await page.evaluate((c) => {
+		window.location.hash = `#envoi/${c}`;
+	}, code);
+	await page.locator('#partageCommencer').click();
+	const op = await lirePotence(page);
+	expect(op.D).toBe(618);
+	await divisionJuste(page, op);
+
+	// Le bouton de la barre n'a pas à corriger la séance : on le déclenche même masqué.
+	await page.locator('#btnVerify').dispatchEvent('click');
+	await expect(page.locator('.div-egalite, .div-reussite, .posee-revoir')).toHaveCount(0);
+	await expect(page.locator('.div-case.correct, .wrong')).toHaveCount(0);
+	// La séance suit son cours : « Valider » enchaîne.
+	await page.locator('[data-partage-valider]').click();
+	await expect(page.locator('#partageAnnonce')).toContainText('Question 2');
+	expect(errors).toEqual([]);
+});
+
+test('#801 G5 : les chiffres du dividende sont dans un groupe nommé « Dividende … »', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op = await ouvrirEtLire(page);
+	const groupe = page.getByRole('group', { name: /^Dividende/ });
+	await expect(groupe).toHaveCount(1);
+	await expect(groupe.locator('.div-chiffre')).toHaveCount(op.chiffres.length);
+	// Le nom porte le dividende : ses chiffres, sans se soucier de l'espace des milliers.
+	const nom = (await groupe.getAttribute('aria-label')) ?? '';
+	expect(nom.replace(/\D/g, '')).toBe(String(op.D));
+	expect(errors).toEqual([]);
+});
+
+test('#801 G5 : chaque étape est nommée « Étape N » (groupe, ou nom de chacune de ses cases)', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op = await ouvrirTirage(page, (o) => o.chiffres.length - bonK(o) >= 1, 'au moins 2 étapes');
+	const k = bonK(op);
+	await choisirK(page, k);
+	await remplir(page, etapes(op, k));
+	await expect(etapeLoc(page, 1)).toBeVisible();
+
+	for (const n of [1, 2]) {
+		const motif = new RegExp(`Étape ${n}`);
+		if ((await page.getByRole('group', { name: motif }).count()) > 0) continue;
+		const labels = await etapeLoc(page, n - 1)
+			.locator('input')
+			.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+		expect(labels.length).toBeGreaterThan(0);
+		for (const l of labels) expect(l, `case sans « Étape ${n} » dans son nom`).toMatch(motif);
+	}
+	expect(errors).toEqual([]);
+});
+
+test('#801 G5 : un chiffre pris garde son état « pris » après le verrouillage des chiffres', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op = await ouvrirTirage(page, (o) => bonK(o) >= 2, 'premier partiel à 2 chiffres ou plus');
+	const k = bonK(op);
+	await choisirK(page, k);
+	const pot = page.locator('#divPotence');
+	await expect(pot.getByRole('button', { pressed: true })).toHaveCount(k);
+
+	// Écrire le premier chiffre du quotient verrouille le choix du premier nombre.
+	await etapeLoc(page, 0)
+		.locator('.div-q')
+		.fill(String(etapes(op, k)[0].q));
+	await expect(page.locator('.div-chiffre').first()).toBeDisabled();
+	// Verrouillés ou non, les chiffres pris restent annoncés comme pris, les autres non.
+	await expect(pot.getByRole('button', { pressed: true })).toHaveCount(k);
+	await expect(pot.getByRole('button', { pressed: false })).toHaveCount(op.chiffres.length - k);
+	expect(errors).toEqual([]);
+});
+
+for (const cas of ['juste', 'fausse'] as const) {
+	test(`#801 G6 (${cas}) : après « Vérifier », UN seul élément role="status" porte le verdict`, async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await preparer(page);
+		const op = await ouvrirTirage(
+			page,
+			(o) => o.chiffres.length - bonK(o) >= 1,
+			'au moins 2 étapes',
+		);
+		const k = bonK(op);
+		await choisirK(page, k);
+		const juste = etapes(op, k)[0].r;
+		await remplir(page, etapes(op, k, cas === 'juste' ? undefined : juste > 0 ? juste - 1 : 1));
+		await page.locator('#btnVerify').click();
+		await expect(page.locator('.div-egalite')).toBeVisible();
+
+		const regions = page.locator('#sheets [role="status"]').filter({ hasText: /\S/ });
+		await expect(regions).toHaveCount(1);
+		expect(errors).toEqual([]);
+	});
+}

@@ -132,6 +132,11 @@ concrets** (quel attribut, quelle valeur de contraste, quel sélecteur).
   (`role="status"`, en `.sr-only`), temporisée pour ne pas lire chaque lettre, jamais
   par un `aria-live` posé sur le champ lui-même ; le focus ne bouge pas. Cas d'origine :
   le « comme dans » proposé du formulaire des listes (#793).
+- **Un seul `role="status"` par verdict.** Deux régions live qui reçoivent le même
+  verdict au même moment (un bandeau d'état du runner ET le bloc « À revoir ») le font
+  lire deux fois, ou l'une coupe l'autre selon le lecteur d'écran. Compter les régions
+  live qui changent à la validation ; il n'en reste qu'une. Cas d'origine : la potence
+  de la division posée CM1 (#801).
 - **Audio / TTS** : le bouton « Écouter la consigne » (`ui/consigne-tts.ts`,
   `core/tts-text.ts`) reste un **appui** (jamais imposé, absent sans voix FR), et
   le texte parlé ne **trahit pas** la réponse (règle du champ `parle`).

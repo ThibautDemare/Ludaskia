@@ -574,13 +574,6 @@
 	font-weight: 700;
 	color: var(--ink);
 }
-/* Un 0 au quotient : la ligne « 0 × d = 0 » est facultative (critère 5), ses cases passent
-   en pointillé gris, comme une retenue. */
-.div-etape--zero .div-p,
-.div-etape--zero .div-r {
-	border-style: dashed;
-	border-color: var(--grey);
-}
 .div-revoir {
 	margin: 0 auto 16px;
 	text-align: left;

@@ -19,6 +19,10 @@
 
    Une saisie s'écrit ici comme l'enfant remplit une étape : « q p r b », `_` pour une case
    vide ; la dernière étape n'a pas de `b` (trois valeurs).
+
+   Messages et journal : vocabulaire unique acté par le pédagogue le 21/12/2026 (remontée
+   G1) — « 3 tient dans 6 », « groupe de 3 », « premier nombre à diviser ». Le balayage qui
+   interdit les anciens mots sur toutes les natures est dans `division-posee-gates.test.ts`.
    ============================================================ */
 import { describe, it, expect } from 'vitest';
 import {
@@ -245,8 +249,8 @@ describe('corrigerDivision — chaque nature : étape, message, journal', () => 
 				champ: 'k',
 				nature: 'premier-court',
 				message:
-					'1 est plus petit que 3 : on ne peut pas encore partager. Prends un chiffre de plus.',
-				journal: { text: '147 ÷ 3 : premier nombre à partager', donnee: '1', attendue: '14' },
+					'1 est plus petit que 3 : 3 ne tient pas encore dans 1. Prends un chiffre de plus.',
+				journal: { text: '147 ÷ 3 : premier nombre à diviser', donnee: '1', attendue: '14' },
 			},
 		]);
 	});
@@ -260,8 +264,8 @@ describe('corrigerDivision — chaque nature : étape, message, journal', () => 
 				etape: 0,
 				champ: 'k',
 				nature: 'premier-long',
-				message: 'Tu peux commencer plus tôt : 6 contient déjà 3.',
-				journal: { text: '618 ÷ 3 : premier nombre à partager', donnee: '61', attendue: '6' },
+				message: 'Tu peux commencer plus tôt : 3 tient déjà dans 6.',
+				journal: { text: '618 ÷ 3 : premier nombre à diviser', donnee: '61', attendue: '6' },
 			},
 		]);
 	});
@@ -272,7 +276,7 @@ describe('corrigerDivision — chaque nature : étape, message, journal', () => 
 		const e = r.erreurs[0]!;
 		expect(e).toMatchObject({ etape: 1, champ: 'q', nature: 'zero-oublie' });
 		expect(e.message).toBe(
-			'1 est plus petit que 3 : on ne peut pas faire de paquet. Écris 0 au quotient, puis abaisse le chiffre suivant.',
+			'1 est plus petit que 3 : 3 ne tient pas dans 1. Écris 0 au quotient, puis abaisse le chiffre suivant.',
 		);
 		expect(e.journal.text).toBe('618 ÷ 3 : zéro oublié au quotient');
 		expect(e.journal.attendue).toBe('0');
@@ -311,7 +315,7 @@ describe('corrigerDivision — chaque nature : étape, message, journal', () => 
 				champ: 'q',
 				nature: 'quotient-petit',
 				message:
-					'Après 18 − 12, il reste 6, et 6 contient encore 3 : ton chiffre peut être plus grand.',
+					'Après 18 − 12, il reste 6, et 3 tient encore dans 6 : ton chiffre peut être plus grand.',
 				journal: { text: '618 ÷ 3 : chiffre du quotient pour 18', donnee: '4', attendue: '6' },
 			},
 		]);
@@ -326,6 +330,20 @@ describe('corrigerDivision — chaque nature : étape, message, journal', () => 
 				nature: 'produit',
 				message: 'Vérifie 6 × 3 : tu as écrit 16.',
 				journal: { text: '618 ÷ 3 : calcul 6 × 3', donnee: '16', attendue: '18' },
+			},
+		]);
+	});
+
+	it('produit oublié, reste écrit : une consigne d’action, pas un constat (G1)', () => {
+		// 147 ÷ 3 commencé sur 14 : 4 au quotient, le produit 12 sauté, 14 − 12 = 2 écrit.
+		const r = corrige(147, 3, 2, '4 _ 2 7', '9 27 0');
+		expect(r.erreurs).toEqual([
+			{
+				etape: 0,
+				champ: 'p',
+				nature: 'produit',
+				message: 'Écris le résultat de 4 × 3.',
+				journal: { text: '147 ÷ 3 : calcul 4 × 3', donnee: '(vide)', attendue: '12' },
 			},
 		]);
 	});

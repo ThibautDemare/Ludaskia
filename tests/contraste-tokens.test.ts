@@ -435,7 +435,18 @@ const PAIRES_NON_TEXTE: Paire[] = [
 	{
 		avant: '--accent',
 		arriere: '--paper',
-		ou: 'bordure des mêmes boutons une fois survolés/pressés, remplissage de jauge ; partage.scss, choix de QCM sélectionné en séance partagée (#734) ; bilan-parcours.scss .bp-choice survolé ou choisi, .bp-trou (#777)',
+		ou: 'bordure des mêmes boutons une fois survolés/pressés, remplissage de jauge ; partage.scss, choix de QCM sélectionné en séance partagée (#734) ; bilan-parcours.scss .bp-choice survolé ou choisi, .bp-trou (#777) ; lessons.scss .posee-input (cases de la potence, .div-case) et .div-chiffre.est-pris (chiffre du dividende pris), division posée #801',
+	},
+	// Potence de la division posée (#801, relecture a11y du 21/12/2026) : un chiffre du
+	// dividende encore À TOUCHER se signale par sa seule bordure pointillée grise — c'est
+	// elle qui dit « ce chiffre se choisit », donc un composant d'interface au sens de 1.4.11.
+	// Même couple pour la case de retenue de la multiplication posée (#800). Le couple est
+	// aussi tenu en TEXTE par la rampe #576 (seuil plus strict) : l'entrée ici dit OÙ il sert
+	// comme bordure, pour qu'une rampe de gris retouchée demain sache quel écran regarder.
+	{
+		avant: '--grey',
+		arriere: '--paper',
+		ou: 'lessons.scss .div-chiffre (bordure pointillée d’un chiffre du dividende à toucher, #801) ; .posee-carry (case de retenue, #800)',
 	},
 	// Curseur SUR sa piste, et non sur le papier : c'est le couple qu'on voit réellement dès
 	// qu'une jauge est partiellement remplie. Posé par #711 (jauge de défilement du tableau de

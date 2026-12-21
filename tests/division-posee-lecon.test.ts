@@ -24,6 +24,17 @@ const ID = 'calc-division-posee';
 
 const norm = (s: string): string => s.replace(/[\u00a0\u202f]/g, ' ');
 
+/** Les mots que G1 retire de l'écran, de l'étayage et du journal (même liste dans
+    `division-posee-gates.test.ts`). « partages » vise « Tu partages le dividende » ;
+    « séance partagée », le nom d'une fonction de l'appli, n'est pas visé. */
+const MOTS_BANNIS: RegExp[] = [
+	/paquet/i,
+	/partager/i,
+	/\bpartages\b/i,
+	/contien/i,
+	/combien de fois/i,
+];
+
 function lecon(): LessonDef {
 	const l = getLessonById(ID);
 	if (!l) throw new Error(`leçon ${ID} absente du catalogue`);
@@ -156,5 +167,21 @@ describe('division posée — l’étayage', () => {
 
 	it('critère 5 : dit que la ligne 0 × 3 = 0 peut aussi s’écrire', () => {
 		expect(texte()).toContain('0 × 3 = 0');
+	});
+
+	/* Remontée G1 (pédagogue, 21/12/2026) : un seul verbe pour la notion, le même à
+	   l'écran, dans l'étayage et dans le journal — « 3 tient dans 6 », « groupe de 3 ».
+	   Tout le contenu est balayé (JSON), pas seulement les champs lus plus haut : un mot
+	   banni dans un champ ajouté demain doit aussi faire échouer. */
+	it('G1 : aucun des anciens mots (paquet, partager, contient, combien de fois)', () => {
+		const tout = norm(JSON.stringify(contenu()));
+		const trouves = MOTS_BANNIS.filter((m) => m.test(tout)).map(String);
+		expect(trouves, `étayage : ${tout}`).toEqual([]);
+	});
+
+	it('G1 : parle de « groupes de 3 » qui « tiennent dans » le nombre', () => {
+		const t = texte();
+		expect(t).toMatch(/groupes? de 3/);
+		expect(t).toMatch(/\btien(t|nent)\b/);
 	});
 });

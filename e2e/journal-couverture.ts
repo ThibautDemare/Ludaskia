@@ -628,6 +628,40 @@ export const COUVERTURE_JOURNAL: Record<Exercise['type'], CouvertureFormat> = {
 		],
 	},
 
+	divisionPosee: {
+		couvert: true,
+		entrees: [
+			{
+				titre: 'division posée (potence, CM1)',
+				geste:
+					'prendre le bon premier nombre à partager, écrire le bon chiffre du quotient puis un produit faux, et Vérifier',
+				source: { origine: 'catalogue', lecon: 'calc-division-posee', niveau: 'cm1' },
+				amorce: async (page) => {
+					await page.addInitScript(SEED_CM1);
+				},
+				jouer: async (page) => {
+					await ouvrirLecon(page, 'calc-division-posee');
+					const boutons = page.locator('.div-chiffre');
+					await boutons.first().waitFor();
+					// Le tirage est aléatoire : on LIT la division affichée.
+					const chiffres = (await boutons.allInnerTexts()).map((t) => Number(t.trim()));
+					const v = Number((await page.locator('.div-diviseur').innerText()).replace(/\D/g, ''));
+					// Premier nombre à partager : le plus court début du dividende qui contient v.
+					let partiel = 0;
+					let k = 0;
+					while (k < chiffres.length && partiel < v) partiel = partiel * 10 + chiffres[k++];
+					await boutons.nth(k - 1).click();
+					const etape = page.locator('.div-etape[data-etape="0"]');
+					const q = Math.floor(partiel / v);
+					await etape.locator('.div-q').fill(String(q));
+					await etape.locator('.div-p').fill(String(q * v + 1));
+					await page.locator('#btnVerify').click();
+					await page.locator('.posee-revoir').waitFor();
+				},
+			},
+		],
+	},
+
 	tableauConversion: {
 		couvert: true,
 		entrees: [

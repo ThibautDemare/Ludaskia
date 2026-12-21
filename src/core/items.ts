@@ -12,6 +12,7 @@ import { attendueItem, corrigeIntercalation, libelleChoix } from './erreur-repre
 import { normaliserRomain } from './chiffres-romains';
 import { separateurSuite, type ChoiceView } from './exercise';
 import { REPONSES_OUI_NON } from './qcm-liste';
+import { potencePapierHTML } from './division-papier';
 import {
 	dispositionMultiplicationCm1,
 	lignesMultiplication,
@@ -106,6 +107,10 @@ export interface Item {
 	// `groupe` et en tire une entrée par ligne fausse (`journalMultiplication`) au lieu de
 	// l'entrée unique du CE2. Les opérandes y sont parce que l'item d'une case ne les a pas.
 	posedGrille?: { groupe: string; a: number; b: number };
+	// Division posée (#801) repliée hors de son runner : à l'écran, une question sur le
+	// quotient (`text`, `answer`) ; sur PAPIER, la potence elle-même, vide sur la feuille et
+	// complète au corrigé (`renderItem`, `potencePapierHTML`). Même parti pris que `liste`.
+	division?: { dividende: number; diviseur: number };
 }
 
 /* Un item est-il un QCM ? (source unique #289 : rendu PAPIER en cases à cocher dans
@@ -622,6 +627,10 @@ function listePapierHTML(l: ItemListe, ctx: RenderContext): SafeHtml {
 }
 
 export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
+	// Division posée (#801) sur papier : la potence, vide ou complète au corrigé. À l'écran,
+	// l'item reste une question sur le quotient (cf. `Item.division`).
+	if (it.division && ctx.printMode)
+		return potencePapierHTML(it.division.dividende, it.division.diviseur, ctx.corrigeMode);
 	// Opération posée : déployée en grille de colonnes (plusieurs champs .ans).
 	if (it.kind === 'posed' && it.posed) return posedGridHTML(it.posed, ctx);
 	// Liste à cocher repliée (#802) : la liste entière sur papier, une question oui/non à

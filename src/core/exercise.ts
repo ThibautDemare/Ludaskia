@@ -400,6 +400,11 @@ export type Exercise =
 	// `variante: 'cm1'` (#800) : multiplication posée à la mode du CM1 (une ligne par
 	// chiffre non nul du multiplicateur, zéros de décalage saisis), cf. `PosedSpec`.
 	| { type: 'posed'; op: '+' | '-' | 'x'; a: number; b: number; variante?: 'cm1' }
+	// Division posée CM1 (#801) — la potence, version longue, diviseur à un chiffre. Runner
+	// d'écran dédié (ui/lecon-division-posee.ts) : l'enfant choisit le premier dividende
+	// partiel, puis les étapes apparaissent une à une. Corrigée à la fin, sur ses propres
+	// valeurs (core/division-posee.ts). Pas de réponse texte unique : quotient ET reste.
+	| { type: 'divisionPosee'; dividende: number; diviseur: number }
 	// Tableau de conversion (#394) — 2ᵉ mode des leçons de mesures : une colonne par
 	// unité, l'enfant place un chiffre par case (zéros de transit compris) via un pavé
 	// externe. Runner dédié (ui/lecon-tableau.ts), corrigé cellule par cellule comme
@@ -463,7 +468,14 @@ export type ExerciseMode = string;
  *  standard (texte/QCM) éligible au sprint. Doit refléter le `type` que produit
  *  le `generate()` par défaut (sans mode) — invariant vérifié en test. */
 export type ExerciseKind =
-	'posed' | 'tuilesOrdre' | 'tuilesTri' | 'probleme' | 'appariement' | 'clicMot' | 'droiteGraduee';
+	| 'posed'
+	| 'tuilesOrdre'
+	| 'tuilesTri'
+	| 'probleme'
+	| 'appariement'
+	| 'clicMot'
+	| 'droiteGraduee'
+	| 'divisionPosee';
 
 /** Options de génération (#225). Le niveau est résolu UNE fois en amont (seam
  *  UI/catalogue via `effectiveLevel`) puis passé ici ; une fabrique mono-niveau
@@ -657,6 +669,7 @@ export const JEU_PAR_TYPE = {
 	probleme: 'runner',
 	clicMot: 'runner',
 	droiteGraduee: 'runner',
+	divisionPosee: 'runner',
 	qcm: 'runnerSiMode',
 	qcmMulti: 'runnerSiMode',
 	tuilesNombre: 'runnerSiMode',
@@ -698,6 +711,7 @@ export function checkAnswer(exercise: Exercise, input: string): boolean {
 		exercise.type === 'appariement' ||
 		exercise.type === 'clicMot' ||
 		exercise.type === 'droiteGraduee' ||
+		exercise.type === 'divisionPosee' ||
 		exercise.type === 'qcmMulti'
 	)
 		return false;

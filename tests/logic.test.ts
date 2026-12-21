@@ -1921,11 +1921,12 @@ describe('Numération : valeur de position et décomposition (#94)', () => {
 
 describe('Calcul : opérations posées (#97)', () => {
 	const ids = ['calc-addition-posee', 'calc-soustraction-posee', 'calc-multiplication-posee'];
-	test('les 3 leçons peuplent « Calcul », plus la multiplication CM1 (#800)', () => {
+	test('les 3 leçons peuplent « Calcul », plus la multiplication (#800) et la division (#801) CM1', () => {
 		const cat = getLessonsByCategory('math-calcul').map((l) => l.id);
 		for (const id of ids) expect(cat).toContain(id);
 		expect(cat).toContain('calc-multiplication-posee-cm1');
-		expect(cat.length).toBe(4);
+		expect(cat).toContain('calc-division-posee');
+		expect(cat.length).toBe(5);
 	});
 	test('genLessonItem → item posed cohérent (op, opérandes, résultat)', () => {
 		for (const id of ids) {
@@ -4370,6 +4371,7 @@ describe('exerciseKind — classification déclarative (#348)', () => {
 		'appariement',
 		'clicMot',
 		'droiteGraduee',
+		'divisionPosee',
 	];
 
 	test("l'étiquette déclarée == le type produit par generate() (invariant)", () => {

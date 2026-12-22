@@ -617,6 +617,15 @@ plus » (`core/posee-lignes.ts`, `RAPPEL_ZERO_SAUTE`). Même règle pour la divi
   non « à partager »). Tenu par un test sur `core/division-posee.ts` et l'étayage de
   `maths/division-posee.ts`.
 
+## Un message sur des éléments précis les nomme, sans « ce » sans référent (#797)
+
+« Ce verbe ne se conjugue pas avec ce pronom. », placé sous six puces dont trois sont
+barrées, ne dit ni lequel ni pourquoi ; lu au lecteur d'écran depuis une puce, « ce
+pronom » ne renvoie à rien. Nommer : « « falloir » ne se conjugue pas avec : je, tu, nous,
+vous, ils. » (`messagePersonnesSansForme`, `core/orthographe/verbes.ts`). Même règle pour
+dire QUI est concerné : « L'enfant peut aussi écrire : il étiquète » plutôt que « Accepté
+aussi : … », qui laisse le parent deviner de quelle saisie on parle.
+
 ## Jamais d'article genré devant un libellé de classe (#723)
 
 Un libellé de classe (`LEVEL_LABEL` : « CE2 », « CM1 »…) ne prend pas d'article accolé dans

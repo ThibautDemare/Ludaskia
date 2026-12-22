@@ -413,7 +413,7 @@ seulement** — pas de « à renforcer » : la validation d'un mode d'orthograph
 liste étoilée, cf. `listeEtoilee`, `core/orthographe/runner.ts`).
 
 Calcul dans `core/orthographe/progression.ts` (lecture seule et **synchrone**, sans
-matérialisation LEFFF) : `statutsLecon(state, id, dicteeDispo)` énumère le statut (`StatutMot`)
+résolution du lexique) : `statutsLecon(state, id, dicteeDispo)` énumère le statut (`StatutMot`)
 de chaque mot **attendu** d'une liste (mots simples + cibles verbe, résolues par l'id
 **déterministe** `cibleVerbeId`) ; `avancementLecon(state, id, dicteeDispo)` en déduit
 `{niveau, total, maitrises}` ; `niveauListeOrtho` en extrait le seul niveau.

@@ -132,6 +132,13 @@ concrets** (quel attribut, quelle valeur de contraste, quel sélecteur).
   (`role="status"`, en `.sr-only`), temporisée pour ne pas lire chaque lettre, jamais
   par un `aria-live` posé sur le champ lui-même ; le focus ne bouge pas. Cas d'origine :
   le « comme dans » proposé du formulaire des listes (#793).
+- **Choix indisponible gardé dans l'ordre de tabulation** : `aria-disabled="true"`, pas
+  `disabled` (qui le retire du Tab, et son explication ne serait jamais lue). L'état se
+  voit sans la couleur (barré, bordure en tirets). Le message qui dit pourquoi est relié
+  par `aria-describedby`, jamais par un `aria-live` posé sur un élément qui passe de
+  `display: none` à visible : il entre dans l'arbre d'accessibilité en même temps que son
+  texte, et il est souvent tu (NVDA, VoiceOver). Cas d'origine : les pronoms qu'un verbe
+  ne conjugue pas, dans le formulaire des listes (#797).
 - **Un seul `role="status"` par verdict.** Deux régions live qui reçoivent le même
   verdict au même moment (un bandeau d'état du runner ET le bloc « À revoir ») le font
   lire deux fois, ou l'une coupe l'autre selon le lecteur d'écran. Compter les régions

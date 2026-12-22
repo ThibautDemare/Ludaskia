@@ -118,7 +118,10 @@
 	   tient ici à l'opacité des lointains (0,75-0,8, environ 2,1:1). */
 	--flocon-proche: #50627a;
 	--accent: #52c98a; /* vert vif : lisible comme texte/icône sur fond sombre */
-	--accent-dark: #3fa86d; /* survol des boutons accent */
+	/* Survol des boutons accent, ET texte sur la teinte douce (panneau d'un verbe des
+	   listes). Relevé de #3fa86d (4,21:1 sur --accent-soft, sous AA) à #45b074 (4,62:1) :
+	   le couple n'était pas tenu par la table de contraste avant #797. */
+	--accent-dark: #45b074;
 	--accent-soft: #22382c; /* surface teintée vert sombre (ex-#e4f0e8 clair) */
 	--on-accent: #0c130e; /* texte/icône sur surface vive (accent, ok, ko) → sombre */
 	--ok: #5ed18f;

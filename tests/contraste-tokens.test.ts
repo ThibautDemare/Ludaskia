@@ -408,7 +408,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--warn-text',
 		arriere: '--warn-bg',
-		ou: 'lessons.scss .lz-level ; lecon-mode.scss .lqcm-multi-choice.is-missed (et sa .lqm-legende, #802), .lqm-badge--revoir ; guide.scss .g-badge--renforcer ; vitrine.scss .v-enc-badge--encours ; bilan-parcours.scss .bp-verdict--presque (verdict « Presque ») et .bp-seuil (règle des 60 %), #777 ; lessons.scss .posee-presque .posee-revoir-titre (#808)',
+		ou: 'lessons.scss .lz-level ; lecon-mode.scss .lqcm-multi-choice.is-missed (et sa .lqm-legende, #802), .lqm-badge--revoir ; guide.scss .g-badge--renforcer ; vitrine.scss .v-enc-badge--encours ; bilan-parcours.scss .bp-verdict--presque (verdict « Presque ») et .bp-seuil (règle des 60 %), #777 ; lessons.scss .posee-presque .posee-revoir-titre (#808) ; orthographe.scss .ortho-note-dico (mot introuvable dans le dictionnaire, #798)',
 	},
 ];
 

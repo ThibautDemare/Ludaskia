@@ -94,18 +94,25 @@ export async function motsAbsents(
 
 const guillemets = (mots: readonly string[]): string[] => mots.map((m) => `« ${m} »`);
 
+/* « n'est pas / ne sont pas dans le dictionnaire » : la même tournure dans la note et dans
+   l'annonce, pour qu'un lecteur d'écran n'entende pas deux informations différentes. */
+const horsDictionnaire = (n: number): string =>
+	`${n > 1 ? 'ne sont pas' : "n'est pas"} dans le dictionnaire`;
+
 /** Texte de la note affichée sous un champ (critère 1) : nomme le ou les mots absents et
-    invite à vérifier l'orthographe. `absents` n'est jamais vide. */
+    invite à vérifier l'orthographe. Ne dit jamais que le mot est faux : un mot juste peut
+    manquer au dictionnaire (mot rare), et le parent peut le garder. `absents` n'est jamais
+    vide. */
 export function texteNote(absents: readonly string[]): string {
-	const verbe = absents.length > 1 ? 'ne sont pas' : "n'est pas";
-	return `${enumererFr(guillemets(absents))} ${verbe} dans le dictionnaire : vérifie l'orthographe.`;
+	const garder = absents.length > 1 ? "garde-les s'ils sont justes" : "garde-le s'il est juste";
+	return `${enumererFr(guillemets(absents))} ${horsDictionnaire(absents.length)} : vérifie l'orthographe, ou ${garder}.`;
 }
 
-/** Texte annoncé aux lecteurs d'écran pour les mots introuvables d'un geste : une frappe
-    (un champ) ou un collage (toutes les lignes collées, en UNE annonce qui compte et nomme
-    les mots, critère 10). `null` s'il n'y a rien à dire. */
+/** Texte annoncé aux lecteurs d'écran pour les mots absents d'un geste : une frappe (un
+    champ) ou un collage (toutes les lignes collées, en UNE annonce qui compte et nomme les
+    mots, critère 10). `null` s'il n'y a rien à dire. */
 export function annonceIntrouvables(absents: readonly string[]): string | null {
 	if (absents.length === 0) return null;
-	if (absents.length === 1) return `« ${absents[0]} » introuvable dans le dictionnaire`;
-	return `${absents.length} mots introuvables dans le dictionnaire : ${enumererFr(guillemets(absents))}`;
+	if (absents.length === 1) return `« ${absents[0]} » ${horsDictionnaire(1)}`;
+	return `${absents.length} mots ${horsDictionnaire(absents.length)} : ${enumererFr(guillemets(absents))}`;
 }

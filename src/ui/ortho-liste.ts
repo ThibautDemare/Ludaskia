@@ -8,6 +8,8 @@
    Le « comme dans » d'un mot tapé ou collé est proposé d'après la banque du
    profil et les leçons natives (#793, `core/orthographe/comme-dans.ts`), et
    la proposition est annoncée aux lecteurs d'écran dans `#orthoStatut`.
+   Un mot absent du dictionnaire (« Mot » ou forme ✍️) reçoit une note sous son champ quand
+   le parent quitte le champ (#798, `core/orthographe/dictionnaire.ts`) ; rien n'est bloqué.
    ============================================================ */
 import { ORTHO_CATEGORY_ID } from '../core/catalog';
 import {
@@ -22,6 +24,12 @@ import {
 	formeNormalisee,
 } from '../core/orthographe/store';
 import { commeDansPropose } from '../core/orthographe/comme-dans';
+import {
+	// Renommé : `signalerMotsAbsents` (#719) parle des mots absents de la LISTE.
+	motsAbsents as motsHorsDictionnaire,
+	texteNote,
+	annonceIntrouvables,
+} from '../core/orthographe/dictionnaire';
 import { motsDevenusOrphelins } from '../core/orthographe/banque';
 import type { MotInput, FormesAccord, VerbeConfig, OrthoState } from '../core/orthographe/types';
 import { lookupConjugaison, type Conjugaison, type VerbTense } from '../data/francais/verbs-lookup';
@@ -126,6 +134,57 @@ function creerSuiviLigne(
 		suivi.formesTouchees = true;
 	});
 	return suivi;
+}
+
+/* Vérification d'un champ contre le dictionnaire (#798). Rend les mots introuvables
+   NOUVELLEMENT constatés, à annoncer ; `null` s'il n'y a rien à dire. */
+type VerifierChamp = () => Promise<string[] | null>;
+
+/* Ce que le dictionnaire vérifie sur une ligne : son « Mot » (infinitif compris) et ses quatre
+   formes ✍️. Le « comme dans », phrase libre, n'est pas vérifié (hors périmètre #798). */
+interface VerifsLigne {
+	mot: VerifierChamp;
+	formes: VerifierChamp[];
+}
+
+let compteurNotes = 0;
+
+/* Note « introuvable dans le dictionnaire » d'un champ (#798), et de quoi la tenir à jour.
+   La note est reliée au champ par `aria-describedby` tant qu'elle est visible (critère 9).
+   `verifier()` ne refait rien sur une valeur déjà vérifiée (un blur sans changement ne
+   réannonce pas) et jette un résultat périmé par une frappe, comme `detect()`. Dictionnaire
+   injoignable (critère 12) : pas de note, et la valeur sera revérifiée au prochain blur. */
+function noteDictionnaire(
+	champ: HTMLInputElement,
+	balise: 'p' | 'span',
+): { note: HTMLElement; verifier: VerifierChamp } {
+	const note = document.createElement(balise);
+	note.className = 'ortho-note-dico';
+	note.id = `orthoNoteDico${++compteurNotes}`;
+	note.hidden = true;
+	let verifiee: string | null = null;
+	let seq = 0;
+	const afficher = (absents: readonly string[]): void => {
+		note.textContent = absents.length ? texteNote(absents) : '';
+		note.hidden = absents.length === 0;
+		if (absents.length) champ.setAttribute('aria-describedby', note.id);
+		else champ.removeAttribute('aria-describedby');
+	};
+	const verifier: VerifierChamp = async () => {
+		const valeur = champ.value;
+		if (valeur === verifiee) return null;
+		const n = ++seq;
+		const absents = await motsHorsDictionnaire(valeur);
+		if (n !== seq || champ.value !== valeur) return null;
+		if (absents === null) {
+			afficher([]);
+			return null;
+		}
+		verifiee = valeur;
+		afficher(absents);
+		return absents;
+	};
+	return { note, verifier };
 }
 
 /* Pronoms cochés d'office sur une ligne qui passe en mode verbe (#793, critère 9) : « il » et
@@ -255,6 +314,13 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 	const rowsEl = el.querySelector('#orthoRows') as HTMLElement;
 	const statutEl = el.querySelector('#orthoStatut') as HTMLElement;
 	const suivis = new WeakMap<Element, SuiviLigne>();
+	const verifs = new WeakMap<Element, VerifsLigne>();
+
+	/* Un champ quitté (#798) : sa note est mise à jour, et des mots introuvables nouvellement
+	   constatés sont annoncés dans `#orthoStatut` (critère 9) ; le focus ne bouge pas. */
+	async function verifierEtAnnoncer(verifier: VerifierChamp): Promise<void> {
+		annoncerTexte(annonceIntrouvables((await verifier()) ?? []));
+	}
 
 	/** `chargee` : ligne lue dans la liste éditée. Elle montre l'actuel du mot, sans
 	    proposition, tant que le parent ne change pas le mot (#793). */
@@ -298,11 +364,13 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		del.setAttribute('aria-label', 'Supprimer la ligne');
 
 		row.append(inMot, inComme, toggle, del);
+		const dicoMot = noteDictionnaire(inMot, 'p');
 
 		// Panneau « accords » : 4 formes fléchies facultatives.
 		const panel = document.createElement('div');
 		panel.className = 'ortho-formes';
 		panel.hidden = !aFormes;
+		const verifsFormes: VerifierChamp[] = [];
 		const mkForme = (cls: string, label: string, ph: string, val?: string) => {
 			const f = document.createElement('label');
 			f.className = 'ortho-forme';
@@ -313,7 +381,11 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			inp.value = val ?? '';
 			inp.placeholder = ph;
 			inp.setAttribute('aria-label', label);
-			f.appendChild(inp);
+			// Dans un <label>, une note en <span> : un <p> n'y est pas permis.
+			const dico = noteDictionnaire(inp, 'span');
+			inp.addEventListener('blur', () => void verifierEtAnnoncer(dico.verifier));
+			verifsFormes.push(dico.verifier);
+			f.append(inp, dico.note);
 			return f;
 		};
 		panel.append(
@@ -326,6 +398,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		// « comme dans » proposé et champs touchés (#793).
 		const suivi = creerSuiviLigne(state, { mot: inMot, comme: inComme, formes: panel }, chargee);
 		suivis.set(wrap, suivi);
+		verifs.set(wrap, { mot: dicoMot.verifier, formes: verifsFormes });
 
 		// ----- Verbe (#261) : détection + panneau de paramétrage -----
 		let mode: 'mot' | 'verbe' = data.verbe ? 'verbe' : 'mot';
@@ -530,6 +603,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			scheduleDetect();
 		});
 		inMot.addEventListener('blur', () => void detect());
+		inMot.addEventListener('blur', () => void verifierEtAnnoncer(dicoMot.verifier));
 		inMot.addEventListener('paste', onPasteMot);
 		toggle.addEventListener('click', () => {
 			panel.hidden = !panel.hidden;
@@ -565,7 +639,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		});
 		complementInput.addEventListener('input', refreshApercu);
 
-		wrap.append(row, suggest, resumeBtn, panel, verbePanel);
+		wrap.append(row, dicoMot.note, suggest, resumeBtn, panel, verbePanel);
 		if (mode === 'verbe') switchToVerbe(false); // édition d'un verbe : replié, résumé affiché
 		return wrap;
 	}
@@ -578,7 +652,9 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 	   `DELAI_ANNONCE` : c'est le cas « résumé recalculé à chaque lettre » qu'elle couvre déjà. */
 	let minuteurAnnonce: number | undefined;
 	function annoncer(effets: readonly EffetProposition[]): void {
-		const texte = texteAnnonce(effets);
+		annoncerTexte(texteAnnonce(effets));
+	}
+	function annoncerTexte(texte: string | null): void {
 		if (texte === null) return;
 		window.clearTimeout(minuteurAnnonce);
 		statutEl.textContent = '';
@@ -612,18 +688,34 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		// ligne collée comme pour chaque ligne créée (critère 4), et on annonce le tout en une
 		// fois (« 3 exemples proposés ») plutôt que ligne à ligne.
 		const effets = [suivis.get(wrap)?.proposer() ?? null];
+		const collees: Element[] = [wrap];
 		let after: Element = wrap;
 		for (const mot of lignes.slice(1)) {
 			const r = makeRow({ mot, commeDans: '' });
 			after.after(r);
 			after = r;
+			collees.push(r);
 			effets.push(suivis.get(r)?.proposer() ?? null);
 		}
 		ensureTrailingBlank();
-		annoncer(effets);
+		// Une seule annonce pour tout le collage (#798, critère 10) : les exemples proposés, puis
+		// les mots introuvables, comptés et nommés, une fois le dictionnaire consulté.
+		const texteComme = texteAnnonce(effets);
+		void Promise.all(collees.map((l) => verifs.get(l)?.mot() ?? null)).then((resultats) => {
+			const absents = [...new Set(resultats.flatMap((r) => r ?? []))];
+			const textes = [texteComme, annonceIntrouvables(absents)].filter((t) => t !== null);
+			annoncerTexte(textes.length ? textes.join('. ') : null);
+		});
 	}
 
-	initialRows.forEach((r) => rowsEl.appendChild(makeRow(r, true)));
+	for (const data of initialRows) {
+		const r = makeRow(data, true);
+		rowsEl.appendChild(r);
+		// Liste rouverte (#798, critère 8) : ses mots introuvables portent leur note d'emblée,
+		// SANS annonce. Une nouvelle liste n'a pas de ligne ici : rien n'est chargé (critère 11).
+		const v = verifs.get(r);
+		if (v) for (const verifier of [v.mot, ...v.formes]) void verifier();
+	}
 	ensureTrailingBlank();
 
 	/* Les lignes du formulaire, telles qu'elles sont À L'INSTANT : lues par l'enregistrement et

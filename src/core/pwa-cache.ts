@@ -65,8 +65,13 @@ export function normaliserManifeste(manifeste: EntreePrecache[], base: string): 
    collision de convention ferait croire à tort qu'ils sont interchangeables. */
 const PARAM_REVISION = '__lud_rev';
 
+/* Les deux motifs sont ancrés sur le chiffre du numéro de shard : les modules
+   `verbs-lookup` et `lexique-lookup`, s'ils deviennent des chunks à eux, sont du CODE, et
+   doivent être là hors ligne pour répondre « inconnu » plutôt que de manquer. */
 /** Reconnaît un shard de verbes (`assets/verbs-03-a1b2c3.js`), qu'il soit chunk JS ou JSON. */
-const RE_VERBES = /\/verbs-[^/]*$/;
+const RE_VERBES = /\/verbs-\d[^/]*$/;
+/** Reconnaît un shard du lexique (`assets/lexique-012-a1b2c3.js`, #662). */
+const RE_LEXIQUE = /\/lexique-\d[^/]*$/;
 
 /** Clé de cache d'une entrée : son URL, plus sa révision quand son nom ne la porte pas. */
 export function cleCache(e: EntreePrecache): string {
@@ -75,11 +80,12 @@ export function cleCache(e: EntreePrecache): string {
 	return `${e.url}${sep}${PARAM_REVISION}=${e.revision}`;
 }
 
-/* Le réchauffement différé, c'est le lexique des verbes : gros, nombreux, et
-   inutiles tant qu'aucune liste de dictée ne demande un verbe. Tout le reste est
-   la coquille de l'app, sans laquelle il n'y a rien à afficher. */
+/* Le réchauffement différé, ce sont les données en shards : le lexique des verbes et celui
+   des formes (#662, critère 9). Gros, nombreux, et inutiles tant qu'aucune liste de dictée
+   ne les interroge. Tout le reste est la coquille de l'app, sans laquelle il n'y a rien à
+   afficher. */
 export function estDiffere(url: string): boolean {
-	return RE_VERBES.test(url);
+	return RE_VERBES.test(url) || RE_LEXIQUE.test(url);
 }
 
 /** Sépare ce qu'on met en cache à l'installation de ce qu'on réchauffera plus tard. */

@@ -90,7 +90,7 @@ test('jouer une liste de verbe : la phrase à trou s’affiche', async ({ page }
    `materialiserVerbes`/`expanseVerbe`, core/orthographe/verbes.ts) et n'y
    figurent jamais. On seed directement une liste dont les cibles sont DÉJÀ
    matérialisées (l'état exact après un premier lancement réel du parcours),
-   sans repasser par la résolution LEFFF (asynchrone, hors sujet ici).
+   sans repasser par la résolution du lexique (asynchrone, hors sujet ici).
    « je mange » / « il mange » (présent, personnes 0 et 2) sont homophones :
    exactement le cas que le critère 2 doit garder distinguable. ============================================================ */
 const LESSON_RELECTURE_VERBE = 'l-e2e-relecture-verbe';

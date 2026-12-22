@@ -67,7 +67,7 @@ beforeEach(() => {
 /* ---------- Un profil avec une liste « je mange » / « il mange » ----------
    Les cibles verbe sont matérialisées par `expanseVerbe` (pure, formes fournies en
    entrée) plutôt que par `materialiserVerbes` : on ne fait pas dépendre un gate
-   d'accessibilité de la résolution LEFFF (asynchrone, chargée par shards), alors que la
+   d'accessibilité de la résolution du lexique (asynchrone, chargée par shards), alors que la
    banque obtenue est la même — mêmes ids, même contexte. Patron repris de
    `tests/ortho-taches-libelles.test.ts`. */
 const FORMES_MANGER: FormesConjuguees = [

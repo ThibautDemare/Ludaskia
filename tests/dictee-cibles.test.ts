@@ -12,7 +12,7 @@
      - critère 23 [négatif] : lire une leçon pour la dictée ne crée RIEN en banque
        ni dans l'index de dédup, même pour une leçon prédéfinie jamais jouée —
        contrairement à `motsDeLecon`, qui matérialise.
-   Le lexique (LEFFF) est chargé pour de vrai, comme dans `orthographe.test.ts`.
+   Le lexique (Grammalecte) est chargé pour de vrai, comme dans `orthographe.test.ts`.
    Indices de pronoms : 0 je, 1 tu, 2 il, 3 nous, 4 vous, 5 ils.
    ============================================================ */
 import { beforeEach, describe, expect, it } from 'vitest';

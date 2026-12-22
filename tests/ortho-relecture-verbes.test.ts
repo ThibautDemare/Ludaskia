@@ -19,7 +19,7 @@
      des mots attendus (`motsAttendusLecon` : `[...simples, ...verbes]`) ;
    - l'ordre INTERNE aux verbes (verbe, puis temps, puis pronom) est celui dans lequel les
      cibles sont réellement matérialisées en banque — ce que le test de concordance
-     ci-dessous vérifie contre `materialiserVerbes` (LEFFF réel) plutôt que contre un
+     ci-dessous vérifie contre `materialiserVerbes` (lexique réel) plutôt que contre un
      calcul jumeau, sans quoi une divergence entre énumération et banque rendrait la
      relecture muette sans qu'aucun test ne bouge ;
    - le COMPTE de cartes attendu est croisé avec le `nbMots` annoncé par le catalogue,
@@ -64,7 +64,7 @@ function instantaneStockage(): Record<string, string | null> {
 	return out;
 }
 
-/* Laisse tourner deux tours de boucle d'événements : une résolution LEFFF lancée en
+/* Laisse tourner deux tours de boucle d'événements : une résolution du lexique lancée en
    arrière-plan (import dynamique d'un shard) aurait le temps de retomber sur la banque. */
 async function laisserTournerLAsync(): Promise<void> {
 	await new Promise((r) => setTimeout(r, 0));
@@ -72,7 +72,7 @@ async function laisserTournerLAsync(): Promise<void> {
 }
 
 /* ============================================================
-   idsCiblesVerbes — énumérer les cibles d'une liste de verbes, sans LEFFF
+   idsCiblesVerbes — énumérer les cibles d'une liste de verbes, sans lexique
    ============================================================ */
 describe('idsCiblesVerbes — cibles d’une liste de verbes configurés', () => {
 	it('existe et s’appelle sans état ni lexique', () => {
@@ -136,7 +136,7 @@ describe('idsCiblesVerbes — cibles d’une liste de verbes configurés', () =>
    Une énumération juste « dans l'absolu » mais décalée de ce que `materialiserVerbes`
    écrit vraiment laisserait la relecture vide sans rien casser d'autre.
    ============================================================ */
-describe('idsCiblesVerbes vs matérialisation réelle (LEFFF)', () => {
+describe('idsCiblesVerbes vs matérialisation réelle (lexique)', () => {
 	it('énumère EXACTEMENT les clés que materialiserVerbes écrit en banque, dans le même ordre', async () => {
 		const st = emptyOrthoState();
 		const config = [verbe('manger', [0, 2], 'une pomme'), verbe('aimer', [1])];

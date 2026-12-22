@@ -2004,7 +2004,7 @@ jouable. La couche UI (`ui/etayage-panneau.ts` et les visuels par moteur de
   aménagement de profil, une liste de dictée créée, ou la clé globale
   `ludaskia_encadrant_lock`). Consommé par le réchauffement du cache hors-ligne
   (`ui/pwa.ts`, cf. [Rendu & interactions](ui.md) — ne pas imposer les données différées
-  (~150 Ko gzip de verbes, et ~2,15 Mo de lexique dès qu'un écran l'importera) à un
+  (~150 Ko gzip de verbes, et ~2,1 Mo de lexique dès qu'un écran l'importera) à un
   visiteur qui ne reviendra pas) et par le rappel de sauvegarde ci-dessous.
 - **`rappel-sauvegarde.ts`** — cadence de l'encart **« Pour les parents »** de
   l'accueil (rendu dans `ui/rappel-sauvegarde.ts`, cf. [Rendu &

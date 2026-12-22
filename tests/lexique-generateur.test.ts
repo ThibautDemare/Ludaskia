@@ -6,7 +6,8 @@
    (en-tête libre, ligne de titres, 20 colonnes ; colonnes lues décrites par `lireLignes`
    de `tools/lexique/grammalecte.mjs`). Les lignes reprennent des étiquettes RELEVÉES dans
    Grammalecte 7.7 (`nom adj mas sg`, `nom epi pl`, `adj epi`, `mas inv`, `npr epi inv`,
-   `mg loc.cj`, sous-dictionnaires `*`, `M`, `R`) ; les fréquences sont choisies pour
+   `prn mas inv`, `patr epi inv`, `mg loc.cj`, sous-dictionnaires `*`, `M`, `R`) ; les
+   fréquences sont choisies pour
    départager. Attendus dérivés des critères gelés et du format écrit dans l'en-tête de
    `src/data/francais/lexique-lookup.ts` :
      `{ tables: [[ms, fs, mp, fp], …], formes: { "<forme>": [indices de tables] } }`.
@@ -208,6 +209,20 @@ const LIGNES: Ligne[] = [
 	// noms propres : exclus (critère 1).
 	['Paris', 'Paris', 'npr epi inv', '*', 8],
 	['Lyon', 'Lyon', 'npr mas sg', '*', 7],
+	// prénoms (`prn`) et patronymes (`patr`) : noms propres aussi, exclus (critère 1).
+	['Tim', 'Tim', 'prn mas inv', '*', 6],
+	['Léa', 'Léa', 'prn fem inv', '*', 5],
+	['Dupont', 'Dupont', 'patr epi inv', '*', 6],
+	// homographe en minuscule : « Pierre » prénom, « pierre » nom commun.
+	['Pierre', 'Pierre', 'prn mas inv', '*', 8],
+	['pierre', 'pierre', 'nom fem sg', '*', 7],
+	['pierres', 'pierre', 'nom fem pl', '*', 7],
+	// même forme exacte, ligne de nom propre ET ligne `nom` (relevées dans Grammalecte 7.7) :
+	// « Galilée » prénom et région, « Hollande » patronyme et région.
+	['Galilée', 'Galilée', 'prn mas inv', '*', 6],
+	['Galilée', 'Galilée', 'nom fem inv', '*', 6],
+	['Hollande', 'Hollande', 'patr epi inv', '*', 7],
+	['Hollande', 'Hollande', 'nom fem inv', '*', 7],
 ];
 
 const DONNEES_TSV = LIGNES.map(versTsv);
@@ -273,6 +288,27 @@ describe('construireLexique — critère 1 : toutes les formes, noms propres exc
 		expect(dansLesTables).not.toContain('Lyon');
 		// Témoin : les autres lignes de la fixture sont bien là (le filtre n'est pas global).
 		expect(cles).toContain('chat');
+	});
+
+	// Grammalecte range les noms propres sous TROIS étiquettes de tête : `npr`, `prn`, `patr`.
+	it('critère 1 : une ligne `prn` (prénom) ou `patr` (patronyme) n’apparaît ni comme clé ni dans un tableau', async () => {
+		const lex = await construire(TEXTE);
+		const cles = toutesLesCles(lex);
+		const dansLesTables = lex.shards.flatMap(({ contenu }) => contenu.tables.flat(2));
+		for (const propre of ['Tim', 'Léa', 'Dupont', 'Pierre']) {
+			expect.soft(cles, propre).not.toContain(propre);
+			expect.soft(dansLesTables, propre).not.toContain(propre);
+		}
+	});
+
+	it('critère 1 : un nom commun homographe d’un prénom ou d’un patronyme reste connu par sa ligne `nom`', async () => {
+		const lex = await construire(TEXTE);
+		// Casse différente : « pierre » reste, seul « Pierre » part.
+		expect(tablesDe(lex, 'pierre')).toEqual([[[], ['pierre'], [], ['pierres']]]);
+		// Même forme exacte : seule la ligne `nom fem inv` compte. Une case masculine
+		// trahirait la ligne de nom propre (`prn mas inv`, `patr epi inv`).
+		expect(tablesDe(lex, 'Galilée')).toEqual([[[], ['Galilée'], [], ['Galilée']]]);
+		expect(tablesDe(lex, 'Hollande')).toEqual([[[], ['Hollande'], [], ['Hollande']]]);
 	});
 });
 

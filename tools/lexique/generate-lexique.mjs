@@ -14,7 +14,8 @@
  *
  * Règles (critères de #662) :
  *   - Toutes les formes, tous sous-dictionnaires (traditionnelle, rectifiée, rares), sauf
- *     les noms propres (`npr`).
+ *     les noms propres : lignes `npr`, `prn` (prénoms) et `patr` (patronymes). Le filtre
+ *     est par LIGNE : une forme qui a aussi une ligne `nom` (« Galilée ») reste, par elle.
  *   - Tableau nom/adjectif : les lignes `nom` / `adj` d'un même lemme et d'une même catégorie
  *     (« nom », « adj », « nom adj »), sans regarder genre ni nombre. `epi` remplit les deux
  *     genres, `inv` les deux nombres. Dans une case, la forme la plus fréquente d'abord, puis
@@ -47,6 +48,8 @@ export function normaliserForme(mot) {
 /* Cases d'un tableau, dans l'ordre du format : masculin singulier, féminin singulier,
    masculin pluriel, féminin pluriel. */
 const CASES = ['ms', 'fs', 'mp', 'fp'];
+/* Étiquettes de tête d'une ligne de nom propre (critère 1) : nom propre, prénom, patronyme. */
+const NOMS_PROPRES = new Set(['npr', 'prn', 'patr']);
 
 /* Cases que remplit une ligne nom/adjectif, d'après son genre et son nombre. */
 function casesDe(tags) {
@@ -65,7 +68,7 @@ function collecter(texte) {
 	const entrees = new Map();
 	for (const l of lireLignes(texte)) {
 		const tags = l.etiquettes.split(' ');
-		if (tags[0] === 'npr') continue;
+		if (NOMS_PROPRES.has(tags[0])) continue;
 		const forme = normaliserForme(l.flexion);
 		if (!forme) continue;
 		frequences.set(forme, Math.max(frequences.get(forme) ?? 0, l.indice));

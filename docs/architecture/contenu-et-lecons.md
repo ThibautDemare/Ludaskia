@@ -538,7 +538,11 @@ cache) passe par le mécanisme partagé `francais/shards.ts` (cf. ci-dessous).
 #### `francais/lexique-lookup.ts` + `francais/lexique/` (#662)
 
 Le **lexique des formes du français** : **toutes** les formes du lexique Grammalecte 7.7
-(MPL 2.0), **noms propres exceptés**, en **orthographe traditionnelle et rectifiée**. Même
+(MPL 2.0), **noms propres exceptés**, en **orthographe traditionnelle et rectifiée**. Un nom
+propre, pour Grammalecte, est une ligne étiquetée `npr`, `prn` (prénom) ou `patr`
+(patronyme) : le filtre est **par ligne**, si bien qu'une forme qui a aussi une ligne `nom`
+(« Galilée ») reste, par elle, et qu'un homographe en minuscule (« pierre », « rose ») n'est
+pas touché. Même
 source épinglée que les verbes. **Pré-généré au build** par `tools/lexique/generate-lexique.mjs`
 (`npm run lexique:gen`) en shards JSON `lexique-NNN.json` + `manifest.json` + `ATTRIBUTION.md`
 (notice MPL). Aucun consommateur dans l'app pour l'instant (#798 : validation des listes,
@@ -564,19 +568,21 @@ source épinglée que les verbes. **Pré-généré au build** par `tools/lexique
   générateur, comme la comparaison de clés (chaînes NFC brutes, jamais `localeCompare`) :
   sinon la dichotomie échoue en silence.
 - **`connu` ne veut pas dire « mot ».** Grammalecte contient 29 clés sans aucune lettre
-  (« ! », « $ », « ( »…) et 8 054 clés à majuscule initiale qui ne sont pas des noms propres
-  (sigles, symboles, formules : « ZnWO₄ »). Elles sont gardées (critère 1 : toute forme, noms
-  propres exceptés). Un appelant qui découpe une saisie en mots (#798) doit **écarter lui-même
-  les jetons sans lettre**, comme le fait le gate des banques.
+  (« ! », « $ », « ( »…) et 3 885 clés à majuscule initiale qui ne viennent pas d'une ligne de
+  nom propre : sigles, symboles, formules (« ZnWO₄ »), et des noms de lieux que Grammalecte
+  range parmi les noms communs (« France », « Loire »). Elles sont gardées (critère 1 : toute
+  forme, noms propres exceptés). Un appelant qui découpe une saisie en mots (#798) doit
+  **écarter lui-même les jetons sans lettre**, comme le fait le gate des banques.
 
 **Mécanisme partagé** : `tools/lexique/shards.mjs` (build : `comparerCles`, `decouper`,
 `ecrireJeu`) et `francais/shards.ts` (runtime : `fichierPour`, `chargeurDeShards`) servent les
 deux jeux, lexique et verbes. Un shard est `{ tables, formes }` ; `formes` associe chaque forme
 aux indices de ses tables (`[]` pour un verbe, un adverbe, un mot grammatical).
 
-**Poids mesuré** (critère 11) : 473 089 formes, dont 3 166 ambiguës ; 67 701 tableaux
-nom/adjectif distincts ; **119 fichiers** de 4 000 formes ; **12,17 Mo bruts** dans le dépôt,
-**2,15 Mo gzip** au total, 18 Ko gzip en moyenne, **37,8 Ko gzip** pour le plus gros fichier.
+**Poids mesuré** (critère 11) : 468 920 formes, dont 3 166 ambiguës ; 67 701 tableaux
+nom/adjectif distincts ; **118 fichiers** de 4 000 formes ; **12,10 Mo bruts** dans le dépôt,
+**2,12 Mo gzip** au total, 18 Ko gzip en moyenne, **50,9 Ko gzip** pour le plus gros fichier
+(`lexique-000`, qui porte les clés à majuscule).
 Génération : ~25 s. Les fichiers ne sont **pas encore dans `dist`** : Vite n'émet un shard que
 si un module l'importe, et aucun écran ne le fait avant #798 / #794. Une fois émis, ils sont
 **différés** du précache du service worker (cf. [Build & déploiement](build-et-deploiement.md)).

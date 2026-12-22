@@ -17,7 +17,11 @@
      « vieilles » ; « gris » `mas inv`, « grise », « grises » ;
    - « presqu’île »/« presqu’îles » `nom fem`, « aujourd’hui » `adv`, « l’ », « qu’ » :
      apostrophe typographique dans la source ;
-   - « Paris » : `npr` (nom propre, exclu par le critère 1) ; « paris » : pluriel de pari.
+   - « Paris » : `npr` (nom propre, exclu par le critère 1) ; « paris » : pluriel de pari ;
+   - « Tim », « Léa », « Pierre », « Rose » : `prn` seulement ; « Dupont », « Rousseau » :
+     `patr` seulement (noms propres aussi, critère 1) ; « pierre » `nom fem`, « rose »
+     `nom adj epi` ; « Galilée » `prn mas inv` ET `nom fem inv`, « Hollande » `patr epi inv`
+     ET `nom fem inv`.
 
    L'échec de chargement (critère 7) a son propre fichier, `lexique-echec-chargement.test.ts` :
    il remplace le module `shards` pour tout le fichier, alors que celui-ci lit le vrai.
@@ -92,6 +96,23 @@ describe('appartenance — critère 1 : toute forme du lexique, noms propres exc
 	it('absents : « coeur » (sans ligature), « dis-moi », « Paris » (nom propre)', async () => {
 		for (const mot of ['coeur', 'dis-moi', 'Paris'])
 			expect(await appartenance(mot), mot).toBe('absent');
+	});
+
+	// Critère 1 : un prénom (`prn`) ou un patronyme (`patr`) est un nom propre comme un `npr`.
+	it('absents : prénoms « Tim », « Léa », « Pierre », « Rose » ; patronymes « Dupont », « Rousseau »', async () => {
+		for (const mot of ['Tim', 'Léa', 'Pierre', 'Rose', 'Dupont', 'Rousseau'])
+			expect.soft(await appartenance(mot), mot).toBe('absent');
+	});
+
+	// Critère 1, garde-fou : exclure les noms propres ne doit pas emporter le nom commun.
+	it('connus : noms communs homographes d’un prénom ou d’un patronyme', async () => {
+		for (const mot of [
+			'rose', // `nom adj epi`, homographe du prénom « Rose »
+			'pierre', // `nom fem`, homographe du prénom « Pierre »
+			'Galilée', // même forme exacte : `prn mas inv` ET `nom fem inv` (la région)
+			'Hollande', // même forme exacte : `patr epi inv` ET `nom fem inv` (la région)
+		])
+			expect(await appartenance(mot), mot).toBe('connu');
 	});
 });
 

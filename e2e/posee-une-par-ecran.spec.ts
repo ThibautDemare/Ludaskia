@@ -16,7 +16,7 @@
    ============================================================ */
 import { test, expect, type Page } from '@playwright/test';
 import { watchErrors, gotoHash, horsDecembre, seedAideVue } from './helpers';
-import { codeDe, decoderResultat, envoiRunnerDe } from './partage-fixtures';
+import { codeDe, decoderResultat, envoiBilanDe, envoiRunnerDe } from './partage-fixtures';
 
 const CE2 = 'calc-addition-posee';
 const NB = 4; // opérations par série (critère 2)
@@ -614,3 +614,154 @@ for (const [lecon, signe] of [
 		expect(errors).toEqual([]);
 	});
 }
+
+/* ---------- critère 11 (amendement du 22/12/2026) : résultat juste, lignes intermédiaires vides ---------- */
+
+/** Produit de l'opération affichée, dérivé des `data-pose-*` (jamais des cases). */
+async function produitAffiche(page: Page): Promise<number> {
+	const g = page.locator('#poseeGrille [data-pose-a], #poseeGrille[data-pose-a]').first();
+	return Number(await g.getAttribute('data-pose-a')) * Number(await g.getAttribute('data-pose-b'));
+}
+
+/** Indices des cases des lignes intermédiaires : toutes sauf les derniers chiffres (le résultat). */
+async function indicesLignes(page: Page): Promise<number[]> {
+	const n = (await reponses(page)).length;
+	const nbLignes = n - String(await produitAffiche(page)).length;
+	return Array.from({ length: nbLignes }, (_, i) => i);
+}
+
+/** Passe d'écran en écran (« Je ne sais pas ») jusqu'à une multiplication à deux chiffres au
+ *  multiplicateur (~40 % des tirages) ; sinon relance une série neuve, 8 séries au plus. */
+async function allerAUneOperationADeuxChiffres(page: Page): Promise<void> {
+	for (let serie = 0; serie < 8; serie++) {
+		if (serie > 0) {
+			await gotoHash(page, 'accueil');
+			await gotoHash(page, 'lecon-calc-multiplication-posee');
+			await expect(page.locator('#sheets .posee-runner')).toBeVisible();
+			await expect(progression(page)).toContainText(`1 / ${NB}`);
+		}
+		for (let n = 1; n <= NB; n++) {
+			const g = page.locator('#poseeGrille [data-pose-b], #poseeGrille[data-pose-b]').first();
+			if (Number(await g.getAttribute('data-pose-b')) >= 10) return;
+			await page.locator('#leconPasser').click();
+			await page.locator(SUITE).click();
+		}
+	}
+	throw new Error('aucune multiplication à deux chiffres en 8 séries');
+}
+
+test('#808 critère 11 (amendé) : résultat juste, lignes intermédiaires vides = « À revoir » ET UNE entrée au journal', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrir(page, 'calc-multiplication-posee');
+	await allerAUneOperationADeuxChiffres(page);
+	const produit = await produitAffiche(page);
+	const lignes = await indicesLignes(page);
+	expect(lignes.length, 'la grille doit avoir des lignes intermédiaires').toBeGreaterThan(0);
+	await jouer(page, { vides: lignes });
+	await expect(page.locator(`${VERDICT}.posee-a-revoir`)).toBeVisible();
+
+	await gotoHash(page, 'encadrant');
+	const carte = page.locator('.enc-err-lecon');
+	await expect(carte).toHaveCount(1);
+	await carte.locator('.enc-err-sum').click();
+	// Entrée « sans tentative » du « Je ne sais pas » précédent exclue : on ne compte que la nôtre.
+	// Les entrées « sans tentative » des écrans passés plus haut sont exclues : seule la nôtre.
+	const item = carte.locator('.enc-err-item:not(.enc-err-item--passe)');
+	await expect(item).toHaveCount(1);
+	const sep = '[\\s\\u00a0\\u202f]*';
+	await expect(item.locator('.enc-err-q')).toHaveText(new RegExp(`\\d${sep}[×x]${sep}\\d`));
+	// Libellé intentionnel : la mention « une ligne du calcul est fausse » est l'objet du contrat.
+	await expect(item.locator('.enc-err-donnee')).toHaveText(
+		new RegExp(`${produit}.*une ligne du calcul est fausse`),
+	);
+	await expect(item.locator('.enc-err-bonne')).toContainText(String(produit));
+	expect(errors).toEqual([]);
+});
+
+test('#808 critère 11 (amendé), séance partagée : résultat juste, lignes vides = faux, réponse donnée avec la mention, pas le résultat nu', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const code = await codeDe(
+		envoiRunnerDe('calc-multiplication-posee', undefined, [
+			{ type: 'posed', op: 'x', a: 34, b: 12 },
+		]),
+	);
+	await gotoHash(page, `envoi/${code}`);
+	await page.locator('#partageCommencer').click();
+	await expect(page.locator('#sheets .posee-runner')).toBeVisible();
+	const lignes = await indicesLignes(page);
+	expect(lignes.length).toBeGreaterThan(0);
+	await remplir(page, { vides: lignes });
+	await page.locator('#poseeValider').click();
+	await expect(page.locator('#partageFin')).toBeVisible();
+
+	const lien = await page.locator('#partageLien').inputValue();
+	const r = await decoderResultat(lien.slice(lien.indexOf('#resultat/') + '#resultat/'.length));
+	if (!r.ok) throw new Error(`résultat non décodable : ${r.raison}`);
+	expect(r.valeur.reponses).toHaveLength(1);
+	expect(r.valeur.reponses[0].statut).toBe('faux');
+	expect(r.valeur.reponses[0].saisie).toContain('408');
+	// Libellé intentionnel : la mention est l'objet du contrat (le résultat nu « 408 » est le défaut).
+	expect(r.valeur.reponses[0].saisie).toContain('une ligne du calcul est fausse');
+	expect(errors).toEqual([]);
+});
+
+/* ---------- critère 11 (amendé), bilan joué en fiche ---------- */
+
+/** 34 × 12 envoyé en bilan (joué en fiche), joué : `lignes` / `resultat` fixent la bonne ou fausse saisie. */
+async function jouerFiche(page: Page, lignesJustes: boolean, resultatJuste: boolean) {
+	await preparer(page);
+	const code = await codeDe(
+		envoiBilanDe([
+			{ lecon: 'calc-multiplication-posee', exercices: [{ type: 'posed', op: 'x', a: 34, b: 12 }] },
+		]),
+	);
+	await gotoHash(page, `envoi/${code}`);
+	await page.locator('#partageCommencer').click();
+	const champs = page.locator('.partage-item input.posee-input[data-answer]');
+	await expect(champs.first()).toBeVisible();
+	const bonnes = await champs.evaluateAll((els) => els.map((e) => e.getAttribute('data-answer')!));
+	const nbLignes = bonnes.length - '408'.length;
+	expect(nbLignes).toBeGreaterThan(0);
+	for (let i = 0; i < bonnes.length; i++) {
+		const ligne = i < nbLignes;
+		if (ligne && !lignesJustes) continue;
+		// Résultat faux : le dernier chiffre est décalé (408 -> 409).
+		const faux = !ligne && !resultatJuste && i === bonnes.length - 1;
+		await champs.nth(i).fill(faux ? String((Number(bonnes[i]) + 1) % 10) : bonnes[i]);
+	}
+	await page.locator('#partageFini').click();
+	await expect(page.locator('#partageFin')).toBeVisible();
+	const lien = await page.locator('#partageLien').inputValue();
+	const r = await decoderResultat(lien.slice(lien.indexOf('#resultat/') + '#resultat/'.length));
+	if (!r.ok) throw new Error(`résultat non décodable : ${r.raison}`);
+	expect(r.valeur.reponses).toHaveLength(1);
+	return r.valeur.reponses[0];
+}
+
+test('#808 critère 11 (amendé), fiche partagée : lignes vides, résultat juste = faux, « 408 (une ligne du calcul est fausse) »', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const rep = await jouerFiche(page, false, true);
+	expect(rep.statut).toBe('faux');
+	// Libellé intentionnel : la mention est l'objet du contrat.
+	expect(rep.saisie).toContain('408');
+	expect(rep.saisie).toContain('une ligne du calcul est fausse');
+	expect(rep.saisie).not.toContain('incomplet');
+	expect(errors).toEqual([]);
+});
+
+test('#808 critère 11 (amendé), fiche partagée : lignes justes, résultat faux = « 409 » seul, sans les chiffres des lignes', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const rep = await jouerFiche(page, true, false);
+	expect(rep.statut).toBe('faux');
+	expect(rep.saisie.replace(/\s/g, '')).toBe('409');
+	expect(errors).toEqual([]);
+});

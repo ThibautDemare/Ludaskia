@@ -221,7 +221,8 @@ export function entreesGrillesCm1(
 }
 
 /** Journal des opérations posées corrigées (#391) : au CE2, les cellules-chiffres d'une même
-    grille (`groupe`) donnent UNE entrée « a op b » quand le résultat tenté est faux — jamais
+    grille (`groupe`) donnent UNE entrée « a op b » quand le résultat tenté est faux, ou juste
+    sous une ligne intermédiaire fausse ou vide (`posedLigne`, #808) — jamais
     une par chiffre, illisible pour le parent (agrégation pure, `analyserResultatPosee`) ; au
     CM1, une entrée par ligne fausse et une pour l'addition (`entreesGrillesCm1`). Seule source
     de ces entrées : la fiche et le runner « une opération par écran » (#808, critère 11)
@@ -235,7 +236,16 @@ export function entreesJournalPosees(
 		string,
 		{ operation: string; attendue: string; lessonId: string | null; cells: CellulePosee[] }
 	>();
+	// Lignes intermédiaires d'une multiplication CE2 (#808) : par grille, à côté du résultat.
+	const lignes = new Map<string, { saisie: string; correct: boolean }[]>();
 	scored.forEach((s) => {
+		const ligne = s.item?.posedLigne;
+		if (ligne) {
+			const l = lignes.get(ligne.groupe) ?? [];
+			l.push({ saisie: s.saisie, correct: statuses[s.id] === 'correct' });
+			lignes.set(ligne.groupe, l);
+			return;
+		}
 		const pr = s.item?.posedResult;
 		if (!pr || s.item?.posedGrille) return;
 		let g = posees.get(pr.groupe);
@@ -250,8 +260,8 @@ export function entreesJournalPosees(
 		}
 		g.cells.push({ pos: pr.pos, saisie: s.saisie, correct: statuses[s.id] === 'correct' });
 	});
-	const ce2 = [...posees.values()].flatMap((g) => {
-		const res = analyserResultatPosee(g.cells);
+	const ce2 = [...posees].flatMap(([groupe, g]) => {
+		const res = analyserResultatPosee(g.cells, lignes.get(groupe));
 		return res.journaliser
 			? [{ text: g.operation, donnee: res.donnee, attendue: g.attendue, lessonId: g.lessonId }]
 			: [];
@@ -366,16 +376,19 @@ export function verify() {
 	// Multiplication CM1 (#800) : une ligne laissée sans ses zéros de décalage est une erreur
 	// (critère 4) sans qu'aucune case ne soit « fausse » — les cases vides restent neutres au
 	// score (#467). C'est donc le diagnostic des lignes, pas le statut des cases, qui dit s'il
-	// y a quelque chose à journaliser pour ces grilles.
-	const entreesCm1 = entreesGrillesCm1(scored, currentLessonId);
-	const aDesErreurs = Object.values(statuses).some((st) => st === 'wrong') || entreesCm1.length > 0;
+	// y a quelque chose à journaliser pour ces grilles. Même chose au CE2 pour une ligne
+	// intermédiaire laissée vide sous un résultat juste (#808, critère 11).
+	const entreesPosees = entreesJournalPosees(scored, statuses, currentLessonId);
+	const aDesErreurs =
+		Object.values(statuses).some((st) => st === 'wrong') || entreesPosees.length > 0;
 	if (recordable && aDesErreurs && !getSessionErreursLoggees()) {
 		setSessionErreursLoggees(true);
 		// Champs simples : une entrée par réponse fausse. Les cellules d'opération posée
-		// (posedResult) sont exclues ici et agrégées ci-dessous (une entrée par opération) ;
-		// celles d'une grille CM1 (posedGrille) le sont ligne par ligne, plus bas.
+		// (posedResult, et posedLigne au CE2) sont exclues ici et agrégées ci-dessous (une entrée
+		// par opération) ; celles d'une grille CM1 (posedGrille) le sont ligne par ligne, plus bas.
 		scored.forEach((s) => {
-			if (statuses[s.id] !== 'wrong' || s.item?.posedResult || s.item?.posedGrille) return;
+			if (statuses[s.id] !== 'wrong') return;
+			if (s.item?.posedResult || s.item?.posedLigne || s.item?.posedGrille) return;
 			capterErreur({
 				text: s.item?.text ?? '',
 				figure: s.item?.figure,
@@ -390,8 +403,7 @@ export function verify() {
 			});
 		});
 		// Opérations posées : une entrée par opération (CE2), par ligne (CM1).
-		for (const e of entreesJournalPosees(scored, statuses, currentLessonId))
-			capterErreur({ ...e, mode: currentMode! });
+		for (const e of entreesPosees) capterErreur({ ...e, mode: currentMode! });
 	}
 	// Sous chaque grille CM1 fausse, ce qu'il faut revoir, en mots d'enfant (critère 6).
 	// Posé ici, après les liens d'étayage : il s'intercale entre la grille et le lien.

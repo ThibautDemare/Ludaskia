@@ -75,7 +75,7 @@ import { scoreItems } from '../core/scoring';
 import { activeProfile } from '../core/profiles';
 import { icon } from './icon';
 import { capterErreur } from './erreur-capture';
-import { saisieLisibleItem } from '../core/erreur-representation';
+import { analyserResultatPosee, saisieLisibleItem } from '../core/erreur-representation';
 import { journalGrillesCm1 } from './posee-cm1';
 import { bindConsigneTts } from './consigne-tts';
 import { annoncer, causeRefus, copierTexte, urlDuLien } from './lien-partage';
@@ -518,7 +518,19 @@ function terminer(el: HTMLElement): void {
 		);
 		const verdict = statutItem(champs, jnsp);
 		const posed = items[i]?.item.posed;
-		if (verdict.statut !== 'faux' || posed?.variante !== 'cm1' || posed.op !== 'x') return verdict;
+		if (verdict.statut !== 'faux' || !posed) return verdict;
+		if (posed.variante !== 'cm1') {
+			// Opération posée CE2 (#808, critère 11) : l'adulte lit le RÉSULTAT écrit, jamais
+			// mêlé aux chiffres des lignes intermédiaires (qui n'ont pas de rang) ; une ligne
+			// fausse ou vide sous un résultat juste le dit, comme au journal de la fiche.
+			const resultat = champs.flatMap((c) => (c.pos === undefined ? [] : [{ ...c, pos: c.pos }]));
+			const lignes = champs.filter((c) => c.pos === undefined);
+			return {
+				...verdict,
+				saisie: analyserResultatPosee(resultat, lignes).donnee || '(incomplet)',
+			};
+		}
+		if (posed.op !== 'x') return verdict;
 		// Multiplication CM1 (#800) : l'adulte lit le RÉSULTAT écrit (les lignes n'en font pas
 		// partie), et le journal reçoit une entrée par ligne fausse, par le même découpage que
 		// la fiche ordinaire (`journalGrillesCm1`), sur les champs lus de cette question.

@@ -123,7 +123,10 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   cellules du RÉSULTAT (pas les retenues ni les produits partiels) : `posedGridHTML`
   y pose un `groupe` stable (id de grille dérivé du compteur de rendu) que le journal
   d'erreurs (`ui/session.ts`) regroupe en **une** entrée par opération plutôt qu'une
-  par chiffre (cf. `erreur-representation.ts` ci-dessous). **Disposition extraite**
+  par chiffre (cf. `erreur-representation.ts` ci-dessous). Au CE2, les cases des lignes
+  intermédiaires d'une multiplication portent **`posedLigne`** (#808, `{groupe}`) : elles
+  rejoignent l'entrée de leur opération (une ligne fausse ou vide sous un résultat juste la
+  rend fausse). **Disposition extraite**
   (#490) : `dispositionPosee(spec)` calcule cette grille par RÔLE de cellule
   (`CellulePosee`/`RangeePosee`/`DispositionPosee`, sans une ligne de HTML) et
   **`poseeGrilleHTML`** l'enveloppe — factorisation qui permet au panneau d'étayage
@@ -2092,8 +2095,12 @@ jouable. La couche UI (`ui/etayage-panneau.ts` et les visuels par moteur de
   (indépendant de `erreurs-journal.ts`) : **`analyserResultatPosee(cells)`** agrège les
   cellules-chiffres du RÉSULTAT d'UNE opération posée en une seule entrée (rien si la
   grille est vierge ou entièrement juste ; `donnee` reconstruit le nombre dans l'ordre
-  des positions, ou `'(incomplet)'` si des cellules manquent) — consommé par
-  `ui/session.ts:verify` ; **`journalMultiplication(a, b, saisie)`** (#800) fait l'inverse au
+  des positions, ou `'(incomplet)'` si des cellules manquent). Second argument `lignes`
+  (#808) : les lignes intermédiaires d'une multiplication CE2 ; fausses ou vides sous un
+  résultat juste, elles donnent une entrée « 408 (une ligne du calcul est fausse) »
+  (`LIGNE_DU_CALCUL_FAUSSE`, même formule que le parcours de bilan), et des lignes écrites
+  sous un résultat vide une entrée « (incomplet) ». Consommé par `ui/session.ts`
+  (`entreesJournalPosees`, fiche et runner) et par la fiche de bilan partagée ; **`journalMultiplication(a, b, saisie)`** (#800) fait l'inverse au
   CM1 : **une entrée par ligne fausse** (« 389 × 804 : ligne de 389 × 8 », réponse donnée
   qualifiée « décalage faux » / « calcul faux ») plus une pour l'addition si elle est fausse,
   À LA PLACE de l'entrée unique du résultat ; le CE2 est inchangé. Un seul helper, appelé par

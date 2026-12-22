@@ -107,6 +107,10 @@ export interface Item {
 	// `groupe` et en tire une entrée par ligne fausse (`journalMultiplication`) au lieu de
 	// l'entrée unique du CE2. Les opérandes y sont parce que l'item d'une case ne les a pas.
 	posedGrille?: { groupe: string; a: number; b: number };
+	// Journal d'une multiplication posée CE2 (#808, critère 11) : posé sur les cases notées
+	// HORS résultat (lignes intermédiaires). L'entrée reste unique par opération, mais une
+	// ligne fausse ou vide sous un résultat juste la rend fausse (`analyserResultatPosee`).
+	posedLigne?: { groupe: string };
 	// Division posée (#801) repliée hors de son runner : à l'écran, une question sur le
 	// quotient (`text`, `answer`) ; sur PAPIER, la potence elle-même, vide sur la feuille et
 	// complète au corrigé (`renderItem`, `potencePapierHTML`). Même parti pris que `liste`.
@@ -978,9 +982,11 @@ function posedGridHTML(spec: PosedSpec, ctx: RenderContext): SafeHtml {
 					return html`<span class="posee-cell posee-input posee-corrige">${c.chiffre}</span>`;
 				const id = nextInputId(ctx);
 				const item: Item = { text: '', answer: Number(c.chiffre), kind: 'num' };
-				// Seules les cellules du RÉSULTAT sont taguées pour le journal (#391).
+				// Journal (#391) : les cellules du RÉSULTAT agrégées en une entrée ; au CE2, les lignes
+				// intermédiaires y entrent comme `posedLigne` (#808) ; au CM1, toute la grille (#800).
 				if (c.resultat) item.posedResult = { groupe, operation, attendue, pos: c.resultat.pos };
 				if (cm1) item.posedGrille = { groupe, a: spec.a, b: spec.b };
+				else if (!c.resultat) item.posedLigne = { groupe };
 				ctx.items[id] = item;
 				// CM1 : la case dit sa ligne (`data-ligne`, ordre de saisie de droite à gauche,
 				// ligne après ligne) ; le résultat d'une grille à plusieurs lignes vient après.

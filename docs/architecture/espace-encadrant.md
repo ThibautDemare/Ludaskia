@@ -755,7 +755,8 @@ avec la révision espacée, cf. [Rendu & interactions](ui.md)). Ignore une erreu
 rattachée ou sans énoncé affichable (rien à regrouper/montrer). Les formats **composites** délèguent leur mise en forme à
 `core/erreur-representation.ts` (pur) : une opération posée agrège les cellules-chiffres du
 résultat (`Item.posedResult`) en **une** entrée par opération (`analyserResultatPosee`) plutôt
-qu'une par chiffre, un tableau de conversion se relit **dans l'unité cible** demandée
+qu'une par chiffre (au CE2, une ligne intermédiaire fausse ou vide sous un résultat juste
+fait aussi une entrée, « 408 (une ligne du calcul est fausse) », #808), un tableau de conversion se relit **dans l'unité cible** demandée
 (`nombreTableauSaisi`) et un appariement ne montre que les **paires fausses**
 (`pairesErreur`, jamais les correctes) ; les tuiles, le rangement, le tri et l'appariement
 lisent l'état final du widget via `TuileController.reponse()`. Une erreur de dictée référence

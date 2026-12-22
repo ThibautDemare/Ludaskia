@@ -111,7 +111,7 @@ const AIDE_VIDE = 'Écris ton calcul dans les cases, puis appuie sur « Vérifie
 
 /* Titres du verdict. « Presque » n'est pas « À revoir » (critère 8) : une seule case
    manque ou est fausse, l'enfant doit le lire du premier coup d'œil. */
-const TITRE_PRESQUE = 'Presque : il reste une seule erreur.';
+const TITRE_PRESQUE = 'Presque : une seule case à revoir.';
 const MESSAGE_ERREUR = 'Regarde les cases marquées, puis la bonne opération.';
 
 let lesson: LessonDef;
@@ -126,6 +126,8 @@ let ctx: RenderContext = createRenderContext();
 // l'opération affichée. `null` en jeu libre.
 let partage: SeanceRunner | null = null;
 let decision: DecisionPartage | null = null;
+// Annonce du rappel en vol dans `#poseeStatus` : un jeton périmé n'écrit plus rien.
+let jetonStatut = 0;
 
 function sheets(): HTMLElement {
 	return partage?.scene ?? document.getElementById('sheets')!;
@@ -343,8 +345,22 @@ function masquerRappel(): void {
 function quitterSaisie(): void {
 	setToolbar({ verify: false, home: true, profile: false });
 	masquerRappel();
+	jetonStatut++; // annule une annonce du rappel encore en vol
 	const statut = sheets().querySelector('#poseeStatus');
 	if (statut) statut.textContent = '';
+}
+
+/* Annonce du rappel dans `#poseeStatus` : région vidée, puis réécrite un instant après,
+   pour qu'un second « Vérifier » à vide soit relu (un texte identique ne l'est pas). Même
+   motif que `bilan-parcours-question.ts`. */
+function annoncerRappel(): void {
+	const region = sheets().querySelector<HTMLElement>('#poseeStatus');
+	if (!region) return;
+	const jeton = ++jetonStatut;
+	region.textContent = '';
+	window.setTimeout(() => {
+		if (jeton === jetonStatut && region.isConnected) region.textContent = AIDE_VIDE;
+	}, 50);
 }
 
 function verifier(): void {
@@ -361,8 +377,7 @@ function verifier(): void {
 	// l'écran et à l'oreille, et on ramène le curseur dans la grille.
 	if (verdict === null) {
 		sheets().querySelector('#poseeAide')?.removeAttribute('hidden');
-		const statut = sheets().querySelector('#poseeStatus');
-		if (statut) statut.textContent = AIDE_VIDE;
+		annoncerRappel();
 		focaliserPremiereCase();
 		return;
 	}
@@ -398,7 +413,9 @@ function verifier(): void {
 
 /* Les cases notées de la grille de l'enfant : justes, fausses, ou laissées vides
    (`manquante`) — une case vide d'une opération corrigée est une erreur (critère 8), à
-   montrer comme telle. */
+   montrer comme telle. Une case à revoir le dit aussi dans son nom (« chiffre du résultat,
+   à revoir ») : `aria-invalid` seul annonce « non valide » sans le relier au verdict. Appelé
+   une fois par opération (elle est figée ensuite). */
 function marquerCases(statuses: Record<string, ItemStatus>): void {
 	for (const c of casesNotees()) {
 		const st = statuses[c.id];
@@ -409,6 +426,7 @@ function marquerCases(statuses: Record<string, ItemStatus>): void {
 		} else {
 			c.classList.add(st === 'wrong' ? 'wrong' : 'manquante');
 			c.setAttribute('aria-invalid', 'true');
+			c.setAttribute('aria-label', `${c.getAttribute('aria-label') ?? 'chiffre'}, à revoir`);
 		}
 	}
 }
@@ -416,17 +434,21 @@ function marquerCases(statuses: Record<string, ItemStatus>): void {
 /* La bonne opération : la même grille, chiffres écrits, en lecture seule. Les retenues de
    la grille corrigée ne sont que des emplacements vides (ce sont des aides, jamais notées,
    et un champ y serait une cible morte). `diff` : les chiffres où la grille de l'enfant
-   diffère sont soulignés (rangs des cases notées non justes, dans l'ordre de la grille). */
+   diffère sont soulignés (rangs des cases notées non justes, dans l'ordre de la grille).
+   À l'oreille, la grille se lirait chiffre par chiffre, sans l'opération : elle est masquée
+   aux lecteurs d'écran, qui lisent l'égalité à la place. Les chiffres soulignés n'y ont pas
+   d'équivalent : les cases fausses de l'enfant portent déjà « à revoir » dans leur nom. */
 function bonneOperation(q: PosedSpec, diff: readonly boolean[] = []): HTMLElement {
 	const bloc = document.createElement('div');
 	bloc.className = 'posee-corrigee';
 	bloc.setAttribute('role', 'group');
 	bloc.setAttribute('aria-labelledby', 'poseeCorrigeeTitre');
 	bloc.innerHTML =
-		html`<p class="posee-corrigee-titre" id="poseeCorrigeeTitre">La bonne opération</p>${grilleHTML(q, createRenderContext({ corrigeMode: true }))}`.balisage;
+		html`<p class="posee-corrigee-titre" id="poseeCorrigeeTitre">La bonne opération</p><p class="sr-only">${egalite(q)}.</p>${grilleHTML(q, createRenderContext({ corrigeMode: true }))}`.balisage;
 	const g = bloc.querySelector<HTMLElement>('.posee')!;
 	g.removeAttribute('role');
 	g.removeAttribute('aria-label');
+	g.setAttribute('aria-hidden', 'true');
 	for (const r of g.querySelectorAll('input')) {
 		const vide = document.createElement('span');
 		vide.className = 'posee-cell posee-carry posee-carry-vide';

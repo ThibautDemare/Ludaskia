@@ -209,7 +209,8 @@ changement d'écran) oublie la séance. Aucune exception ne finit en écran blan
 
 **Séance en runner (`ui/runner-partage.ts`).** Une leçon dont le mode se joue dans un
 runner d'écran (QCM, QCM multi, tuiles, rangement, tri, tableau de conversion,
-appariement, clic-mot, droite graduée, problème) se joue **dans ce runner**, avec les
+appariement, clic-mot, droite graduée, problème, opération posée (#808, une par écran,
+`jouerPartagePosee` ; en CM1, une entrée de journal par ligne fausse)) se joue **dans ce runner**, avec les
 exercices figés de l'envoi, à la place de la fiche (écrans 1, 2, 4 et 5 inchangés).
 - **Aiguillage** : `RUNNERS_PARTAGE` (`partage-seance.ts`) est une table typée
   `Record<TypeRunner, (s: SeanceRunner) => void>` : un type runner sans séance partagée ne

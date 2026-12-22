@@ -337,7 +337,8 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   droite — des mots qui « vont avec » (défaut) ou des **étiquettes** qu'on pose sur eux
   (déterminant / nom / adjectif) —, et n'accorde, comme `nature` pour `tuilesOrdre`, que
   la **formulation** de l'aide contextuelle, en leçon comme en révision ; jamais la
-  correction) | `posed` (calcul posé #97 : op + opérandes) | `tableauConversion`
+  correction) | `posed` (calcul posé #97 : op + opérandes ; joué une opération par écran dans
+`ui/lecon-posee.ts` depuis #808, fiche papier inchangée) | `tableauConversion`
   (tableau de conversion #394 : colonnes **`TableauColonne[]`** —
   `{unite, nom, transit, chiffres, tete?}`, TOUJOURS grande→petite unité —,
   `virguleApres?` (position de la virgule) et `virguleLibre?` (#711 lot 4, DEUX régimes) :
@@ -1843,6 +1844,12 @@ niveau, sans DOM ni stockage :
   « produit partiel » dans les messages. Noms accessibles : `nomLigne`, `nomColonne`
   (« unités de mille »… « unités de million »), `nomOperationCm1`. Importé à l'exécution par
   `items.ts` ; il n'en reprend que des types (aucun cycle).
+- **`posee-serie.ts`** (#808, pur, sans DOM) — la série d'opérations posées jouée une par
+  écran. `OPERATIONS_PAR_SERIE` (4) ; `tirerOperations(tirer, n?, essais?)` tire des
+  opérations **distinctes** (`cleOperation` : opérateur, nombres, dans l'ordre ; variante CM1
+  conservée ; série plus courte plutôt que boucle sans fin) ; `verdictOperation(cases)` rend
+  `juste` / `presque` (une seule case notée fausse ou vide) / `aRevoir`, ou `null` si rien
+  n'est écrit (opération non corrigée). Les retenues ne sont jamais des cases notées.
 - **`division-posee.ts`** (#801, pur, sans DOM) — la division posée CM1 (potence, diviseur à
   un chiffre). `resolutionDivision(D, v)` donne le déroulé attendu (`premierPartiel`,
   `nombreEtapes`) ; `corrigerDivision(D, v, saisie)` juge **chaque étape sur les valeurs de

@@ -1993,6 +1993,40 @@ pas en fiche.
   partagée) n'est pas fait** : le seul chemin vers `demarrer` est `route()` → `showEnvoiView`
   (`navigation.ts`, qui appelle `resetSessionUI`) → `afficherEnvoi` → `demarrer`, et la séance
   partagée n'inscrit jamais le délégué.
+- **`lecon-posee.ts`** (#808) — runner des **quatre leçons d'opérations posées**
+  (`calc-addition-posee`, `calc-soustraction-posee`, `calc-multiplication-posee`,
+  `calc-multiplication-posee-cm1`), calqué sur la division posée : `runLeconPosee`,
+  `jouerPartagePosee`, nettoyage `leconPoseeCleanup` (appelé par `resetSessionUI`). Série de
+  `OPERATIONS_PAR_SERIE` (4) opérations distinctes (`core/posee-serie.ts`), **une par écran**.
+  « Vérifier » corrige l'opération affichée avec la correction de la fiche (`scoreItems`)
+  puis la **fige** ; le verdict (`verdictOperation`) est « juste »,
+  « Presque : une seule case à revoir » ou « À revoir » ; en cas d'erreur, la « bonne
+  opération » s'affiche sous la grille. « Continuer » passe à la suivante. **1 point par
+  opération entièrement juste.** Journal : `entreesJournalPosees` (`ui/session.ts`, partagé
+  avec la fiche) ; reprise après rechargement sur l'opération en cours, **vide**
+  (`enregistrerRunner`) ; lien d'étayage (#490) qui déroule l'opération ratée ; « Je ne sais
+  pas, montre-moi » révèle la bonne opération. Séance partagée : une opération par écran
+  aussi ; au CM1, une entrée de journal par ligne fausse, comme la fiche. Côté CM1 le runner réutilise
+  `ui/posee-cm1.ts` : `marquerLignesARevoir` (marques des lignes fausses, extrait de
+  `poserBlocsARevoir`) et le paramètre `titre` de `blocARevoir`. `demarrerRunner` accepte
+  l'option `focus` (`lecon-runner-shared.ts`).
+  **Checklist (#585)** : un runner dont les cases sont des champs `.ans` GARDE la délégation de
+  « Vérifier » (`deleguerVerification`) **après** la correction. Sinon le `verify()` de la
+  fiche recompterait les `.ans` comme un second essai. C'est la garde `fige` qui ferme
+  `verifier()` : tout `return` ajouté avant `fige = true` rouvre le double comptage. Tenu par
+  le test e2e « second Vérifier ne double ni le score ni le journal ».
+  **Checklist a11y** : une grille corrigée de démonstration (« bonne opération ») est
+  `aria-hidden`, doublée d'une égalité `sr-only` ; une case notée à revoir le dit dans son
+  `aria-label` (une couleur ne suffit pas).
+  **Rejets écrits (#808)** : (a) **factoriser** `lecon-posee.ts` et `lecon-division-posee.ts`
+  maintenant : ils partagent le squelette, pas le rendu ; l'extraction exigerait un
+  paramétrage lourd et l'état de module la rend coûteuse (à reconsidérer au troisième runner
+  de ce genre) ; (b) **valider l'instantané de reprise** dans le runner : même contrat que
+  tous les runners, `runner-reprise` en est garant ; (c) repli du journal CM1 en séance
+  partagée sur une entrée pour l'opération quand aucune ligne n'est en cause : voulu, rien
+  ne se perd ; (d) **état
+  fuyant** entre séance partagée et jeu libre : `demarrer` réaffecte tout l'état à chaque
+  entrée et `resetSessionUI` retire la délégation.
 - **`brouillon.ts`** (#199) — **ardoise de dessin tactile** repliable (« J'ai besoin d'un
   brouillon ») pour poser un calcul (canvas au doigt/stylet, `touch-action: none`, mise à
   l'échelle `devicePixelRatio`) ; jetable, recréée vierge à chaque problème.

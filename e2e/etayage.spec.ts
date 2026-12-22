@@ -56,29 +56,24 @@ async function suivantAtteignable(page: Page): Promise<void> {
       L'OPÉRATION RATÉE, déroulé pas à pas, sortie.
    ================================================================ */
 
-test('addition posée : lien « Comprendre la méthode » sous la grille ratée, pas sous une grille juste', async ({
+test('addition posée : lien « Comprendre la méthode » après l’opération ratée, pas après une opération juste', async ({
 	page,
 }) => {
 	const errors = watchErrors(page);
 	await gotoHash(page, 'lecon-calc-addition-posee');
-	const grilles = page.locator('.posee');
-	const n = await grilles.count();
-	expect(n).toBeGreaterThan(1); // il faut au moins une grille ratée ET une grille juste
+	// Une opération par écran (#808) : l'intention d'origine (le lien n'existe que pour l'opération
+	// ratée, jamais pour une juste) se joue sur deux écrans successifs.
+	const champs = page.locator('#poseeGrille input.posee-input[data-answer]');
+	await expect(page.locator('#sheets .posee')).toHaveCount(1);
 
-	// Toutes les grilles remplies JUSTE avec leur data-answer…
-	for (let g = 0; g < n; g++) {
-		const cells = grilles.nth(g).locator('.posee-input');
-		const c = await cells.count();
-		for (let i = 0; i < c; i++) {
-			const cell = cells.nth(i);
-			await cell.fill((await cell.getAttribute('data-answer')) ?? '');
-		}
+	// Écran 1 : toutes les cases justes sauf la première, faussée volontairement.
+	const n = await champs.count();
+	expect(n).toBeGreaterThan(0);
+	for (let i = 0; i < n; i++) {
+		const cell = champs.nth(i);
+		const bonne = Number((await cell.getAttribute('data-answer')) ?? '0');
+		await cell.fill(String(i === 0 ? (bonne + 1) % 10 : bonne));
 	}
-	// …sauf la toute première cellule de la 1re grille, faussée volontairement.
-	const premiereCellule = grilles.first().locator('.posee-input').first();
-	const bonne = Number((await premiereCellule.getAttribute('data-answer')) ?? '0');
-	await premiereCellule.fill(String((bonne + 1) % 10));
-
 	await page.locator('#btnVerify').click();
 	// Un quasi-sans-faute peut déclencher la modale de niveau (puis célébration) :
 	// la fermer avant d'aller plus loin, sinon elle intercepte les clics (#484-like).
@@ -87,20 +82,18 @@ test('addition posée : lien « Comprendre la méthode » sous la grille ratée,
 		if (await btn.isVisible().catch(() => false)) await btn.click();
 	}
 
-	// Le lien n'apparaît qu'après la grille ratée, jamais après une grille juste.
-	await expect(page.locator('.etay-lien-posee')).toHaveCount(1);
-	await expect(page.locator('.posee:has(.posee-input.wrong) + .etay-lien-posee')).toHaveCount(1);
-	await expect(page.locator('.posee:not(:has(.posee-input.wrong)) + .etay-lien-posee')).toHaveCount(
-		0,
-	);
+	// Le lien est proposé sur l'opération ratée.
+	await expect(page.locator('.posee-input.wrong')).toHaveCount(1);
+	await expect(page.locator('#poseeEtayage')).toHaveCount(1);
 
-	// L'opération de la grille ratée (attributs posés par poseeGrilleHTML), pour
-	// vérifier ensuite que le panneau s'ouvre bien SUR CELLE-LÀ.
-	const grilleRatee = page.locator('.posee:has(.posee-input.wrong)');
+	// L'opération ratée (attributs posés par poseeGrilleHTML), pour vérifier ensuite que le
+	// panneau s'ouvre bien SUR CELLE-LÀ.
+	// (`.first()` : la bonne opération révélée sous le verdict porte les mêmes attributs.)
+	const grilleRatee = page.locator('.posee').first();
 	const a = await grilleRatee.getAttribute('data-pose-a');
 	const b = await grilleRatee.getAttribute('data-pose-b');
 
-	await page.locator('.etay-lien-posee button').click();
+	await page.locator('#poseeEtayage').click();
 	await expect(page.locator('#etayageOverlay')).toBeVisible();
 	// Le titre EST l'opération ratée (addition : signe '+' sans ambiguïté typographique).
 	await expect(page.locator('#etayTitle')).toHaveText(`${a} + ${b}`);
@@ -125,6 +118,20 @@ test('addition posée : lien « Comprendre la méthode » sous la grille ratée,
 	await expect(page.locator('#etaySuivant')).toHaveText("D'accord, à moi de jouer !");
 	await page.locator('#etaySuivant').click();
 	await expect(page.locator('#etayageOverlay')).toHaveCount(0);
+
+	// Écran 2 : opération toute juste, aucun lien d'explication.
+	await page.locator('#poseeActions button.sprint-btn').click();
+	await expect(page.locator('#poseeActions button')).toHaveCount(0);
+	const suivants = page.locator('#poseeGrille input.posee-input[data-answer]');
+	const m = await suivants.count();
+	for (let i = 0; i < m; i++) {
+		const cell = suivants.nth(i);
+		await cell.fill((await cell.getAttribute('data-answer')) ?? '');
+	}
+	await page.locator('#btnVerify').click();
+	await expect(page.locator('.posee-verdict')).toBeVisible();
+	await expect(page.locator('.posee-input.wrong')).toHaveCount(0);
+	await expect(page.locator('#poseeEtayage')).toHaveCount(0);
 
 	expect(errors).toEqual([]);
 });

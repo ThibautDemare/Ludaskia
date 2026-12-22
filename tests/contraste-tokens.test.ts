@@ -287,7 +287,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--ink',
 		arriere: '--warn-bg',
-		ou: 'encadrant.scss .enc-warn (alerte de carte), .enc-envoi-aide-refus ; sheets.scss .rb-warn (alerte du bilan de fiche) ; partage.scss .partage-encart-alerte (dictée sans voix)',
+		ou: 'encadrant.scss .enc-warn (alerte de carte), .enc-envoi-aide-refus ; sheets.scss .rb-warn (alerte du bilan de fiche) ; partage.scss .partage-encart-alerte (dictée sans voix) ; lessons.scss .posee-presque (verdict « Presque » d’une opération posée, #808)',
 	},
 	{
 		avant: '--on-accent',
@@ -351,7 +351,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--ok',
 		arriere: '--ok-soft',
-		ou: 'lecon-mode.scss .mode-btn-badge, .sprint-choice.correct, .lqm-bravo et .lqm-legende sur .is-hit (liste à cocher, #802) ; lessons.scss .posee-input.correct (fiche, et révision depuis #503) ; bilan-parcours.scss .bp-verdict--reussi (verdict « Réussi » du récapitulatif, #777)',
+		ou: 'lecon-mode.scss .mode-btn-badge, .sprint-choice.correct, .lqm-bravo et .lqm-legende sur .is-hit (liste à cocher, #802) ; lessons.scss .posee-input.correct (fiche, et révision depuis #503) ; bilan-parcours.scss .bp-verdict--reussi (verdict « Réussi » du récapitulatif, #777) ; lessons.scss .posee-reussite-titre (opération juste) et .posee-corrige.posee-diff (chiffre raté, dans la bonne opération), #808',
 	},
 	// Bandeau des réussites en fin de partie du parcours de bilan (#777) : texte NOIR sur le
 	// vert pâle, la pastille verte n'étant que l'icône. Surface nouvelle pour `--ink`, absente
@@ -359,7 +359,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--ink',
 		arriere: '--ok-soft',
-		ou: 'bilan-parcours.scss .bp-reussites (« 7 réussites », fin de partie, #777)',
+		ou: 'bilan-parcours.scss .bp-reussites (« 7 réussites », fin de partie, #777) ; lessons.scss .posee-reussite (opération juste, #808)',
 	},
 	{
 		avant: '--ok',
@@ -369,7 +369,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--ko',
 		arriere: '--ko-soft',
-		ou: 'lecon-mode.scss .sprint-choice.wrong, .lqm-legende sur .is-false (liste à cocher, #802) ; lessons.scss .posee-input.wrong (fiche, et révision depuis #503), .posee-revoir-titre (titre « À revoir » sous la grille CM1, #800)',
+		ou: 'lecon-mode.scss .sprint-choice.wrong, .lqm-legende sur .is-false (liste à cocher, #802) ; lessons.scss .posee-input.wrong (fiche, et révision depuis #503), .posee-revoir-titre (titre « À revoir » sous la grille CM1, #800), .posee-input.manquante (case laissée vide, trait pointillé, #808)',
 	},
 	// Bloc « À revoir » sous une multiplication posée CM1 corrigée (#800, critère 6) : les
 	// messages, à l'encre, sur le fond d'erreur doux. Surface nouvelle pour `--ink` (14,35:1 en
@@ -408,7 +408,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--warn-text',
 		arriere: '--warn-bg',
-		ou: 'lessons.scss .lz-level ; lecon-mode.scss .lqcm-multi-choice.is-missed (et sa .lqm-legende, #802), .lqm-badge--revoir ; guide.scss .g-badge--renforcer ; vitrine.scss .v-enc-badge--encours ; bilan-parcours.scss .bp-verdict--presque (verdict « Presque ») et .bp-seuil (règle des 60 %), #777',
+		ou: 'lessons.scss .lz-level ; lecon-mode.scss .lqcm-multi-choice.is-missed (et sa .lqm-legende, #802), .lqm-badge--revoir ; guide.scss .g-badge--renforcer ; vitrine.scss .v-enc-badge--encours ; bilan-parcours.scss .bp-verdict--presque (verdict « Presque ») et .bp-seuil (règle des 60 %), #777 ; lessons.scss .posee-presque .posee-revoir-titre (#808)',
 	},
 ];
 

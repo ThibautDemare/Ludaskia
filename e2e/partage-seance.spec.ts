@@ -22,7 +22,7 @@ import {
 	decoderResultat,
 	envoiBilan,
 	envoiBilanDe,
-	envoiFicheDe,
+	envoiRunnerDe,
 	envoiFiche,
 	EXERCICES_FICHE,
 	LECON_A,
@@ -613,26 +613,33 @@ test('14 · opération posée : tous les chiffres justes → juste, un chiffre v
 	page,
 }) => {
 	const errors = watchErrors(page);
+	// L'addition posée se joue en runner, une opération par écran (#808) : l'intention d'origine
+	// (juste = tous les chiffres justes ; un chiffre vide = faux et « (incomplet) ») est jouée
+	// sur trois écrans, validés par « Valider ». « (incomplet) » est le marqueur de contrat du résultat.
 	const posee = (a: number, b: number) => ({ type: 'posed' as const, op: '+' as const, a, b });
 	const code = await codeDe(
-		envoiFicheDe('calc-addition-posee', [posee(123, 456), posee(234, 145), posee(111, 222)]),
+		envoiRunnerDe('calc-addition-posee', undefined, [
+			posee(123, 456),
+			posee(234, 145),
+			posee(111, 222),
+		]),
 	);
 	await ouvrir(page, code);
-	await commencer(page);
-	const items = page.locator('.partage-item');
-	await expect(items).toHaveCount(3);
+	await expect(page.locator('#partageAccueil')).toBeVisible();
+	await page.locator('#partageCommencer').click();
+	await expect(page.locator('#sheets .posee-runner')).toBeVisible();
 
-	const chiffres = (i: number) => items.nth(i).locator('input.ans[data-answer]');
 	for (const i of [0, 1, 2]) {
-		const champs = chiffres(i);
+		await expect(page.locator('#sheets .posee')).toHaveCount(1);
+		const champs = page.locator('#poseeGrille input.posee-input[data-answer]');
 		const n = await champs.count();
 		expect(n).toBeGreaterThan(1);
-		// Item 1 : le dernier chiffre reste vide, tous les autres sont justes.
+		// Opération 2 : le dernier chiffre reste vide, tous les autres sont justes.
 		for (let k = 0; k < (i === 1 ? n - 1 : n); k++) {
 			await champs.nth(k).fill((await champs.nth(k).getAttribute('data-answer')) ?? '');
 		}
+		await page.locator('#poseeValider').click();
 	}
-	await page.locator('#partageFini').click();
 	await expect(page.locator('#partageFin')).toBeVisible();
 
 	const r = await resultatAffiche(page);

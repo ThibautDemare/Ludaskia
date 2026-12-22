@@ -19,7 +19,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	annonceIntrouvables,
-	motsAbsents,
+	motsHorsDictionnaire,
 	motsAVerifier,
 	texteNote,
 	type Consulter,
@@ -112,51 +112,51 @@ describe('motsAVerifier — les mots d’une saisie à chercher', () => {
 	});
 });
 
-/* ---------- motsAbsents : mécanique, dictionnaire factice ---------- */
+/* ---------- motsHorsDictionnaire : mécanique, dictionnaire factice ---------- */
 
-describe('motsAbsents — mécanique (dictionnaire factice)', () => {
+describe('motsHorsDictionnaire — mécanique (dictionnaire factice)', () => {
 	it('critère 1 : rend les mots inconnus du dictionnaire, dans l’ordre de la saisie', async () => {
 		const { consulter } = dico(['vertes']);
-		expect(await motsAbsents('coeur vertes ecole', consulter)).toEqual(['coeur', 'ecole']);
+		expect(await motsHorsDictionnaire('coeur vertes ecole', consulter)).toEqual(['coeur', 'ecole']);
 	});
 
 	it('critère 4 : vérifie mot par mot et ne nomme que le mot fautif', async () => {
 		// Le factice ne connaît PAS « tout à coup » en bloc : seulement ses trois mots.
 		const { consulter } = dico(['tout', 'à', 'coup']);
-		expect(await motsAbsents('tout à coup', consulter)).toEqual([]);
-		expect(await motsAbsents('tout à coupp', consulter)).toEqual(['coupp']);
+		expect(await motsHorsDictionnaire('tout à coup', consulter)).toEqual([]);
+		expect(await motsHorsDictionnaire('tout à coupp', consulter)).toEqual(['coupp']);
 	});
 
 	it('recoupe après une élision : « l’école » est connu si « l’ » et « école » le sont', async () => {
 		const { consulter } = dico(["l'", 'école']);
-		expect(await motsAbsents("l'école", consulter)).toEqual([]);
+		expect(await motsHorsDictionnaire("l'école", consulter)).toEqual([]);
 		// Le mot est rendu entier, sous sa forme cherchée.
-		expect(await motsAbsents("l'ecole", consulter)).toEqual(["l'ecole"]);
+		expect(await motsHorsDictionnaire("l'ecole", consulter)).toEqual(["l'ecole"]);
 	});
 
 	it('recoupe sur les traits d’union : « dis-moi » est connu si « dis » et « moi » le sont', async () => {
 		const { consulter } = dico(['dis', 'moi']);
-		expect(await motsAbsents('dis-moi', consulter)).toEqual([]);
-		expect(await motsAbsents('dis-moa', consulter)).toEqual(['dis-moa']);
+		expect(await motsHorsDictionnaire('dis-moi', consulter)).toEqual([]);
+		expect(await motsHorsDictionnaire('dis-moa', consulter)).toEqual(['dis-moa']);
 	});
 
 	// Garde contre un recoupage systématique : « c' » et « à » inconnus du factice ne
 	// doivent pas rendre absent un mot que le dictionnaire connaît en entier.
 	it('critère 3 : un mot connu tel quel n’est pas recoupé', async () => {
 		const { consulter } = dico(["c'est-à-dire"]);
-		expect(await motsAbsents("c'est-à-dire", consulter)).toEqual([]);
+		expect(await motsHorsDictionnaire("c'est-à-dire", consulter)).toEqual([]);
 	});
 
 	it('critère 2 : le mot absent est rendu sous sa forme cherchée', async () => {
 		const { consulter } = dico([]);
-		expect(await motsAbsents('l\u2019ecole', consulter)).toEqual(["l'ecole"]);
-		expect(await motsAbsents('e\u0301colle', consulter)).toEqual(['\u00e9colle']);
+		expect(await motsHorsDictionnaire('l\u2019ecole', consulter)).toEqual(["l'ecole"]);
+		expect(await motsHorsDictionnaire('e\u0301colle', consulter)).toEqual(['\u00e9colle']);
 	});
 
 	it('critère 5 : un mot à majuscule initiale n’est ni cherché ni rendu absent', async () => {
 		const { consulter, appels } = dico(['la']);
-		expect(await motsAbsents('la Loire', consulter)).toEqual([]);
-		expect(await motsAbsents('Tim', consulter)).toEqual([]);
+		expect(await motsHorsDictionnaire('la Loire', consulter)).toEqual([]);
+		expect(await motsHorsDictionnaire('Tim', consulter)).toEqual([]);
 		expect(appels).not.toContain('Loire');
 		expect(appels).not.toContain('Tim');
 	});
@@ -164,86 +164,86 @@ describe('motsAbsents — mécanique (dictionnaire factice)', () => {
 	it('critère 11 : rien à vérifier, le dictionnaire n’est pas consulté', async () => {
 		const { consulter, appels } = dico([]);
 		for (const saisie of ['', '   ', '12 !', 'Tim'])
-			expect(await motsAbsents(saisie, consulter), JSON.stringify(saisie)).toEqual([]);
+			expect(await motsHorsDictionnaire(saisie, consulter), JSON.stringify(saisie)).toEqual([]);
 		expect(appels).toEqual([]);
 	});
 
 	it('un mot répété n’est rendu qu’une fois', async () => {
 		const { consulter } = dico([]);
-		expect(await motsAbsents('ecole ecole', consulter)).toEqual(['ecole']);
+		expect(await motsHorsDictionnaire('ecole ecole', consulter)).toEqual(['ecole']);
 	});
 });
 
-/* ---------- motsAbsents : dictionnaire indisponible (critère 12) ---------- */
+/* ---------- motsHorsDictionnaire : dictionnaire indisponible (critère 12) ---------- */
 
-describe('motsAbsents — critère 12 : le dictionnaire ne répond pas, on ne conclut rien', () => {
+describe('motsHorsDictionnaire — critère 12 : le dictionnaire ne répond pas, on ne conclut rien', () => {
 	it('un seul mot `inconnu` suffit : null, ni liste partielle ni « tout est juste »', async () => {
 		// « coeur » est absent, « ecole » inconnu : rendre ['coeur'] serait une conclusion.
 		const a = dico(['vertes'], { inconnus: ['ecole'] });
-		expect(await motsAbsents('vertes ecole coeur', a.consulter)).toBeNull();
+		expect(await motsHorsDictionnaire('vertes ecole coeur', a.consulter)).toBeNull();
 		// Tout connu sauf un inconnu : [] dirait « tout est juste », ce qu'on ignore.
 		const b = dico(['tout', 'à'], { inconnus: ['coup'] });
-		expect(await motsAbsents('tout à coup', b.consulter)).toBeNull();
+		expect(await motsHorsDictionnaire('tout à coup', b.consulter)).toBeNull();
 	});
 
 	it('`inconnu` pendant un recoupage : null, jamais rendu absent', async () => {
 		const { consulter } = dico(["l'"], { inconnus: ['école'] });
-		expect(await motsAbsents("l'école", consulter)).toBeNull();
+		expect(await motsHorsDictionnaire("l'école", consulter)).toBeNull();
 	});
 
-	it('une consultation qui rejette : null, et motsAbsents ne rejette pas', async () => {
+	it('une consultation qui rejette : null, et motsHorsDictionnaire ne rejette pas', async () => {
 		const { consulter } = dico(['vertes'], { rejetes: ['ecole'] });
-		await expect(motsAbsents('vertes ecole', consulter)).resolves.toBeNull();
+		await expect(motsHorsDictionnaire('vertes ecole', consulter)).resolves.toBeNull();
 	});
 
 	// « Ne rejette jamais » : même un `consulter` qui lève avant de rendre sa promesse.
-	it('une consultation qui lève sans promesse : null, et motsAbsents ne rejette pas', async () => {
+	it('une consultation qui lève sans promesse : null, et motsHorsDictionnaire ne rejette pas', async () => {
 		const leve: Consulter = () => {
 			throw new Error('panne');
 		};
-		await expect(motsAbsents('ecole', leve)).resolves.toBeNull();
+		await expect(motsHorsDictionnaire('ecole', leve)).resolves.toBeNull();
 	});
 });
 
-/* ---------- motsAbsents : vrai lexique (exemples des critères) ---------- */
+/* ---------- motsHorsDictionnaire : vrai lexique (exemples des critères) ---------- */
 
-describe('motsAbsents — vrai lexique Grammalecte', () => {
+describe('motsHorsDictionnaire — vrai lexique Grammalecte', () => {
 	it('critère 1 : « ecole » est absent', async () => {
-		expect(await motsAbsents('ecole')).toEqual(['ecole']);
+		expect(await motsHorsDictionnaire('ecole')).toEqual(['ecole']);
 	});
 
 	it('critère 2 : comparaison exacte, « coeur » est absent', async () => {
-		expect(await motsAbsents('coeur')).toEqual(['coeur']);
+		expect(await motsHorsDictionnaire('coeur')).toEqual(['coeur']);
 	});
 
 	it('critère 2 : les deux apostrophes et les accents décomposés comptent pour la même forme', async () => {
-		expect(await motsAbsents("aujourd'hui")).toEqual([]);
-		expect(await motsAbsents('aujourd\u2019hui')).toEqual([]);
-		expect(await motsAbsents('e\u0301cole')).toEqual([]);
+		expect(await motsHorsDictionnaire("aujourd'hui")).toEqual([]);
+		expect(await motsHorsDictionnaire('aujourd\u2019hui')).toEqual([]);
+		expect(await motsHorsDictionnaire('e\u0301cole')).toEqual([]);
 	});
 
 	it.each(['mangeait', 'vertes', 'parce', 'oignon', 'ognon'])(
 		'critère 3 : « %s » est connu',
 		async (mot) => {
-			expect(await motsAbsents(mot)).toEqual([]);
+			expect(await motsHorsDictionnaire(mot)).toEqual([]);
 		},
 	);
 
 	it('critère 4 : « tout à coup » est connu, mot par mot', async () => {
-		expect(await motsAbsents('tout à coup')).toEqual([]);
+		expect(await motsHorsDictionnaire('tout à coup')).toEqual([]);
 	});
 
 	// Absents tels quels du lexique : seul le recoupage les sauve.
 	it('recoupements : « l’école » et « dis-moi » sont connus, « l’ecole » est absent', async () => {
-		expect(await motsAbsents("l'école")).toEqual([]);
-		expect(await motsAbsents('dis-moi')).toEqual([]);
-		expect(await motsAbsents("l'ecole")).toEqual(["l'ecole"]);
+		expect(await motsHorsDictionnaire("l'école")).toEqual([]);
+		expect(await motsHorsDictionnaire('dis-moi')).toEqual([]);
+		expect(await motsHorsDictionnaire("l'ecole")).toEqual(["l'ecole"]);
 	});
 
 	// Absents tels quels du lexique : seul le filtre de majuscule les écarte.
 	it('critère 5 : « Ecole » et « Loana » ne produisent pas de note', async () => {
-		expect(await motsAbsents('Ecole')).toEqual([]);
-		expect(await motsAbsents('Loana')).toEqual([]);
+		expect(await motsHorsDictionnaire('Ecole')).toEqual([]);
+		expect(await motsHorsDictionnaire('Loana')).toEqual([]);
 	});
 });
 
@@ -267,7 +267,7 @@ describe('critère 4 — aucune liste de dictée native ne produit de note', () 
 				for (const champ of champs) {
 					verifies++;
 					const cle = `${lecon.id}|${champ}`;
-					const absents = await motsAbsents(champ);
+					const absents = await motsHorsDictionnaire(champ);
 					if (absents === null) sansReponse.push(cle);
 					else if (absents.length) {
 						notes.add(cle);

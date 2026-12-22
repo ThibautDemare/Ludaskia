@@ -25,8 +25,7 @@ import {
 } from '../core/orthographe/store';
 import { commeDansPropose } from '../core/orthographe/comme-dans';
 import {
-	// Renommé : `signalerMotsAbsents` (#719) parle des mots absents de la LISTE.
-	motsAbsents as motsHorsDictionnaire,
+	motsHorsDictionnaire,
 	texteNote,
 	annonceIntrouvables,
 } from '../core/orthographe/dictionnaire';
@@ -175,8 +174,12 @@ function noteDictionnaire(
 		if (valeur === verifiee) return null;
 		const n = ++seq;
 		const absents = await motsHorsDictionnaire(valeur);
-		if (n !== seq || champ.value !== valeur) return null;
+		// Périmé par une frappe, ou ligne retirée entre-temps : rien à afficher ni à annoncer.
+		if (n !== seq || champ.value !== valeur || !champ.isConnected) return null;
 		if (absents === null) {
+			// La note précédente ne vaut plus pour cette valeur : on l'efface, et on oublie la
+			// valeur vérifiée, pour qu'un retour à l'ancienne valeur soit revérifié.
+			verifiee = null;
 			afficher([]);
 			return null;
 		}

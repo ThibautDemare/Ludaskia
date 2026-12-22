@@ -314,6 +314,14 @@ const PAIRES_TEXTE: Paire[] = [
 		arriere: '--paper',
 		ou: 'accessibility.scss, aide-exercice.scss, mots-difficiles.scss .mots-difficiles-relire',
 	},
+	// Panneau d'un verbe du formulaire « Mes listes » : il pose sa teinte douce et y écrit
+	// l'aperçu en `--accent-dark`. Le couple existait avant #797 sans être tenu ; la ligne
+	// « L'enfant peut aussi écrire : … » (#797, critère 7) s'y ajoute.
+	{
+		avant: '--accent-dark',
+		arriere: '--accent-soft',
+		ou: 'orthographe.scss .ortho-verbe-suggest, .ortho-verbe-resume, .ortho-verbe .ortho-verbe-apercu et .ortho-verbe-variantes (#797)',
+	},
 	{
 		avant: '--accent',
 		arriere: '--paper',

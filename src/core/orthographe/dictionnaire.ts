@@ -8,7 +8,7 @@
    manquent, et ce qu'on en dit. Le rendu (note sous le champ, annonce) est dans
    `ui/ortho-liste.ts`.
    Ni suggestion de correction, ni tolérance oe ≡ œ, ni graphie proche : refusées par le
-   mainteneur le 11/12/2026 (cf. docs/architecture/contenu-et-lecons.md).
+   mainteneur le 11/12/2026 (rejet écrit dans docs/architecture/core.md).
    ============================================================ */
 import {
 	appartenance,
@@ -78,7 +78,7 @@ async function estConnu(mot: string, consulter: Consulter): Promise<boolean | nu
     droite).
     `null` si le dictionnaire n'a pas pu répondre pour au moins un mot (`inconnu`, ou une
     consultation qui rejette) : on ne conclut alors rien (critère 12). Ne rejette jamais. */
-export async function motsAbsents(
+export async function motsHorsDictionnaire(
 	saisie: string,
 	consulter: Consulter = appartenance,
 ): Promise<string[] | null> {

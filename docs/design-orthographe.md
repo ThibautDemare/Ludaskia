@@ -268,13 +268,16 @@ live : « « falloir » ne se conjugue pas avec : je, tu, nous, vous, ils. »
   forme conjuguée.
 - **Formes figées** : `materialiserVerbes` ne réécrit jamais le `mot` d'une cible déjà en
   banque (une liste en cours ne change pas sous l'enfant) ; il rafraîchit seulement la
-  phrase et les `variantes`. Un verbe absent du lexique garde ses cibles ; une personne sans
-  forme n'en crée aucune.
+  phrase et les `variantes`, celles-ci seulement quand le lexique donne encore une forme à
+  la personne (`rafraichirCibleFigee`). Un verbe absent du lexique garde ses cibles ET leurs
+  variantes ; une personne sans forme n'en crée aucune.
 - **Correction : forme tapée = exacte, forme produite = toutes les formes justes.** Ce que le
   parent tape (mot, formes) se compare à l'identique, sans tolérance (oe ≠ œ, pas de graphie
   proche) ; seules les conjugaisons produites par l'app acceptent les autres formes justes
   du dictionnaire (`MotOrtho.variantes`, passées en `answers` aux exercices `motCache` et
-  `dictee`, bornées à 4 dans le partage par lien). La forme principale (affichée, lue, en
+  `dictee` par `answersDepuis`, bornées à 4 par le schéma `variantesMot` du partage par lien).
+  Les formes justes d'une personne se lisent par `formesJustes` (`core/orthographe/verbes.ts`),
+  jamais en recomposant `formes[p]` + `variantes[p]`. La forme principale (affichée, lue, en
   tuiles) est la traditionnelle (paie, assied, étiquette, plaît) ; les variantes se limitent
   aux paires traditionnelle/rectifiée et aux familles -ayer et asseoir. L'infinitif tapé
   décide de la graphie (« connaitre » → « connait ») et les ligatures suivent la saisie.

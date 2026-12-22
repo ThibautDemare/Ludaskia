@@ -60,14 +60,21 @@ export function melangeLettres(mot: string): string[] {
 	return sample(lettres, lettres.length);
 }
 
+/** Autres formes justes d'une cible verbe (#797), à étaler dans un exercice `motCache` ou
+    `dictee` : `{ answers }` copié, ou rien quand il n'y en a pas (le schéma de partage refuse
+    une liste vide). Partagé par le jeu libre et la dictée reçue par lien, qui doivent
+    accepter les mêmes formes. Jamais en tuiles : les lettres montrées sont celles de la forme
+    affichée. */
+export function answersDepuis(variantes?: readonly string[]): { answers?: string[] } {
+	return variantes?.length ? { answers: [...variantes] } : {};
+}
+
 /** Fabrique l'Exercise d'un mot pour un mode d'entraînement donné. */
 export function genExerciseOrtho(mot: MotOrtho, mode: ModeOrtho): Exercise {
 	if (mode === 'tuiles') {
 		return { type: 'tuiles', answer: mot.mot, lettres: melangeLettres(mot.mot) };
 	}
-	// Autres formes justes d'une cible verbe (#797) : acceptées à la saisie, jamais en tuiles
-	// (les lettres montrées sont celles de la forme affichée).
-	const answers = mot.variantes?.length ? { answers: [...mot.variantes] } : {};
+	const answers = answersDepuis(mot.variantes);
 	if (mode === 'dictee') {
 		return { type: 'dictee', answer: mot.mot, commeDans: mot.commeDans, ...answers };
 	}

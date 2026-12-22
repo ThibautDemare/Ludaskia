@@ -13,6 +13,7 @@ import { cibleDeMot, cibleDeVerbe, type CibleTexte } from './dictee-texte';
 import { getListe, motsDeListe } from './store';
 import type { MotInput, OrthoState, VerbeConfig } from './types';
 import type { ListePrompt } from './dictee-prompt';
+import { formesJustes } from './verbes';
 
 /** Formes conjuguées DEMANDÉES d'un verbe (pronoms × temps), sans doublon. Vide si le verbe
     est absent du lexique : `cibleDeVerbe` retombe alors sur l'infinitif.
@@ -27,8 +28,7 @@ async function formesDemandees(v: VerbeConfig): Promise<string[]> {
 		if (!conj) continue;
 		// Les autres formes justes comptent aussi (#797) : un texte qui écrit « il balaye »
 		// contient bien le verbe « balayer » demandé avec « il ».
-		for (const p of v.pronoms)
-			for (const f of [conj.formes[p], ...conj.variantes[p]]) if (f) out.add(f);
+		for (const p of v.pronoms) for (const f of formesJustes(conj, p)) out.add(f);
 	}
 	return [...out];
 }

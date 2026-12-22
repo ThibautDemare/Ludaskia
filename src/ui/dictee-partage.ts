@@ -21,7 +21,7 @@
 import { checkAnswer, type Exercise } from '../core/exercise';
 import { html } from '../core/html';
 import { TEXT_ANSWER_INPUT_ATTRS } from '../core/items';
-import { enonceJournalOrtho } from '../core/orthographe/exercise';
+import { answersDepuis, enonceJournalOrtho } from '../core/orthographe/exercise';
 import type { MotDictee } from '../core/partage/envoi';
 import { focaliserChamp } from './anti-suggestion';
 import { rendreLaMainApresEcoute } from './consigne-tts';
@@ -58,7 +58,7 @@ export function jouerPartageDictee(s: SeanceDictee): void {
 		type: 'dictee',
 		answer: m.mot,
 		commeDans: m.commeDans,
-		...(m.variantes?.length ? { answers: [...m.variantes] } : {}),
+		...answersDepuis(m.variantes),
 	}));
 	rendreMot(s, exercices, 0);
 }

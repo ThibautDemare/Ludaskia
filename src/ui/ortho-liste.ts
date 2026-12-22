@@ -132,6 +132,12 @@ function creerSuiviLigne(
    « ils », ceux que le parent travaille le plus — il en décochait quatre sur six à chaque
    verbe. Indices de PRONOUNS. Un verbe déjà réglé garde les siens. */
 const PRONOMS_PAR_DEFAUT = [2, 5];
+/* Pronom coché d'office quand un verbe incomplet n'en laisse aucun de ceux choisis (#797) :
+   ceux du défaut d'abord, puis les autres dans l'ordre des puces. */
+const ORDRE_REPLI_PRONOMS = [
+	...PRONOMS_PAR_DEFAUT,
+	...PRONOUNS.map((_, p) => p).filter((p) => !PRONOMS_PAR_DEFAUT.includes(p)),
+];
 
 /* Temps proposés pour un verbe (#261). v1 : le présent seul ; la rangée de chips
    est prête à en accueillir d'autres (futur, imparfait…) sans refonte. Les libellés
@@ -410,27 +416,45 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		   Le message n'est PAS une région live : il passe de masqué à visible avec son texte,
 		   ce que NVDA et VoiceOver taisent souvent. Il est lu par `aria-describedby` quand le
 		   focus arrive sur un pronom grisé, et l'aperçu (région live) annonce déjà le verbe. */
+		function sansFormeCourant(): Set<number> {
+			return new Set(conjPresent ? personnesSansForme(conjPresent.formes) : []);
+		}
+		const cocher = (chip: HTMLElement | undefined, actif: boolean): void => {
+			chip?.classList.toggle('actif', actif);
+			chip?.setAttribute('aria-pressed', String(actif));
+		};
+		/* `pronomsSel` garde le CHOIX du parent, pronoms grisés compris : celui qu'un verbe
+		   incomplet a décoché revient quand le parent passe à un verbe qui le conjugue
+		   (« falloir » puis « manger » rend « ils »). Les puces ne font que le refléter. */
 		function appliquerPersonnes(): void {
-			const sansForme = new Set(conjPresent ? personnesSansForme(conjPresent.formes) : []);
+			const sansForme = sansFormeCourant();
 			const chips = [...verbePanel.querySelectorAll<HTMLElement>('.ortho-chip-pronom')];
 			for (const chip of chips) {
-				if (sansForme.has(Number(chip.dataset.p))) {
+				const p = Number(chip.dataset.p);
+				if (sansForme.has(p)) {
 					chip.setAttribute('aria-disabled', 'true');
 					chip.setAttribute('aria-describedby', idMessage);
-					chip.classList.remove('actif');
-					chip.setAttribute('aria-pressed', 'false');
 				} else {
 					chip.removeAttribute('aria-disabled');
 					chip.removeAttribute('aria-describedby');
 				}
+				cocher(chip, pronomsSel.has(p) && !sansForme.has(p));
 			}
 			if (conjPresent && !chips.some((c) => c.classList.contains('actif'))) {
-				const premier = [2, 0, 1, 3, 4, 5].find((p) => !sansForme.has(p));
-				const chip = chips.find((c) => Number(c.dataset.p) === premier);
-				chip?.classList.add('actif');
-				chip?.setAttribute('aria-pressed', 'true');
+				const premier = ORDRE_REPLI_PRONOMS.find((p) => !sansForme.has(p));
+				cocher(
+					chips.find((c) => Number(c.dataset.p) === premier),
+					true,
+				);
 			}
 			messageEl.textContent = messagePersonnesSansForme(inMot.value, [...sansForme]);
+		}
+		/* Après un clic du parent : les puces disponibles disent son choix, et les pronoms
+		   grisés qu'il avait voulus restent voulus. */
+		function memoriserPronoms(): void {
+			const sansForme = sansFormeCourant();
+			for (const p of [...pronomsSel]) if (!sansForme.has(p)) pronomsSel.delete(p);
+			for (const p of selPronoms()) pronomsSel.add(p);
 		}
 		function refreshResume(): void {
 			resumeBtn.textContent = '✏️ ' + resumeVerbe(inMot.value.trim(), selPronoms(), selTemps());
@@ -535,6 +559,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			if (chip.classList.contains('actif') && actifs.length <= 1) return; // garde-fou : au moins 1
 			chip.classList.toggle('actif');
 			chip.setAttribute('aria-pressed', chip.classList.contains('actif') ? 'true' : 'false');
+			if (grp === '.ortho-chip-pronom') memoriserPronoms();
 			refreshApercu();
 			refreshResume();
 		});

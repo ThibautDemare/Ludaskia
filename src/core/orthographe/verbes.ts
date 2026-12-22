@@ -179,10 +179,32 @@ export function expanseVerbe(
 	return out;
 }
 
-/** Formes justes d'une personne selon le lexique : la principale puis ses variantes. */
-function formesJustes(conj: Conjugaison | undefined, person: number): string[] {
+/** Formes justes d'une personne selon le lexique : la principale puis ses variantes, `[]` si la
+    conjugaison est inconnue ou si la personne n'a pas de forme. SEULE lecture de la règle « une
+    forme produite accepte toutes les formes justes » (#797) : la cible figée, la dictée de
+    texte et l'aperçu passent par elle, jamais par `formes[p]` + `variantes[p]` recomposés. Pur. */
+export function formesJustes(conj: Conjugaison | null | undefined, person: number): string[] {
 	const forme = conj?.formes[person];
 	return forme ? [forme, ...conj.variantes[person]] : [];
+}
+
+/* Cible déjà en banque : sa forme est FIGÉE (#797, critère 11). Seules la phrase et les
+   variantes acceptées sont rafraîchies, et les variantes seulement quand le lexique donne
+   encore une forme à cette personne. Un verbe qu'il ne connaît plus garde celles qu'il avait
+   (critère 12), sans quoi l'enfant perdrait « balaye » à côté d'un « balaie » gardé. */
+function rafraichirCibleFigee(
+	cible: MotOrtho,
+	conj: Conjugaison | undefined,
+	person: number,
+	apres: string,
+): void {
+	cible.contexte = { avant: displayPronoun(person, cible.mot), apres };
+	cible.origine = 'verbe';
+	const justes = formesJustes(conj, person);
+	if (!justes.length) return;
+	const variantes = justes.filter((f) => f !== cible.mot);
+	if (variantes.length) cible.variantes = variantes;
+	else delete cible.variantes;
 }
 
 /** Résout les verbes d'une liste via le lexique et matérialise leurs cibles dans la
@@ -226,14 +248,7 @@ export async function materialiserVerbes(
 				const existing = state.banque[id];
 				if (existing) {
 					seen.add(id);
-					// Forme figée : seuls la phrase et les variantes acceptées sont rafraîchies.
-					existing.contexte = { avant: displayPronoun(person, existing.mot), apres };
-					existing.origine = 'verbe';
-					const variantes = formesJustes(conjParTemps.get(temps), person).filter(
-						(f) => f !== existing.mot,
-					);
-					if (variantes.length) existing.variantes = variantes;
-					else delete existing.variantes;
+					rafraichirCibleFigee(existing, conjParTemps.get(temps), person, apres);
 					result.push(existing);
 					continue;
 				}

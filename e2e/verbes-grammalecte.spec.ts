@@ -86,12 +86,19 @@ test('critère 8 : « falloir » → le pronom « je » est désactivé, expliqu
 	await expect(il).toHaveAttribute('aria-pressed', 'true');
 	await expect(il).not.toHaveAttribute('aria-disabled', 'true');
 
+	// « ils », coché d'office (#793), est décoché tant que le verbe ne le conjugue pas.
+	const ils = panneau.locator('.ortho-chip-pronom[data-p="5"]');
+	await expect(ils).toHaveAttribute('aria-pressed', 'false');
+
 	// Le verbe change : la puce redevient disponible et perd sa description, sans quoi le
-	// lecteur d'écran lirait encore un message vide ou périmé.
+	// lecteur d'écran lirait encore un message vide ou périmé. Le choix du parent revient :
+	// « ils » est recoché, « je », qu'il n'avait pas choisi, ne l'est pas (relecture qualité).
 	await page.locator('.ortho-mot').first().fill('manger');
 	await expect(je).not.toHaveAttribute('aria-disabled', 'true');
 	await expect(je).not.toHaveAttribute('aria-describedby', /.*/);
 	await expect(message).toHaveText('');
+	await expect(ils).toHaveAttribute('aria-pressed', 'true');
+	await expect(je).toHaveAttribute('aria-pressed', 'false');
 	expect(errors).toEqual([]);
 });
 

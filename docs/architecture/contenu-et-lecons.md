@@ -520,16 +520,19 @@ explication dédiée) et **« Quel est l'infinitif ? »** (`fr-conj-infinitif`, 
 #### `francais/verbs-lookup.ts` + `francais/verbs/` (#261)
 
 bibliothèque de formes
-conjuguées tirée du lexique **LEFFF** (~7800 verbes), **pré-générée au build** par
-`tools/verbs/generate-verbs.mjs` (`npm run verbs:gen`) en **shards JSON** + un
-**manifeste** de clés-frontières. Au runtime, `lookupConjugatedForms(infinitif, temps)`
-localise le shard par **dichotomie** puis le charge **paresseusement** via
-`import.meta.glob('./verbs/verbs-*.json')` (un seul chunk par requête). Sert à la
-**détection** d'un verbe et aux **dictées de verbes custom** des listes d'orthographe
-(cf. `docs/design-orthographe.md` § Verbes dans les listes). Build-only :
-`french-verbs`/`french-verbs-lefff` (Apache-2.0 ; **données LGPLLR**) restent en
-`devDependencies` ; le dataset brut (~6,3 Mo) n'est jamais livré, seules les formes du
-présent dérivées et shardées partent au client.
+conjuguées tirée du lexique **Grammalecte 7.7** (Dicollecte, **MPL 2.0** ; 8 238 verbes,
+28 shards, ~827 Ko), **pré-générée au build** par `tools/verbs/generate-verbs.mjs`
+(`npm run verbs:gen`) en **shards JSON** + un **manifeste** de clés-frontières. Au runtime,
+`lookupConjugaison(infinitif, temps)` (→ `{ formes, variantes }`) localise le shard par
+**dichotomie** puis le charge **paresseusement** via `import.meta.glob('./verbs/verbs-*.json')`
+(un seul chunk par requête) ; `lookupConjugatedForms` et `estVerbe` en sont des vues. Sert à
+la **détection** d'un verbe et aux **dictées de verbes custom** des listes d'orthographe
+(cf. `docs/design-orthographe.md` § Verbes dans les listes). Build-only : le lexique est
+téléchargé par `tools/lexique/grammalecte.mjs` (version, adresse et SHA-256 épinglés ;
+cache `tools/lexique/.cache/`, ignoré par git ; archive vérifiée avant usage), module
+prévu pour être réutilisé par #662. Le générateur (`construireBibliotheque`) est pur et
+déterministe ; seules les formes du présent dérivées et shardées partent au client
+(notice MPL dans `verbs/ATTRIBUTION.md`).
 
 ### Orthographe
 

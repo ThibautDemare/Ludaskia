@@ -730,8 +730,8 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
     droite, jamais un mot dans un mot plus long ni dans un composé à trait d'union, une forme de
     plusieurs mots l'emporte sur la plus courte.
   - **`dictee-cibles.ts`** — cibles d'une liste/leçon avec **verbes résolus** (formes conjuguées
-    demandées, via `lookupConjugatedForms`, asynchrone ; lexique qui ne charge pas = verbe absent,
-    donc repli sur l'infinitif) : `ciblesDeListe`, `ciblesDeLecon`, `listePromptDeLecon`. Ne
+    demandées, via `lookupConjugatedForms`, asynchrone, variantes comprises ; lexique qui ne charge pas =
+    verbe absent, donc repli sur l'infinitif) : `ciblesDeListe`, `ciblesDeLecon`, `listePromptDeLecon`. Ne
     matérialise **rien** en banque : une prédéfinie se lit dans `ORTHO_PREDEF`.
   - **`dictee-prompt.ts`** — `promptDictee(liste, classe)` et **`BORNES_DICTEE`** (phrases, mots,
     mots par phrase, **par classe**, `cp`→`6e`). `bornesTexte(classe, n)` : toujours **UN seul

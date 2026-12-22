@@ -241,14 +241,19 @@ declare const ORTHO_PREDEF: LeconOrthoPredef[]; // fourni par le mainteneur
 
 Une liste mélange **mots classiques** et **verbes**. À la saisie d'un mot, l'app
 **détecte** (au repos : debounce + `blur`) s'il s'agit d'un verbe via le lexique
-**LEFFF** et propose, sans rien imposer, un panneau de paramétrage : multi-sélection
+**Grammalecte** et propose, sans rien imposer, un panneau de paramétrage : multi-sélection
 des **pronoms** (`je tu il nous vous ils` — pas de `elle/elles`, accords de genre) ×
 des **temps** (présent en v1, UI prête pour d'autres), + un **complément** facultatif.
+Un pronom sans forme pour ce verbe (falloir, pleuvoir…, `personnesSansForme`) est
+**grisé** (`aria-disabled`), et un message le relie par `aria-describedby`, sans région
+live : « « falloir » ne se conjugue pas avec : je, tu, nous, vous, ils. »
+(`messagePersonnesSansForme`). L'aperçu ajoute « L'enfant peut aussi écrire : … »
+(`libelleVariantes`) quand le dictionnaire admet d'autres formes justes.
 
 - **Stockage** : la liste porte `verbes: VerbeConfig[]` (`{ infinitif, pronoms[],
   temps[], complement? }`), à côté de `motIds`. Les mots classiques sont inchangés.
 - **Jeu** : au lancement du parcours (frontière **async** dans le runner UI), chaque
-  verbe est **résolu** via LEFFF puis **matérialisé** en une cible `MotOrtho` par
+  verbe est **résolu** via le lexique puis **matérialisé** en une cible `MotOrtho` par
   couple (pronom × temps) — id namespacé `v:<clé>#<temps>#<personne>`, **jamais**
   indexé par forme (les homophones *je/il* « mange » restent distincts ; pas de
   collision avec la banque de mots). La cible porte un `contexte { avant, apres }`
@@ -260,27 +265,42 @@ des **temps** (présent en v1, UI prête pour d'autres), + un **complément** fa
 - Un verbe à N couples compte pour N cibles, y compris en **relecture** (`nbMots`,
   #702) — mais seulement pour les cibles déjà **matérialisées** en banque (liste
   déjà lancée au moins une fois) : une cible jamais jouée reste absente, faute de
-  forme conjuguée sans LEFFF.
+  forme conjuguée.
+- **Formes figées** : `materialiserVerbes` ne réécrit jamais le `mot` d'une cible déjà en
+  banque (une liste en cours ne change pas sous l'enfant) ; il rafraîchit seulement la
+  phrase et les `variantes`. Un verbe absent du lexique garde ses cibles ; une personne sans
+  forme n'en crée aucune.
+- **Correction : forme tapée = exacte, forme produite = toutes les formes justes.** Ce que le
+  parent tape (mot, formes) se compare à l'identique, sans tolérance (oe ≠ œ, pas de graphie
+  proche) ; seules les conjugaisons produites par l'app acceptent les autres formes justes
+  du dictionnaire (`MotOrtho.variantes`, passées en `answers` aux exercices `motCache` et
+  `dictee`, bornées à 4 dans le partage par lien). La forme principale (affichée, lue, en
+  tuiles) est la traditionnelle (paie, assied, étiquette, plaît) ; les variantes se limitent
+  aux paires traditionnelle/rectifiée et aux familles -ayer et asseoir. L'infinitif tapé
+  décide de la graphie (« connaitre » → « connait ») et les ligatures suivent la saisie.
 - **Limites connues** : complément **fixe** à travers les personnes (peut sonner
   étrange avec *nous/vous*). Hors v1 : autres temps, phase de découverte du
   paradigme.
 
-#### Bibliothèque LEFFF (build-only + lookup paresseux)
+#### Bibliothèque Grammalecte (build-only + lookup paresseux)
 
-`src/data/francais/verbs-lookup.ts` (`lookupConjugatedForms`, `estVerbe`) lit des
-**shards JSON** pré-générés (`src/data/francais/verbs/`) par
-`tools/verbs/generate-verbs.mjs` (`npm run verbs:gen`) à partir des devDependencies
-`french-verbs` + `french-verbs-lefff`. Un **manifeste** de clés-frontières localise le
+`src/data/francais/verbs-lookup.ts` (`lookupConjugaison`, `lookupConjugatedForms`,
+`estVerbe`) lit des **shards JSON** pré-générés (`src/data/francais/verbs/`) par
+`tools/verbs/generate-verbs.mjs` (`npm run verbs:gen`) à partir du lexique Grammalecte 7.7
+(`tools/lexique/grammalecte.mjs`). Format d'un verbe : `{ present: [6 formes, '' si la
+personne n'a pas de forme], variantes?: { present: [6 × [autres formes justes]] } }`. Clé de
+recherche `cleLexique` = `normVerbKey` sans ligatures (œ → oe) ; les ids de cibles restent
+sur `normVerbKey`. Homographes de groupes différents : seul le groupe dominant est gardé ;
+formes inversées exclues. Un **manifeste** de clés-frontières localise le
 shard par **dichotomie**, puis `import.meta.glob('./verbs/verbs-*.json')` charge **un
-seul** shard à la demande (chunk Vite séparé, ~34 Ko, mis en cache).
+seul** shard à la demande (chunk Vite séparé, mis en cache).
 
 - **Normalisation jumelée** (critique) : `normVerbKey`/`stripPronominal` et le **tri
   par comparaison de chaînes NFC brute** (jamais `localeCompare`) sont identiques côté
   script et côté runtime (test de cohérence sur l'ordre du manifeste).
-- **Licences** : le **code** `french-verbs(-lefff)` est Apache-2.0 ; les **données** de
-  conjugaison (et donc les shards dérivés livrés) restent **LGPLLR**. Le dataset brut
-  (`conjugations.json`, ~6,3 Mo) **n'est jamais embarqué** — seules les formes du
-  présent, dérivées et shardées, partent au client (cf. `verbs/ATTRIBUTION.md`).
+- **Licence** : Grammalecte (Olivier R., Dicollecte) est sous **MPL 2.0** ; les shards
+  dérivés livrés en portent la notice (`verbs/ATTRIBUTION.md`). L'archive est épinglée par
+  version, adresse et SHA-256, vérifiée avant usage, et n'est jamais embarquée.
 
 ### Les 4 activités (dont 3 « validantes »)
 
@@ -656,7 +676,7 @@ l'atelier). Sa valeur pédagogique est la **mémoire visuelle** des pièges, en
 - **Cibles verbe comprises** (#702) : une liste avec des verbes (#261) montre
   aussi les couples pronom × temps déjà **dictés au moins une fois** —
   `motsDeLeconAvecVerbes` complète `motsDeLecon` avec les cibles verbe déjà
-  matérialisées en banque (`idsCiblesVerbes`, lecture synchrone et sans LEFFF ;
+  matérialisées en banque (`idsCiblesVerbes`, lecture synchrone, sans lexique ;
   une cible jamais lancée n'apparaît donc pas). La carte y montre la **phrase de
   contexte révélée** (même balisage que dans les 4 activités), à la place du
   « comme dans … » d'un mot classique.

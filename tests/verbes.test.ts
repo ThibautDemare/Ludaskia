@@ -170,7 +170,7 @@ describe('apercuVerbe (pur) — étiquette d’aperçu d’un verbe', () => {
 	});
 });
 
-describe('materialiserVerbes (lookup LEFFF réel + banque)', () => {
+describe('materialiserVerbes (lookup réel du lexique + banque)', () => {
 	it('résout les formes et matérialise les cibles hors index de forme', async () => {
 		const st = emptyOrthoState();
 		const cibles = await materialiserVerbes(st, [cfg([0, 2], 'une pomme')], 1000);

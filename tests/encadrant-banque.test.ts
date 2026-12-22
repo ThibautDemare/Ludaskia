@@ -100,7 +100,7 @@ const FORMES_MANGER: FormesConjuguees = [
 const FORMES_AIMER: FormesConjuguees = ['aime', 'aimes', 'aime', 'aimons', 'aimez', 'aiment'];
 
 /** Matérialise les cibles d'un verbe dans la banque (ce que fait `materialiserVerbes`
-    une fois les formes résolues via LEFFF — ici les formes sont fournies, donc synchrone). */
+    une fois les formes résolues via le lexique — ici les formes sont fournies, donc synchrone). */
 function poserCibles(state: OrthoState, cfg: VerbeConfig, formes: FormesConjuguees): MotOrtho[] {
 	const cibles = expanseVerbe(cfg, new Map<VerbTense, FormesConjuguees>([['present', formes]]), T0);
 	for (const c of cibles) state.banque[c.id] = c;

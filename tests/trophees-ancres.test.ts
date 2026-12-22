@@ -180,7 +180,7 @@ function semerMots(n: number, opts: OptionsMots = {}): string[] {
 
 /* Cible VERBE (#261) : matérialisée comme le fait `materialiserVerbes` une fois les formes
    résolues (ici fournies, donc synchrone) — seul moyen d'obtenir un mot d'origine 'verbe'
-   sans passer par LEFFF. */
+   sans passer par le lexique. */
 const CHANTER: VerbeConfig = {
 	kind: 'verbe',
 	infinitif: 'chanter',

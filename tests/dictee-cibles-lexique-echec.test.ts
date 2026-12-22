@@ -3,7 +3,7 @@
    (`src/core/orthographe/dictee-cibles.ts`).
    ------------------------------------------------------------
    Correctif de relecture, test écrit AVANT le correctif. Le lexique des verbes est
-   chargé paresseusement : hors ligne, le chunk est refusé et `lookupConjugatedForms`
+   chargé paresseusement : hors ligne, le chunk est refusé et `lookupConjugaison`
    REJETTE. Exigence : la dictée de texte reste utilisable. Les cibles se calculent
    quand même, un verbe retombe sur son infinitif (même repli qu'un verbe absent du
    lexique), et les mots de la liste n'en sont pas touchés.
@@ -24,9 +24,15 @@ const { lookup } = vi.hoisted(() => ({
 	lookup: vi.fn<typeof import('../src/data/francais/verbs-lookup').lookupConjugatedForms>(),
 }));
 
+/* `dictee-cibles` lit `lookupConjugaison` depuis #797 (formes ET variantes) : elle est
+   branchée sur le même mock, sans variante, pour que chaque test pilote les deux entrées. */
 vi.mock('../src/data/francais/verbs-lookup', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../src/data/francais/verbs-lookup')>()),
 	lookupConjugatedForms: lookup,
+	lookupConjugaison: async (inf: string, temps: 'present') => {
+		const formes = await lookup(inf, temps);
+		return formes && { formes, variantes: formes.map(() => []) };
+	},
 }));
 
 /** Ce que renvoie un import dynamique refusé hors ligne. */

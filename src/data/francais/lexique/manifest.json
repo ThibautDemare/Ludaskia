@@ -1,0 +1,478 @@
+[
+	{
+		"first": "!",
+		"file": "lexique-000.json"
+	},
+	{
+		"first": "Jean-Noël",
+		"file": "lexique-001.json"
+	},
+	{
+		"first": "ZnWO₄",
+		"file": "lexique-002.json"
+	},
+	{
+		"first": "accoutumâtes",
+		"file": "lexique-003.json"
+	},
+	{
+		"first": "affaitâmes",
+		"file": "lexique-004.json"
+	},
+	{
+		"first": "aisées",
+		"file": "lexique-005.json"
+	},
+	{
+		"first": "amochassiez",
+		"file": "lexique-006.json"
+	},
+	{
+		"first": "antidatent",
+		"file": "lexique-007.json"
+	},
+	{
+		"first": "arbitrés",
+		"file": "lexique-008.json"
+	},
+	{
+		"first": "assimilasses",
+		"file": "lexique-009.json"
+	},
+	{
+		"first": "autocompensè",
+		"file": "lexique-010.json"
+	},
+	{
+		"first": "baguât",
+		"file": "lexique-011.json"
+	},
+	{
+		"first": "bavardant",
+		"file": "lexique-012.json"
+	},
+	{
+		"first": "bistournant",
+		"file": "lexique-013.json"
+	},
+	{
+		"first": "bottellerions",
+		"file": "lexique-014.json"
+	},
+	{
+		"first": "brida",
+		"file": "lexique-015.json"
+	},
+	{
+		"first": "béarnaise",
+		"file": "lexique-016.json"
+	},
+	{
+		"first": "calories",
+		"file": "lexique-017.json"
+	},
+	{
+		"first": "carillonnes",
+		"file": "lexique-018.json"
+	},
+	{
+		"first": "chainas",
+		"file": "lexique-019.json"
+	},
+	{
+		"first": "chicornasses",
+		"file": "lexique-020.json"
+	},
+	{
+		"first": "cirerons",
+		"file": "lexique-021.json"
+	},
+	{
+		"first": "cocottât",
+		"file": "lexique-022.json"
+	},
+	{
+		"first": "compasser",
+		"file": "lexique-023.json"
+	},
+	{
+		"first": "conjecturèrent",
+		"file": "lexique-024.json"
+	},
+	{
+		"first": "contrebuterions",
+		"file": "lexique-025.json"
+	},
+	{
+		"first": "corrasion",
+		"file": "lexique-026.json"
+	},
+	{
+		"first": "crapaütè",
+		"file": "lexique-027.json"
+	},
+	{
+		"first": "cuivrassions",
+		"file": "lexique-028.json"
+	},
+	{
+		"first": "dermatomyosites",
+		"file": "lexique-029.json"
+	},
+	{
+		"first": "dirigeriez",
+		"file": "lexique-030.json"
+	},
+	{
+		"first": "doping",
+		"file": "lexique-031.json"
+	},
+	{
+		"first": "débleuissons",
+		"file": "lexique-032.json"
+	},
+	{
+		"first": "déchaina",
+		"file": "lexique-033.json"
+	},
+	{
+		"first": "décorcer",
+		"file": "lexique-034.json"
+	},
+	{
+		"first": "définiraient",
+		"file": "lexique-035.json"
+	},
+	{
+		"first": "déhanchaient",
+		"file": "lexique-036.json"
+	},
+	{
+		"first": "démoniserais",
+		"file": "lexique-037.json"
+	},
+	{
+		"first": "dépiaute",
+		"file": "lexique-038.json"
+	},
+	{
+		"first": "dérélictions",
+		"file": "lexique-039.json"
+	},
+	{
+		"first": "désenfleraient",
+		"file": "lexique-040.json"
+	},
+	{
+		"first": "désoufrerais",
+		"file": "lexique-041.json"
+	},
+	{
+		"first": "dévirilisâmes",
+		"file": "lexique-042.json"
+	},
+	{
+		"first": "embronchassiez",
+		"file": "lexique-043.json"
+	},
+	{
+		"first": "encapsulations",
+		"file": "lexique-044.json"
+	},
+	{
+		"first": "enfonceront",
+		"file": "lexique-045.json"
+	},
+	{
+		"first": "enrôlerions",
+		"file": "lexique-046.json"
+	},
+	{
+		"first": "enturbannez",
+		"file": "lexique-047.json"
+	},
+	{
+		"first": "ethnocentré",
+		"file": "lexique-048.json"
+	},
+	{
+		"first": "extirpation",
+		"file": "lexique-049.json"
+	},
+	{
+		"first": "femtomètres",
+		"file": "lexique-050.json"
+	},
+	{
+		"first": "fleurîmes",
+		"file": "lexique-051.json"
+	},
+	{
+		"first": "fourgonnèrent",
+		"file": "lexique-052.json"
+	},
+	{
+		"first": "fulminate",
+		"file": "lexique-053.json"
+	},
+	{
+		"first": "gausserait",
+		"file": "lexique-054.json"
+	},
+	{
+		"first": "gonfleront",
+		"file": "lexique-055.json"
+	},
+	{
+		"first": "groenendaels",
+		"file": "lexique-056.json"
+	},
+	{
+		"first": "halieutique",
+		"file": "lexique-057.json"
+	},
+	{
+		"first": "horodatais",
+		"file": "lexique-058.json"
+	},
+	{
+		"first": "hérissera",
+		"file": "lexique-059.json"
+	},
+	{
+		"first": "inamicales",
+		"file": "lexique-060.json"
+	},
+	{
+		"first": "ingurgitai",
+		"file": "lexique-061.json"
+	},
+	{
+		"first": "internerait",
+		"file": "lexique-062.json"
+	},
+	{
+		"first": "itéraient",
+		"file": "lexique-063.json"
+	},
+	{
+		"first": "kilométrerions",
+		"file": "lexique-064.json"
+	},
+	{
+		"first": "libellassent",
+		"file": "lexique-065.json"
+	},
+	{
+		"first": "loyer",
+		"file": "lexique-066.json"
+	},
+	{
+		"first": "malicieuses",
+		"file": "lexique-067.json"
+	},
+	{
+		"first": "maréchaux",
+		"file": "lexique-068.json"
+	},
+	{
+		"first": "microwéber",
+		"file": "lexique-069.json"
+	},
+	{
+		"first": "monopoleuse",
+		"file": "lexique-070.json"
+	},
+	{
+		"first": "murâtes",
+		"file": "lexique-071.json"
+	},
+	{
+		"first": "métalliquement",
+		"file": "lexique-072.json"
+	},
+	{
+		"first": "nociceptif",
+		"file": "lexique-073.json"
+	},
+	{
+		"first": "obturable",
+		"file": "lexique-074.json"
+	},
+	{
+		"first": "ornithopodes",
+		"file": "lexique-075.json"
+	},
+	{
+		"first": "palpeur",
+		"file": "lexique-076.json"
+	},
+	{
+		"first": "particularisés",
+		"file": "lexique-077.json"
+	},
+	{
+		"first": "perfusait",
+		"file": "lexique-078.json"
+	},
+	{
+		"first": "pierriers",
+		"file": "lexique-079.json"
+	},
+	{
+		"first": "platinons",
+		"file": "lexique-080.json"
+	},
+	{
+		"first": "pontâmes",
+		"file": "lexique-081.json"
+	},
+	{
+		"first": "processionnassiez",
+		"file": "lexique-082.json"
+	},
+	{
+		"first": "préconisassent",
+		"file": "lexique-083.json"
+	},
+	{
+		"first": "publiciserais",
+		"file": "lexique-084.json"
+	},
+	{
+		"first": "quantifiasse",
+		"file": "lexique-085.json"
+	},
+	{
+		"first": "ragaillardisse",
+		"file": "lexique-086.json"
+	},
+	{
+		"first": "rationaliseras",
+		"file": "lexique-087.json"
+	},
+	{
+		"first": "recomparussions",
+		"file": "lexique-088.json"
+	},
+	{
+		"first": "redémolirent",
+		"file": "lexique-089.json"
+	},
+	{
+		"first": "remballerions",
+		"file": "lexique-090.json"
+	},
+	{
+		"first": "reniât",
+		"file": "lexique-091.json"
+	},
+	{
+		"first": "resolidifiiez",
+		"file": "lexique-092.json"
+	},
+	{
+		"first": "revissassent",
+		"file": "lexique-093.json"
+	},
+	{
+		"first": "rouennais",
+		"file": "lexique-094.json"
+	},
+	{
+		"first": "réassurerait",
+		"file": "lexique-095.json"
+	},
+	{
+		"first": "réimposassent",
+		"file": "lexique-096.json"
+	},
+	{
+		"first": "réusinent",
+		"file": "lexique-097.json"
+	},
+	{
+		"first": "sans-faute",
+		"file": "lexique-098.json"
+	},
+	{
+		"first": "secrétons",
+		"file": "lexique-099.json"
+	},
+	{
+		"first": "slams",
+		"file": "lexique-100.json"
+	},
+	{
+		"first": "sourdinés",
+		"file": "lexique-101.json"
+	},
+	{
+		"first": "stimuleras",
+		"file": "lexique-102.json"
+	},
+	{
+		"first": "superficialités",
+		"file": "lexique-103.json"
+	},
+	{
+		"first": "suroits",
+		"file": "lexique-104.json"
+	},
+	{
+		"first": "sémiologiques",
+		"file": "lexique-105.json"
+	},
+	{
+		"first": "tchipez",
+		"file": "lexique-106.json"
+	},
+	{
+		"first": "tisonnassent",
+		"file": "lexique-107.json"
+	},
+	{
+		"first": "trainé",
+		"file": "lexique-108.json"
+	},
+	{
+		"first": "trimballes",
+		"file": "lexique-109.json"
+	},
+	{
+		"first": "typeront",
+		"file": "lexique-110.json"
+	},
+	{
+		"first": "vacuolisera",
+		"file": "lexique-111.json"
+	},
+	{
+		"first": "viciassions",
+		"file": "lexique-112.json"
+	},
+	{
+		"first": "vulganisera",
+		"file": "lexique-113.json"
+	},
+	{
+		"first": "ânonnè",
+		"file": "lexique-114.json"
+	},
+	{
+		"first": "écotées",
+		"file": "lexique-115.json"
+	},
+	{
+		"first": "élégirent",
+		"file": "lexique-116.json"
+	},
+	{
+		"first": "époussetant",
+		"file": "lexique-117.json"
+	},
+	{
+		"first": "évangéliquement",
+		"file": "lexique-118.json"
+	}
+]

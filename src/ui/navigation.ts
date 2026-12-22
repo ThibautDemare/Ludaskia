@@ -24,6 +24,7 @@ import { runLeconAppariement } from './lecon-appariement';
 import { runLeconClicMot } from './lecon-clic-mot';
 import { runLeconDroiteGraduee } from './lecon-droite-graduee';
 import { leconDivisionCleanup, runLeconDivisionPosee } from './lecon-division-posee';
+import { leconPoseeCleanup, runLeconPosee } from './lecon-posee';
 import { runLeconProbleme } from './lecon-probleme';
 import { runLeconTableau, leconTableauCleanup } from './lecon-tableau';
 import { brancherEtayageEcran } from './etayage-panneau';
@@ -551,6 +552,7 @@ function resetSessionUI() {
 	leconTableauCleanup(); // retire les listeners hors #sheets du runner tableau (clavier #394, redimensionnement #711)
 	partageCleanup(); // séance partagée (#734) : oublie la séance et annule un décodage en vol
 	leconDivisionCleanup(); // division posée (#801) : « Vérifier » rendu à la fiche, écouteur du clavier natif retiré
+	leconPoseeCleanup(); // opérations posées une par écran (#808) : « Vérifier » rendu à la fiche
 	resultatCleanup(); // résultat reçu (#734) : annule un décodage en vol
 	currentMode = null;
 	currentLessonId = null;
@@ -831,6 +833,7 @@ const RUNNERS: Record<TypeRunner, (id: string, mode: ExerciseMode | undefined) =
 	tableauConversion: (id, mode) => runLeconTableau(id, mode!),
 	appariement: (id, mode) => runLeconAppariement(id, mode!),
 	divisionPosee: runLeconDivisionPosee,
+	posed: runLeconPosee,
 };
 export function runLecon(id: string) {
 	const lesson = getLessonById(id);

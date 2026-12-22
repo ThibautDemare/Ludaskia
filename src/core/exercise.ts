@@ -664,7 +664,9 @@ export function defaultMode(type: ExerciseType): ExerciseMode | undefined {
  *  (jeu libre) et par la séance partagée, qui doivent aiguiller pareil. */
 export const JEU_PAR_TYPE = {
 	text: 'fiche',
-	posed: 'fiche',
+	// Une opération par écran depuis #808 (avant : huit grilles sur une fiche). Bilans,
+	// révision et impression ne passent pas par cette table : ils gardent la grille.
+	posed: 'runner',
 	motCache: 'fiche',
 	tuiles: 'fiche',
 	dictee: 'fiche',

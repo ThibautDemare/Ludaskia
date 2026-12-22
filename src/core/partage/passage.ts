@@ -232,6 +232,8 @@ function enonceRunner(ex: Exercise): string {
 	// La division posée (#801) se raconte par son opération, comme dans son journal.
 	if (ex.type === 'divisionPosee')
 		return questionPourJournal(operationDivision(ex.dividende, ex.diviseur));
+	// L'opération posée (#808, jouée une par écran) aussi, comme dans son journal.
+	if (ex.type === 'posed') return dispositionPosee(ex).operation;
 	if (ex.type === 'probleme')
 		return questionPourJournal(enonceProblemeLisible(ex), !!ex.figure?.balisage);
 	if (!('question' in ex)) return '';

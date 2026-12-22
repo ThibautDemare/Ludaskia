@@ -94,6 +94,9 @@ export function demarrerRunner(o: {
 	etat: () => { questions: unknown[]; idx: number; score: number };
 	render: () => void;
 	aide?: TypeAide; // clé d'aide contextuelle, pour les runners qui en ont une
+	/** Focus d'ouverture, à la place du conteneur `#sheets` : un runner dont la question est
+	 *  une saisie le pose dans son premier champ, comme la fiche (opération posée, #808). */
+	focus?: () => void;
 	/** Séance partagée (#734) : l'écran partagé garde le mode, le focus et la fin. Rien de
 	 *  ce qui suit n'a lieu alors : ni session reprenable (la reprendre la terminerait en
 	 *  jeu libre, XP comprise), ni aide ouverte d'office (elle écrit dans le profil, et le
@@ -116,7 +119,8 @@ export function demarrerRunner(o: {
 		etat: o.etat,
 	});
 	o.render();
-	document.getElementById('sheets')?.focus({ preventScroll: true });
+	if (o.focus) o.focus();
+	else document.getElementById('sheets')?.focus({ preventScroll: true });
 	// APRÈS le focus, jamais avant : la bulle d'aide est une modale qui prend le focus et
 	// le rend à la fermeture (au bouton « ? » de l'exercice). Focaliser `#sheets` ensuite
 	// le lui volerait et casserait son piège de focus.

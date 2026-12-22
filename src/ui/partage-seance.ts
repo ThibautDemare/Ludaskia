@@ -102,6 +102,7 @@ import { jouerPartageQcmMulti } from './lecon-qcm-multi';
 import { jouerPartageTableau } from './lecon-tableau';
 import { jouerPartageDroiteGraduee } from './lecon-droite-graduee';
 import { jouerPartageDivisionPosee } from './lecon-division-posee';
+import { jouerPartagePosee } from './lecon-posee';
 import { jouerPartageProbleme } from './lecon-probleme';
 import { jouerPartageDictee } from './dictee-partage';
 import {
@@ -131,6 +132,7 @@ const RUNNERS_PARTAGE: Record<TypeRunner, (s: SeanceRunner) => void> = {
 	droiteGraduee: jouerPartageDroiteGraduee,
 	probleme: jouerPartageProbleme,
 	divisionPosee: jouerPartageDivisionPosee,
+	posed: jouerPartagePosee,
 };
 
 type PassageOk = Extract<Passage, { ok: true }>;

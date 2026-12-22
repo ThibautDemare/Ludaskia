@@ -81,7 +81,6 @@ import {
 	diagnosticGrilleCm1,
 	focaliserSansDefiler,
 	grilleCm1De,
-	journalGrillesCm1,
 	marquerLignesARevoir,
 	premiereCaseCm1,
 } from './posee-cm1';
@@ -547,8 +546,10 @@ function validerAuClavier(): void {
 
 /* La réponse notée pour l'adulte, comme la fiche partagée la notait : juste si TOUTES les
    cases notées le sont ; la réponse lue est le RÉSULTAT écrit (les lignes d'une
-   multiplication n'en font pas partie) ; journal : une entrée par opération fausse, ou,
-   au CM1, une par ligne fausse et pour l'addition (`journalGrillesCm1`). */
+   multiplication n'en font pas partie), avec au CE2 la mention d'une ligne fausse sous un
+   résultat juste (#808, critère 11) ; journal : les entrées de la fiche
+   (`entreesJournalPosees`), une par opération fausse, ou, au CM1, une par ligne fausse et
+   pour l'addition. */
 function validerPartage(s: SeanceRunner): void {
 	const q = questions[idx];
 	const attendue = String(resultat(q));
@@ -569,17 +570,18 @@ function validerPartage(s: SeanceRunner): void {
 				? []
 				: [{ saisie: x.saisie, correct: statuses[x.id] === 'correct', pos }];
 		});
-		const saisie = statutItem(champsResultat, false).saisie || '(incomplet)';
 		const juste = verdict === 'juste';
-		const lignes = q.variante === 'cm1' ? (journalGrillesCm1(scored)[0]?.entrees ?? []) : [];
+		const entrees = juste ? [] : entreesJournalPosees(scored, statuses, lesson.id);
+		const lue = statutItem(champsResultat, false).saisie || '(incomplet)';
+		const saisie = q.variante !== 'cm1' && entrees[0] ? entrees[0].donnee : lue;
 		reponse = {
 			statut: juste ? 'juste' : 'faux',
 			saisie,
 			attendue,
 			erreurs: juste
 				? []
-				: lignes.length
-					? lignes.map((e) => ({ ...e, lessonId: lesson.id }))
+				: entrees.length
+					? entrees.map((e) => ({ ...e, lessonId: lesson.id }))
 					: [{ text, donnee: saisie, attendue, lessonId: lesson.id }],
 		};
 	}

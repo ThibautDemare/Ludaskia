@@ -52,6 +52,7 @@ import {
 	pairesErreur,
 	PONCT_MOTS,
 	questionPourJournal,
+	LIGNE_DU_CALCUL_FAUSSE,
 } from './erreur-representation';
 import { attenduEtapeTexte, entreesEtapesPassees } from './probleme-etapes';
 import {
@@ -674,7 +675,7 @@ function corrigerPosee(
 	const resultatJuste = resultat.every(({ i }) => juste(i));
 	return fausse(
 		q,
-		resultatJuste ? `${resultatEcrit} (une ligne du calcul est fausse)` : resultatEcrit,
+		resultatJuste ? `${resultatEcrit} (${LIGNE_DU_CALCUL_FAUSSE})` : resultatEcrit,
 		attendue,
 	);
 }

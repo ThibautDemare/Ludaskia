@@ -635,7 +635,9 @@ pure](core.md)) pour les formats composites :
   limite propre aux mots d'orthographe sans liste). Une opération posée (`session.ts`)
   est agrégée : les cellules-chiffres du RÉSULTAT (`Item.posedResult`) sont regroupées
   par grille et réduites à **une** entrée via `analyserResultatPosee`, jamais une par
-  chiffre. **Détaché du seuil de 60 %** (`enough`, qui conditionne toujours l'XP) : les
+  chiffre ; au CE2, les lignes intermédiaires (`Item.posedLigne`) y entrent aussi (#808), et
+  leurs entrées comptent pour déclencher le journal même sans case « fausse » (une case vide
+  est neutre au score). **Détaché du seuil de 60 %** (`enough`, qui conditionne toujours l'XP) : les
   erreurs d'une fiche sont journalisées même sous ce seuil (c'est là que l'enfant
   décroche), via une garde dédiée `sessionErreursLoggees` (`ui/navigation.ts`),
   indépendante de `sessionRecorded`.

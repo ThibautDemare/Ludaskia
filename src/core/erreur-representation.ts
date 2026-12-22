@@ -235,16 +235,37 @@ export interface ResultatPosee {
 	donnee: string; // chiffres assemblés (ordre des positions) ou « (incomplet) »
 }
 
+/** Mention d'une multiplication posée CE2 juste au résultat mais fausse (ou vide) sur une
+    ligne intermédiaire : le parent n'a pas la grille, et « 408 » donné pour « 408 » attendu
+    ne dirait rien. Même formule au journal et au parcours de bilan (#808, critère 11). */
+export const LIGNE_DU_CALCUL_FAUSSE = 'une ligne du calcul est fausse';
+
 /* Analyse les cellules du résultat d'UNE opération posée pour n'en faire qu'UNE
    entrée d'erreur (pas une par chiffre). On ne journalise que si l'enfant a saisi
    au moins un chiffre (grille vierge = non tentée, comme un champ vide ignoré) ET
-   que le résultat n'est pas entièrement juste. `donnee` reconstruit le nombre saisi
-   dans l'ordre des positions ; « (incomplet) » si des chiffres manquent. */
-export function analyserResultatPosee(cells: CellulePosee[]): ResultatPosee {
+   que l'opération n'est pas entièrement juste. `donnee` reconstruit le nombre saisi
+   dans l'ordre des positions ; « (incomplet) » si des chiffres manquent.
+   `lignes` : les autres cases notées de l'opération (lignes intermédiaires d'une
+   multiplication CE2, #808). Une ligne fausse ou vide sous un résultat juste rend
+   l'opération fausse : une entrée, avec la mention `LIGNE_DU_CALCUL_FAUSSE`. Sans
+   `lignes`, le comportement est celui d'avant (révision). */
+export function analyserResultatPosee(
+	cells: CellulePosee[],
+	lignes: readonly { saisie: string; correct: boolean }[] = [],
+): ResultatPosee {
 	const triees = [...cells].sort((a, b) => a.pos - b.pos);
 	const rempli = triees.filter((c) => c.saisie !== '');
-	if (rempli.length === 0) return { journaliser: false, donnee: '' };
-	if (triees.every((c) => c.correct)) return { journaliser: false, donnee: '' };
+	if (rempli.length === 0)
+		return lignes.some((c) => c.saisie !== '')
+			? { journaliser: true, donnee: '(incomplet)' }
+			: { journaliser: false, donnee: '' };
+	if (triees.every((c) => c.correct)) {
+		if (lignes.every((c) => c.correct)) return { journaliser: false, donnee: '' };
+		return {
+			journaliser: true,
+			donnee: `${triees.map((c) => c.saisie).join('')} (${LIGNE_DU_CALCUL_FAUSSE})`,
+		};
+	}
 	const incomplet = triees.some((c) => c.saisie === '');
 	return {
 		journaliser: true,

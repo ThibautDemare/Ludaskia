@@ -9,7 +9,7 @@
    l'enfant, et s'il est supprimable.
 
    Lecture SEULE et SYNCHRONE (comme progression.ts) : on n'appelle pas
-   materialiserVerbes (async, LEFFF). La suppression elle-même vit dans store.ts
+   materialiserVerbes (async, lexique). La suppression elle-même vit dans store.ts
    (`supprimerMot`), l'écriture par profil consulté dans `saveOrthoFor`.
    Pur : aucun accès DOM ni localStorage, `dicteeDispo` injecté.
    ============================================================ */

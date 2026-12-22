@@ -158,7 +158,7 @@ export async function startOrthoRun(lessonId: string): Promise<void> {
 	orthoLessonId = lessonId;
 	leconNative = estLeconNative(st, lessonId);
 	mots = motsDeLecon(st, lessonId);
-	// Verbes de la liste (#261) : résolus via LEFFF (async) puis matérialisés en
+	// Verbes de la liste (#261) : résolus via le lexique (async) puis matérialisés en
 	// cibles dictée/tuiles/mot-caché et concaténés aux mots classiques.
 	const liste = getListe(st, lessonId);
 	if (liste?.verbes?.length) {
@@ -310,7 +310,7 @@ export function renderOrthoModeChoice(host: HTMLElement, lessonId: string, label
 	// matérialisées seulement au lancement du parcours. Une liste étoilée à laquelle un parent
 	// ajoute un verbe paraîtrait donc acquise ici, et le bouton promettrait un tour de N
 	// activités avant de lancer... la découverte des cibles verbe. `avancementLecon` énumère les
-	// deux populations en lecture seule (id de cible déterministe, sans LEFFF) et compte
+	// deux populations en lecture seule (id de cible déterministe, sans lexique) et compte
 	// « nouveau » ce qui n'est pas encore en banque — c'est la même mesure que l'espace encadrant.
 	const avancement = avancementLecon(loadOrtho(), lessonId, dispo);
 	const acquise = avancement.niveau === 'acquis';

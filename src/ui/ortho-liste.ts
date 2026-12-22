@@ -24,13 +24,15 @@ import {
 import { commeDansPropose } from '../core/orthographe/comme-dans';
 import { motsDevenusOrphelins } from '../core/orthographe/banque';
 import type { MotInput, FormesAccord, VerbeConfig, OrthoState } from '../core/orthographe/types';
-import {
-	lookupConjugatedForms,
-	type VerbTense,
-	type FormesConjuguees,
-} from '../data/francais/verbs-lookup';
+import { lookupConjugaison, type Conjugaison, type VerbTense } from '../data/francais/verbs-lookup';
 import { PRONOUNS, displayPronoun } from '../data/francais/conjugaison';
-import { TEMPS_LABEL, libellePronoms } from '../core/orthographe/verbes';
+import {
+	TEMPS_LABEL,
+	libellePronoms,
+	libelleVariantes,
+	messagePersonnesSansForme,
+	personnesSansForme,
+} from '../core/orthographe/verbes';
 import { goCategorie } from './navigation';
 import { dicteeDisponible } from './tts';
 import { icon } from './icon';
@@ -139,14 +141,18 @@ const TEMPS_OPTIONS: { id: VerbTense; label: string }[] = (['present'] as VerbTe
 	(id) => ({ id, label: TEMPS_LABEL[id] }),
 );
 
-/* Aperçu : jusqu'à 2 phrases générées pour les pronoms cochés (forme réelle LEFFF). */
-function apercuPhrases(forms: FormesConjuguees, pronoms: number[], complement: string): string {
+/* Aperçu : jusqu'à 2 phrases générées pour les pronoms cochés (forme réelle du lexique). */
+function apercuPhrases(conj: Conjugaison, pronoms: number[], complement: string): string {
 	const apres = complement.trim() ? ' ' + complement.trim() : '';
 	return pronoms
 		.slice(0, 2)
-		.map((p) => `${displayPronoun(p, forms[p])}${forms[p]}${apres}`)
+		.map((p) => `${displayPronoun(p, conj.formes[p])}${conj.formes[p]}${apres}`)
 		.join(' · ');
 }
+
+/* Ids uniques du message des pronoms qu'un verbe ne conjugue pas (#797, critère 8), une
+   par panneau de verbe du formulaire. */
+let compteurPanneauxVerbe = 0;
 
 /* Résumé compact d'un verbe configuré : « manger · je, tu, il · présent ». Même
    vocabulaire de pronoms et de temps que l'aperçu des mots (core/orthographe/verbes),
@@ -317,7 +323,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 
 		// ----- Verbe (#261) : détection + panneau de paramétrage -----
 		let mode: 'mot' | 'verbe' = data.verbe ? 'verbe' : 'mot';
-		let formesPresent: FormesConjuguees | null = null;
+		let conjPresent: Conjugaison | null = null;
 
 		// Barre « ce mot est un verbe ? » (mode mot, non bloquante).
 		const suggest = document.createElement('button');
@@ -334,6 +340,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 
 		const pronomsSel = new Set<number>(data.verbe ? data.verbe.pronoms : PRONOMS_PAR_DEFAUT);
 		const tempsSel = new Set<VerbTense>(data.verbe ? data.verbe.temps : ['present']);
+		const idMessage = `orthoVerbeIncomplet${++compteurPanneauxVerbe}`;
 		const verbePanel = document.createElement('div');
 		verbePanel.className = 'ortho-verbe';
 		verbePanel.hidden = true;
@@ -348,6 +355,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 						),
 					)}
         </div>
+        <p class="ortho-hint ortho-verbe-incomplet" id="${idMessage}"></p>
       </div>
       <div class="ortho-verbe-grp">
         <span class="ortho-verbe-grp-label">Temps</span>
@@ -371,6 +379,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			data.verbe?.complement ?? '';
 
 		const apercuEl = verbePanel.querySelector('.ortho-verbe-apercu') as HTMLElement;
+		const messageEl = verbePanel.querySelector('.ortho-verbe-incomplet') as HTMLElement;
 		const complementInput = verbePanel.querySelector('.ortho-complement') as HTMLInputElement;
 		const selPronoms = (): number[] =>
 			[...verbePanel.querySelectorAll<HTMLElement>('.ortho-chip-pronom.actif')].map((b) =>
@@ -384,7 +393,44 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		function refreshApercu(): void {
 			const pr = selPronoms();
 			apercuEl.textContent =
-				formesPresent && pr.length ? apercuPhrases(formesPresent, pr, complementInput.value) : '';
+				conjPresent && pr.length ? apercuPhrases(conjPresent, pr, complementInput.value) : '';
+			// Autres formes justes des pronoms cochés (#797, critère 7) : le parent sait d'avance
+			// que « il étiquète » sera compté juste à côté de « il étiquette ».
+			const autres = conjPresent ? libelleVariantes(conjPresent, pr) : '';
+			if (autres) {
+				const ligne = document.createElement('span');
+				ligne.className = 'ortho-verbe-variantes';
+				ligne.textContent = `L'enfant peut aussi écrire : ${autres}`;
+				apercuEl.append(ligne);
+			}
+		}
+		/* Pronoms sans forme dans le lexique (« je » avec « falloir », #797 critère 8) : grisés,
+		   décochés, reliés au message. Si plus aucun pronom coché ne reste, on coche le premier
+		   disponible (« il » d'abord) : la ligne garde toujours au moins un pronom.
+		   Le message n'est PAS une région live : il passe de masqué à visible avec son texte,
+		   ce que NVDA et VoiceOver taisent souvent. Il est lu par `aria-describedby` quand le
+		   focus arrive sur un pronom grisé, et l'aperçu (région live) annonce déjà le verbe. */
+		function appliquerPersonnes(): void {
+			const sansForme = new Set(conjPresent ? personnesSansForme(conjPresent.formes) : []);
+			const chips = [...verbePanel.querySelectorAll<HTMLElement>('.ortho-chip-pronom')];
+			for (const chip of chips) {
+				if (sansForme.has(Number(chip.dataset.p))) {
+					chip.setAttribute('aria-disabled', 'true');
+					chip.setAttribute('aria-describedby', idMessage);
+					chip.classList.remove('actif');
+					chip.setAttribute('aria-pressed', 'false');
+				} else {
+					chip.removeAttribute('aria-disabled');
+					chip.removeAttribute('aria-describedby');
+				}
+			}
+			if (conjPresent && !chips.some((c) => c.classList.contains('actif'))) {
+				const premier = [2, 0, 1, 3, 4, 5].find((p) => !sansForme.has(p));
+				const chip = chips.find((c) => Number(c.dataset.p) === premier);
+				chip?.classList.add('actif');
+				chip?.setAttribute('aria-pressed', 'true');
+			}
+			messageEl.textContent = messagePersonnesSansForme(inMot.value, [...sansForme]);
 		}
 		function refreshResume(): void {
 			resumeBtn.textContent = '✏️ ' + resumeVerbe(inMot.value.trim(), selPronoms(), selTemps());
@@ -399,7 +445,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			verbePanel.hidden = !expand;
 			resumeBtn.setAttribute('aria-expanded', verbePanel.hidden ? 'false' : 'true');
 			refreshResume();
-			if (formesPresent) refreshApercu();
+			if (conjPresent) refreshApercu();
 			else void detect();
 			// Pas d'ensureTrailingBlank ici : basculer en verbe ne change pas le mot, et à
 			// l'édition d'une liste la ligne n'est pas encore attachée à #orthoRows, et l'appel
@@ -414,7 +460,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			wrap.classList.remove('is-verbe');
 			resumeBtn.hidden = true;
 			verbePanel.hidden = true;
-			if (formesPresent) showSuggest(); // toujours un verbe → on reproposse
+			if (conjPresent) showSuggest(); // toujours un verbe → on reproposse
 			inMot.focus(); // « Ce n'est pas un verbe » masque le panneau : on rend le focus au champ
 		}
 		function showSuggest(): void {
@@ -430,17 +476,21 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			const v = inMot.value.trim();
 			const seq = ++detectSeq;
 			if (!v) {
-				formesPresent = null;
+				conjPresent = null;
+				appliquerPersonnes();
 				suggest.hidden = true;
 				return;
 			}
-			const forms = await lookupConjugatedForms(v, 'present');
+			const conj = await lookupConjugaison(v, 'present');
 			// Jeton de séquence : une détection plus récente (frappe rapide, input+blur)
 			// a pris la main → on abandonne ce résultat périmé.
 			if (seq !== detectSeq || inMot.value.trim() !== v) return;
-			formesPresent = forms;
-			if (mode === 'verbe') refreshApercu();
-			else if (forms) showSuggest();
+			conjPresent = conj;
+			appliquerPersonnes();
+			if (mode === 'verbe') {
+				refreshApercu();
+				refreshResume();
+			} else if (conj) showSuggest();
 			else suggest.hidden = true;
 		}
 		const scheduleDetect = (): void => {
@@ -477,7 +527,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 				return;
 			}
 			const chip = target.closest('.ortho-chip') as HTMLElement | null;
-			if (!chip) return;
+			if (!chip || chip.getAttribute('aria-disabled') === 'true') return; // pronom sans forme
 			const grp = chip.classList.contains('ortho-chip-pronom')
 				? '.ortho-chip-pronom'
 				: '.ortho-chip-temps';

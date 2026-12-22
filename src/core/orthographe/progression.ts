@@ -5,10 +5,10 @@
    en un état d'acquisition PAR LISTE, sur la même échelle que les leçons du
    catalogue (NiveauNotion), pour l'espace encadrant (#234) et la carte « à revoir ».
 
-   Lecture SEULE et SYNCHRONE : on n'appelle pas materialiserVerbes (async, LEFFF).
+   Lecture SEULE et SYNCHRONE : on n'appelle pas materialiserVerbes (async, lexique).
    Les mots ATTENDUS d'une leçon sont énumérés directement :
    - mots simples : ids de la liste (parent) ou lookup par forme (prédéfinie) ;
-   - cibles verbe (#261) : id DÉTERMINISTE (cibleVerbeId) — calculable sans LEFFF.
+   - cibles verbe (#261) : id DÉTERMINISTE (cibleVerbeId) — calculable sans lexique.
    Un mot attendu absent de la banque (jamais matérialisé/joué) compte « nouveau ».
 
    Échelle à 3 niveaux (pas de « à renforcer » : la validation d'un mode est binaire,

@@ -2,13 +2,13 @@
    Dictée de texte (#719) — cibles de comparaison d'une liste ou d'une
    leçon, VERBES RÉSOLUS. Séparé de `dictee-texte.ts` (pur et synchrone) :
    les formes conjuguées d'un verbe paramétré viennent du lexique, chargé
-   paresseusement (`lookupConjugatedForms`), donc de façon asynchrone.
+   paresseusement (`lookupConjugaison`), donc de façon asynchrone.
 
    Ne matérialise RIEN en banque (critère 23) : une leçon prédéfinie est
    lue dans ses données statiques, jamais via `motsDeLecon`.
    ============================================================ */
 import { ORTHO_PREDEF } from '../../data/francais/orthographe';
-import { lookupConjugatedForms } from '../../data/francais/verbs-lookup';
+import { lookupConjugaison } from '../../data/francais/verbs-lookup';
 import { cibleDeMot, cibleDeVerbe, type CibleTexte } from './dictee-texte';
 import { getListe, motsDeListe } from './store';
 import type { MotInput, OrthoState, VerbeConfig } from './types';
@@ -23,9 +23,12 @@ import type { ListePrompt } from './dictee-prompt';
 async function formesDemandees(v: VerbeConfig): Promise<string[]> {
 	const out = new Set<string>();
 	for (const temps of v.temps) {
-		const formes = await lookupConjugatedForms(v.infinitif, temps).catch(() => null);
-		if (!formes) continue;
-		for (const p of v.pronoms) if (formes[p]) out.add(formes[p]);
+		const conj = await lookupConjugaison(v.infinitif, temps).catch(() => null);
+		if (!conj) continue;
+		// Les autres formes justes comptent aussi (#797) : un texte qui écrit « il balaye »
+		// contient bien le verbe « balayer » demandé avec « il ».
+		for (const p of v.pronoms)
+			for (const f of [conj.formes[p], ...conj.variantes[p]]) if (f) out.add(f);
 	}
 	return [...out];
 }

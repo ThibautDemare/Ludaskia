@@ -4,103 +4,111 @@
 		"file": "verbs-00.json"
 	},
 	{
-		"first": "animaliser",
+		"first": "amuser",
 		"file": "verbs-01.json"
 	},
 	{
-		"first": "bagarrer",
+		"first": "balafrer",
 		"file": "verbs-02.json"
 	},
 	{
-		"first": "cabotiner",
+		"first": "broyer",
 		"file": "verbs-03.json"
 	},
 	{
-		"first": "clapper",
+		"first": "chauvir",
 		"file": "verbs-04.json"
 	},
 	{
-		"first": "corner",
+		"first": "congestionner",
 		"file": "verbs-05.json"
 	},
 	{
-		"first": "distraire",
+		"first": "cuivrer",
 		"file": "verbs-06.json"
 	},
 	{
-		"first": "décélérer",
+		"first": "débâcher",
 		"file": "verbs-07.json"
 	},
 	{
-		"first": "déphonologiser",
+		"first": "dégripper",
 		"file": "verbs-08.json"
 	},
 	{
-		"first": "déteutonner",
+		"first": "désadapter",
 		"file": "verbs-09.json"
 	},
 	{
-		"first": "enluminer",
+		"first": "embabouiner",
 		"file": "verbs-10.json"
 	},
 	{
-		"first": "fiancer",
+		"first": "enquêter",
 		"file": "verbs-11.json"
 	},
 	{
-		"first": "goujonner",
+		"first": "falsifier",
 		"file": "verbs-12.json"
 	},
 	{
-		"first": "incarner",
+		"first": "gargariser",
 		"file": "verbs-13.json"
 	},
 	{
-		"first": "libeller",
+		"first": "hyperventiler",
 		"file": "verbs-14.json"
 	},
 	{
-		"first": "moquetter",
+		"first": "kilométrer",
 		"file": "verbs-15.json"
 	},
 	{
-		"first": "outrager",
+		"first": "mijoler",
 		"file": "verbs-16.json"
 	},
 	{
-		"first": "poireauter",
+		"first": "oeuvrer",
 		"file": "verbs-17.json"
 	},
 	{
-		"first": "queuter",
+		"first": "piluler",
 		"file": "verbs-18.json"
 	},
 	{
-		"first": "redéfaire",
+		"first": "prévaloir",
 		"file": "verbs-19.json"
 	},
 	{
-		"first": "restructurer",
+		"first": "rechasser",
 		"file": "verbs-20.json"
 	},
 	{
-		"first": "réimproviser",
+		"first": "renommer",
 		"file": "verbs-21.json"
 	},
 	{
-		"first": "sociabiliser",
+		"first": "réacheminer",
 		"file": "verbs-22.json"
 	},
 	{
-		"first": "suturer",
+		"first": "sautiller",
 		"file": "verbs-23.json"
 	},
 	{
-		"first": "troquer",
+		"first": "supprimer",
 		"file": "verbs-24.json"
 	},
 	{
-		"first": "échafauder",
+		"first": "tortorer",
 		"file": "verbs-25.json"
+	},
+	{
+		"first": "vider",
+		"file": "verbs-26.json"
+	},
+	{
+		"first": "énamourer",
+		"file": "verbs-27.json"
 	}
 ]

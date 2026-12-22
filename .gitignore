@@ -22,3 +22,6 @@ notes/
 
 # Scratchpad de session (brouillons d'agents : corps d'issues/PR, notes jetables)
 .claude/scratch/
+
+# Archive du lexique Grammalecte téléchargée par tools/lexique/ (vérifiée par empreinte, #797)
+/tools/lexique/.cache/

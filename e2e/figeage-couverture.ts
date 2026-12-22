@@ -270,6 +270,29 @@ export const COUVERTURE_FIGEAGE: Record<string, EntreeFigeage[]> = {
 		},
 	],
 
+	'lecon-posee': [
+		{
+			titre: 'addition posée CE2 (une opération par écran)',
+			ecran: 'lecon',
+			source: { lecon: 'calc-addition-posee' },
+			geste: 'écrire la bonne valeur dans chaque case notée de la grille',
+			ouvrir: async (page) => {
+				await ouvrirLecon(page, 'calc-addition-posee');
+				await page.locator('#poseeGrille').waitFor();
+			},
+			completer: async (page) => {
+				const champs = page.locator('#poseeGrille input.posee-input[data-answer]');
+				const n = await champs.count();
+				for (let i = 0; i < n; i++) {
+					const bon = await champs.nth(i).getAttribute('data-answer');
+					await champs.nth(i).fill(bon ?? '');
+				}
+				await page.locator('#btnVerify:not([disabled])').waitFor();
+			},
+			valider: '#btnVerify',
+		},
+	],
+
 	'lecon-tableau': [
 		{
 			titre: 'tableau de conversion (longueurs)',

@@ -99,7 +99,7 @@ const CONTRE: MotMbp[] = [
 	{ mot: 'to@dre', reponse: 'n', type: 'contre' },
 	{ mot: 'la@gue', reponse: 'n', type: 'contre' },
 	{ mot: 'cha@ce', reponse: 'n', type: 'contre' },
-	{ mot: 'dra@gon', reponse: 'n', type: 'contre' },
+	{ mot: 'da@ger', reponse: 'n', type: 'contre' },
 	{ mot: 'pri@ce', reponse: 'n', type: 'contre' },
 ];
 

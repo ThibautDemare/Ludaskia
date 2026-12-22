@@ -19,7 +19,8 @@ const MARGE_ANNONCE_MS = 700;
 
 const ligne = (page: Page, i: number): Locator => page.locator('.ortho-row-wrap').nth(i);
 const motInput = (page: Page, i: number): Locator => ligne(page, i).locator('.ortho-mot');
-const noteMot = (page: Page, i: number): Locator => ligne(page, i).locator('.ortho-note-dico');
+const noteMot = (page: Page, i: number): Locator =>
+	ligne(page, i).locator(':scope > .ortho-note-dico');
 const statut = (page: Page): Locator => page.locator('#orthoStatut');
 
 async function nouvelleListe(page: Page): Promise<void> {
@@ -94,6 +95,45 @@ test.describe('formulaire des listes : alerte mot absent du dictionnaire (#798)'
 			.locator('.ortho-note-dico');
 		await expect(note).toBeVisible();
 		await expect(note).toContainText('ecole');
+		// Garde-fou a11y : la note DÉCRIT le champ, elle n'entre pas dans son NOM (si l'aria-label
+		// disparaissait, le texte de la note deviendrait le nom). Le nom « Masculin singulier » est
+		// ici l'objet du test, d'où la chaîne exacte.
+		const nomme = ligne(page, 0).getByRole('textbox', { name: 'Masculin singulier', exact: true });
+		await expect(nomme).toHaveCount(1);
+		await expect(nomme).toHaveAccessibleDescription(/ecole/);
+		expect(errors).toEqual([]);
+	});
+
+	test('critère 1 (mise en page) : la note d’un mot très long ne déborde pas du panneau ✍️', async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await nouvelleListe(page);
+		await saisir(page, 0, 'chat');
+		await ligne(page, 0).locator('.ortho-formes-toggle').click();
+		const long = 'a'.repeat(60);
+		const champ = ligne(page, 0).locator('.ortho-f-ms');
+		await champ.fill(long);
+		await champ.press('Tab');
+		const label = ligne(page, 0).locator('label.ortho-forme', { has: page.locator('.ortho-f-ms') });
+		const note = label.locator('.ortho-note-dico');
+		await expect(note).toBeVisible();
+		const boites = await page.evaluate(() => {
+			const n = document.querySelector('.ortho-f-ms')!.closest('label')!;
+			const note = n.querySelector('.ortho-note-dico')!.getBoundingClientRect();
+			const lab = n.getBoundingClientRect();
+			const pan = n.closest('.ortho-formes')!.getBoundingClientRect();
+			const doc = document.documentElement;
+			return {
+				noteDroite: note.right,
+				labelDroite: lab.right,
+				panneauDroite: pan.right,
+				pageDeborde: doc.scrollWidth > doc.clientWidth,
+			};
+		});
+		expect(boites.noteDroite).toBeLessThanOrEqual(boites.labelDroite + 1);
+		expect(boites.labelDroite).toBeLessThanOrEqual(boites.panneauDroite + 1);
+		expect(boites.pageDeborde).toBe(false);
 		expect(errors).toEqual([]);
 	});
 

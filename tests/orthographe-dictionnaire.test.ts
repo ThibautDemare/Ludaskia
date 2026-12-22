@@ -289,7 +289,70 @@ describe('critère 4 — aucune liste de dictée native ne produit de note', () 
 
 /* ---------- Textes : la note et l'annonce ---------- */
 
+/* Exigences du rédacteur (22/12/2026), tenues sans figer chaque texte à l'octet :
+   - la note dit qu'un mot juste peut être GARDÉ, accordé au nombre de mots ;
+   - elle n'affirme jamais une faute ;
+   - note et annonce disent « n'est pas / ne sont pas dans le dictionnaire » ;
+   - typographie française : espace avant « : », guillemets espacés.
+   L'espace n'est pas imposée (ordinaire, insécable ou fine insécable). */
+const ESPACE = '[ \\u00a0\\u202f]';
+const APOSTROPHE = "['\\u2019]";
+
+/** Le mot entre guillemets français espacés. */
+const cite = (mot: string): RegExp => new RegExp(`«${ESPACE}${mot}${ESPACE}»`);
+
+/** Ce qui enfreint la typographie française dans un texte (vide si rien). */
+function fautesTypo(texte: string): string[] {
+	const fautes: string[] = [];
+	if (/(^|[^ \u00a0\u202f]):/.test(texte)) fautes.push('« : » sans espace avant');
+	if (/«(?![ \u00a0\u202f])/.test(texte)) fautes.push('« sans espace après');
+	if (/(?<![ \u00a0\u202f])»/.test(texte)) fautes.push('» sans espace avant');
+	return fautes;
+}
+
+/** Ce qu'une note ne doit jamais dire : le mot n'est peut-être pas faux. */
+const AFFIRME_UNE_FAUTE = /corrig|faute|fautif|erreur/i;
+const SINGULIER = new RegExp(`n${APOSTROPHE}est pas dans le dictionnaire`);
+const PLURIEL = /ne sont pas dans le dictionnaire/;
+
 describe('texteNote — la note sous le champ', () => {
+	it('critère 1 : au singulier, un mot juste peut être gardé (« garde-le s’il est juste »)', () => {
+		const texte = texteNote(['ecole']);
+		expect(texte).toMatch(new RegExp(`garde-le s${APOSTROPHE}il est juste`));
+		expect(texte).not.toMatch(new RegExp(`garde-les|s${APOSTROPHE}ils|sont justes`));
+	});
+
+	it('critère 1 : au pluriel, l’accord suit (« garde-les s’ils sont justes »)', () => {
+		const texte = texteNote(['a', 'coupp']);
+		expect(texte).toMatch(new RegExp(`garde-les s${APOSTROPHE}ils sont justes`));
+		// `\b` : « garde-le » seul, pas le début de « garde-les ».
+		expect(texte).not.toMatch(new RegExp(`garde-le\\b|s${APOSTROPHE}il est`));
+	});
+
+	// Le parent ne doit pas croire son mot faux : il est peut-être juste et absent du lexique.
+	it('critère 1 : la note invite à vérifier, elle n’affirme jamais une faute', () => {
+		for (const texte of [texteNote(['ecole']), texteNote(['a', 'coupp'])])
+			expect(texte).not.toMatch(AFFIRME_UNE_FAUTE);
+	});
+
+	it('la note dit « n’est pas » ou « ne sont pas dans le dictionnaire », selon le nombre de mots', () => {
+		const un = texteNote(['ecole']);
+		expect(un).toMatch(SINGULIER);
+		expect(un).not.toMatch(PLURIEL);
+		const deux = texteNote(['a', 'coupp']);
+		expect(deux).toMatch(PLURIEL);
+		expect(deux).not.toMatch(SINGULIER);
+	});
+
+	// « a » : un mot d'une lettre, qu'on retrouverait partout sans ses guillemets.
+	it('typographie : chaque mot entre guillemets français espacés, espace avant « : »', () => {
+		const un = texteNote(['ecole']);
+		expect(un).toMatch(cite('ecole'));
+		const deux = texteNote(['a', 'coupp']);
+		for (const mot of ['a', 'coupp']) expect(deux).toMatch(cite(mot));
+		expect({ un: fautesTypo(un), deux: fautesTypo(deux) }).toEqual({ un: [], deux: [] });
+	});
+
 	it('critère 1 : nomme le mot absent et invite à vérifier l’orthographe', () => {
 		const texte = texteNote(['ecole']);
 		expect(texte).toContain('ecole');
@@ -318,5 +381,30 @@ describe('annonceIntrouvables — l’annonce aux lecteurs d’écran', () => {
 		expect(annonce).not.toBeNull();
 		for (const mot of ['ecole', 'coeur', 'plusieur']) expect(annonce).toContain(mot);
 		expect(annonce).toMatch(/\b3\b|trois/i);
+	});
+
+	it('critère 9 : un mot « n’est pas dans le dictionnaire », il n’est plus « introuvable »', () => {
+		const annonce = annonceIntrouvables(['ecole']);
+		expect(annonce).toMatch(cite('ecole'));
+		expect(annonce).toMatch(SINGULIER);
+		expect(annonce).not.toMatch(PLURIEL);
+		expect(annonce).not.toMatch(/introuvable/i);
+	});
+
+	it('critère 10 : plusieurs mots « ne sont pas dans le dictionnaire », comptés, nommés, plus « introuvables »', () => {
+		const annonce = annonceIntrouvables(['ecole', 'coeur']);
+		expect(annonce).toMatch(PLURIEL);
+		expect(annonce).not.toMatch(SINGULIER);
+		expect(annonce).toMatch(/\b2\b|deux/i);
+		for (const mot of ['ecole', 'coeur']) expect(annonce).toMatch(cite(mot));
+		expect(annonce).not.toMatch(/introuvable/i);
+	});
+
+	it('typographie : chaque mot entre guillemets français espacés, espace avant « : »', () => {
+		const un = annonceIntrouvables(['ecole']) ?? '';
+		const deux = annonceIntrouvables(['ecole', 'coeur']) ?? '';
+		expect(un).toMatch(cite('ecole'));
+		for (const mot of ['ecole', 'coeur']) expect(deux).toMatch(cite(mot));
+		expect({ un: fautesTypo(un), deux: fautesTypo(deux) }).toEqual({ un: [], deux: [] });
 	});
 });

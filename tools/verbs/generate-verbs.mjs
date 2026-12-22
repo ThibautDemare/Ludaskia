@@ -34,10 +34,10 @@
  * reproductible Node↔navigateur). `tests/verbs-lookup.test.ts` vérifie le tri du manifeste.
  */
 /* global process, console */ // script Node en ligne de commande
-import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { GRAMMALECTE, chargerLexique, lireLignes } from '../lexique/grammalecte.mjs';
+import { comparerCles, decouper, ecrireJeu } from '../lexique/shards.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(HERE, '..', '..', 'src', 'data', 'francais', 'verbs');
@@ -64,11 +64,6 @@ function normVerbKey(inf) {
    que « oeuvrer » tapé sans ligature retrouve « œuvrer ». Les accents, eux, comptent. */
 export function cleLexique(inf) {
 	return normVerbKey(inf).replace(/œ/g, 'oe').replace(/æ/g, 'ae');
-}
-
-/* Comparaison déterministe par code-points NFC (identique au runtime). */
-function compareKeys(a, b) {
-	return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /* ---------- Lecture des lignes « présent de l'indicatif » ---------- */
@@ -101,7 +96,7 @@ function comparerCandidats(lemme) {
 		Number(estRectifiee(a)) - Number(estRectifiee(b)) ||
 		rangFamille(lemme, a.forme) - rangFamille(lemme, b.forme) ||
 		b.indice - a.indice ||
-		compareKeys(a.forme, b.forme);
+		comparerCles(a.forme, b.forme);
 }
 
 /* Une autre forme est-elle une VARIANTE ORTHOGRAPHIQUE de la principale ? */
@@ -155,7 +150,7 @@ function entreeDuLemme(lemme, parGroupe) {
 			b.indiceMax - a.indiceMax ||
 			remplies(b) - remplies(a) ||
 			cumul(b) - cumul(a) ||
-			compareKeys(ga, gb),
+			comparerCles(ga, gb),
 	)[0];
 	const present = [];
 	const variantes = [];
@@ -184,7 +179,7 @@ function prefererLemme(cle, nouveau, ancien) {
 	const ligNouveau = nouveau !== cle;
 	const ligAncien = ancien !== cle;
 	if (ligNouveau !== ligAncien) return ligNouveau;
-	return compareKeys(nouveau, ancien) < 0;
+	return comparerCles(nouveau, ancien) < 0;
 }
 
 /* ---------- Construction de la bibliothèque (PURE, déterministe) ---------- */
@@ -202,20 +197,10 @@ export function construireBibliotheque(texteLexique, tailleShard = 300) {
 		if (deja && !prefererLemme(cle, lemme, deja.lemme)) continue;
 		parCle.set(cle, { lemme, entree });
 	}
-	const cles = [...parCle.keys()].sort(compareKeys);
-	const nbShards = Math.ceil(cles.length / tailleShard);
-	const largeur = String(Math.max(nbShards - 1, 0)).length;
-	const shards = [];
-	const manifest = [];
-	for (let i = 0; i < nbShards; i++) {
-		const tranche = cles.slice(i * tailleShard, (i + 1) * tailleShard);
-		const file = `verbs-${String(i).padStart(largeur, '0')}.json`;
-		const contenu = {};
-		for (const cle of tranche) contenu[cle] = parCle.get(cle).entree;
-		shards.push({ file, contenu });
-		manifest.push({ first: tranche[0], file });
-	}
-	return { shards, manifest };
+	const cles = [...parCle.keys()].sort(comparerCles);
+	return decouper(cles, tailleShard, 'verbs', (tranche) =>
+		Object.fromEntries(tranche.map((cle) => [cle, parCle.get(cle).entree])),
+	);
 }
 
 /** Notice d'attribution des données dérivées (MPL 2.0, Exhibit A). */
@@ -249,12 +234,7 @@ async function main() {
 	const tailleShard = Number(process.argv[2]) || 300;
 	const texte = await chargerLexique(CACHE_DIR);
 	const { shards, manifest } = construireBibliotheque(texte, tailleShard);
-	rmSync(OUT_DIR, { recursive: true, force: true });
-	mkdirSync(OUT_DIR, { recursive: true });
-	for (const { file, contenu } of shards)
-		writeFileSync(join(OUT_DIR, file), JSON.stringify(contenu) + '\n');
-	writeFileSync(join(OUT_DIR, 'manifest.json'), JSON.stringify(manifest, null, '\t') + '\n');
-	writeFileSync(join(OUT_DIR, 'ATTRIBUTION.md'), attribution());
+	ecrireJeu(OUT_DIR, { shards, manifest }, attribution());
 	const nbVerbes = shards.reduce((n, s) => n + Object.keys(s.contenu).length, 0);
 	const nbVariantes = shards.reduce(
 		(n, s) => n + Object.values(s.contenu).filter((e) => e.variantes).length,

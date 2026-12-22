@@ -332,4 +332,37 @@ test.describe('formulaire des listes : alerte mot absent du dictionnaire (#798)'
 		await expect(statut(page)).toHaveText('');
 		expect(errors).toEqual([]);
 	});
+
+	test('critères 7 + 12 : après un échec de chargement, retaper « ecole » fait revenir la note', async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		const fichiers = new Set<string>();
+		const echecs: string[] = [];
+		page.on('request', (r) => {
+			if (/lexique-\d+/.test(r.url())) fichiers.add(r.url());
+		});
+		page.on('requestfailed', (r) => {
+			if (/lexique-\d+/.test(r.url())) echecs.push(r.url());
+		});
+		await nouvelleListe(page);
+		await saisir(page, 0, 'ecole');
+		await expect(noteMot(page, 0)).toBeVisible();
+		const dejaCharges = new Set(fichiers);
+
+		// Le dictionnaire devient injoignable, sur un mot qui tombe dans un AUTRE fichier que « ecole »
+		// (le fichier d'« ecole » est en mémoire : il ne repasserait pas par le réseau).
+		await page.route(/lexique-\d+/, (r) => r.abort());
+		await saisir(page, 0, 'zzzx');
+		await expect.poll(() => echecs.length).toBeGreaterThan(0);
+		expect(dejaCharges.has(echecs[0])).toBe(false); // l'abort a bien visé un autre fichier
+		await expect(noteMot(page, 0)).not.toBeVisible(); // critère 12 : échec = pas de note
+
+		// Il redevient joignable : retaper « ecole » doit refaire la vérification.
+		await page.unroute(/lexique-\d+/);
+		await saisir(page, 0, 'ecole');
+		await expect(noteMot(page, 0)).toBeVisible();
+		await expect(noteMot(page, 0)).toContainText('ecole');
+		expect(errors).toEqual([]);
+	});
 });

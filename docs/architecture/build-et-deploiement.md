@@ -116,9 +116,12 @@ second projet TypeScript, `tsconfig.sw.json` (n'inclut que `src/sw.ts` et
 
 - **Précache en deux temps.** À l'INSTALLATION, seule la **coquille** de l'app
   (les trois pages, le bundle, la CSS, la police, les images) est mise en cache
-  — les 26 shards de verbes (~850 Ko, chargés en `import()` paresseux) en sont
-  exclus, pour ne pas alourdir la première visite d'un contenu pas encore
-  utile. Le reste est **réchauffé** plus tard, en fond, par petites tranches
+  — les shards de verbes (~150 Ko gzip) et du lexique (119 fichiers, ~2,15 Mo gzip, #662 ;
+  chargés en `import()` paresseux) en sont exclus, pour ne pas alourdir la première
+  visite d'un contenu pas encore utile. Les motifs (`RE_VERBES`, `RE_LEXIQUE`) sont ancrés
+  sur le chiffre du numéro de shard : un chunk de **code** (`verbs-lookup-<hash>.js`,
+  `lexique-lookup-<hash>.js`) reste dans la coquille, car hors ligne c'est lui qui répond
+  « inconnu ». Le reste est **réchauffé** plus tard, en fond, par petites tranches
   (`ui/pwa.ts`, cf. [Rendu & interactions](ui.md)) tant que l'application est
   calme et que quelqu'un s'en sert vraiment (`core/engagement.ts`, cf. [Logique
   pure](core.md)). Une ressource pas encore en cache reste servie **à la

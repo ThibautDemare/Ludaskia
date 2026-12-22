@@ -296,7 +296,9 @@ recherche `cleLexique` = `normVerbKey` sans ligatures (œ → oe) ; les ids de c
 sur `normVerbKey`. Homographes de groupes différents : seul le groupe dominant est gardé ;
 formes inversées exclues. Un **manifeste** de clés-frontières localise le
 shard par **dichotomie**, puis `import.meta.glob('./verbs/verbs-*.json')` charge **un
-seul** shard à la demande (chunk Vite séparé, mis en cache).
+seul** shard à la demande (chunk Vite séparé, mis en cache). Le lexique de **toutes** les
+formes (#662, `lexique-lookup.ts`) réutilise la même source et le même mécanisme : cf.
+`docs/architecture/contenu-et-lecons.md`.
 
 - **Normalisation jumelée** (critique) : `normVerbKey`/`stripPronominal` et le **tri
   par comparaison de chaînes NFC brute** (jamais `localeCompare`) sont identiques côté

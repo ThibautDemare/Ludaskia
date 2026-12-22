@@ -530,9 +530,62 @@ la **détection** d'un verbe et aux **dictées de verbes custom** des listes d'o
 (cf. `docs/design-orthographe.md` § Verbes dans les listes). Build-only : le lexique est
 téléchargé par `tools/lexique/grammalecte.mjs` (version, adresse et SHA-256 épinglés ;
 cache `tools/lexique/.cache/`, ignoré par git ; archive vérifiée avant usage), module
-prévu pour être réutilisé par #662. Le générateur (`construireBibliotheque`) est pur et
+réutilisé par le lexique (#662, ci-dessous). Le générateur (`construireBibliotheque`) est pur et
 déterministe ; seules les formes du présent dérivées et shardées partent au client
-(notice MPL dans `verbs/ATTRIBUTION.md`).
+(notice MPL dans `verbs/ATTRIBUTION.md`). Le chargement (dichotomie, `import()` paresseux,
+cache) passe par le mécanisme partagé `francais/shards.ts` (cf. ci-dessous).
+
+#### `francais/lexique-lookup.ts` + `francais/lexique/` (#662)
+
+Le **lexique des formes du français** : **toutes** les formes du lexique Grammalecte 7.7
+(MPL 2.0), **noms propres exceptés**, en **orthographe traditionnelle et rectifiée**. Même
+source épinglée que les verbes. **Pré-généré au build** par `tools/lexique/generate-lexique.mjs`
+(`npm run lexique:gen`) en shards JSON `lexique-NNN.json` + `manifest.json` + `ATTRIBUTION.md`
+(notice MPL). Aucun consommateur dans l'app pour l'instant (#798 : validation des listes,
+#794 : tableaux d'accord) ; seul le gate des banques le lit (cf. [Tests](tests.md)).
+
+**API** (rien n'est chargé avant la première recherche ; un seul shard par requête) :
+
+- `appartenance(mot)` → `'connu' | 'absent' | 'inconnu'`. **`inconnu` = le lexique n'a pas pu
+  être consulté** (hors ligne, chargement en échec ; l'échec n'est pas mis en cache, l'appel
+  suivant retente). Ce n'est **jamais** une absence : un appelant n'en conclut rien sur le mot.
+  Une saisie vide est `absent`.
+- `formesNomAdj(mot)` → `trouve` (`{ ms, fs, mp, fp }`, chaque case un tableau, **forme la plus
+  fréquente en tête**, `[]` si vide) | `ambigu` | `aucune` | `inconnu`. Les tables sont
+  **regroupées par lemme et catégorie** (`nom`, `adj`, `nom adj`) ; `epi` remplit les deux
+  genres, `inv` les deux nombres. Deux tables aux formes identiques n'en font qu'une : une forme
+  n'est **`ambigu`** que si ses tables **diffèrent** (« fin » : la fin / fin, fine ; « porte »).
+- **Limite : homographes fusionnés en épicène.** Grammalecte range « le livre » et « la livre »
+  (ou « rose » nom et adjectif) dans une seule entrée épicène : ce cas n'est **pas détectable**
+  et n'est pas signalé `ambigu` (livre, rose). « fin », « porte », « ferme », dont les entrées
+  sont distinctes, le sont.
+- **Normalisation** (`normaliserForme`) : NFC, apostrophes `’ ‘ ʼ` → `'`, `trim`. Casse et
+  ligatures **gardées** (« coeur » ≠ « cœur »). Identique **octet pour octet** à sa jumelle du
+  générateur, comme la comparaison de clés (chaînes NFC brutes, jamais `localeCompare`) :
+  sinon la dichotomie échoue en silence.
+- **`connu` ne veut pas dire « mot ».** Grammalecte contient 29 clés sans aucune lettre
+  (« ! », « $ », « ( »…) et 8 054 clés à majuscule initiale qui ne sont pas des noms propres
+  (sigles, symboles, formules : « ZnWO₄ »). Elles sont gardées (critère 1 : toute forme, noms
+  propres exceptés). Un appelant qui découpe une saisie en mots (#798) doit **écarter lui-même
+  les jetons sans lettre**, comme le fait le gate des banques.
+
+**Mécanisme partagé** : `tools/lexique/shards.mjs` (build : `comparerCles`, `decouper`,
+`ecrireJeu`) et `francais/shards.ts` (runtime : `fichierPour`, `chargeurDeShards`) servent les
+deux jeux, lexique et verbes. Un shard est `{ tables, formes }` ; `formes` associe chaque forme
+aux indices de ses tables (`[]` pour un verbe, un adverbe, un mot grammatical).
+
+**Poids mesuré** (critère 11) : 473 089 formes, dont 3 166 ambiguës ; 67 701 tableaux
+nom/adjectif distincts ; **119 fichiers** de 4 000 formes ; **12,17 Mo bruts** dans le dépôt,
+**2,15 Mo gzip** au total, 18 Ko gzip en moyenne, **37,8 Ko gzip** pour le plus gros fichier.
+Génération : ~25 s. Les fichiers ne sont **pas encore dans `dist`** : Vite n'émet un shard que
+si un module l'importe, et aucun écran ne le fait avant #798 / #794. Une fois émis, ils sont
+**différés** du précache du service worker (cf. [Build & déploiement](build-et-deploiement.md)).
+
+**Déterminisme : contrôle manuel, rejet assumé du gate automatique (critères 8 et 10).** Les
+tests le prouvent sur une fixture à lignes mélangées. Sur la vraie archive, le contrôle est à
+la main : relancer `npm run lexique:gen` (ou `npm run verbs:gen`), puis `git status` doit
+rester propre (fait le 22/12/2026 : deux générations identiques). La CI n'a pas l'archive
+(cache local ignoré par git, téléchargement réseau), donc pas de gate : ne pas le re-remonter.
 
 ### Orthographe
 

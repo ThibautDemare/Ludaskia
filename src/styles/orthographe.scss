@@ -184,6 +184,26 @@
 		grid-template-columns: 1fr;
 	}
 }
+/* Note « introuvable dans le dictionnaire » sous un champ (#798). Avertit sans bloquer : texte
+   d'alerte sur sa teinte, couple `--warn-text` / `--warn-bg` déjà tenu sur les six thèmes
+   (tests/contraste-tokens.test.ts) ; le liseré `--warn` n'est pas un texte. Même taille que
+   `.ortho-verbe-suggest`. `overflow-wrap: anywhere` : un long mot collé sans espace se coupe
+   au lieu de pousser la colonne étroite d'une forme ✍️ hors de l'écran (zoom 200 %). */
+.ortho-note-dico {
+	display: block;
+	margin: 0.25rem 0 0;
+	padding: 0.25rem 0.5rem;
+	font-size: 0.9rem;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+	color: var(--warn-text);
+	background: var(--warn-bg);
+	border-left: 3px solid var(--warn);
+	border-radius: 4px;
+}
+.ortho-note-dico[hidden] {
+	display: none;
+}
 
 /* ----- Verbe (#261) : détection + paramétrage de conjugaison ----- */
 /* Ligne « verbe » : le panneau accords et le champ « comme dans » n'ont pas de

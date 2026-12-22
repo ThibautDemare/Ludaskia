@@ -19,7 +19,13 @@ import { getListe, motsDeListe } from '../orthographe/store';
 import type { OrthoState } from '../orthographe/types';
 import { idsCiblesVerbes, materialiserVerbes } from '../orthographe/verbes';
 import type { MotDictee } from './envoi';
-import { apresVerbe, avantVerbe, commeDans as schemaCommeDans, motDictee } from './textes';
+import {
+	apresVerbe,
+	avantVerbe,
+	commeDans as schemaCommeDans,
+	motDictee,
+	variantesMot,
+} from './textes';
 
 /** Une dictée prédéfinie, prête à envoyer. */
 export interface DicteePredefinie {
@@ -40,6 +46,7 @@ export function motDicteeDepuis(m: {
 	mot: string;
 	commeDans?: string;
 	contexte?: { avant: string; apres: string };
+	variantes?: readonly string[];
 }): MotDictee | null {
 	try {
 		const out: MotDictee = { mot: motDictee.lire(propre(m.mot).trim(), 'mot') };
@@ -52,6 +59,13 @@ export function motDicteeDepuis(m: {
 				avant: avantVerbe.lire(propre(m.contexte.avant), 'avant'),
 				apres: apresVerbe.lire(propre(m.contexte.apres), 'apres'),
 			};
+		// Autres formes justes d'une cible verbe (#797) : elles voyagent pour être acceptées à
+		// l'écran partagé comme en jeu libre.
+		if (m.variantes?.length)
+			out.variantes = variantesMot.lire(
+				m.variantes.map((v) => propre(v).trim()),
+				'variantes',
+			);
 		return out;
 	} catch {
 		return null;

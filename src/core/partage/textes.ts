@@ -17,7 +17,15 @@
    caractères capables d'en sortir y sont donc refusés à l'entrée (`texteFigure`).
    ============================================================ */
 import { LEVEL_ORDER } from '../levels';
-import { CARACTERES_INTERDITS, chaine, parmi, refuser, valeurSimple, type Schema } from './schema';
+import {
+	CARACTERES_INTERDITS,
+	chaine,
+	liste,
+	parmi,
+	refuser,
+	valeurSimple,
+	type Schema,
+} from './schema';
 
 /** Une chaîne bornée, sans espace de tête ni de queue, qui contient au moins un caractère
  *  « plein » (lettre ou chiffre selon la liste). */
@@ -67,6 +75,11 @@ export const LONGUEUR_MAX_LIBELLE = 60;
 export const NOMBRE_MAX_MOTS = 60;
 
 export const motDictee = texteBorne(MOTIF_MOT, /\p{L}/u, LONGUEUR_MAX_MOT);
+/** Autres formes justes d'un mot de dictée (#797 : « il balaye » à côté de « il balaie »).
+ *  Une seule borne pour la composition (`motDicteeDepuis`) et le décodage (`envoi.ts`) : avec
+ *  deux, un mot gardé à la composition ferait refuser l'envoi entier au décodage, sans que le
+ *  mot fautif soit nommé. Le lexique livré n'en a jamais plus d'une par personne. */
+export const variantesMot = liste(motDictee, { min: 1, max: 4 });
 export const pseudo = texteBorne(MOTIF_NOM, /[\p{L}0-9]/u, LONGUEUR_MAX_PSEUDO);
 export const libelle = texteBorne(MOTIF_NOM, /[\p{L}0-9]/u, LONGUEUR_MAX_LIBELLE);
 

@@ -65,10 +65,13 @@ export function genExerciseOrtho(mot: MotOrtho, mode: ModeOrtho): Exercise {
 	if (mode === 'tuiles') {
 		return { type: 'tuiles', answer: mot.mot, lettres: melangeLettres(mot.mot) };
 	}
+	// Autres formes justes d'une cible verbe (#797) : acceptées à la saisie, jamais en tuiles
+	// (les lettres montrées sont celles de la forme affichée).
+	const answers = mot.variantes?.length ? { answers: [...mot.variantes] } : {};
 	if (mode === 'dictee') {
-		return { type: 'dictee', answer: mot.mot, commeDans: mot.commeDans };
+		return { type: 'dictee', answer: mot.mot, commeDans: mot.commeDans, ...answers };
 	}
-	return { type: 'motCache', answer: mot.mot }; // motCache par défaut
+	return { type: 'motCache', answer: mot.mot, ...answers }; // motCache par défaut
 }
 
 /** ExerciseType mode-aware pour un mot (mode par défaut : motCache). */

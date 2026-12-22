@@ -215,7 +215,7 @@ export function estLeconNative(state: OrthoState, id: string): boolean {
     alors que le design les y comptait depuis le début (« un verbe à N couples compte pour N
     cibles (relecture, nbMots) »).
 
-    Lecture SYNCHRONE et sans LEFFF (`idsCiblesVerbes`) : une cible jamais matérialisée — liste
+    Lecture SYNCHRONE et sans lexique (`idsCiblesVerbes`) : une cible jamais matérialisée — liste
     configurée mais jamais lancée — est simplement ABSENTE, faute de connaître sa forme conjuguée
     sans le lexique. Sans effet en pratique : la relecture n'est atteignable que depuis l'écran de
     choix de mode, qui suppose la liste déjà jouée.

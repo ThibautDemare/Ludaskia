@@ -452,9 +452,11 @@ export type Exercise =
 			explication?: string;
 	  }
 	// Orthographe — interactions réutilisables (vérifiées comme du texte) :
-	| { type: 'motCache'; answer: string } // affiche/masque le mot puis saisie
+	// `answers` (#797) : autres formes JUSTES acceptées (verbe à deux graphies : « il balaie » /
+	// « il balaye »). `answer` reste la forme affichée, lue, et donnée en tuiles.
+	| { type: 'motCache'; answer: string; answers?: string[] } // affiche/masque le mot puis saisie
 	| { type: 'tuiles'; answer: string; lettres: string[] } // lettres mélangées à ordonner
-	| { type: 'dictee'; answer: string; commeDans?: string }; // rien d'affiché, lu en TTS
+	| { type: 'dictee'; answer: string; commeDans?: string; answers?: string[] }; // rien d'affiché, lu en TTS
 
 /** Mode d'entraînement, pour les types d'exercices qui en proposent plusieurs. */
 export type ExerciseMode = string;
@@ -717,7 +719,7 @@ export function checkAnswer(exercise: Exercise, input: string): boolean {
 		return false;
 	const normalized = normalizeText(input);
 	if (normalized === normalizeText(exercise.answer)) return true;
-	if (exercise.type === 'text') {
+	if (exercise.type === 'text' || exercise.type === 'motCache' || exercise.type === 'dictee') {
 		return (exercise.answers ?? []).some((a) => normalizeText(a) === normalized);
 	}
 	return false;

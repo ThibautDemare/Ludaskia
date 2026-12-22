@@ -78,6 +78,11 @@ export interface MotOrtho {
 	homophone?: boolean; // exige « commeDans » en dictée
 	formes?: FormesAccord; // formes fléchies optionnelles (accords #109)
 	contexte?: ContexteVerbe; // phrase à trou d'une cible verbe (#261)
+	/** Autres formes JUSTES acceptées à la correction en plus de `mot` (#797) : « balaye » pour
+	    « balaie », « étiquète » pour « étiquette ». Cibles verbe seulement, recalculées depuis le
+	    lexique à chaque matérialisation ; ne contient jamais `mot`. FACULTATIF : absent = une
+	    seule forme juste. */
+	variantes?: string[];
 	entourage: Entourage[]; // marquage de l'enfant (sauvegardé)
 	atelierFait: boolean; // l'atelier de découverte a-t-il été fait ?
 	validation: Record<ModeOrtho, boolean>; // pour l'étoile de liste
@@ -92,7 +97,7 @@ export interface MotOrtho {
 
 /** Configuration d'un VERBE saisi par le parent dans une liste (#261). La dictée
     tire ses cibles dans le PRODUIT cartésien (pronoms × temps) ; chaque couple est
-    matérialisé en MotOrtho au lancement du parcours (formes issues de LEFFF). */
+    matérialisé en MotOrtho au lancement du parcours (formes issues du lexique Grammalecte). */
 export interface VerbeConfig {
 	kind: 'verbe';
 	infinitif: string; // saisie parent (NFC), ex. « manger », « s'enfuir »

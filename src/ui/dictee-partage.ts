@@ -58,6 +58,7 @@ export function jouerPartageDictee(s: SeanceDictee): void {
 		type: 'dictee',
 		answer: m.mot,
 		commeDans: m.commeDans,
+		...(m.variantes?.length ? { answers: [...m.variantes] } : {}),
 	}));
 	rendreMot(s, exercices, 0);
 }

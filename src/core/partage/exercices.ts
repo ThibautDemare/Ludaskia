@@ -70,6 +70,9 @@ const listeACocher = objet<ListeACocher>({
 
 /** Mot de l'atelier d'orthographe (formats `motCache`, `tuiles`, `dictee`). */
 const motOrtho = chaine({ min: 1, max: 40, motif: MOTIF_MOT });
+/** Autres formes justes d'un mot (#797 : « il balaye » à côté de « il balaie »). Bornées : un
+ *  verbe n'en a jamais plus d'une par personne dans le lexique. */
+const autresFormes = facultatif(liste(motOrtho, { min: 1, max: 4 }));
 
 const calculEtape = objet<CalculEtape>({
 	op: parmi('+', '-', 'x', ':'),
@@ -339,7 +342,11 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			});
 		},
 	),
-	motCache: objet<Ex<'motCache'>>({ type: parmi('motCache'), answer: motOrtho }),
+	motCache: objet<Ex<'motCache'>>({
+		type: parmi('motCache'),
+		answer: motOrtho,
+		answers: autresFormes,
+	}),
 	tuiles: objet<Ex<'tuiles'>>(
 		{
 			type: parmi('tuiles'),
@@ -355,6 +362,7 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 		type: parmi('dictee'),
 		answer: motOrtho,
 		commeDans: facultatif(texte(200)),
+		answers: autresFormes,
 	}),
 };
 

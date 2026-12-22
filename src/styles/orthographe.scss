@@ -286,6 +286,17 @@
 	border-color: var(--accent);
 	font-weight: 700;
 }
+/* Pronom qu'un verbe ne conjugue pas (« je » avec « falloir », #797) : barré et bordé de
+   tirets, pas seulement atténué (l'état ne repose pas sur la couleur). Reste focalisable,
+   pour que le lecteur d'écran lise le message relié par aria-describedby. */
+.ortho-chip[aria-disabled='true'] {
+	border-style: dashed;
+	text-decoration: line-through;
+	cursor: not-allowed;
+}
+.ortho-verbe-incomplet:empty {
+	display: none;
+}
 .ortho-verbe-comp {
 	display: flex;
 	flex-direction: column;
@@ -309,6 +320,10 @@
 	min-height: 1.2em;
 	font-style: italic;
 	color: var(--accent-dark); /* marge de lecture sur la teinte douce, cf. .ortho-verbe-suggest */
+}
+/* Autres formes justes acceptées (#797) : sur leur propre ligne, sous les phrases. */
+.ortho-verbe-variantes {
+	display: block;
 }
 /* Focus clavier net sur les contrôles verbe (aligné sur .tuile/.item-tts). */
 .ortho-chip:focus-visible,

@@ -25,6 +25,7 @@ import {
 	motDictee,
 	niveauScolaire,
 	NOMBRE_MAX_MOTS,
+	variantesMot,
 } from './textes';
 
 /** Une série d'exercices d'UNE leçon, jouée dans UN mode. */
@@ -42,6 +43,8 @@ export interface MotDictee {
 	mot: string;
 	commeDans?: string;
 	contexte?: { avant: string; apres: string };
+	/** Autres formes justes acceptées (#797 : verbe à deux graphies, « il balaie » / « il balaye »). */
+	variantes?: string[];
 }
 
 interface EnvoiCommun {
@@ -95,6 +98,7 @@ const mot = objet<MotDictee>({
 	mot: motDictee,
 	commeDans: facultatif(commeDans),
 	contexte: facultatif(objet({ avant: avantVerbe, apres: apresVerbe })),
+	variantes: facultatif(variantesMot),
 });
 
 type Nature<N extends Envoi['nature']> = Extract<Envoi, { nature: N }>;

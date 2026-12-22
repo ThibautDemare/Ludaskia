@@ -20,6 +20,7 @@
    ============================================================ */
 
 import manifestRaw from './verbs/manifest.json';
+import { chargeurDeShards, fichierPour, type EntreeManifeste } from './shards';
 
 /** Temps couverts par la bibliothèque (extensible : futur, imparfait…). */
 export type VerbTense = 'present';
@@ -41,18 +42,15 @@ interface ShardEntry {
 	variantes?: { present?: string[][] };
 }
 type Shard = Record<string, ShardEntry | undefined>;
-interface ManifestEntry {
-	first: string;
-	file: string;
-}
 
-const MANIFEST = manifestRaw as ManifestEntry[];
+const MANIFEST = manifestRaw as EntreeManifeste[];
 
-/* Loaders paresseux des shards (chunks séparés). On exclut `manifest.json` du
-   glob en ne ciblant que `verbs-*.json`. */
-const SHARDS = import.meta.glob<{ default: Shard }>('./verbs/verbs-*.json');
-
-const shardCache = new Map<string, Shard>();
+/* Loaders paresseux des shards (chunks séparés, mécanisme commun `./shards.ts`). On exclut
+   `manifest.json` du glob en ne ciblant que `verbs-*.json`. */
+const chargerShard = chargeurDeShards(
+	import.meta.glob<{ default: Shard }>('./verbs/verbs-*.json'),
+	'./verbs',
+);
 
 /* ---------- Normalisation JUMELÉE (cf. generate-verbs.mjs) ---------- */
 
@@ -82,33 +80,6 @@ export function cleLexique(inf: string): string {
 /* Ligatures repliées : un parent qui tape « oeuvrer » reçoit « il oeuvre », dans SA graphie. */
 const sansLigature = (f: string): string => f.replace(/œ/g, 'oe').replace(/æ/g, 'ae');
 
-/* ---------- Recherche du shard (dichotomie sur le manifeste) ---------- */
-
-/* Renvoie le nom du shard susceptible de contenir `key` : le dernier shard dont
-   la clé-frontière `first` est <= key. null si `key` précède tout le lexique. */
-function shardFileFor(key: string): string | null {
-	if (MANIFEST.length === 0 || key < MANIFEST[0].first) return null;
-	let lo = 0;
-	let hi = MANIFEST.length - 1;
-	while (lo < hi) {
-		const mid = (lo + hi + 1) >> 1;
-		if (MANIFEST[mid].first <= key) lo = mid;
-		else hi = mid - 1;
-	}
-	return MANIFEST[lo].file;
-}
-
-async function loadShard(file: string): Promise<Shard> {
-	const cached = shardCache.get(file);
-	if (cached) return cached;
-	const loader = SHARDS[`./verbs/${file}`];
-	if (!loader) return {};
-	const mod = await loader();
-	const shard = mod.default ?? {};
-	shardCache.set(file, shard);
-	return shard;
-}
-
 /* ---------- API publique ---------- */
 
 /** Conjugaison d'un verbe à un temps donné, ou null si le verbe est absent du lexique
@@ -122,9 +93,9 @@ export async function lookupConjugaison(
 	const saisie = normVerbKey(infinitif);
 	if (!saisie) return null;
 	const key = cleLexique(infinitif);
-	const file = shardFileFor(key);
+	const file = fichierPour(MANIFEST, key);
 	if (!file) return null;
-	const shard = await loadShard(file);
+	const shard = (await chargerShard(file)) ?? {};
 	const entree = shard[key];
 	const formes = entree?.[temps];
 	if (!formes || formes.length !== 6 || formes.every((f) => !f)) return null;

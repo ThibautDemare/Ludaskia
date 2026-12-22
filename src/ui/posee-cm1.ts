@@ -158,11 +158,13 @@ const CLASSE_MARQUE_A_REVOIR = 'posee-marque--a-revoir';
     `suite` (l'égalité d'une division, #801). Gabarit COMMUN à la grille posée (#800) et à
     la potence (#801) : `.posee-revoir[role="status"]` est le contrat que lisent leurs specs,
     et la seule région qui annonce le verdict. `screen-only` : l'impression de l'écran
-    courant (chemin A, #40) n'emporte pas ce bloc. */
+    courant (chemin A, #40) n'emporte pas ce bloc. `titre` : « À revoir » par défaut ; le
+    runner des opérations posées (#808) y dit « presque » quand une seule case est fausse. */
 export function blocARevoir(
 	messages: readonly string[],
 	suite: SafeHtml = VIDE,
 	classe = '',
+	titre = 'À revoir',
 ): HTMLDivElement {
 	const bloc = document.createElement('div');
 	bloc.className = `posee-revoir screen-only${classe ? ` ${classe}` : ''}`;
@@ -171,7 +173,7 @@ export function blocARevoir(
 		? html`<ul class="posee-revoir-liste">${joindre(messages.map((m) => html`<li>${m}</li>`))}</ul>`
 		: VIDE;
 	bloc.innerHTML =
-		html`<p class="posee-revoir-titre">${icon('magnifying-glass')}<span>À revoir</span></p>${liste}${suite}`.balisage;
+		html`<p class="posee-revoir-titre">${icon('magnifying-glass')}<span>${titre}</span></p>${liste}${suite}`.balisage;
 	return bloc;
 }
 
@@ -193,15 +195,7 @@ export function poserBlocsARevoir(racine: ParentNode): HTMLElement | null {
 		}
 		const d = diagnosticGrilleCm1(grille);
 		if (!d || (!d.lignes.length && !d.addition)) continue;
-		// Icône sur le repère des lignes fausses (une marque par ligne, dans l'ordre).
-		marques.forEach((m, i) => {
-			if (!ligneARevoir(grille, i)) return;
-			m.classList.add(CLASSE_MARQUE_A_REVOIR);
-			m.insertAdjacentHTML(
-				'afterbegin',
-				html`<span class="posee-marque-icone">${icon('magnifying-glass')}</span>`.balisage,
-			);
-		});
+		marquerLignesARevoir(grille, d);
 		const messages = [
 			...d.lignes.map((l) => l.message),
 			...(d.addition ? [d.addition.message] : []),
@@ -210,6 +204,20 @@ export function poserBlocsARevoir(racine: ParentNode): HTMLElement | null {
 		if (!premiere) premiere = premiereCaseARevoir(grille, d);
 	}
 	return premiere;
+}
+
+/** Icône sur le repère de marge de chaque ligne fausse d'une grille CM1 diagnostiquée (une
+    marque par ligne, dans l'ordre). Partagé par la fiche et le runner une par écran (#808). */
+export function marquerLignesARevoir(grille: HTMLElement, d: DiagnosticMultiplication): void {
+	if (!d.lignes.length && !d.addition) return;
+	grille.querySelectorAll<HTMLElement>('.posee-marque').forEach((m, i) => {
+		if (!ligneARevoir(grille, i) || m.classList.contains(CLASSE_MARQUE_A_REVOIR)) return;
+		m.classList.add(CLASSE_MARQUE_A_REVOIR);
+		m.insertAdjacentHTML(
+			'afterbegin',
+			html`<span class="posee-marque-icone">${icon('magnifying-glass')}</span>`.balisage,
+		);
+	});
 }
 
 /* La case où défiler pour une grille à revoir : la première ligne fausse (sa case la plus

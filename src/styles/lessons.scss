@@ -431,6 +431,122 @@
 	margin-top: 4px;
 }
 
+/* ---- Opération posée, une par écran (#808, ui/lecon-posee.ts) ----
+   Même cadre que la potence (#801) ; la grille est celle de la fiche. */
+@media (max-width: 480px) {
+	.posee-runner.sprint {
+		padding-inline: 4px;
+	}
+	.posee-stage.sprint-stage {
+		padding: 28px 6px;
+	}
+}
+.posee-stage.sprint-stage {
+	align-items: stretch;
+	justify-content: flex-start;
+}
+.posee-col {
+	position: relative;
+	width: 100%;
+	max-width: 40rem;
+	margin: 0 auto;
+	text-align: center;
+}
+.posee-consigne {
+	margin: 0.4rem 0 0.3rem;
+	font-size: 1.15rem;
+	font-weight: 700;
+	color: var(--ink);
+}
+/* « Vérifier » sur une opération vide (critère 5) : le rappel, en gras. */
+.posee-aide {
+	margin: 0 0 0.4rem;
+	font-weight: 700;
+	color: var(--ink);
+}
+/* Grille figée de l'enfant : un chiffre faux est BARRÉ, une case laissée vide a un trait
+   pointillé — deux indices qui ne passent pas par la couleur (avis `designer-ux-enfant`). */
+.posee-runner .posee-input.wrong {
+	text-decoration: line-through;
+	text-decoration-thickness: 2px;
+}
+.posee-input.manquante {
+	border-style: dashed;
+	border-color: var(--ko);
+	background: var(--ko-soft);
+}
+.posee-verdict {
+	margin: 0 auto 16px;
+	text-align: left;
+}
+.posee-verdict .etay-lien {
+	color: var(--ink);
+}
+/* « Presque » (critère 8) : une seule erreur, sur l'alerte douce, pas sur le fond d'erreur.
+   Couples mesurés (tests/contraste-tokens.test.ts) : encre et `--warn-text` sur `--warn-bg`. */
+.posee-presque {
+	background: var(--warn-bg);
+}
+.posee-presque .posee-revoir-titre {
+	color: var(--warn-text);
+}
+/* La bonne opération (critère 6) : une carte sur le papier, pour que ses chiffres gardent
+   le couple accent / papier ; les chiffres qui diffèrent de la grille de l'enfant sont en
+   gras, soulignés, sur le vert pâle (couple `--ok` / `--ok-soft`). */
+.posee-corrigee {
+	margin: 10px 0 6px;
+	padding: 8px 10px 2px;
+	border-radius: 8px;
+	background: var(--paper);
+	text-align: center;
+}
+.posee-corrigee-titre {
+	margin: 0;
+	font-weight: 700;
+	color: var(--ink);
+	text-align: left;
+}
+.posee-corrigee .posee {
+	margin: 6px auto 8px;
+}
+.posee-corrigee .posee-corrige {
+	width: var(--posee-col);
+	height: var(--posee-case);
+	box-sizing: border-box;
+}
+.posee-carry-vide {
+	width: var(--posee-retenue-l);
+	height: var(--posee-retenue-h);
+}
+.posee-corrige.posee-diff {
+	font-weight: 800;
+	color: var(--ok);
+	background: var(--ok-soft);
+	text-decoration: underline;
+	text-decoration-thickness: 3px;
+	text-underline-offset: 3px;
+}
+/* Opération juste : texte à l'encre sur le vert pâle, titre en vert avec son icône. */
+.posee-reussite {
+	max-width: 34rem;
+	padding: 10px 14px;
+	border-radius: 10px;
+	background: var(--ok-soft);
+	color: var(--ink);
+}
+.posee-reussite-titre {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	font-weight: 700;
+	color: var(--ok);
+}
+/* Révélation (« Je ne sais pas ») : la bonne opération sous la ligne de réponse. */
+.lecon-reveal + .posee-corrigee {
+	margin-top: 8px;
+}
+
 /* ---- Division posée CM1 (#801) : la potence ----
    Une seule grille CSS (géométrie : core/division-posee.ts) : les chiffres du dividende,
    la barre verticale, puis les colonnes du quotient sous le diviseur ; chaque étape occupe

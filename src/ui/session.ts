@@ -220,6 +220,45 @@ export function entreesGrillesCm1(
 	);
 }
 
+/** Journal des opérations posées corrigées (#391) : au CE2, les cellules-chiffres d'une même
+    grille (`groupe`) donnent UNE entrée « a op b » quand le résultat tenté est faux — jamais
+    une par chiffre, illisible pour le parent (agrégation pure, `analyserResultatPosee`) ; au
+    CM1, une entrée par ligne fausse et une pour l'addition (`entreesGrillesCm1`). Seule source
+    de ces entrées : la fiche et le runner « une opération par écran » (#808, critère 11)
+    l'appellent tous les deux, pour journaliser la même erreur de la même façon. */
+export function entreesJournalPosees(
+	scored: readonly ScoredInput[],
+	statuses: Record<string, ItemStatus>,
+	lessonParDefaut: string | null,
+): { text: string; donnee: string; attendue: string; lessonId: string | null }[] {
+	const posees = new Map<
+		string,
+		{ operation: string; attendue: string; lessonId: string | null; cells: CellulePosee[] }
+	>();
+	scored.forEach((s) => {
+		const pr = s.item?.posedResult;
+		if (!pr || s.item?.posedGrille) return;
+		let g = posees.get(pr.groupe);
+		if (!g) {
+			g = {
+				operation: pr.operation,
+				attendue: pr.attendue,
+				lessonId: s.lesson ?? lessonParDefaut,
+				cells: [],
+			};
+			posees.set(pr.groupe, g);
+		}
+		g.cells.push({ pos: pr.pos, saisie: s.saisie, correct: statuses[s.id] === 'correct' });
+	});
+	const ce2 = [...posees.values()].flatMap((g) => {
+		const res = analyserResultatPosee(g.cells);
+		return res.journaliser
+			? [{ text: g.operation, donnee: res.donnee, attendue: g.attendue, lessonId: g.lessonId }]
+			: [];
+	});
+	return [...ce2, ...entreesGrillesCm1(scored, lessonParDefaut)];
+}
+
 /* ---------- Vérification déléguée (#801) ----------
    Un runner qui corrige lui-même mais garde le bouton « Vérifier » de la barre (division
    posée : la potence se valide d'un seul geste, en bas de l'écran comme une fiche) s'inscrit
@@ -350,40 +389,9 @@ export function verify() {
 				mode: currentMode!,
 			});
 		});
-		// Opérations posées (#391) : on agrège les cellules-chiffres d'une même grille
-		// (`groupe`) en UNE entrée « a op b » dont le résultat est faux — jamais une par
-		// chiffre (illisible pour le parent). L'agrégation de forme est pure (testée).
-		const posees = new Map<
-			string,
-			{ operation: string; attendue: string; lessonId: string | null; cells: CellulePosee[] }
-		>();
-		scored.forEach((s) => {
-			const pr = s.item?.posedResult;
-			if (!pr || s.item?.posedGrille) return;
-			let g = posees.get(pr.groupe);
-			if (!g) {
-				g = {
-					operation: pr.operation,
-					attendue: pr.attendue,
-					lessonId: s.lesson ?? currentLessonId,
-					cells: [],
-				};
-				posees.set(pr.groupe, g);
-			}
-			g.cells.push({ pos: pr.pos, saisie: s.saisie, correct: statuses[s.id] === 'correct' });
-		});
-		posees.forEach((g) => {
-			const res = analyserResultatPosee(g.cells);
-			if (!res.journaliser) return;
-			capterErreur({
-				text: g.operation,
-				donnee: res.donnee,
-				attendue: g.attendue,
-				lessonId: g.lessonId,
-				mode: currentMode!,
-			});
-		});
-		for (const e of entreesCm1) capterErreur({ ...e, mode: currentMode! });
+		// Opérations posées : une entrée par opération (CE2), par ligne (CM1).
+		for (const e of entreesJournalPosees(scored, statuses, currentLessonId))
+			capterErreur({ ...e, mode: currentMode! });
 	}
 	// Sous chaque grille CM1 fausse, ce qu'il faut revoir, en mots d'enfant (critère 6).
 	// Posé ici, après les liens d'étayage : il s'intercale entre la grille et le lien.

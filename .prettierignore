@@ -9,3 +9,5 @@ public/foret-pied.svg
 
 # Shards de conjugaison pré-générés (Grammalecte, #797) — produits par tools/verbs/, JSON compact, ne pas reformater
 src/data/francais/verbs/
+# Shards du lexique des formes pré-générés (Grammalecte, #662) — produits par tools/lexique/, JSON compact
+src/data/francais/lexique/

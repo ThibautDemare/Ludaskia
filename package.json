@@ -20,6 +20,7 @@
 		"prepare": "husky",
 		"forest:gen": "node tools/forest/generate-forest.mjs 15 14 public/foret-pied.svg && node tools/forest/generate-forest.mjs 15 14 public/foret-pied-noel.svg noel",
 		"verbs:gen": "node tools/verbs/generate-verbs.mjs",
+		"lexique:gen": "node tools/lexique/generate-lexique.mjs",
 		"og:gen": "node tools/og-image/generate.mjs",
 		"pwa:icons": "node tools/pwa-icons/generate.mjs",
 		"apercu:impression": "node tools/impression/apercu.mjs"

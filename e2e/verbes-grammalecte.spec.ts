@@ -154,6 +154,26 @@ test('critère 13 (négatif) : ouvrir un formulaire vide ne charge aucun fichier
 	expect(errors).toEqual([]);
 });
 
+/* #662, critère 6 (négatif) : le lexique des formes (`lexique-NNN.json`) ne se charge pas non
+   plus à l'ouverture du formulaire. Aucun écran ne l'interroge encore : ce test garde la
+   porte pour #798, qui le chargera quand le parent quitte un champ, et qui devra y ajouter le
+   témoin positif (une requête vue après la sortie du champ). */
+test('#662 critère 6 (négatif) : ouvrir un formulaire vide ne charge aucun fichier du lexique', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const requetes: string[] = [];
+	page.on('request', (r) => {
+		if (/lexique-\d+/.test(r.url())) requetes.push(r.url());
+	});
+	await gotoHash(page, 'ortho-new');
+	await page.locator('.ortho-mot').first().waitFor();
+	await page.locator('.ortho-mot').first().fill('manger');
+	await expect(page.locator('.ortho-verbe-suggest').first()).toBeVisible();
+	expect(requetes).toEqual([]);
+	expect(errors).toEqual([]);
+});
+
 /* ---------- Critère 5 : côté enfant ---------- */
 const LESSON_ID = 'l-e2e-verbe-variante';
 const SEED_VARIANTE = {

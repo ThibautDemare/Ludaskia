@@ -235,6 +235,18 @@ describe('estDiffere / partitionner — la coquille d’abord, les verbes plus t
 		expect(estDiffere('/Ludaskia/assets/app-verbs-01.js')).toBe(false);
 	});
 
+	it('le module `verbs-lookup`, chunk à part, est du CODE : jamais différé', () => {
+		// C'est lui qui charge les shards. Hors ligne, il doit être là pour répondre
+		// « inconnu » ; différé, l'appli resterait sans module jusqu'au réchauffement.
+		expect(estDiffere('/Ludaskia/assets/verbs-lookup-a1b2c3.js')).toBe(false);
+	});
+
+	it('un shard de verbes reste différé quel que soit le nombre de chiffres du numéro', () => {
+		// Un ancrage sur exactement deux chiffres enverrait ces shards à l'installation.
+		expect(estDiffere('/Ludaskia/assets/verbs-7-a1b2c3.js')).toBe(true);
+		expect(estDiffere('/Ludaskia/assets/verbs-123-a1b2c3.json')).toBe(true);
+	});
+
 	it('partition exhaustive, sans perte ni doublon, ordre du manifeste conservé', () => {
 		const m = normaliserManifeste(MANIFESTE_TYPE, BASE);
 		const { immediat, differe } = partitionner(m);
@@ -442,5 +454,55 @@ describe('invariants du réchauffement, sur manifestes tirés au sort', () => {
 			}),
 			{ numRuns: 200 },
 		);
+	});
+});
+
+/* #662, critère 9 (négatif) : le lexique des formes entre dans le cache hors ligne en
+   DIFFÉRÉ, comme les verbes, jamais à l'installation. Attendu tiré du critère : une
+   installation qui téléchargerait ses dizaines de shards ferait payer à toutes les familles
+   un dictionnaire dont seule la saisie d'une liste de dictée a besoin. */
+describe('estDiffere / partitionner — le lexique attend, comme les verbes (#662)', () => {
+	it('un shard du lexique est différé, chunk JS comme JSON', () => {
+		expect(estDiffere('/Ludaskia/assets/lexique-012-a1b2c3.js')).toBe(true);
+		expect(estDiffere('/Ludaskia/assets/lexique-012-a1b2c3.json')).toBe(true);
+		expect(estDiffere('/Ludaskia/assets/lexique-000-0f0e0d.js')).toBe(true);
+	});
+
+	it('partitionner range les shards du lexique dans `differe`, jamais dans `immediat`', () => {
+		const lexique: EntreePrecache[] = [
+			{ url: 'assets/lexique-000-0f0e0d.js', revision: null },
+			{ url: 'assets/lexique-012-a1b2c3.js', revision: null },
+			{ url: 'assets/lexique-013-d4e5f6.json', revision: null },
+		];
+		const m = normaliserManifeste([...MANIFESTE_TYPE, ...lexique], BASE);
+		const { immediat, differe } = partitionner(m);
+		expect(urls(immediat).filter((u) => u.includes('/lexique-'))).toEqual([]);
+		expect(urls(differe)).toEqual([
+			'/Ludaskia/assets/verbs-01-9f8e7d.js',
+			'/Ludaskia/assets/verbs-02-1a2b3c.js',
+			'/Ludaskia/assets/lexique-000-0f0e0d.js',
+			'/Ludaskia/assets/lexique-012-a1b2c3.js',
+			'/Ludaskia/assets/lexique-013-d4e5f6.json',
+		]);
+		// La coquille, elle, reste entière à l'installation.
+		expect(urls(immediat)).toEqual(
+			urls(normaliserManifeste(MANIFESTE_TYPE, BASE)).filter((u) => !u.includes('/verbs-')),
+		);
+	});
+
+	it('« lexique- » ailleurs que dans le NOM DE FICHIER ne diffère pas', () => {
+		expect(estDiffere('/Ludaskia/lexique-anciens/index.js')).toBe(false);
+		expect(estDiffere('/Ludaskia/assets/app-lexique-01.js')).toBe(false);
+	});
+
+	it('le module `lexique-lookup`, chunk à part, est du CODE : jamais différé', () => {
+		// Critère 9 et « la coquille d'abord » : hors ligne, c'est lui qui répond « inconnu ».
+		expect(estDiffere('/Ludaskia/assets/lexique-lookup-a1b2c3.js')).toBe(false);
+	});
+
+	it('un shard du lexique reste différé quel que soit le nombre de chiffres du numéro', () => {
+		// Un ancrage sur exactement trois chiffres enverrait ces shards à l'installation.
+		expect(estDiffere('/Ludaskia/assets/lexique-7-a1b2c3.js')).toBe(true);
+		expect(estDiffere('/Ludaskia/assets/lexique-1234-a1b2c3.json')).toBe(true);
 	});
 });

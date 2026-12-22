@@ -22,6 +22,10 @@
    par `seJoueEnRunner`. S'en servir pour l'attendu, c'est lire la spécification, pas
    l'implémentation testée (`preparerPassage`, `modesEnvoyables`).
 
+   Depuis #808 (critère 13), l'opération posée se joue elle aussi dans un runner, une
+   opération par écran, en jeu libre comme en séance envoyée. Un BILAN garde la grille
+   (critère 15) : la table ne vaut que pour un envoi « leçon ».
+
    Le cas « dictée → format » est déjà tenu par `partage-passage.test.ts`.
    ============================================================ */
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -136,6 +140,9 @@ function textesDeLExercice(ex: Exercise): string[] {
 		case 'divisionPosee':
 			// L'opération elle-même (#801) : dividende de 4 chiffres au plus, sans séparateur.
 			return [`${ex.dividende} ÷ ${ex.diviseur}`];
+		case 'posed':
+			// Les deux termes ; leur ordre et le signe sont tenus par le test dédié (#808).
+			return [String(ex.a), String(ex.b)];
 		default:
 			return 'question' in ex ? [ex.question] : [];
 	}
@@ -150,12 +157,14 @@ const morceaux = (s: string): string[] =>
 		.map(aplatir)
 		.filter((m) => m !== '');
 
-/** Les dix types que le contrat déclare joués dans un runner d'écran dédié. */
-const DIX_TYPES_RUNNER = [
+/** Les douze types que le contrat déclare joués dans un runner d'écran dédié : dix
+ *  d'origine (#734), la division posée (#801), l'opération posée (#808). */
+const DOUZE_TYPES_RUNNER = [
 	'appariement',
 	'clicMot',
 	'divisionPosee',
 	'droiteGraduee',
+	'posed',
 	'probleme',
 	'qcm',
 	'qcmMulti',
@@ -178,13 +187,14 @@ const UNE_LECON_PAR_RUNNER: [Exercise['type'], string, SchoolLevel, ExerciseMode
 	['probleme', 'math-prob-composition', 'ce2', undefined],
 	['clicMot', 'fr-gram-clic-verbe', 'ce2', 'clic'],
 	['droiteGraduee', 'num-droite-entiers', 'ce2', 'placer'],
-	// Onzième runner (#801) : le nom « dix » des tables est resté.
 	['divisionPosee', 'calc-division-posee', 'cm1', undefined],
+	// Une opération par écran depuis #808 : leçon sans modes, runner en toutes circonstances.
+	['posed', 'calc-addition-posee', 'ce2', undefined],
 ];
 
-describe('préconditions : la table des leçons couvre les dix runners du contrat', () => {
-	it('un type par ligne, les dix, et chaque mode est bien proposé à ce niveau', () => {
-		expect(UNE_LECON_PAR_RUNNER.map(([t]) => t).sort()).toEqual([...DIX_TYPES_RUNNER]);
+describe('préconditions : la table des leçons couvre les douze runners du contrat', () => {
+	it('un type par ligne, les douze, et chaque mode est bien proposé à ce niveau', () => {
+		expect(UNE_LECON_PAR_RUNNER.map(([t]) => t).sort()).toEqual([...DOUZE_TYPES_RUNNER]);
 		for (const [, id, niveau, mode] of UNE_LECON_PAR_RUNNER) {
 			const l = lecon(id);
 			expect(l.levels, id).toContain(niveau);
@@ -260,6 +270,45 @@ describe('preparerPassage — envoi « lecon » d’un seul type runner : joué 
 		expect(runnerDe(p)).toEqual({ type: 'tuilesOrdre', mode: 'tuiles' });
 		expect(p.blocs[0].items).toHaveLength(1);
 	});
+
+	it('opérations posées, chaque leçon à chaque niveau → runner « posed » sans mode ; le compte rendu dit l’opération et son résultat (critère 13, #808)', () => {
+		const LECONS_POSEES = [
+			'calc-addition-posee',
+			'calc-soustraction-posee',
+			'calc-multiplication-posee',
+			'calc-multiplication-posee-cm1',
+		];
+		// Le signe que lit un parent ; la lettre « x » n'en est pas un (cf. partage-passage).
+		const SIGNE = { '+': '\\+', '-': '[-\\u2212]', x: '\\u00d7' } as const;
+		const resultat = (op: '+' | '-' | 'x', a: number, b: number): number =>
+			op === '+' ? a + b : op === '-' ? a - b : a * b;
+		// Un séparateur de milliers n'empêche pas de lire un nombre.
+		const sansSeparateur = (s: string): string => s.replace(/(\d)\s+(?=\d)/g, '$1');
+		const vus = new Set<string>();
+		const niveauxVus = new Set<SchoolLevel>();
+		for (const id of LECONS_POSEES)
+			for (const niveau of lecon(id).levels) {
+				const quoi = `${id} @${niveau}`;
+				const exs = tirer(id, 4, niveau, undefined, 'posed');
+				const p = preparerPassage(envoiLecon(bloc(id, exs), niveau));
+				expect(p.ok, `${quoi} : la séance se joue depuis le lien`).toBe(true);
+				if (!p.ok) continue;
+				expect(runnerDe(p), `${quoi} : une opération par écran`).toEqual({ type: 'posed' });
+				expect(p.blocs[0].items, `${quoi} : chaque opération envoyée`).toHaveLength(exs.length);
+				exs.forEach((ex, i) => {
+					if (ex.type !== 'posed') throw new Error('précondition');
+					const { capture } = p.blocs[0].items[i];
+					const enonce = new RegExp(`(^|\\D)${ex.a}\\s*${SIGNE[ex.op]}\\s*${ex.b}(\\D|$)`, 'u');
+					expect(sansSeparateur(capture.enonce), `${quoi} item ${i}`).toMatch(enonce);
+					const attendu = new RegExp(`(^|\\D)${resultat(ex.op, ex.a, ex.b)}(\\D|$)`, 'u');
+					expect(sansSeparateur(capture.attendue), `${quoi} item ${i}`).toMatch(attendu);
+				});
+				vus.add(id);
+				niveauxVus.add(niveau);
+			}
+		expect([...vus], 'garde de vacuité : chaque leçon posée jouée').toEqual(LECONS_POSEES);
+		expect([...niveauxVus].sort(), 'garde de vacuité : CE2 et CM1').toEqual(['ce2', 'cm1']);
+	});
 });
 
 describe('preparerPassage — envoi « lecon » qui mêle des formats : refus « format » (contrat 1)', () => {
@@ -279,12 +328,14 @@ describe('preparerPassage — envoi « lecon » qui mêle des formats : refus «
 			).toEqual({ ok: false, raison: 'format' });
 	});
 
-	it('runner « toujours » mêlé à une opération posée, leçon sans modes', () => {
+	it('runner « toujours » mêlé à une fiche, leçon sans modes', () => {
+		// La fiche était une opération posée avant #808, devenue un runner : c'est désormais
+		// une fiche de calcul (saisie) qui tient le cas « fiche + runner sans mode ».
 		const prob = tirer('math-prob-composition', 2, 'ce2', undefined, 'probleme');
-		const [pose] = tirer('calc-addition-posee', 1, 'ce2', undefined, 'posed');
+		const [fiche] = tirer('math-complements', 1, 'ce2', undefined, 'text');
 		for (const exs of [
-			[pose, ...prob],
-			[...prob, pose],
+			[fiche, ...prob],
+			[...prob, fiche],
 		])
 			expect(
 				preparerPassage(envoiLecon(bloc('math-prob-composition', exs))),
@@ -313,6 +364,19 @@ describe('preparerPassage — envoi « lecon » qui mêle des formats : refus «
 			raison: 'format',
 		});
 	});
+
+	it('opération posée mêlée à un problème : deux runners « toujours », sans mode (#808)', () => {
+		const prob = tirer('math-prob-composition', 2, 'ce2', undefined, 'probleme');
+		const [pose] = tirer('calc-addition-posee', 1, 'ce2', undefined, 'posed');
+		for (const exs of [
+			[pose, ...prob],
+			[...prob, pose],
+		])
+			expect(
+				preparerPassage(envoiLecon(bloc('calc-addition-posee', exs))),
+				exs.map((e) => e.type).join(' + '),
+			).toEqual({ ok: false, raison: 'format' });
+	});
 });
 
 describe('preparerPassage — fiche et bilan : jamais de champ runner (contrat 1, critère 27)', () => {
@@ -323,14 +387,6 @@ describe('preparerPassage — fiche et bilan : jamais de champ runner (contrat 1
 		if (!p.ok) return;
 		expect(runnerDe(p)).toBeUndefined();
 		expect(p.blocs[0].items).toHaveLength(exs.length);
-	});
-
-	it('opération posée (fiche, leçon sans modes) → ok, sans runner', () => {
-		const exs = tirer('calc-addition-posee', 3, 'ce2', undefined, 'posed');
-		const p = preparerPassage(envoiLecon(bloc('calc-addition-posee', exs)));
-		expect(p.ok).toBe(true);
-		if (!p.ok) return;
-		expect(runnerDe(p)).toBeUndefined();
 	});
 
 	it('QCM dont le mode effectif est ABSENT (leçon sans modes) : la fiche, pas le runner', () => {
@@ -360,6 +416,28 @@ describe('preparerPassage — fiche et bilan : jamais de champ runner (contrat 1
 		expect(p.ok).toBe(true);
 		if (!p.ok) return;
 		expect(runnerDe(p)).toBeUndefined();
+	});
+
+	it('bilan fait d’opérations posées seules (même type d’un bloc à l’autre) → ok, sans runner : la grille reste (critère 15, #808)', () => {
+		const blocs = [
+			bloc('calc-addition-posee', tirer('calc-addition-posee', 2, 'ce2', undefined, 'posed')),
+			bloc(
+				'calc-soustraction-posee',
+				tirer('calc-soustraction-posee', 2, 'ce2', undefined, 'posed'),
+			),
+			bloc(
+				'calc-multiplication-posee',
+				tirer('calc-multiplication-posee', 2, 'ce2', undefined, 'posed'),
+			),
+		];
+		for (const b of [blocs, [blocs[0]]]) {
+			const quoi = `bilan de ${b.length} bloc(s) posé(s)`;
+			const p = preparerPassage(envoiBilan(b));
+			expect(p.ok, quoi).toBe(true);
+			if (!p.ok) continue;
+			expect(runnerDe(p), `${quoi} : pas d’écran par écran`).toBeUndefined();
+			expect(p.blocs.map((x) => x.items.length)).toEqual(b.map((x) => x.exercices.length));
+		}
 	});
 
 	it('bilan de plusieurs blocs de types runner différents → ok, sans runner', () => {
@@ -591,8 +669,8 @@ describe('garantie sur tout le catalogue : envoyable ⇒ composé, joué, et dan
 		expect(echecs).toEqual([]);
 		expect(runnersObtenus).toEqual(runnersAttendus);
 		// Garde de vacuité : sans modes runner envoyables, la boucle n'éprouverait aucun runner.
-		expect([...typesVus].sort(), 'les dix runners sont éprouvés sur le catalogue').toEqual([
-			...DIX_TYPES_RUNNER,
+		expect([...typesVus].sort(), 'les douze runners sont éprouvés sur le catalogue').toEqual([
+			...DOUZE_TYPES_RUNNER,
 		]);
 		expect(enRunner).toBeGreaterThan(100);
 	}, 120_000);

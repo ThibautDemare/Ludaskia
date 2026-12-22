@@ -485,3 +485,132 @@ test('#808 CM1 : la multiplication « grands nombres » se joue une opération p
 	await expect(page.locator(SUITE)).toBeFocused();
 	expect(errors).toEqual([]);
 });
+
+/* ---------- accessibilité de la correction (relecture a11y #808) ---------- */
+
+/** Texte sans espace (insécables comprises) et aux signes d'opération unifiés. */
+const compact = (s: string): string =>
+	s
+		.replace(/[\s\u00a0\u202f]+/g, '')
+		.replace(/[−–]/g, '-')
+		.replace(/×/g, 'x');
+
+/** L'égalité de l'opération affichée, dérivée des opérandes de la grille (jamais du code). */
+async function egaliteAttendue(page: Page): Promise<string> {
+	const g = page.locator('#poseeGrille [data-pose-a], #poseeGrille[data-pose-a]').first();
+	const a = Number(await g.getAttribute('data-pose-a'));
+	const b = Number(await g.getAttribute('data-pose-b'));
+	const op = (await g.getAttribute('data-pose-op')) as '+' | '-' | 'x';
+	const r = op === '+' ? a + b : op === '-' ? a - b : a * b;
+	return `${a}${op}${b}=${r}.`;
+}
+
+/** La bonne opération est muette en grille et lue en égalité, une fois, sous la bonne région. */
+async function verifierBonneOperation(page: Page, bloc: string, attendu: string): Promise<void> {
+	const corrigee = page.locator(bloc);
+	await expect(corrigee).toHaveCount(1);
+	await expect(corrigee.locator('.posee')).toHaveAttribute('aria-hidden', 'true');
+	// Aucun champ dans la bonne opération : ni cible morte, ni case recomptée à la correction.
+	await expect(corrigee.locator('input')).toHaveCount(0);
+	const lu = corrigee.locator('> .sr-only');
+	await expect(lu).toHaveCount(1);
+	expect(compact(await lu.innerText())).toBe(attendu);
+}
+
+for (const [nom, lecon, cm1] of [
+	['CE2', CE2, false],
+	['CM1', 'calc-multiplication-posee-cm1', true],
+] as const) {
+	test(`#808 a11y ${nom} : une case fausse ou vide se nomme « à revoir », une juste non ; la bonne opération est lue en égalité`, async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await ouvrir(page, lecon, cm1);
+		const n = (await reponses(page)).length;
+		expect(n).toBeGreaterThan(2);
+		const attendu = await egaliteAttendue(page);
+		// Case 0 fausse, dernière vide, les autres justes.
+		const nAns = await page.locator('#poseeGrille .ans').count();
+		await jouer(page, { fausses: [0], vides: [n - 1] });
+		await expect(page.locator('#poseeGrille .ans')).toHaveCount(nAns);
+
+		const champs = page.locator(NOTEES);
+		const noms = await champs.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+		const classes = await champs.evaluateAll((els) => els.map((e) => e.className));
+		expect(classes[0]).toContain('wrong');
+		expect(classes[n - 1]).toContain('manquante');
+		// Libellé intentionnel : c'est le suffixe du nom accessible qui est l'objet du test.
+		for (const i of [0, n - 1]) expect(noms[i], `case ${i}`).toMatch(/\S, à revoir$/);
+		for (let i = 1; i < n - 1; i++) {
+			expect(classes[i]).toContain('correct');
+			expect(noms[i], `case ${i}`).toBeTruthy();
+			expect(noms[i]).not.toContain('à revoir');
+		}
+		await verifierBonneOperation(page, '.posee-corrigee', attendu);
+		expect(errors).toEqual([]);
+	});
+}
+
+test('#808 a11y : la révélation « Je ne sais pas » montre la bonne opération muette en grille, lue en égalité', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrir(page);
+	const attendu = await egaliteAttendue(page);
+	await page.locator('#leconPasser').click();
+	await expect(page.locator('.lecon-reveal')).toBeVisible();
+	await verifierBonneOperation(page, '.lecon-reveal + .posee-corrigee', attendu);
+	expect(errors).toEqual([]);
+});
+
+test('#808 critère 5 (annonce) : un second « Vérifier » à vide ré-annonce le rappel dans #poseeStatus', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrir(page);
+	const region = page.locator('#poseeStatus');
+	for (let i = 0; i < 2; i++) {
+		await page.locator('#btnVerify').click();
+		// Libellé intentionnel : c'est le texte lu à l'oreille qui est l'objet.
+		await expect(region).toContainText(/Écris ton calcul dans les cases/);
+	}
+	expect(errors).toEqual([]);
+});
+
+/* ---------- critère 1 : les quatre leçons ---------- */
+
+for (const [lecon, signe] of [
+	['calc-soustraction-posee', /[-−–]/],
+	['calc-multiplication-posee', /[×x]/],
+] as const) {
+	test(`#808 critère 1 (${lecon}) : une grille, « 1 / 4 », juste = réussite, fausse = UNE entrée au journal au bon signe`, async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await ouvrir(page, lecon);
+		await expect(page.locator('#sheets .posee')).toHaveCount(1);
+		await expect(progression(page)).toContainText(`1 / ${NB}`);
+		await jouer(page);
+		await expect(page.locator(`${VERDICT}.posee-reussite`)).toBeVisible();
+		await page.locator(SUITE).click();
+
+		await expect(progression(page)).toContainText(`2 / ${NB}`);
+		// Le journal ne retient que le résultat : en multiplication, les premières cases sont des
+		// produits partiels. On fausse donc les DERNIÈRES cases (chiffres du résultat).
+		const n = (await reponses(page)).length;
+		await jouer(page, { fausses: [n - 1, n - 2] });
+		await page.locator(SUITE).click();
+		await jouerJustes(page, NB - 2);
+
+		await gotoHash(page, 'encadrant');
+		const carte = page.locator('.enc-err-lecon');
+		await expect(carte).toHaveCount(1);
+		await carte.locator('.enc-err-sum').click();
+		await expect(carte.locator('.enc-err-q')).toHaveCount(1);
+		const sep = '[\\s\\u00a0\\u202f]*';
+		await expect(carte.locator('.enc-err-q').first()).toHaveText(
+			new RegExp(`\\d${sep}${signe.source}${sep}\\d`),
+		);
+		expect(errors).toEqual([]);
+	});
+}

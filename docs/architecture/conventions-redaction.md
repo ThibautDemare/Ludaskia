@@ -617,6 +617,17 @@ plus » (`core/posee-lignes.ts`, `RAPPEL_ZERO_SAUTE`). Même règle pour la divi
   non « à partager »). Tenu par un test sur `core/division-posee.ts` et l'étayage de
   `maths/division-posee.ts`.
 
+## Titre d'un verdict affiché avec sa correction : pas de « il reste » (#808)
+
+Quand la bonne réponse est déjà sous les yeux de l'enfant, il n'y a plus rien à faire :
+« Presque : il reste une seule erreur » promet un effort à venir qui n'existe pas. Le titre dit
+ce qui est faux ou à revoir : « Presque : une seule case à revoir » (`ui/lecon-posee.ts`).
+« À revoir » couvre aussi la case laissée vide, ce que « fausse » ne fait pas.
+
+Écarté : unifier « calcul » (« Calcul 1 / 4 », « Ton calcul est juste ») et « opération » (« La
+bonne opération ») sur le même écran. Les deux mots désignent la même chose pour un CE2, et
+aucun ne prend un second sens.
+
 ## Un message sur des éléments précis les nomme, sans « ce » sans référent (#797)
 
 « Ce verbe ne se conjugue pas avec ce pronom. », placé sous six puces dont trois sont

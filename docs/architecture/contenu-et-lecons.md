@@ -1140,8 +1140,20 @@ générateur produit un `Exercise` `posed` (op + opérandes) ; le catalogue en f
 **Item `kind: 'posed'`** que `renderItem` déploie en **grille de colonnes**
 (posedGridHTML) : chaque chiffre du résultat (et des produits partiels) est un champ
 `.ans` noté individuellement, des cellules de retenue `.ans-free` servent d'aide.
-verify() corrige chaque cellule (sans-faute = toutes justes). Exclu du sprint
-(multi-cellules), pris en charge en bilans/impression/révision.
+verify() corrige chaque cellule (sans-faute = toutes justes) : c'est la correction de la
+**fiche papier**, des bilans et de la révision. Exclu du sprint (multi-cellules).
+
+**Jeu libre en runner (#808).** Ces trois leçons et `calc-multiplication-posee-cm1` ne se
+jouent plus en fiche de 8 grilles corrigées ensemble mais dans **`ui/lecon-posee.ts`**
+(`JEU_PAR_TYPE.posed = 'runner'`) : **4 opérations distinctes par série**
+(`tirerOperations`, `core/posee-serie.ts`), **une par écran**. « Vérifier » corrige
+l'opération affichée et la fige ; verdict « juste », « Presque » (une seule case fausse ou
+vide) ou « À revoir », avec la « bonne opération » sous la grille en cas d'erreur ;
+« Continuer » passe à la suivante. **Barème : 1 point par opération entièrement juste**
+(4 par série, donc moins d'XP que l'ancienne fiche). Pas de chronomètre ni de 🖨 dans la
+barre (comme tout runner) ; l'impression reste dans le catalogue (`.lz-print`), et feuille
+imprimée, bilans et révision gardent la grille de fiche. Reprise, séance partagée, étayage
+et « Je ne sais pas, montre-moi » : cf. [Rendu & interactions](ui.md).
 
 **Quatrième leçon, CM1 seulement (#800) : `calc-multiplication-posee-cm1`**
 (« La multiplication posée : grands nombres », `levels: ['cm1']`). Le générateur tire un

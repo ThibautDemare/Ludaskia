@@ -294,7 +294,8 @@ test('#800 G1+G2 séance partagée : ligne aux zéros de décalage vides mais R�
 		await c.fill((await c.getAttribute('data-answer')) ?? '');
 	}
 	await expect(decalage).toHaveValue('');
-	await page.locator('#partageFini').click();
+	// Une opération par écran (#808) : on valide l'opération, c'est la dernière de l'envoi.
+	await page.locator('#poseeValider').click();
 	await expect(page.locator('#partageFin')).toBeVisible();
 
 	await gotoHash(page, 'encadrant');

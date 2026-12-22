@@ -545,8 +545,10 @@ propre, pour Grammalecte, est une ligne étiquetée `npr`, `prn` (prénom) ou `p
 pas touché. Même
 source épinglée que les verbes. **Pré-généré au build** par `tools/lexique/generate-lexique.mjs`
 (`npm run lexique:gen`) en shards JSON `lexique-NNN.json` + `manifest.json` + `ATTRIBUTION.md`
-(notice MPL). Aucun consommateur dans l'app pour l'instant (#798 : validation des listes,
-#794 : tableaux d'accord) ; seul le gate des banques le lit (cf. [Tests](tests.md)).
+(notice MPL). Consommateurs : l'alerte « mot absent du dictionnaire » du formulaire de liste
+(#798, cf. `orthographe/dictionnaire.ts` dans [Core](core.md), où le **rejet écrit** de la
+tolérance oe ≡ œ, des graphies proches et des suggestions est consigné) et le gate des banques
+(cf. [Tests](tests.md)) ; #794 (tableaux d'accord) viendra.
 
 **API** (rien n'est chargé avant la première recherche ; un seul shard par requête) :
 
@@ -571,8 +573,9 @@ source épinglée que les verbes. **Pré-généré au build** par `tools/lexique
   (« ! », « $ », « ( »…) et 3 885 clés à majuscule initiale qui ne viennent pas d'une ligne de
   nom propre : sigles, symboles, formules (« ZnWO₄ »), et des noms de lieux que Grammalecte
   range parmi les noms communs (« France », « Loire »). Elles sont gardées (critère 1 : toute
-  forme, noms propres exceptés). Un appelant qui découpe une saisie en mots (#798) doit
-  **écarter lui-même les jetons sans lettre**, comme le fait le gate des banques.
+  forme, noms propres exceptés). Un appelant qui découpe une saisie en mots doit
+  **écarter lui-même les jetons sans lettre**, comme le font le gate des banques et
+  `motsAVerifier` (#798).
 
 **Mécanisme partagé** : `tools/lexique/shards.mjs` (build : `comparerCles`, `decouper`,
 `ecrireJeu`) et `francais/shards.ts` (runtime : `fichierPour`, `chargeurDeShards`) servent les

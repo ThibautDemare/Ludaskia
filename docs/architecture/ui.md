@@ -62,6 +62,11 @@ Modules de **rendu et d'interactions DOM**. Regroupés ici par thème.
   unique du délai avant d'écrire dans une région live (créée vide puis remplie, ou résumé
   recalculé à chaque frappe). Utilisée par l'espace encadrant (`encadrant-*`), les sélecteurs
   de leçons et de dictées, `recherche-lecon.ts` et l'annonce du verdict de `session.ts`.
+  **Checklist a11y** (#798) : une annonce déclenchée par un **blur** (note « absent du
+  dictionnaire » de `ortho-liste.ts`) arrive pendant que le lecteur d'écran lit le champ
+  suivant. Vérifier sur NVDA et VoiceOver iOS avant de valider ; ne jamais passer en
+  `assertive`. Si VoiceOver la perd, allonger le délai pour ce seul cas plutôt que déplacer
+  le focus.
 - **`pwa.ts`** — enregistrement du service worker (`src/sw.ts`, via
   `virtual:pwa-register`/`workbox-window`) et **réchauffement de fond** du
   cache hors-ligne. `initPwa()` enregistre le worker, relance

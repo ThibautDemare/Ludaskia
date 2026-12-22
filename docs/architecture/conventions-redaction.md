@@ -637,6 +637,14 @@ vous, ils. » (`messagePersonnesSansForme`, `core/orthographe/verbes.ts`). Même
 dire QUI est concerné : « L'enfant peut aussi écrire : il étiquète » plutôt que « Accepté
 aussi : … », qui laisse le parent deviner de quelle saisie on parle.
 
+## Un message sur un mot absent du dictionnaire ne dit pas qu'il est faux (#798)
+
+Un message qui signale un mot absent du dictionnaire ne dit jamais que le mot est faux, et
+dit que le parent peut le garder s'il est juste : un mot rare ou récent peut manquer au
+lexique. « « ecole » n'est pas dans le dictionnaire : vérifie l'orthographe, ou garde-le
+s'il est juste. » (`texteNote`, `core/orthographe/dictionnaire.ts`). La note et l'annonce
+partagent la même tournure, pour qu'un lecteur d'écran n'entende pas deux informations.
+
 ## Jamais d'article genré devant un libellé de classe (#723)
 
 Un libellé de classe (`LEVEL_LABEL` : « CE2 », « CM1 »…) ne prend pas d'article accolé dans

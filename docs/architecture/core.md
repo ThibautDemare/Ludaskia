@@ -765,6 +765,40 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   retouché est remplacé par la proposition du **nouveau** mot, ou **vidé** s'il n'en a pas ;
   on ne garde jamais l'ancien exemple. Une phrase fausse dictée à l'enfant ne se voit pas,
   un champ vide se voit.
+- **`orthographe/dictionnaire.ts`** (#798, pur ; rendu dans `ui/ortho-liste.ts`) — **alerte
+  « mot absent du dictionnaire »** du formulaire de liste. L'enfant est corrigé contre la saisie
+  **exacte** du parent : « ecole » fait compter faux celui qui écrit « école ». Le formulaire
+  consulte donc le lexique (`appartenance`, #662) et pose une note sous le champ, **sans rien
+  bloquer** : la liste s'enregistre telle quelle, la correction de l'enfant ne change pas.
+  - **Quand** : le parent QUITTE (blur) le champ « Mot » (infinitif d'un verbe compris) ou l'un
+    des quatre champs de forme ✍️. Texte : « « ecole » n'est pas dans le dictionnaire : vérifie
+    l'orthographe, ou garde-le s'il est juste. » (`texteNote`, 0,9 rem, `overflow-wrap: anywhere`).
+    Elle ne dit jamais que le mot est faux : un mot juste mais rare peut manquer.
+  - **Jamais notés** : un mot à **majuscule initiale** (nom propre supposé), un jeton **sans
+    lettre**, le « comme dans » (phrase libre, hors périmètre).
+  - **Découpage** (`motsAVerifier`, `motsHorsDictionnaire`) : mot par mot, ponctuation de bord retirée,
+    sans doublon. Un mot absent tel quel est **recoupé** avant d'être déclaré absent : après
+    l'élision (« l'école » → « l' » + « école ») et sur les traits d'union (« dis-moi »).
+  - **Rouverture d'une liste** : les notes sont posées d'emblée, **sans annonce**. **Collage**
+    multi-lignes (`onPasteMot`) : **une seule annonce**, qui compte et nomme (« 2 mots ne sont pas
+    dans le dictionnaire : … », `annonceIntrouvables`), fusionnée avec celle des exemples proposés.
+    **Limites assumées** (relecture qualité #798, ne pas re-remonter) : cette annonce unique
+    attend la réponse du dictionnaire, donc les exemples proposés sont dits plus tard qu'avant
+    #798 sur un réseau lent ; c'est le prix d'une seule annonce (critère 10) plutôt que deux qui
+    se chevauchent. Et si le parent quitte la 1re ligne collée avant la réponse, son blur
+    l'annonce à part : deux annonces au lieu d'une, cas rare, sans perte d'information (les
+    notes sont justes).
+  - **Dictionnaire injoignable** : `appartenance` rend `inconnu`, jamais une absence ;
+    `motsHorsDictionnaire` rend alors `null`, aucune note n'est posée, et la valeur est
+    **revérifiée au blur suivant**, y compris une valeur déjà vérifiée avant la panne. Un blur
+    sans changement de valeur ne réannonce rien ; un champ retiré du formulaire pendant la
+    vérification n'annonce rien.
+  - **A11y** : la note est reliée au champ par `aria-describedby` tant qu'elle est visible ;
+    l'annonce passe par `#orthoStatut` (`DELAI_ANNONCE`) ; le **focus n'est jamais déplacé**.
+  **Rejet écrit** (#798, règle #585) : la tolérance **oe ≡ œ**, les **graphies proches** et les
+  **suggestions de correction** ont été **refusées par le mainteneur le 11/12/2026**. La
+  correction compare à la saisie exacte du parent : s'il a tapé « coeur », c'est peut-être son
+  clavier, et l'enfant aura le même. Ne pas le re-proposer en relecture.
 - **`compteur-etoiles.ts`** (#559, pur) — texte du compteur `#recLecon` (carte accueil
   « Une leçon à la fois ») : **`compteurEtoilesHTML(état)`** choisit entre deux
   formulations selon que le cumul **tous niveaux** (`starsCumul`) dépasse ou non les

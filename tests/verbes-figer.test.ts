@@ -17,7 +17,12 @@ import { cibleVerbeId, expanseVerbe, materialiserVerbes } from '../src/core/orth
 import { emptyOrthoState } from '../src/core/orthographe/store';
 import { genExerciseOrtho } from '../src/core/orthographe/exercise';
 import { checkAnswer } from '../src/core/exercise';
-import { estVerbe, type FormesConjuguees, type VerbTense } from '../src/data/francais/verbs-lookup';
+import {
+	estVerbe,
+	lookupConjugaison,
+	type FormesConjuguees,
+	type VerbTense,
+} from '../src/data/francais/verbs-lookup';
 import type { ModeOrtho, MotOrtho, OrthoState, VerbeConfig } from '../src/core/orthographe/types';
 
 const TOUS = [0, 1, 2, 3, 4, 5];
@@ -197,5 +202,64 @@ describe('critère 12 — un verbe absent du lexique garde ses formes enregistr�
 		const cibles = await materialiserVerbes(st, [verbe('zzzxqyw', [0, 2])], 1000);
 		expect(cibles.map((c) => c.id)).toEqual([cibleVerbeId('zzzxqyw', 'present', 0)]);
 		expect(st.banque[cibleVerbeId('zzzxqyw', 'present', 2)]).toBeUndefined();
+	});
+
+	it('verbe inconnu : les variantes enregistrées restent acceptées (« balaie » cible, « balaye » variante)', async () => {
+		// Calque fictif de « balayer » : le lexique ne le connaît pas, mais un lancement
+		// antérieur a laissé « il zzbalaie » avec la variante « zzbalaye ».
+		expect(await estVerbe('zzbalayer')).toBe(false); // prémisse du critère
+		const st = emptyOrthoState();
+		const cfg = verbe('zzbalayer', [2]);
+		const formes: FormesConjuguees = [
+			'zzbalaie',
+			'zzbalaies',
+			'zzbalaie',
+			'zzbalayons',
+			'zzbalayez',
+			'zzbalaient',
+		];
+		const variantes = new Map<VerbTense, string[][]>([
+			['present', [['zzbalaye'], ['zzbalayes'], ['zzbalaye'], [], [], ['zzbalayent']]],
+		]);
+		const [avant] = expanseVerbe(cfg, map(formes), 0, variantes);
+		st.banque[avant.id] = avant;
+		expect(avant.variantes).toEqual(['zzbalaye']); // prémisse : la variante est bien posée
+
+		const [il] = await materialiserVerbes(st, [verbe('zzbalayer', [2])], 1000);
+		expect(il).toBe(avant);
+		expect(il.mot).toBe('zzbalaie');
+		expect(il.variantes).toEqual(['zzbalaye']);
+		for (const mode of MODES_SAISIE) {
+			expect(accepte(il, mode, 'zzbalaie'), mode).toBe(true);
+			expect(accepte(il, mode, 'zzbalaye'), mode).toBe(true);
+		}
+	});
+
+	it('verbe connu sans variante : une variante périmée est retirée de la cible figée', async () => {
+		// Prémisse : le lexique connaît « manger » et ne donne qu'une forme à « il ».
+		const conj = await lookupConjugaison('manger', 'present');
+		expect(conj?.formes[2]).toBe('mange');
+		expect(conj?.variantes[2] ?? []).toEqual([]);
+		// Un lancement antérieur a laissé « il mange » avec une variante que le lexique
+		// ne donne plus.
+		const st = emptyOrthoState();
+		const [avant] = dejaEnBanque(st, verbe('manger', [2]), [
+			'mange',
+			'manges',
+			'mange',
+			'mangeons',
+			'mangez',
+			'mangent',
+		]);
+		avant.variantes = ['mangee'];
+
+		const [il] = await materialiserVerbes(st, [verbe('manger', [2])], 1000);
+		expect(il).toBe(avant);
+		expect(il.mot).toBe('mange');
+		expect(il.variantes ?? []).toEqual([]);
+		for (const mode of MODES_SAISIE) {
+			expect(accepte(il, mode, 'mange'), mode).toBe(true);
+			expect(accepte(il, mode, 'mangee'), mode).toBe(false);
+		}
 	});
 });

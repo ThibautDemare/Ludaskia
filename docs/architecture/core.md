@@ -1974,7 +1974,10 @@ jouable. La couche UI (`ui/etayage-panneau.ts` et les visuels par moteur de
   `cleCache` (clé de cache = URL + révision Workbox pour les fichiers à nom
   stable), `normaliserManifeste` (rebase des URL sous la base de publication +
   dédoublonnage des entrées du manifeste), `partitionner` (coquille immédiate
-  vs shards de verbes différés), `manques`/`obsoletes` (ce qui manque encore au
+  vs shards de verbes et du lexique différés : `estDiffere`, motifs `RE_VERBES` et
+  `RE_LEXIQUE` **ancrés sur le chiffre du numéro de shard**, pour ne jamais différer un chunk de
+  CODE (`verbs-lookup-<hash>.js`, `lexique-lookup-<hash>.js`) qui, hors ligne, répond
+  « inconnu »), `manques`/`obsoletes` (ce qui manque encore au
   cache, ce qui n'appartient plus au build courant — seul mécanisme de purge)
   et `couverture` (present/total/complet). Aucune API navigateur : testable
   sans service worker, et importé **tel quel** par `src/sw.ts` — le seul module
@@ -1990,7 +1993,8 @@ jouable. La couche UI (`ui/etayage-panneau.ts` et les visuels par moteur de
   décision (`ludaskia_revoir`/`ludaskia_seance`/`ludaskia_lessonVuAilleurs`, un
   aménagement de profil, une liste de dictée créée, ou la clé globale
   `ludaskia_encadrant_lock`). Consommé par le réchauffement du cache hors-ligne
-  (`ui/pwa.ts`, cf. [Rendu & interactions](ui.md) — ne pas imposer 850 Ko à un
+  (`ui/pwa.ts`, cf. [Rendu & interactions](ui.md) — ne pas imposer les données différées
+  (~150 Ko gzip de verbes, et ~2,15 Mo de lexique dès qu'un écran l'importera) à un
   visiteur qui ne reviendra pas) et par le rappel de sauvegarde ci-dessous.
 - **`rappel-sauvegarde.ts`** — cadence de l'encart **« Pour les parents »** de
   l'accueil (rendu dans `ui/rappel-sauvegarde.ts`, cf. [Rendu &

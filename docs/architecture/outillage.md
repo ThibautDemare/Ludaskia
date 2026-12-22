@@ -37,7 +37,7 @@
 | `npm run test:e2e` | smoke tests Playwright (`e2e/`) |
 
 En complément, des **scripts de génération** d'assets/données (hors cycle de dev courant) :
-`npm run verbs:gen` (shards de conjugaison Grammalecte, cf. `verbs-lookup.ts`), `npm run forest:gen`
+`npm run verbs:gen` (shards de conjugaison Grammalecte, cf. `verbs-lookup.ts`), `npm run lexique:gen` (shards du lexique des formes, même source, cf. `lexique-lookup.ts`, #662), `npm run forest:gen`
 (SVG de la forêt d'accueil : `public/foret-pied.svg` et la variante de décembre `public/foret-pied-noel.svg`, sapins enneigés, `tools/forest/generate-forest.mjs`), `npm run og:gen` (image Open Graph de la vitrine) et
 `npm run pwa:icons` (icônes du manifeste PWA dans `public/`, #306 —
 `tools/pwa-icons/generate.mjs`, à relancer après un changement de logo ou de

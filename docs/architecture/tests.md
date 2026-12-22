@@ -1619,6 +1619,37 @@ libellé CE2 reste « Clique sur l'adjectif ». Le critère 7 de #528 porte sur 
 LIT, pas sur ce qu'il peut chercher. C'est pourquoi `fr-gram-clic-adj` et `fr-gram-clic-noyau`
 gardent tous deux ces mots-clés.
 
+### Gate des banques de français contre le lexique (#662)
+
+`tests/lexique-banques-gate.test.ts` exige que chaque mot écrit dans une banque de
+`src/data/francais/` existe dans le lexique Grammalecte (`appartenance`, cf. [Contenu &
+leçons](contenu-et-lecons.md)). Une coquille de banque est montrée comme modèle ou acceptée
+comme bonne réponse, sans que la CI ni l'exercice ne bronchent. Il a trouvé dès sa première
+exécution une vraie coquille, **« drangon »** dans `mbp.ts` (corrigé en « danger ») : le test de
+forme de `logic.test.ts` ne la voyait pas, la lettre après le trou étant juste.
+
+- **Ce qu'il balaie** : toutes les valeurs **exportées** des modules `src/data/francais/*.ts`,
+  récursivement (tableaux, objets, `Set`, `Map` ; fonctions ignorées), chaque chaîne découpée en
+  jetons (lettres, chiffres, `_`, apostrophe, trait d'union). Un jeton absent est recoupé après
+  élision (« l'école ») et sur ses traits d'union (« dis-moi »).
+- **Règles d'exclusion, par NOM DE CLÉ ou forme précise, jamais par fichier entier ni liste de
+  jetons** : clés structurelles (`id`, `icon`, `type`, `exerciseKind`), clés propres à un
+  fichier (`sens` dans `accord-groupe-nominal.ts`…), jetons à majuscule initiale, jetons à
+  chiffre ou `_`, affixes (« -eur »). Deux règles **reconstruisent** le mot : `{ mot, reponse }`
+  à trou `@` (« froma@e » + « g »), `{ base, terminaisons }` (participe passé avec être).
+- **Exceptions écrites avec leur raison**, par fichier (« ge » est un groupe de lettres dans
+  `lettre-g.ts`, une coquille ailleurs).
+- **Garde-fous** : une règle ou une exception qui ne sert plus fait échouer le gate ; un
+  **témoin** (banque factice fautive) prouve qu'il a des dents ; un **plancher de couverture**
+  empêche un balayage qui n'examinerait plus rien.
+- **Ce qu'il ne prouve pas** : un mot juste mais faux dans son contexte (« ces » pour « ses ») ;
+  une forme qui existe mais est mal accordée (« il manges ») ; un mot à majuscule initiale ; un
+  composé de morceaux existants (« porte-feuille ») ; ce qu'un générateur assemble à l'exécution.
+
+**Checklist** (jugement, pas gate) : le gate ne lit que les valeurs **exportées**. Une banque
+gardée dans une `const` non exportée, ou fabriquée par un générateur, lui échappe. Une nouvelle
+banque doit donc être **exportée**, directement ou via une valeur exportée qui la contient.
+
 ### Gate d'égalité label/titre du calcul mental (#722)
 
 `tests/libelle-affiche.test.ts` tient « un seul nom par leçon » (option 1 du mainteneur,

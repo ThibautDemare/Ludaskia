@@ -1312,7 +1312,10 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   **équilibré** sous `PLAFOND_PARTIE` = 15 — une leçon seule plus grosse le dépasse),
   **`corrigerQuestion`** (réutilise les règles en place : `checkItemAnswer`, `ordreErreur`,
   `pairesErreur`, `motsMalClasses`… ; chaque `ErreurCorrigee` est déjà mise en forme pour
-  l'écran de fin de partie ET pour le journal), **`verdictLecon`** (≤ 3 questions : tout juste
+  l'écran de fin de partie ET pour le journal ; **`entreesJournal(c)`** rend
+  `Correction.journal` quand il est plus fin que `erreurs` : division posée, #816, une erreur
+  à l'écran mais une entrée de journal par étape fautive ; une division répondue au seul
+  quotient, dans un bilan commencé avant #816, reste jugée sur lui), **`verdictLecon`** (≤ 3 questions : tout juste
   = « Réussi », sinon « À retravailler » ; dès 4 : réussi à ⌈0,8 N⌉, à retravailler sous la
   moitié, « Presque » entre les deux, en arithmétique entière), `syntheseParLecon` /
   `trierParVerdict`, la règle des 60 % (`minimumReponses`, `assezDeReponses`) et les
@@ -1921,7 +1924,12 @@ niveau, sans DOM ni stockage :
   `premier-court`, `zero-oublie`, `quotient-petit`, `produit`…, `champ` : `k | q | p | r | b`)
   avec leur message en mots d'enfant ; `partielsSaisis` relit les
   nombres à diviser saisis (robuste à un `k` faux). Géométrie de la grille : `colonnePartiel`,
-  `colonnesNombre`, `rangeesEtape`, `colonneBarre`, `colonneQuotient`. Vocabulaire unique
+  `colonnesNombre`, `rangeesEtape`, `colonneBarre`, `colonneQuotient`. Hors leçon (#816) :
+  type **`Division`**, **`potenceVide`** (rien d'écrit = non tentée, jamais fausse),
+  **`attendueDivision`** (« quotient 52, reste 1 »), **`saisieDivisionLisible`** (ce que
+  l'enfant a écrit, « … » pour une case vide). Le repli d'item reste une question sur le
+  quotient (`Item.division` porte dividende et diviseur) : révision, bilan et papier y lisent
+  ce qu'il faut pour monter la potence. Vocabulaire unique
   (« tenir dans », « groupe de »), cf. [conventions de rédaction](conventions-redaction.md).
 - **`division-papier.ts`** (#801) — `potencePapierHTML(D, v, corrige)` : la potence imprimée
   (fiche, bilan, corrigé). Fiche vide à **nombre FIXE de rangées** (`ETAPES_PAPIER` = 4),
@@ -2172,7 +2180,10 @@ jouable. La couche UI (`ui/etayage-panneau.ts` et les visuels par moteur de
   les **quatre chemins** qui corrigent une grille : la fiche et la séance partagée via
   `journalGrillesCm1` (`ui/posee-cm1.ts`, un seul découpage des champs en grilles), la
   révision (`ui/revision.ts`, `journaliserPosee`) et le bilan-parcours
-  (`core/bilan-parcours.ts`, `corrigerPosee`). Chaque chemin a son test ; **`ordreErreur(propose, ordre, nature?)`** joint une suite
+  (`core/bilan-parcours.ts`, `corrigerPosee`). Chaque chemin a son test.
+  **`donneeDivisionFausse(division, saisie)`** (#816) est la réponse donnée d'une potence
+  fausse : si le quotient et le reste écrits sont justes, elle ajoute « (une ligne du calcul
+  est fausse) ». **`ordreErreur(propose, ordre, nature?)`** joint une suite
   proposée/attendue par le séparateur de sa **nature** (#448, `separateurSuite` de
   `exercise.ts` : « , » pour des mots, « ; » pour des nombres — sinon le parent lisait
   « donné : 95, 104, 98 », avec l'ambiguïté virgule-décimale que le repli texte évite) —

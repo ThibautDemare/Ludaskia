@@ -1986,27 +1986,50 @@ pas en fiche.
   (10) le nom accessible de groupe et de case (ci-dessus) n'est **pas** appliqué aux grilles
   CE2 : le critère 13 de #800 les gèle (taille de case seulement) ; amélioration possible, à
   proposer au mainteneur comme issue.
+- **`potence.ts`** (#801, extrait en #816) — la **potence** de la division posée, montable
+  partout. `potenceHTML(d, id?)` la rend ; `brancherPotence(racine, d, { onChange, onFin })`
+  rend une instance **`Potence`** (`saisie`, `viser`, `vider`, `poser`, `figer`, `marquer`).
+  Tout l'état est dans l'instance et rien ne se cherche par id : plusieurs potences peuvent
+  vivre sur la même page. L'enfant touche d'abord le dernier chiffre du premier nombre à
+  diviser, puis les étapes apparaissent une à une (la ligne « 0 × d = 0 » est facultative).
+  Le module ne corrige rien de lui-même : l'hôte lit `saisie()` et demande ou non les marques
+  (`marquer`, et `blocCorrection` pour le bloc « À revoir » ou « juste » suivi de l'égalité,
+  `muet` quand l'écran en pose plusieurs). Entrée sur une case ne remonte pas à l'hôte
+  (`stopPropagation`), qui trancherait dès la première case. Chaque étape est un
+  `role="group"` nommé (« Étape 2 »), les chiffres du dividende un groupe « Dividende 618 ».
+  Un seul écouteur `visualViewport` sert toutes les potences : il se retire quand il n'y en a
+  plus, ou par `oublierClavier()`.
+  **Hôtes** hors de la leçon (#816) : la révision (`revision.ts: renderDivision`, corrigée
+  aussitôt), le bilan à l'écran (`bilan-parcours-question.ts: monterDivision`, collecte sans
+  verdict, « Valider » actif dès la première case) et le bilan envoyé par lien
+  (`partage-seance.ts`, corrigé à la fin). Le lien d'étayage reste propre à la leçon. Le
+  sprint exclut la division posée. Les trois partagent `hotePotenceHTML(d)` : un groupe nommé
+  « Division 618 divisé par 3 » avec la consigne, l'opération, l'aide et la potence.
+  **Entrée** sur la dernière case appelle `onFin(complete)`. Potence complète : la révision et
+  le bilan à l'écran valident, le bilan par lien passe à la question suivante. Étape
+  inachevée : les trois ramènent à la case à remplir. En révision,
+  `direStatut` vide `#revStatus` puis l'écrit, pour qu'un même message soit réannoncé.
+  **Rejets écrits (#816)** : (1) après « Vérifier », le premier nombre touché n'est pas
+  réannoncé : le message « À revoir » le dit déjà ; (2) au bilan à l'écran, « Je passe » sur
+  une potence entamée donne une seule entrée « sans tentative » au journal, comme pour les
+  autres formats du parcours ; (3) dans la leçon, Entrée sur une étape inachevée vérifie
+  comme avant : le critère 12 de #816 gèle la leçon.
 - **`lecon-division-posee.ts`** (#801) — runner d'écran de la **division posée CM1** (une
-  division par écran, `runLeconDivisionPosee`). L'enfant touche d'abord le dernier chiffre du
-  premier nombre à diviser ; les étapes apparaissent ensuite une à une (la ligne « 0 × d = 0 »
-  est facultative). Aucune correction avant « Vérifier » ; la correction est
-  `core/division-posee.ts` : `.wrong` sur la case fautive, bloc « À revoir » sous la potence
-  (même gabarit que la grille CM1, `blocARevoir`), une entrée de journal par erreur
-  (`capterErreur`), « Je ne sais pas » (`wirePasser`, `erreurPassee`). Il gère aussi la
-  **reprise** (`enregistrerRunner`) et la **séance partagée** (`runner-partage.ts` : divisions
-  figées, « Valider » note avec la même correction). Un seul `role="status"` par verdict :
-  `.posee-revoir` ; `#divStatus` ne porte que le rappel du premier geste et la révélation.
-  Chaque étape est un `role="group"` nommé (« Étape 2 »), les chiffres du dividende un groupe
-  « Dividende 618 ».
+  division par écran, `runLeconDivisionPosee`). La potence vient de `potence.ts` (ci-dessus).
+  Aucune correction avant « Vérifier » ; la correction est `core/division-posee.ts`, avec une
+  entrée de journal par erreur (`capterErreur`) et « Je ne sais pas » (`wirePasser`,
+  `erreurPassee`). Il gère aussi la **reprise** (`enregistrerRunner`) et la **séance
+  partagée** d'une leçon (`runner-partage.ts` : divisions figées, « Valider » note avec la
+  même correction). Un seul `role="status"` par verdict : `.posee-revoir` ; `#divStatus` ne
+  porte que le rappel du premier geste et la révélation.
   **Vérification déléguée** (`deleguerVerification`, `ui/session.ts`) : un runner qui corrige
   lui-même mais garde le bouton « Vérifier » de la barre inscrit `{ ecran, verifier }` ;
   `verify` lui passe la main **seulement si `ecran.isConnected`**, sinon il oublie l'inscription
   et corrige la fiche (certaines routes changent d'écran sans passer par `resetSessionUI`).
   Capacité réutilisable par un autre runner. `resetSessionUI` (`navigation.ts`) appelle
-  `leconDivisionCleanup` : délégué remis à `null` et écouteur `visualViewport` retiré.
-  **Rejets écrits (#801)** : (R1) en révision et en bilan, seul le **quotient** est demandé
-  (pas de potence hors de son runner ; un repli à deux champs demanderait une variante de
-  question de révision) : candidat à une issue, à proposer au mainteneur ; (R2) cases de 36 px à
+  `leconDivisionCleanup` : délégué remis à `null` et `oublierClavier()`.
+  **Rejets écrits (#801)** : (R1, « quotient seul en révision et en bilan ») est **levé** par
+  #816, qui y monte la potence ; (R2) cases de 36 px à
   360 px : même compromis que le rejet (5) de #800 ; (R3) papier : 8 rangées d'écriture pour
   4 étapes au plus, sans marge (la forme longue tient toujours ; une rangée de plus trahirait
   le nombre d'étapes) ; (R4) pas de `PREREQUIS` : l'ordre CM1 place déjà

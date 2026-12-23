@@ -573,6 +573,25 @@
 		padding: 28px 6px;
 	}
 }
+/* Potence hors de sa leçon (#816) : toute la largeur de la carte qui l'accueille, dont les
+   marges s'allègent sur téléphone (329 px à 4 chiffres, cf. plus haut). */
+.div-hote {
+	align-self: stretch;
+	flex: 1 1 100%;
+	min-width: 0;
+	text-align: center;
+	font-size: 1rem;
+}
+@media (max-width: 480px) {
+	.revision:has(.div-hote),
+	.bilan-parcours:has(.div-hote) {
+		padding-inline: 4px;
+	}
+	.rev-stage:has(.div-hote),
+	.bp-stage:has(.div-hote) {
+		padding-inline: 6px;
+	}
+}
 .div-stage.sprint-stage {
 	align-items: stretch;
 	justify-content: flex-start;

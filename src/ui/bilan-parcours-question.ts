@@ -49,6 +49,8 @@ import { bindConsigneTts, bindEcouteMot } from './consigne-tts';
 import { focaliserChamp } from './anti-suggestion';
 import { monterBoutonAide } from './aide-exercice';
 import { radioVisee } from './segment';
+import { AIDE_PREMIER, brancherPotence, potenceHTML } from './potence';
+import { operationDivision, potenceVide, type Division } from '../core/division-posee';
 
 /** Ce que l'état du parcours donne à montrer, et à qui rendre la réponse. */
 export interface EcranQuestion {
@@ -223,7 +225,7 @@ export function afficherQuestion(ecran: EcranQuestion): void {
 	};
 	pret(false);
 	stage.className = 'bp-stage';
-	stage.dataset.kind = q.kind === 'num' && q.item.posed ? 'posee' : q.kind;
+	stage.dataset.kind = formatAffiche(q);
 	stage.dataset.lesson = q.lessonId;
 	if (q.kind === 'qcm') stage.dataset.answer = String(q.item.answer);
 	else if (q.kind === 'tuile') stage.dataset.answer = q.answer;
@@ -243,6 +245,13 @@ export function afficherQuestion(ecran: EcranQuestion): void {
 	const champ = document.getElementById('bpInput');
 	if (champ) focaliserChamp(champ);
 	else stage.focus({ preventScroll: true });
+}
+
+/* Format de la question, posé en `data-kind` : une saisie peut être une opération posée. */
+function formatAffiche(q: QuestionRevision): string {
+	if (q.kind !== 'num') return q.kind;
+	if (q.item.posed) return 'posee';
+	return q.item.division ? 'division' : 'num';
 }
 
 /* « Valider » : rend la réponse si elle est complète, sinon dit pourquoi rien ne se passe. */
@@ -327,7 +336,9 @@ function monterQuestion(
 ): () => ReponseQuestion {
 	switch (q.kind) {
 		case 'num':
-			return q.item.posed ? monterPosee(stage, q, pret) : monterSaisie(stage, q, pret);
+			if (q.item.posed) return monterPosee(stage, q, pret);
+			if (q.item.division) return monterDivision(stage, q, q.item.division, pret);
+			return monterSaisie(stage, q, pret);
 		case 'qcm':
 			return monterQcm(stage, q, pret);
 		case 'tuile':
@@ -437,6 +448,27 @@ function monterPosee(
 	const maj = () => pret(cases.every((c) => c.value.trim() !== ''));
 	cases.forEach((c) => c.addEventListener('input', maj));
 	return () => ({ kind: 'posee', chiffres: cases.map((c) => c.value.trim()) });
+}
+
+/* Division posée (#816) : la potence de la leçon, collectée sans rien juger. « Valider »
+   s'active dès la première case remplie : l'activer à la dernière dirait à l'enfant combien
+   d'étapes il lui reste (critère 9). */
+function monterDivision(
+	stage: HTMLElement,
+	q: Extract<QuestionRevision, { kind: 'num' }>,
+	d: Division,
+	pret: (ok: boolean) => void,
+): () => ReponseQuestion {
+	const parle = `${operationDivision(d.dividende, d.diviseur)}. ${AIDE_PREMIER}`;
+	stage.innerHTML = html`${consigneHTML(q, parle)}<div class="div-hote">
+      <p class="div-aide">${AIDE_PREMIER}</p>
+      ${potenceHTML(d)}
+    </div>`.balisage;
+	const pot = brancherPotence(stage.querySelector<HTMLElement>('.div-potence')!, d, {
+		onChange: () => pret(!potenceVide(pot.saisie())),
+		onFin: valider,
+	});
+	return () => ({ kind: 'division', saisie: pot.saisie() });
 }
 
 function monterQcm(

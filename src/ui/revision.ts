@@ -98,6 +98,15 @@ import {
 	ouvrirEtayage,
 	type EtayageDemande,
 } from './etayage-panneau';
+import { AIDE_PREMIER, blocCorrection, brancherPotence, potenceHTML } from './potence';
+import {
+	attendueDivision,
+	corrigerDivision,
+	egaliteDivision,
+	operationDivision,
+	potenceVide,
+	type Division,
+} from '../core/division-posee';
 import { grilleCm1De, ordreSaisieCm1, poserBlocsARevoir } from './posee-cm1';
 import { decouperSaisieMultiplication } from '../core/posee-lignes';
 import { typeAideDuGeste } from '../core/aide';
@@ -336,6 +345,7 @@ function renderCurrent() {
 	else if (it.kind === 'probleme') renderProbleme(it);
 	else if (it.kind === 'clicMot') renderClicMot(it);
 	else if (it.item.kind === 'posed') renderPosed(it);
+	else if (it.item.division) renderDivision(it, it.item.division);
 	else renderNum(it);
 	bindConsigneTts(document.getElementById('revStage')!); // bouton « Écouter » (#42)
 	focaliserQuestion();
@@ -585,6 +595,80 @@ function renderPosed(it: Extract<RevItem, { kind: 'num' }>) {
 			});
 		figerCarte(stage); // l'opération reste lisible à côté de sa réponse (#503)
 		passerItem({ cible: 'after', correct: String(it.item.answer) });
+	});
+}
+
+/* Révision d'une division posée (#816) : la potence de la leçon, jugée par la même
+   correction (toute la potence doit être juste). Une erreur laisse la potence marquée, avec
+   dessous ce que montre la leçon : l'étape à revoir et l'égalité de la division. */
+function renderDivision(it: Extract<RevItem, { kind: 'num' }>, d: Division) {
+	const stage = document.getElementById('revStage')!;
+	const operation = operationDivision(d.dividende, d.diviseur);
+	const actionHTML = consigneRenforceeHTML(
+		it.consigneAction,
+		undefined,
+		`${it.consigneAction ?? ''} ${operation}. ${AIDE_PREMIER}`.trim(),
+	);
+	stage.innerHTML = html`${consigneHTML(it)}${actionHTML}<div class="div-hote">
+      <p class="div-aide">${AIDE_PREMIER}</p>
+      ${potenceHTML(d)}
+    </div>
+    ${apresHTML(decideHTML())}`.balisage;
+	const aide = stage.querySelector<HTMLElement>('.div-aide')!;
+	const egalite = egaliteDivision(d.dividende, d.diviseur);
+	const pot = brancherPotence(stage.querySelector<HTMLElement>('.div-potence')!, d, {
+		onChange: () => {
+			aide.classList.remove('div-aide--rappel');
+			viderStatut();
+		},
+		onFin: valider,
+	});
+	const trancher = (): void => {
+		pot.figer();
+		aide.hidden = true;
+	};
+	const journaliser = (): void => {
+		for (const e of corrigerDivision(d.dividende, d.diviseur, pot.saisie()).erreurs)
+			capterRev({ ...e.journal, lessonId: it.lessonId });
+	};
+	function valider(): void {
+		const saisie = pot.saisie();
+		// Potence vide : ni verdict ni journal, on mène au geste qui manque.
+		if (potenceVide(saisie)) {
+			if (saisie.k === null) {
+				aide.classList.add('div-aide--rappel');
+				const statut = document.getElementById('revStatus');
+				if (statut) statut.textContent = AIDE_PREMIER;
+			}
+			pot.viser();
+			return;
+		}
+		const c = corrigerDivision(d.dividende, d.diviseur, saisie);
+		trancher();
+		if (c.juste) return grade(true, egalite);
+		journaliser();
+		pot.marquer(c);
+		recordGrade(false);
+		figerCarte(stage);
+		// Le bloc sous la potence annonce le verdict et la bonne réponse : pas d'annonce de plus.
+		pot.racine.insertAdjacentElement('afterend', blocCorrection(c));
+		document.getElementById('revAfter')!.innerHTML = verdictHTML({ etat: 'ko' }).balisage;
+		wireRevNext();
+	}
+	document.getElementById('revValidate')!.addEventListener('click', valider);
+	wireGiveUp(() => {
+		trancher();
+		// Même règle qu'en leçon : rien d'écrit = « sans tentative », sinon les erreurs de ce
+		// qui l'était.
+		if (potenceVide(pot.saisie()))
+			capterPasse({
+				text: operation,
+				attendue: attendueDivision(d.dividende, d.diviseur),
+				lessonId: it.lessonId,
+			});
+		else journaliser();
+		figerCarte(stage);
+		passerItem({ cible: 'after', correct: egalite });
 	});
 }
 

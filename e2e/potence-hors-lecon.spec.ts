@@ -832,22 +832,17 @@ test('#816 critère 8, lien : décocher « Je ne sais pas » restitue l’étape
 
 /* ---------- Critère 17 : Entrée sur une potence incomplète ---------- */
 
-/* Tout est juste, puis une case attendue de la dernière étape est effacée : Entrée sur le
-   reste (dernière case affichée) doit y mener. C'est le produit, sauf si le tirage finit par un
-   0 au quotient : son produit est facultatif, on efface alors ce 0. Rend la case à remplir. */
-async function entreeDerniereEtapeInachevee(
-	racine: Locator,
-	op: Op,
-): Promise<{ derniere: Locator; videe: Locator; valeur: string }> {
+/* Tout est juste, puis le produit de la dernière étape est effacé : Entrée sur le reste
+   (dernière case affichée) doit y mener. Vrai aussi pour un 0 au quotient : la ligne
+   « 0 × d = 0 », commencée par son reste, est à finir. */
+async function entreeDerniereEtapeInachevee(racine: Locator, op: Op): Promise<Locator> {
 	const liste = etapes(op);
 	await poser(racine, op, liste);
 	const derniere = etapeDe(racine, liste.length - 1);
-	const { q, p } = liste[liste.length - 1];
-	const videe = derniere.locator(q === 0 ? '.div-q' : '.div-p');
-	await videe.fill('');
+	await derniere.locator('.div-p').fill('');
 	await derniere.locator('.div-r').press('Enter');
-	await expect(videe).toBeFocused();
-	return { derniere, videe, valeur: String(q === 0 ? q : p) };
+	await expect(derniere.locator('.div-p')).toBeFocused();
+	return derniere;
 }
 
 test('#816 critère 17, révision : dernière étape inachevée + Entrée -> case vide, ni verdict ni journal', async ({
@@ -875,10 +870,10 @@ test('#816 critère 17, bilan : dernière étape inachevée + Entrée -> case vi
 	await preparer(page);
 	const { stage, op } = await bilanTirage(page, 2);
 	const numero = await page.locator('.bp-question-num').innerText();
-	const { derniere, videe, valeur } = await entreeDerniereEtapeInachevee(stage, op);
+	const derniere = await entreeDerniereEtapeInachevee(stage, op);
 	await expect(page.locator('.bp-question-num')).toHaveText(numero);
 
-	await videe.fill(valeur);
+	await derniere.locator('.div-p').fill(String(etapes(op).at(-1)!.p));
 	await derniere.locator('.div-r').press('Enter');
 	await expect(page.locator('.bp-question-num')).not.toHaveText(numero);
 	expect(errors).toEqual([]);
@@ -896,6 +891,12 @@ test('#816 critère 17, lien : dernière étape inachevée + Entrée -> le focus
 	await remplir(a, etapes(court).slice(0, 1));
 	await etapeDe(a, 0).locator('.div-b').fill('0');
 	await etapeDe(a, 1).locator('.div-q').fill('0');
+	// Ligne « 0 × 3 = 0 » commencée par son reste : son produit est attendu, sinon elle serait
+	// comptée fausse.
+	await etapeDe(a, 1).locator('.div-r').fill('0');
+	await etapeDe(a, 1).locator('.div-r').press('Enter');
+	await expect(etapeDe(a, 1).locator('.div-p')).toBeFocused();
+	await etapeDe(a, 1).locator('.div-r').fill('');
 	await etapeDe(a, 1).locator('.div-q').press('Enter');
 	await expect(b.locator(':focus')).toHaveCount(1);
 

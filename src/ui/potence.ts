@@ -40,7 +40,7 @@ export interface Potence {
 	/** Ce que l'enfant a écrit ; les étapes pas encore apparues sont vides. */
 	saisie(): SaisieDivision;
 	/** Mène au prochain geste : choisir le premier nombre, sinon la première case vide attendue
-	    (jamais celles de la ligne facultative « 0 × d = 0 »). */
+	    (pas celles d'une ligne « 0 × d = 0 » laissée vide, facultative). */
 	viser(): void;
 	/** Retour à la potence vide, sans prévenir l'hôte. */
 	vider(): void;
@@ -279,12 +279,17 @@ export function brancherPotence(
 		return caseDe(i + 1, 'q');
 	}
 
-	/* La première case vide que le calcul attend (#816, critère 17). La ligne « 0 × d = 0 » est
-	   facultative : son produit et son reste ne sont jamais attendus. */
+	/* La première case vide que le calcul attend (#816, critère 17). La ligne « 0 × d = 0 »
+	   n'est facultative qu'entièrement vide : commencée, elle est corrigée comme les autres, donc
+	   ce qui y manque est attendu. */
 	function caseAttendue(): HTMLInputElement | undefined {
 		return [...racine.querySelectorAll<HTMLInputElement>('.div-case')].find((c) => {
 			const { i, champ } = champDe(c);
-			const facultative = (champ === 'p' || champ === 'r') && valeur(i, 'q') === '0';
+			const facultative =
+				(champ === 'p' || champ === 'r') &&
+				valeur(i, 'q') === '0' &&
+				valeur(i, 'p') === '' &&
+				valeur(i, 'r') === '';
 			return c.value.trim() === '' && !facultative;
 		});
 	}

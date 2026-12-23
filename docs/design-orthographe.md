@@ -339,6 +339,21 @@ les pièges). C'est l'idée la plus forte du mode, et **le geste retenu est
 danger ancre le mot ; **surligner** englobe au lieu de pointer et reste passif →
 ce n'est **pas** un outil de l'enfant).
 
+**Retoucher ses pièges avant de cacher (#817).** Sur l'écran du mot de « Je regarde
+puis j'écris », les entourages sont en lecture seule, comme le mot. Un bouton
+secondaire « ✏️ Changer mes pièges » (ou « ✏️ Surligner les pièges » s'il n'y en a
+aucun) ouvre l'atelier sur le même mot. « Revenir à mon mot → » ramène au mot encore
+affiché, retouches sauvegardées. Ce détour vaut au parcours, en séance ciblée et en
+révision. Il n'est ni une activité ni un essai, et revenir sans entourage ne demande
+pas de confirmation. Le bouton disparaît une fois le mot caché (l'atelier le
+redonnerait). En révision, un mot de secours hors banque ne l'a pas.
+
+**Écarté (#817)** :
+- entourer directement sur l'écran du mot (gestes involontaires, deux tâches sur un
+  écran) ;
+- faire réagir le bouton quand on touche le mot (à revoir si le bouton passe
+  inaperçu).
+
 **Écoute du mot (à la demande).** Comme les autres activités du parcours, l'atelier
 affiche un bouton **« Écouter le mot »** (ou « Écouter la phrase » pour une cible
 verbe) dès que l'appareil dispose d'une **voix FR** — en **découverte** comme à la
@@ -531,8 +546,9 @@ La **logique de session** qui enchaîne les activités sur une liste (hors
   `dictee` si TTS dispo).
 
 **Deux écrans seulement** :
-- **Atelier** — le mot en gros + entourages éditables. Deux usages : *découverte*
-  (1re fois, sans diff) et *correction* (après un mode, **avec le diff** si faux).
+- **Atelier** — le mot en gros + entourages éditables. Trois usages : *découverte*
+  (1re fois, sans diff), *correction* (après un mode, **avec le diff** si faux) et
+  *détour* depuis le mot affiché (#817, voir *Atelier du mot*).
 - **Mode** — l'interaction `motCache` / `tuiles` / `dictee` + saisie + clavier
   d'accents.
 

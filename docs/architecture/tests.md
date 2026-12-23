@@ -1049,6 +1049,11 @@ Android) conserve la saisie, et une réponse réussie reste acquise (Entrée dan
 lecture seule : XP stable, pas de « Presque » ; touche d'accent : champ inchangé). Chaque
 critère qui touche un garde-fou est paramétré sur les **deux** modes.
 
+**`e2e/motcache-pieges.spec.ts`** (#817) — le détour du mot affiché vers l'atelier, au
+parcours, en séance ciblée et en révision. Le stockage est comparé avant et après : seuls
+les entourages (et l'horodatage du profil) peuvent changer. Couvre aussi l'absence de
+débordement à 320 px et le contraste du bouton sur les six thèmes.
+
 **Checklist issue de relecture** (jugement, pas gate) : tout garde-fou qui ignore un geste
 (doublon, réponse vide, répétition de touche) est testé dans **chaque** mode qui le branche,
 pas seulement dans le premier.

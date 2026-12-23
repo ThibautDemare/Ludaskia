@@ -2008,7 +2008,8 @@ pas en fiche.
   **Entrée** sur la dernière case appelle `onFin(complete)`. Potence complète : la révision et
   le bilan à l'écran valident, le bilan par lien passe à la question suivante. Sinon,
   tous les hôtes, leçon comprise, ramènent à la première case vide attendue (`viser`) ; les
-  cases de la ligne facultative « 0 × d = 0 » ne le sont jamais. Le bouton, lui, accepte une
+  cases de la ligne facultative « 0 × d = 0 » ne le sont que si elle est commencée (elle est
+  alors corrigée comme les autres). Le bouton, lui, accepte une
   potence inachevée. En révision,
   `direStatut` vide `#revStatus` puis l'écrit, pour qu'un même message soit réannoncé.
   **Rejets écrits (#816)** : (1) après « Vérifier », le premier nombre touché n'est pas

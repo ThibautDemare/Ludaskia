@@ -18,7 +18,7 @@
    ============================================================ */
 import { formesNomAdj, type ResultatFormes } from '../../data/francais/lexique-lookup';
 import { formeNormalisee } from './store';
-import type { FormesAccord, MotOrtho, OrthoState } from './types';
+import { CLES_FORMES, type FormesAccord, type MotOrtho, type OrthoState } from './types';
 
 export type SourceFormes = 'banque' | 'lexique';
 
@@ -32,18 +32,16 @@ export type FormesProposees =
 
 export type ConsulterFormes = (mot: string) => Promise<ResultatFormes>;
 
-const CLES = ['mascSing', 'femSing', 'mascPlur', 'femPlur'] as const;
-
 /* Les formes non vides d'un jeu, et elles seules. `null` s'il n'en a aucune. */
 function nonVides(f: FormesAccord | undefined): FormesAccord | null {
 	if (!f) return null;
 	const out: FormesAccord = {};
-	for (const k of CLES) if (f[k]?.trim()) out[k] = f[k];
+	for (const k of CLES_FORMES) if (f[k]?.trim()) out[k] = f[k];
 	return Object.keys(out).length ? out : null;
 }
 
 const memesFormes = (a: FormesAccord, b: FormesAccord): boolean =>
-	CLES.every((k) => formeNormalisee(a[k] ?? '') === formeNormalisee(b[k] ?? ''));
+	CLES_FORMES.every((k) => formeNormalisee(a[k] ?? '') === formeNormalisee(b[k] ?? ''));
 
 /* Les formes que la banque du profil connaît pour ce mot : celles de son entrée, sinon
    celles de l'entrée dont il est une forme, si toutes celles qui le contiennent concordent.
@@ -57,7 +55,8 @@ function formesDeBanque(state: OrthoState, mot: string): FormesAccord | null {
 	const candidats = Object.values(state.banque)
 		.map((m: MotOrtho) => nonVides(m.formes))
 		.filter(
-			(f): f is FormesAccord => !!f && CLES.some((k) => formeNormalisee(f[k] ?? '') === forme),
+			(f): f is FormesAccord =>
+				!!f && CLES_FORMES.some((k) => formeNormalisee(f[k] ?? '') === forme),
 		);
 	if (!candidats.length) return null;
 	return candidats.every((f) => memesFormes(f, candidats[0])) ? candidats[0] : null;
@@ -94,7 +93,8 @@ export async function formesProposees(
     case remplie, par le parent ou plus tôt, n'est jamais remplacée (critère 8). */
 export function champsARemplir(actuelles: FormesAccord, proposees: FormesAccord): FormesAccord {
 	const out: FormesAccord = {};
-	for (const k of CLES) if (!actuelles[k]?.trim() && proposees[k]?.trim()) out[k] = proposees[k];
+	for (const k of CLES_FORMES)
+		if (!actuelles[k]?.trim() && proposees[k]?.trim()) out[k] = proposees[k];
 	return out;
 }
 

@@ -15,3 +15,13 @@
    encadrant peuvent le charger sans tirer l'un l'autre.
    ============================================================ */
 export const DELAI_ANNONCE = 350;
+
+/** Plusieurs annonces lues d'un coup (#794) : dans l'ordre, chacune close par un point avant la
+    suivante (« Comme dans proposé : un ver de terre. 4 formes ajoutées… : vérifie-les. »). Une
+    annonce seule est rendue telle quelle. */
+export function joindreAnnonces(textes: readonly string[]): string {
+	return textes.reduce(
+		(acc, t) => (acc === '' ? t : `${acc}${acc.endsWith('.') ? ' ' : '. '}${t}`),
+		'',
+	);
+}

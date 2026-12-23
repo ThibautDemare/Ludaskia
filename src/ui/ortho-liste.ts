@@ -31,14 +31,9 @@ import {
 	texteNote,
 	annonceIntrouvables,
 } from '../core/orthographe/dictionnaire';
-import {
-	formesProposees,
-	champsARemplir,
-	annonceFormesAjoutees,
-	texteFormesAmbigues,
-} from '../core/orthographe/formes-proposees';
 import { motsDevenusOrphelins } from '../core/orthographe/banque';
 import type { MotInput, FormesAccord, VerbeConfig, OrthoState } from '../core/orthographe/types';
+import { CLES_FORMES } from '../core/orthographe/types';
 import { lookupConjugaison, type Conjugaison, type VerbTense } from '../data/francais/verbs-lookup';
 import { PRONOUNS, displayPronoun } from '../data/francais/conjugaison';
 import {
@@ -51,7 +46,7 @@ import {
 import { goCategorie } from './navigation';
 import { dicteeDisponible } from './tts';
 import { icon } from './icon';
-import { DELAI_ANNONCE } from './annonce';
+import { DELAI_ANNONCE, joindreAnnonces } from './annonce';
 import { uiAlert, uiConfirm } from './ui-modal';
 import { enumererFr } from '../core/utils';
 import { html, joindre } from '../core/html';
@@ -61,6 +56,11 @@ import {
 	signalerMotsAbsents,
 	type LignesListe,
 } from './ortho-liste-dictee';
+import {
+	CLASSES_FORMES,
+	creerRemplissageFormes,
+	type RemplissageFormes,
+} from './ortho-liste-formes';
 
 interface RowData {
 	mot: string;
@@ -82,6 +82,10 @@ interface SuiviLigne {
 	/** Le parent a modifié au moins un champ de formes ✍️. */
 	formesTouchees: boolean;
 }
+
+/* D'où vient une annonce de `#orthoStatut` (#794) : le « comme dans » d'une frappe, le dictionnaire
+   au blur (#798), le bilan d'un collage, ou le remplissage des formes ✍️. */
+type OrigineAnnonce = 'comme' | 'dico' | 'collage' | 'formes';
 
 /* Ce qu'une proposition a changé dans le champ « comme dans » d'une ligne (#793) : un exemple
    posé, une proposition retirée, ou rien qui vaille d'être dit. */
@@ -196,66 +200,6 @@ function noteDictionnaire(
 		return absents;
 	};
 	return { note, verifier };
-}
-
-/* Champs ✍️ d'une ligne, par case de `FormesAccord`. */
-const CLASSES_FORMES: Record<keyof FormesAccord, string> = {
-	mascSing: '.ortho-f-ms',
-	femSing: '.ortho-f-fs',
-	mascPlur: '.ortho-f-mp',
-	femPlur: '.ortho-f-fp',
-};
-const CLES_FORMES = Object.keys(CLASSES_FORMES) as (keyof FormesAccord)[];
-
-/* Remplissage du panneau ✍️ à son ouverture (#794, `core/orthographe/formes-proposees.ts`).
-   Rend la fonction à appeler quand le parent OUVRE le panneau : c'est le seul moment où les
-   formes sont cherchées (critère 12).
-   Une tentative par mot (`formeNormalisee`) : refermer puis rouvrir sans changer le mot ne
-   remplit pas de nouveau ce que le parent a vidé (critère 9). Une ligne chargée qui a déjà
-   des formes compte comme tentée pour son mot, pour la même raison. Un dictionnaire
-   injoignable (`inconnu`) ne compte pas : la prochaine ouverture réessaie.
-   Seuls les champs vides sont remplis (critère 8), et `formesEcrites` les fait compter comme
-   touchés : ce que le parent voit à l'enregistrement est écrit (critère 3). */
-function creerRemplissageFormes(
-	state: OrthoState,
-	ligne: { mot: HTMLInputElement; panel: HTMLElement; ambigu: HTMLElement },
-	dejaTente: boolean,
-	effets: { formesEcrites: () => void; annoncer: (texte: string | null) => void },
-): () => Promise<void> {
-	const { mot, panel, ambigu } = ligne;
-	let tentePour: string | null = dejaTente ? formeNormalisee(mot.value) : null;
-	let seq = 0;
-	// La ligne « plusieurs mots » parle du mot tapé : elle tombe dès qu'il change.
-	mot.addEventListener('input', () => {
-		ambigu.hidden = true;
-	});
-	const champ = (k: keyof FormesAccord) =>
-		panel.querySelector(CLASSES_FORMES[k]) as HTMLInputElement;
-	return async () => {
-		const valeur = mot.value.trim();
-		const forme = formeNormalisee(valeur);
-		if (!valeur || forme === tentePour) return;
-		const n = ++seq;
-		const r = await formesProposees(state, valeur);
-		// Périmé (nouvelle ouverture, mot changé), panneau refermé ou ligne retirée : rien.
-		if (n !== seq || mot.value.trim() !== valeur || panel.hidden || !panel.isConnected) return;
-		if (r.statut === 'inconnu') return;
-		tentePour = forme;
-		if (r.statut === 'ambigu') {
-			ambigu.textContent = texteFormesAmbigues(valeur);
-			ambigu.hidden = false;
-			effets.annoncer(ambigu.textContent);
-			return;
-		}
-		if (r.statut !== 'trouve') return;
-		const actuelles: FormesAccord = {};
-		for (const k of CLES_FORMES) actuelles[k] = champ(k).value;
-		const aEcrire = champsARemplir(actuelles, r.formes);
-		const cles = CLES_FORMES.filter((k) => aEcrire[k]);
-		for (const k of cles) champ(k).value = aEcrire[k]!;
-		if (cles.length) effets.formesEcrites();
-		effets.annoncer(annonceFormesAjoutees(cles.length, r.source));
-	};
 }
 
 /* Pronoms cochés d'office sur une ligne qui passe en mode verbe (#793, critère 9) : « il » et
@@ -386,11 +330,12 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 	const statutEl = el.querySelector('#orthoStatut') as HTMLElement;
 	const suivis = new WeakMap<Element, SuiviLigne>();
 	const verifs = new WeakMap<Element, VerifsLigne>();
+	const remplissages = new WeakMap<Element, RemplissageFormes>();
 
 	/* Un champ quitté (#798) : sa note est mise à jour, et des mots introuvables nouvellement
 	   constatés sont annoncés dans `#orthoStatut` (critère 9) ; le focus ne bouge pas. */
 	async function verifierEtAnnoncer(verifier: VerifierChamp): Promise<void> {
-		annoncerTexte(annonceIntrouvables((await verifier()) ?? []));
+		annoncerTexte(annonceIntrouvables((await verifier()) ?? []), 'dico');
 	}
 
 	/** `chargee` : ligne lue dans la liste éditée. Elle montre l'actuel du mot, sans
@@ -415,10 +360,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		inComme.placeholder = 'comme dans…';
 		inComme.setAttribute('aria-label', 'Comme dans');
 
-		const aFormes = !!(
-			data.formes &&
-			(data.formes.mascSing || data.formes.femSing || data.formes.mascPlur || data.formes.femPlur)
-		);
+		const aFormes = CLES_FORMES.some((k) => data.formes?.[k]);
 
 		const toggle = document.createElement('button');
 		toggle.className = 'ortho-formes-toggle' + (aFormes ? ' actif' : '');
@@ -459,28 +401,22 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			f.append(inp, dico.note);
 			return f;
 		};
-		// Mot à plusieurs entrées (#794, critère 5) : rien n'est rempli, cette ligne le dit.
-		const ambigu = document.createElement('p');
-		ambigu.className = 'ortho-hint ortho-formes-ambigu';
-		ambigu.hidden = true;
 		panel.append(
-			ambigu,
-			mkForme('ortho-f-ms', 'Masculin singulier', 'grand', data.formes?.mascSing),
-			mkForme('ortho-f-fs', 'Féminin singulier', 'grande', data.formes?.femSing),
-			mkForme('ortho-f-mp', 'Masculin pluriel', 'grands', data.formes?.mascPlur),
-			mkForme('ortho-f-fp', 'Féminin pluriel', 'grandes', data.formes?.femPlur),
+			mkForme(CLASSES_FORMES.mascSing, 'Masculin singulier', 'grand', data.formes?.mascSing),
+			mkForme(CLASSES_FORMES.femSing, 'Féminin singulier', 'grande', data.formes?.femSing),
+			mkForme(CLASSES_FORMES.mascPlur, 'Masculin pluriel', 'grands', data.formes?.mascPlur),
+			mkForme(CLASSES_FORMES.femPlur, 'Féminin pluriel', 'grandes', data.formes?.femPlur),
 		);
 
 		// « comme dans » proposé et champs touchés (#793).
 		const suivi = creerSuiviLigne(state, { mot: inMot, comme: inComme, formes: panel }, chargee);
 		suivis.set(wrap, suivi);
 		verifs.set(wrap, { mot: dicoMot.verifier, formes: verifsFormes });
-		const remplirFormes = creerRemplissageFormes(state, { mot: inMot, panel, ambigu }, aFormes, {
-			formesEcrites: () => {
-				suivi.formesTouchees = true;
-			},
-			annoncer: (texte) => annoncerTexte(texte),
-		});
+		// Formes remplies à l'ouverture de ✍️ (#794) ; une ligne chargée avec formes est tentée.
+		const remplissage = creerRemplissageFormes(state, { mot: inMot, panel }, aFormes, (texte) =>
+			annoncerTexte(texte, 'formes'),
+		);
+		remplissages.set(wrap, remplissage);
 
 		// ----- Verbe (#261) : détection + panneau de paramétrage -----
 		let mode: 'mot' | 'verbe' = data.verbe ? 'verbe' : 'mot';
@@ -678,6 +614,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		};
 
 		inMot.addEventListener('input', () => {
+			remplissage.motModifie();
 			annoncer([suivi.proposer()]);
 			ensureTrailingBlank();
 			if (mode === 'mot') suggest.hidden = true;
@@ -690,7 +627,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		toggle.addEventListener('click', () => {
 			panel.hidden = !panel.hidden;
 			toggle.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
-			if (!panel.hidden && mode === 'mot') void remplirFormes(); // #794 : à l'ouverture seule
+			if (!panel.hidden && mode === 'mot') void remplissage.ouvert(); // #794 : à l'ouverture seule
 		});
 		del.addEventListener('click', () => {
 			wrap.remove();
@@ -732,17 +669,27 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 	   Région vidée tout de suite puis remplie après la temporisation : une frappe qui suit annule
 	   l'annonce en vol (seul le mot fini est dit, pas « ver » puis « verr »), et un même texte
 	   redit (« Proposition retirée » deux fois) est relu. Le délai est la constante partagée
-	   `DELAI_ANNONCE` : c'est le cas « résumé recalculé à chaque lettre » qu'elle couvre déjà. */
+	   `DELAI_ANNONCE` : c'est le cas « résumé recalculé à chaque lettre » qu'elle couvre déjà.
+	   Chaque annonce a une ORIGINE (#794, relecture a11y) : dans le même délai, une annonce de
+	   même origine remplace la précédente (le mot fini seul est dit), mais des origines
+	   différentes sont lues ensemble. Sans quoi taper un mot puis ouvrir ✍️ aussitôt faisait
+	   perdre le « comme dans » au profit des formes. */
 	let minuteurAnnonce: number | undefined;
+	let annoncesEnAttente: { origine: OrigineAnnonce; texte: string }[] = [];
 	function annoncer(effets: readonly EffetProposition[]): void {
-		annoncerTexte(texteAnnonce(effets));
+		annoncerTexte(texteAnnonce(effets), 'comme');
 	}
-	function annoncerTexte(texte: string | null): void {
+	function annoncerTexte(texte: string | null, origine: OrigineAnnonce): void {
 		if (texte === null) return;
 		window.clearTimeout(minuteurAnnonce);
 		statutEl.textContent = '';
+		const deja = annoncesEnAttente.find((a) => a.origine === origine);
+		if (deja) deja.texte = texte;
+		else annoncesEnAttente.push({ origine, texte });
 		minuteurAnnonce = window.setTimeout(() => {
-			if (statutEl.isConnected) statutEl.textContent = texte;
+			const textes = annoncesEnAttente.map((a) => a.texte);
+			annoncesEnAttente = [];
+			if (statutEl.isConnected) statutEl.textContent = joindreAnnonces(textes);
 		}, DELAI_ANNONCE);
 	}
 
@@ -767,6 +714,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		const target = e.target as HTMLInputElement;
 		const wrap = target.closest('.ortho-row-wrap') as HTMLElement;
 		target.value = lignes[0];
+		remplissages.get(wrap)?.motModifie(); // comme une frappe : les formes remplies suivent le mot
 		// Une valeur posée par script ne lève pas d'`input` : on propose à la main, pour la
 		// ligne collée comme pour chaque ligne créée (critère 4), et on annonce le tout en une
 		// fois (« 3 exemples proposés ») plutôt que ligne à ligne.
@@ -787,7 +735,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		void Promise.all(collees.map((l) => verifs.get(l)?.mot() ?? null)).then((resultats) => {
 			const absents = [...new Set(resultats.flatMap((r) => r ?? []))];
 			const textes = [texteComme, annonceIntrouvables(absents)].filter((t) => t !== null);
-			annoncerTexte(textes.length ? textes.join('. ') : null);
+			annoncerTexte(textes.length ? textes.join('. ') : null, 'collage');
 		});
 	}
 
@@ -835,14 +783,19 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			}
 			const suivi = suivis.get(row);
 			const formes: FormesAccord = {
-				mascSing: val(row, '.ortho-f-ms') || undefined,
-				femSing: val(row, '.ortho-f-fs') || undefined,
-				mascPlur: val(row, '.ortho-f-mp') || undefined,
-				femPlur: val(row, '.ortho-f-fp') || undefined,
+				mascSing: val(row, `.${CLASSES_FORMES.mascSing}`) || undefined,
+				femSing: val(row, `.${CLASSES_FORMES.femSing}`) || undefined,
+				mascPlur: val(row, `.${CLASSES_FORMES.mascPlur}`) || undefined,
+				femPlur: val(row, `.${CLASSES_FORMES.femPlur}`) || undefined,
 			};
 			// À l'écriture, toutes vides, elles effacent les formes du mot (critère 7) : seulement
 			// si le parent en a modifié une, sinon on effacerait celles d'un mot qu'on ajoute.
-			const avecFormes = pourEcrire ? !!suivi?.formesTouchees : Object.values(formes).some(Boolean);
+			// Formes remplies par l'appli et laissées telles quelles (#794) : écrites comme si le parent
+			// les avait tapées. Vidées par un changement de mot, elles ne comptent plus.
+			const ecrites = !!remplissages.get(row)?.aDesFormesEcrites();
+			const avecFormes = pourEcrire
+				? !!suivi?.formesTouchees || ecrites
+				: Object.values(formes).some(Boolean);
 			mots.push({
 				mot: motVal,
 				// Vide : `''` efface l'actuel du mot si le PARENT a vidé le champ (critère 6) ;

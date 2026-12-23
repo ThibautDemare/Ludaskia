@@ -22,7 +22,7 @@
    marquer chaque champ rempli.
    ============================================================ */
 import { formeNormalisee } from '../core/orthographe/store';
-import { CLES_FORMES, type FormesAccord, type OrthoState } from '../core/orthographe/types';
+import { CASES_FORMES, type FormesAccord, type OrthoState } from '../core/orthographe/types';
 import {
 	annonceFormesAjoutees,
 	champsARemplir,
@@ -100,10 +100,10 @@ export function creerRemplissageFormes(
 			}
 			if (r.statut !== 'trouve') return;
 			const actuelles: FormesAccord = {};
-			for (const k of CLES_FORMES) actuelles[k] = champ(k).value;
+			for (const k of CASES_FORMES) actuelles[k] = champ(k).value;
 			const proposees = champsARemplir(actuelles, r.formes);
 			// Le champ où le parent a le focus n'est pas rempli : sa frappe s'ajouterait à la forme.
-			const cles = CLES_FORMES.filter((k) => proposees[k] && champ(k) !== document.activeElement);
+			const cles = CASES_FORMES.filter((k) => proposees[k] && champ(k) !== document.activeElement);
 			for (const k of cles) {
 				champ(k).value = proposees[k]!;
 				ecrites[k] = proposees[k];
@@ -115,7 +115,7 @@ export function creerRemplissageFormes(
 		motModifie() {
 			if (tentePour === null || formeNormalisee(mot.value) === tentePour) return;
 			seq++; // une recherche en vol pour l'ancien mot ne remplira rien
-			for (const k of CLES_FORMES)
+			for (const k of CASES_FORMES)
 				if (ecrites[k] !== undefined && champ(k).value === ecrites[k]) champ(k).value = '';
 			ecrites = {};
 			tentePour = null;
@@ -123,6 +123,6 @@ export function creerRemplissageFormes(
 			montrer(info, null);
 		},
 		aDesFormesEcrites: () =>
-			CLES_FORMES.some((k) => ecrites[k] !== undefined && champ(k).value === ecrites[k]),
+			CASES_FORMES.some((k) => ecrites[k] !== undefined && champ(k).value === ecrites[k]),
 	};
 }

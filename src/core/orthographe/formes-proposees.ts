@@ -18,7 +18,7 @@
    ============================================================ */
 import { formesNomAdj, type ResultatFormes } from '../../data/francais/lexique-lookup';
 import { formeNormalisee } from './store';
-import { CLES_FORMES, type FormesAccord, type MotOrtho, type OrthoState } from './types';
+import { CASES_FORMES, type FormesAccord, type MotOrtho, type OrthoState } from './types';
 
 export type SourceFormes = 'banque' | 'lexique';
 
@@ -36,12 +36,12 @@ export type ConsulterFormes = (mot: string) => Promise<ResultatFormes>;
 function nonVides(f: FormesAccord | undefined): FormesAccord | null {
 	if (!f) return null;
 	const out: FormesAccord = {};
-	for (const k of CLES_FORMES) if (f[k]?.trim()) out[k] = f[k];
+	for (const k of CASES_FORMES) if (f[k]?.trim()) out[k] = f[k];
 	return Object.keys(out).length ? out : null;
 }
 
 const memesFormes = (a: FormesAccord, b: FormesAccord): boolean =>
-	CLES_FORMES.every((k) => formeNormalisee(a[k] ?? '') === formeNormalisee(b[k] ?? ''));
+	CASES_FORMES.every((k) => formeNormalisee(a[k] ?? '') === formeNormalisee(b[k] ?? ''));
 
 /* Les formes que la banque du profil connaît pour ce mot : celles de son entrée, sinon
    celles de l'entrée dont il est une forme, si toutes celles qui le contiennent concordent.
@@ -56,7 +56,7 @@ function formesDeBanque(state: OrthoState, mot: string): FormesAccord | null {
 		.map((m: MotOrtho) => nonVides(m.formes))
 		.filter(
 			(f): f is FormesAccord =>
-				!!f && CLES_FORMES.some((k) => formeNormalisee(f[k] ?? '') === forme),
+				!!f && CASES_FORMES.some((k) => formeNormalisee(f[k] ?? '') === forme),
 		);
 	if (!candidats.length) return null;
 	return candidats.every((f) => memesFormes(f, candidats[0])) ? candidats[0] : null;
@@ -93,7 +93,7 @@ export async function formesProposees(
     case remplie, par le parent ou plus tôt, n'est jamais remplacée (critère 8). */
 export function champsARemplir(actuelles: FormesAccord, proposees: FormesAccord): FormesAccord {
 	const out: FormesAccord = {};
-	for (const k of CLES_FORMES)
+	for (const k of CASES_FORMES)
 		if (!actuelles[k]?.trim() && proposees[k]?.trim()) out[k] = proposees[k];
 	return out;
 }

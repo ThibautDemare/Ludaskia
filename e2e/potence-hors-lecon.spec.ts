@@ -615,3 +615,217 @@ test('#816 critère 10, lien : 4 chiffres à 360 px -> aucun défilement horizon
 	await poser(items.first(), op);
 	await exigerTientA360(page, items.first());
 });
+
+/* ============================================================
+   Compléments après relecture
+   ============================================================ */
+
+/* Ce qu'une potence montre : chiffres pris, étapes affichées, contenu des cases. */
+const etatPotence = async (racine: Locator) => ({
+	pris: await racine.locator('.div-chiffre.est-pris').count(),
+	etapes: await racine.locator('.div-etape').count(),
+	cases: await valeurs(racine),
+});
+
+test('#816 critère 8, lien : décocher « Je ne sais pas » restitue une potence PARTIELLE (forme courte du zéro comprise)', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const a = (await ouvrirEnvoi(page)).nth(0);
+	const [e0, , e2] = etapes(OP_A);
+	await choisirK(a, bonK(OP_A));
+	await remplir(a, [e0]);
+	await etapeDe(a, 0).locator('.div-b').fill(String(e0.b));
+	// Zéro au quotient en forme courte : ni produit ni reste, seulement le chiffre abaissé.
+	await etapeDe(a, 1).locator('.div-q').fill('0');
+	await etapeDe(a, 1).locator('.div-b').fill('8');
+	// Dernière étape à moitié remplie.
+	await etapeDe(a, 2).locator('.div-q').fill(String(e2.q));
+	await etapeDe(a, 2).locator('.div-p').fill(String(e2.p));
+	const avant = await etatPotence(a);
+	expect(avant.etapes).toBe(3);
+
+	const jnsp = a.locator('.partage-jnsp input');
+	await jnsp.check();
+	expect((await valeurs(a)).join('')).toBe('');
+	await jnsp.uncheck();
+	expect(await etatPotence(a)).toEqual(avant);
+	expect(errors).toEqual([]);
+});
+
+test('#816 critères 7 et 8, révision : « Je ne sais pas » sur une potence remplie et fausse -> une entrée par étape fautive, aucune « sans tentative »', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page, true);
+	const { stage, op } = await revisionTirage(page, aDeuxEtapes, 'deux étapes');
+	await poser(stage, op, deuxFautes(op));
+	await page.locator('#revGiveUp').click();
+	await page.locator('#etaySuivant').click();
+	await expect(page.locator('.rev-feedback.reveal')).toBeVisible();
+	await terminerRevision(page);
+
+	await exigerDeuxSoustractions(page);
+	await expect(page.locator('.enc-err-item--passe')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 7, lien : deux étapes fausses -> deux entrées côté encadrant', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const items = await ouvrirEnvoi(page);
+	await poser(items.nth(0), OP_A);
+	await poser(items.nth(1), OP_B, deuxFautes(OP_B));
+	await page.locator('#partageFini').click();
+	await expect(page.locator('#partageFin')).toBeVisible();
+
+	await exigerDeuxSoustractions(page);
+	expect(errors).toEqual([]);
+});
+
+/* Étape 0 sans reste, chiffre abaissé écrit : Entrée sur ce dernier champ affiché mène à la
+   case vide. Le reste est ensuite à écrire par l'appelant. */
+async function entreeSurEtapeInachevee(racine: Locator, op: Op): Promise<void> {
+	const e0 = etapes(op)[0];
+	await choisirK(racine, bonK(op));
+	const loc = etapeDe(racine, 0);
+	await loc.locator('.div-q').fill(String(e0.q));
+	await loc.locator('.div-p').fill(String(e0.p));
+	await loc.locator('.div-b').fill(String(e0.b));
+	await loc.locator('.div-b').press('Enter');
+	await expect(loc.locator('.div-r')).toBeFocused();
+	await expect(racine.locator('.div-etape')).toHaveCount(1);
+}
+
+test('#816 critère 9, révision : Entrée sur une étape inachevée mène à la case vide, sans verdict', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page, true);
+	const { stage, op } = await revisionTirage(page, aDeuxEtapes, 'deux étapes');
+	await entreeSurEtapeInachevee(stage, op);
+	await expect(page.locator('.rev-feedback')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 9, bilan : Entrée sur une étape inachevée ne rend pas la réponse ; sur la toute dernière case, elle la rend', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const { stage, op } = await bilanTirage(page, 2);
+	const numero = await page.locator('.bp-question-num').innerText();
+	await entreeSurEtapeInachevee(stage, op);
+	await expect(page.locator('.bp-question-num')).toHaveText(numero);
+
+	const liste = etapes(op);
+	await remplir(stage, liste);
+	await etapeDe(stage, liste.length - 1)
+		.locator('.div-r')
+		.press('Enter');
+	await expect(page.locator('.bp-question-num')).not.toHaveText(numero);
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 5, révision : après une erreur, #revStatus dit l’égalité et le bloc « à revoir » n’est pas une seconde région live', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page, true);
+	const stage = await ouvrirRevision(page);
+	const op = await lirePotence(stage);
+	const liste = etapes(op);
+	liste[liste.length - 1].r += 1;
+	await poser(stage, op, liste);
+	await page.locator('#revValidate').click();
+
+	await expect(stage.locator('.posee-revoir')).toBeVisible();
+	const egalite = await stage.locator('.div-egalite strong').innerText();
+	expect(sansEspaces(egalite)).toContain(String(op.D));
+	await expect(page.locator('#revStatus')).toContainText(egalite);
+	await expect(stage.locator('.posee-revoir')).not.toHaveAttribute('role', 'status');
+	expect(errors).toEqual([]);
+});
+
+/* La carte dit l'opération : en toutes lettres à l'écran, et comme nom du groupe. */
+async function exigerCarteNommee(racine: Locator, op: Op): Promise<void> {
+	expect(sansEspaces(await racine.locator('.div-op').innerText())).toBe(`${op.D}÷${op.v}`);
+	const hote = racine.locator('.div-hote');
+	await expect(hote).toHaveAttribute('role', 'group');
+	await expect(hote).toHaveAccessibleName(`Division ${op.D} divisé par ${op.v}`);
+	await expect(racine.locator('.div-diviseur')).not.toHaveAttribute('aria-label', /.*/);
+}
+
+test('#816 a11y, révision : la carte montre l’opération, la potence est un groupe nommé', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page, true);
+	const stage = await ouvrirRevision(page);
+	await exigerCarteNommee(stage, await lirePotence(stage));
+	expect(errors).toEqual([]);
+});
+
+test('#816 a11y, bilan : la carte montre l’opération, la potence est un groupe nommé', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const stage = await lancerBilan(page, 1);
+	await exigerCarteNommee(stage, await lirePotence(stage));
+	expect(errors).toEqual([]);
+});
+
+test('#816 a11y, lien : chaque carte montre son opération, chaque potence a son propre nom', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const items = await ouvrirEnvoi(page);
+	await exigerCarteNommee(items.nth(0), OP_A);
+	await exigerCarteNommee(items.nth(1), OP_B);
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 3, lien : Entrée sur la dernière case mène à la potence suivante, puis à « J’ai fini »', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const items = await ouvrirEnvoi(page);
+	const [a, b] = [items.nth(0), items.nth(1)];
+	const entreeFinale = (item: Locator, op: Op): Promise<void> =>
+		etapeDe(item, etapes(op).length - 1)
+			.locator('.div-r')
+			.press('Enter');
+
+	await poser(a, OP_A);
+	await entreeFinale(a, OP_A);
+	await expect(b.locator(':focus')).toHaveCount(1);
+	await poser(b, OP_B);
+	await entreeFinale(b, OP_B);
+	await expect(page.locator('#partageFini')).toBeFocused();
+	// Entrée ne termine pas la séance à la place de l'enfant.
+	await expect(page.locator('#partageFin')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 8, lien : décocher « Je ne sais pas » restitue l’étape VIDE apparue après une étape complète', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const a = (await ouvrirEnvoi(page)).nth(0);
+	const [e0] = etapes(OP_A);
+	await choisirK(a, bonK(OP_A));
+	await remplir(a, [e0]);
+	await etapeDe(a, 0).locator('.div-b').fill(String(e0.b));
+	await expect(etapeDe(a, 1).locator('.div-q')).toHaveValue('');
+	const avant = await etatPotence(a);
+	expect(avant.etapes).toBe(2);
+
+	const jnsp = a.locator('.partage-jnsp input');
+	await jnsp.check();
+	await expect(etapeDe(a, 1)).toHaveCount(0);
+	await jnsp.uncheck();
+	expect(await etatPotence(a)).toEqual(avant);
+	expect(errors).toEqual([]);
+});

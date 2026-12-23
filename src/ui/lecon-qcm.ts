@@ -121,22 +121,33 @@ function questionDepuisExercice(l: LessonDef, ex: Extract<Exercise, { type: 'qcm
    s'arrête après une longue série de tirages sans nouveauté. La clé de dédup inclut
    la RÉPONSE et la FIGURE, pas seulement l'énoncé : pour les leçons à énoncé
    constant mais visuel variable (« Quel est ce solide ? », figures planes…), dédupe
-   par texte seul ne laisserait qu'UNE question. */
+   par texte seul ne laisserait qu'UNE question.
+   Série tirée D'UN COUP quand la fabrique le propose (`generateSession`), comme
+   `genItems` : elle seule tient une propriété GLOBALE de la série (#794, au plus 40 %
+   de mots des listes dans les irréguliers d'accords). Son ordre est gardé. */
 function genQcmQuestions(l: LessonDef, m: ExerciseMode, n: number): QcmQuestion[] {
 	const out: QcmQuestion[] = [];
 	const seen = new Set<string>();
-	let misses = 0;
-	while (out.length < n && misses < 80) {
-		const ex = l.exerciseType.generate({ mode: m, level: niveauLecon(l) });
-		if (ex.type !== 'qcm') break; // sécurité : ce runner n'a de sens que pour un QCM
+	const garder = (ex: Exercise): boolean => {
+		if (ex.type !== 'qcm') return false;
 		const key = `${commKey(ex.question)}¦${ex.answer}¦${ex.figure?.balisage ?? ''}`;
-		if (seen.has(key)) {
-			misses++;
-			continue;
-		}
+		if (seen.has(key)) return false;
 		seen.add(key);
 		out.push(questionDepuisExercice(l, ex));
-		misses = 0;
+		return true;
+	};
+	const opts = { mode: m, level: niveauLecon(l) };
+	const session = l.exerciseType.generateSession?.(n, opts);
+	if (session) {
+		for (const ex of session) garder(ex);
+		return out;
+	}
+	let misses = 0;
+	while (out.length < n && misses < 80) {
+		const ex = l.exerciseType.generate(opts);
+		if (ex.type !== 'qcm') break; // sécurité : ce runner n'a de sens que pour un QCM
+		if (garder(ex)) misses = 0;
+		else misses++;
 	}
 	return out;
 }

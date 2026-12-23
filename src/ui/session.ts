@@ -270,12 +270,12 @@ export function entreesJournalPosees(
 }
 
 /* ---------- Vérification déléguée (#801) ----------
-   Un runner qui corrige lui-même mais garde le bouton « Vérifier » de la barre (division
-   posée : la potence se valide d'un seul geste, en bas de l'écran comme une fiche) s'inscrit
-   ici, avec l'élément de SON écran, et `verify` lui passe la main. L'inscription tombe à
-   chaque changement d'écran (`resetSessionUI`, ui/navigation.ts) ; et comme certaines
-   routes changent d'écran sans passer par là (une leçon ouverte par son hash depuis la
-   potence), `verify` ne délègue qu'à un écran encore affiché : sinon il oublie l'inscription
+   Un runner qui corrige lui-même des champs `.ans` (opérations posées, #808) s'inscrit ici,
+   avec l'élément de SON écran, et `verify` lui passe la main : la correction de fiche ne
+   recompte jamais ses cases. Son bouton « Vérifier » est le sien, sous l'opération (#822).
+   L'inscription tombe à chaque changement d'écran (`resetSessionUI`, ui/navigation.ts) ; et comme certaines
+   routes changent d'écran sans passer par là (une leçon ouverte par son hash depuis
+   l'opération), `verify` ne délègue qu'à un écran encore affiché : sinon il oublie l'inscription
    et corrige la fiche, au lieu de lancer la correction d'un écran disparu. */
 export interface VerificationDeleguee {
 	ecran: Element; // l'élément de l'écran inscrit : détaché du document = écran quitté

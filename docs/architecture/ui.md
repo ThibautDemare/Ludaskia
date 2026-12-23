@@ -2024,12 +2024,17 @@ pas en fiche.
   partagée** d'une leçon (`runner-partage.ts` : divisions figées, « Valider » note avec la
   même correction). Un seul `role="status"` par verdict : `.posee-revoir` ; `#divStatus` ne
   porte que le rappel du premier geste et la révélation.
+  **« Vérifier » sous l'opération (#822)** : `#divVerifier` ici, `#poseeVerifier` dans
+  `lecon-posee.ts`, rendus par `decisionHTML` (`lecon-passer.ts`) comme dans les autres leçons
+  une question à la fois, actifs dès l'affichage. La barre du haut ne montre « Vérifier » que
+  sur les fiches, où l'on corrige toute la page. Comme il est toujours actif, il reste à 24 px
+  au moins des cases (tenu par `e2e/verifier-sous-operation.spec.ts`).
   **Vérification déléguée** (`deleguerVerification`, `ui/session.ts`) : un runner qui corrige
-  lui-même mais garde le bouton « Vérifier » de la barre inscrit `{ ecran, verifier }` ;
+  lui-même des champs `.ans` (`lecon-posee.ts`, seul inscrit) y dépose `{ ecran, verifier }` ;
   `verify` lui passe la main **seulement si `ecran.isConnected`**, sinon il oublie l'inscription
   et corrige la fiche (certaines routes changent d'écran sans passer par `resetSessionUI`).
-  Capacité réutilisable par un autre runner. `resetSessionUI` (`navigation.ts`) appelle
-  `leconDivisionCleanup` : délégué remis à `null` et `oublierClavier()`.
+  `resetSessionUI` (`navigation.ts`) appelle `leconPoseeCleanup` (délégué remis à `null`) et
+  `leconDivisionCleanup` (`oublierClavier()`).
   **Rejets écrits (#801)** : (R1, « quotient seul en révision et en bilan ») est **levé** par
   #816, qui y monte la potence ; (R2) cases de 36 px à
   360 px : même compromis que le rejet (5) de #800 ; (R3) papier : 8 rangées d'écriture pour
@@ -2037,10 +2042,7 @@ pas en fiche.
   le nombre d'étapes) ; (R4) pas de `PREREQUIS` : l'ordre CM1 place déjà
   `math-division-euclidienne` avant ; (R5) après un 0 au quotient, le focus saute au chiffre
   abaissé (forme courte, celle de l'étayage), les cases de la ligne facultative gardent leur
-  aspect et restent touchables ; (R6) **remettre le délégué à `null` dans `demarrer` (séance
-  partagée) n'est pas fait** : le seul chemin vers `demarrer` est `route()` → `showEnvoiView`
-  (`navigation.ts`, qui appelle `resetSessionUI`) → `afficherEnvoi` → `demarrer`, et la séance
-  partagée n'inscrit jamais le délégué.
+  aspect et restent touchables.
 - **`lecon-posee.ts`** (#808) — runner des **quatre leçons d'opérations posées**
   (`calc-addition-posee`, `calc-soustraction-posee`, `calc-multiplication-posee`,
   `calc-multiplication-posee-cm1`), calqué sur la division posée : `runLeconPosee`,

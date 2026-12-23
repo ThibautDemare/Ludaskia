@@ -10,7 +10,7 @@
    La GRILLE est celle de la fiche, rendue par le même code (`renderItem` → `posedGridHTML`) :
    mêmes cases notées, mêmes retenues non notées, même parcours au clavier (écouteurs
    délégués de `ui/session.ts` et `ui/posee-cm1.ts`). Rien n'est corrigé avant « Vérifier »
-   (critère 4), le bouton de la BARRE, délégué à cet écran comme pour la division.
+   (critère 4), placé SOUS la grille comme dans les autres leçons une question à la fois (#822).
 
    « Vérifier » corrige l'opération affichée :
    - une opération sans aucune case notée remplie n'est pas corrigée : on redit quoi faire
@@ -47,7 +47,7 @@ import { statutItem } from '../core/partage/passage';
 import { tirerOperations, verdictOperation, type VerdictOperation } from '../core/posee-serie';
 import { formatNombre } from '../core/nombres';
 import { attribut, brut, html, VIDE, type SafeHtml } from '../core/html';
-import { goHome, setToolbar } from './navigation';
+import { goHome } from './navigation';
 import {
 	demarrerRunner,
 	finishLeconRun,
@@ -60,13 +60,12 @@ import { enregistrerRunner } from './runner-reprise';
 import { capterErreur } from './erreur-capture';
 import {
 	capterPasse,
+	decisionHTML,
 	figerQuestion,
 	ligneRevelation,
-	PASSER_ID,
 	revelerSolution,
 	wirePasser,
 } from './lecon-passer';
-import { lienPasserHTML } from './revelation-neutre';
 import {
 	champsIllisibles,
 	deleguerVerification,
@@ -241,7 +240,7 @@ function renderQuestion(): void {
           <p class="posee-consigne"${attribut('data-tts', consigne)}>${consigne}</p>
           <p class="posee-aide" id="poseeAide" hidden>${AIDE_VIDE}</p>
           <div class="posee-zone" id="poseeGrille">${grilleHTML(q, ctx)}</div>
-          ${s ? decisionPartageHTML('poseeValider') : html`<div class="lecon-decide">${lienPasserHTML('lecon-passer', PASSER_ID)}</div>`}
+          ${s ? decisionPartageHTML('poseeValider') : decisionHTML('poseeVerifier', { actif: true })}
           <p class="sr-only" id="poseeStatus" role="status" aria-live="polite" aria-atomic="true"></p>
           <div class="sprint-correction" id="poseeFeedback" hidden></div>
           <div class="sprint-actions" id="poseeActions" hidden></div>
@@ -257,8 +256,9 @@ function renderQuestion(): void {
 			onValider: () => validerPartage(s),
 		});
 	} else {
-		// « Vérifier » de la barre, présent dès le début, délégué à cet écran.
-		setToolbar({ verify: true, home: true, profile: false });
+		sheets().querySelector('#poseeVerifier')!.addEventListener('click', verifier);
+		// Garde-fou : le bouton de la barre est masqué ici, mais les cases sont des champs
+		// `.ans`. La délégation empêche la correction de fiche de jamais les recompter.
 		deleguerVerification({ ecran: zoneGrille(), verifier });
 		wirePasser(sheets(), passer); // « Je ne sais pas, montre-moi » (#467)
 		// Opération suivante (après « Continuer ») : le curseur revient dans la grille. Au
@@ -336,13 +336,11 @@ function masquerRappel(): void {
 	sheets().querySelector('#poseeAide')?.setAttribute('hidden', '');
 }
 
-/* La question est tranchée (vérifiée ou révélée) : « Vérifier » quitte la barre, rappel
-   retiré. La délégation, elle, RESTE à cet écran jusqu'à la question suivante, à
-   l'inverse de la division : les cases de la grille sont des champs `.ans`, qu'une
+/* La question est tranchée (vérifiée ou révélée) : rappel retiré. La délégation,
+   elle, RESTE à cet écran jusqu'à la question suivante : les cases de la grille sont des champs `.ans`, qu'une
    correction de fiche rendue à la main recompterait et enregistrerait comme un second
    essai (critère 17). `verifier` ne fait plus rien une fois l'opération figée. */
 function quitterSaisie(): void {
-	setToolbar({ verify: false, home: true, profile: false });
 	masquerRappel();
 	jetonStatut++; // annule une annonce du rappel encore en vol
 	const statut = sheets().querySelector('#poseeStatus');

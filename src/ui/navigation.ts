@@ -551,7 +551,7 @@ function resetSessionUI() {
 	revisionCleanup(); // remet à zéro le drapeau « révision en cours » (#63)
 	leconTableauCleanup(); // retire les listeners hors #sheets du runner tableau (clavier #394, redimensionnement #711)
 	partageCleanup(); // séance partagée (#734) : oublie la séance et annule un décodage en vol
-	leconDivisionCleanup(); // division posée (#801) : « Vérifier » rendu à la fiche, écouteur du clavier natif retiré
+	leconDivisionCleanup(); // division posée (#801) : écouteur du clavier natif retiré
 	leconPoseeCleanup(); // opérations posées une par écran (#808) : « Vérifier » rendu à la fiche
 	resultatCleanup(); // résultat reçu (#734) : annule un décodage en vol
 	currentMode = null;

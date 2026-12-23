@@ -336,6 +336,12 @@ html.anim-reduced .sprint-choice.correct {
 	align-items: center;
 	gap: 32px;
 }
+/* Opérations posées (#822) : « Vérifier », toujours actif, suit les cases du résultat. Un doigt
+   qui déborde d'une case corrigerait une opération inachevée, sans retour possible. */
+.posee-col .lecon-decide,
+.div-col .lecon-decide {
+	margin-top: 24px;
+}
 /* L'attribut [hidden] doit l'emporter sur display:flex (règle d'auteur, sinon la règle par
    défaut du navigateur perd) : `masquerDecision` efface le bloc une fois la question
    tranchée, et sans ceci « Vérifier » et le lien de déblocage resteraient affichés à côté

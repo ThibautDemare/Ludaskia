@@ -216,7 +216,13 @@ function renderQuestion(): void {
     </div>`.balisage;
 	const pot = brancherPotence(sheets().querySelector<HTMLElement>('#divPotence')!, q, {
 		onChange: surGeste,
-		onFin: () => (decision ? validerAuClavier() : verifier()),
+		// Entrée sur une potence incomplète mène à la case vide (#816, critère 17) ; le bouton,
+		// lui, accepte toujours une potence inachevée.
+		onFin: (complete) => {
+			if (!complete) pot.viser();
+			else if (decision) validerAuClavier();
+			else verifier();
+		},
 	});
 	potence = pot;
 	if (s) {

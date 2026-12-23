@@ -67,6 +67,17 @@ Modules de **rendu et d'interactions DOM**. Regroupés ici par thème.
   suivant. Vérifier sur NVDA et VoiceOver iOS avant de valider ; ne jamais passer en
   `assertive`. Si VoiceOver la perd, allonger le délai pour ce seul cas plutôt que déplacer
   le focus.
+  **`joindreAnnonces`** (#794) : `#orthoStatut` du formulaire de liste reçoit des annonces de
+  quatre ORIGINES (« comme dans » d'une frappe, dictionnaire au blur, bilan d'un collage,
+  formes ✍️). Dans le même délai, une annonce de même origine remplace la précédente (seul le
+  mot fini est dit), des origines différentes sont lues ensemble, dans l'ordre d'arrivée. Sans
+  cela, taper un mot puis ouvrir ✍️ aussitôt faisait perdre le « comme dans ».
+  **Rejets écrits (relecture accessibilité #794)** : la ligne « plusieurs mots s'écrivent… »
+  du panneau ✍️ n'est **pas** reliée aux champs par `aria-describedby` (la phrase serait lue
+  quatre fois, et il faudrait la délier à chaque masquage) ; elle est annoncée une fois et
+  reste lisible dans le panneau. Les champs remplis par l'appli ne portent **pas** de marque
+  propre (aucune exigence WCAG, et une couleur seule serait proscrite) : la ligne
+  « n formes ajoutées… : vérifie-les. » en tête du panneau en tient lieu.
 - **`pwa.ts`** — enregistrement du service worker (`src/sw.ts`, via
   `virtual:pwa-register`/`workbox-window`) et **réchauffement de fond** du
   cache hors-ligne. `initPwa()` enregistre le worker, relance
@@ -288,6 +299,11 @@ ci-dessous.
   les lignes du moment : sans classe, puis sans mot, puis le prompt) et l'alerte des mots absents
   après l'enregistrement (`signalerMotsAbsents`). Sorti de `renderOrthoListeForm`, déjà géante, à
   la relecture qualité.
+- **`ortho-liste-formes.ts`** (#794) — remplissage du panneau ✍️ d'une ligne du formulaire de
+  liste : `creerRemplissageFormes` cherche les formes à l'ouverture (`ouvert`), les fait suivre
+  le mot (`motModifie`, appelé à la frappe et au collage) et dit à l'enregistrement s'il en reste
+  d'écrites (`aDesFormesEcrites`). Logique dans `core/orthographe/formes-proposees.ts` (voir
+  [core.md](core.md)). Sorti de `ortho-liste.ts` pour la même raison que le module précédent.
 - **Enregistrement d'un texte depuis l'encadrant** : `saveOrthoFor` avale un refus d'écriture
   (quota), donc `encadrant-dictee-texte.ts` relit ce qui est STOCKÉ avant d'annoncer « Texte
   enregistré. » ; un écart laisse la saisie et « (aucun) » intacts et dit quoi faire. Tenu par

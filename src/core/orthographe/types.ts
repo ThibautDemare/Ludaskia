@@ -55,7 +55,7 @@ export interface FormesAccord {
 }
 
 /** Les quatre cases de `FormesAccord`, dans l'ordre des champs ✍️ du formulaire. */
-export const CLES_FORMES: readonly (keyof FormesAccord)[] = [
+export const CASES_FORMES: readonly (keyof FormesAccord)[] = [
 	'mascSing',
 	'femSing',
 	'mascPlur',

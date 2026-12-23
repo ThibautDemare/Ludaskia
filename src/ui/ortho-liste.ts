@@ -33,7 +33,7 @@ import {
 } from '../core/orthographe/dictionnaire';
 import { motsDevenusOrphelins } from '../core/orthographe/banque';
 import type { MotInput, FormesAccord, VerbeConfig, OrthoState } from '../core/orthographe/types';
-import { CLES_FORMES } from '../core/orthographe/types';
+import { CASES_FORMES } from '../core/orthographe/types';
 import { lookupConjugaison, type Conjugaison, type VerbTense } from '../data/francais/verbs-lookup';
 import { PRONOUNS, displayPronoun } from '../data/francais/conjugaison';
 import {
@@ -360,7 +360,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		inComme.placeholder = 'comme dans…';
 		inComme.setAttribute('aria-label', 'Comme dans');
 
-		const aFormes = CLES_FORMES.some((k) => data.formes?.[k]);
+		const aFormes = CASES_FORMES.some((k) => data.formes?.[k]);
 
 		const toggle = document.createElement('button');
 		toggle.className = 'ortho-formes-toggle' + (aFormes ? ' actif' : '');

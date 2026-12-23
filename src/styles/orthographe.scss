@@ -435,6 +435,13 @@
 	margin: 0 auto;
 	text-align: center;
 }
+/* `.page` porte les marges d'une feuille imprimée (18 mm) : sur un téléphone, elles
+   prennent près de la moitié de la largeur et font déborder les mots longs (#817). */
+@media screen and (max-width: 480px) {
+	.page.ortho-run {
+		padding-inline: 16px;
+	}
+}
 .ortho-run-consigne {
 	font-size: 1.1rem;
 	color: var(--muted);
@@ -474,6 +481,31 @@
 	font-weight: 700;
 	letter-spacing: 0.08em;
 	white-space: nowrap;
+}
+/* Accès à l'atelier depuis le mot affiché (#817) : secondaire, pour laisser « Cacher et
+   écrire → » seul bouton plein sous le mot. */
+.ortho-pieges {
+	margin-bottom: 16px;
+}
+.ortho-pieges-btn {
+	min-height: 48px;
+	padding: 10px 18px;
+	font: inherit;
+	font-family: var(--ui);
+	font-weight: 600;
+	font-size: 1rem;
+	color: var(--accent);
+	background: var(--paper);
+	border: 2px solid var(--accent);
+	border-radius: 12px;
+	cursor: pointer;
+}
+.ortho-pieges-btn:hover {
+	background: var(--accent-soft);
+}
+.ortho-pieges-btn:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 2px;
 }
 .ortho-input {
 	width: min(100%, 360px);
@@ -742,6 +774,13 @@ html.anim-reduced .tuile-slot.is-caret .tuile-curseur {
 	display: inline-block;
 	padding: 0 3px;
 	border-radius: 6px;
+}
+/* Mot trop long même à la taille plancher (cf. ajusterTailleMot, #817). */
+.is-serre {
+	letter-spacing: 0.02em;
+}
+.is-serre .atelier-lettre {
+	padding: 0 1px;
 }
 .atelier-espace {
 	width: 0.6em; /* espace inter-mot bien marqué (ex. « afin de ») */

@@ -79,6 +79,7 @@ export function dessinerEntourages(
 export function ajusterTailleMot(motEl: HTMLElement, stage: HTMLElement): void {
 	if (!motEl.isConnected) return; // détaché (retrace asynchrone tardif) : no-op sûr
 	motEl.style.fontSize = ''; // repart de la taille SCSS (source de vérité)
+	motEl.classList.remove('is-serre');
 	// Largeur réellement disponible = largeur de CONTENU du parent (.page), donc son
 	// clientWidth MOINS son padding horizontal. .page a un padding (~68 px/côté) que
 	// clientWidth inclut : sans le retrancher, on surestime la place et le mot
@@ -100,6 +101,9 @@ export function ajusterTailleMot(motEl: HTMLElement, stage: HTMLElement): void {
 			px = Math.max(MIN_PX, px - 1);
 			motEl.style.fontSize = `${px}px`;
 		}
+		// Au plancher et toujours trop large (« extraordinairement » à 320 px, #817) : on
+		// resserre l'espace ENTRE les lettres plutôt que de les rendre illisibles.
+		motEl.classList.toggle('is-serre', motEl.scrollWidth > dispo);
 	}
 }
 
@@ -107,6 +111,13 @@ interface AtelierOpts {
 	onDone: () => void; // appelé au « Continuer » (après mise à jour de mot.entourage)
 	diff?: boolean[]; // contexte correction : lettres (du mot) ratées à souligner
 	consigne?: string;
+	/** Classes du cadre, comme `OptionsTache.cadre` : un hôte qui a déjà sa carte (la
+	    révision) évite d'y empiler la feuille. Par défaut, la feuille du parcours. */
+	cadre?: string;
+	/** Détour depuis le mot affiché (#817) : l'enfant vient retoucher ses pièges puis
+	    retourne à SON mot. Le bouton de fin l'annonce, et revenir sans surlignage ne se
+	    confirme pas — il n'a pas sauté l'exercice, il n'a fait que passer. */
+	detour?: boolean;
 	contexteHTML?: SafeHtml; // phrase à trou d'une cible verbe (#261), affichée en légende
 	// Bouton « Écouter » : l'atelier devient audible comme les autres modes du parcours.
 	// Fourni par le runner (voix dispo) ; absent sinon (pas de voix → pas de bouton).
@@ -150,8 +161,8 @@ export function renderAtelier(host: HTMLElement, mot: MotOrtho, opts: AtelierOpt
 		'Surligne les pièges : passe le doigt (ou la souris) sur les lettres où on pourrait se tromper.';
 
 	host.innerHTML = html`
-    <div class="page ortho-run">
-      <p class="ortho-run-consigne">${consigne}</p>
+    <div class="${opts.cadre ?? 'page ortho-run'}">
+      <p class="ortho-run-consigne" tabindex="-1">${consigne}</p>
       ${opts.contexteHTML ?? ''}
       ${opts.ecoute ? html`<div><button type="button" class="btn-primary ortho-ecouter" id="btnEcouterAtelier">${icon('speaker')} ${opts.ecoute.label}</button></div>` : ''}
       <div class="atelier-stage">
@@ -162,7 +173,7 @@ export function renderAtelier(host: HTMLElement, mot: MotOrtho, opts: AtelierOpt
         <button type="button" class="atelier-undo" id="atelierUndo">↩️ Effacer le dernier</button>
         <button type="button" class="atelier-undo" id="atelierClear">🧹 Tout effacer</button>
       </div>
-      <div class="atelier-done"><button class="btn-primary" id="btnAtelierDone">Continuer →</button></div>
+      <div class="atelier-done"><button class="btn-primary" id="btnAtelierDone">${opts.detour ? 'Revenir à mon mot →' : 'Continuer →'}</button></div>
     </div>`.balisage;
 
 	monterBoutonAide(host.querySelector('.ortho-run'), 'atelier'); // bouton « ? » persistant (#272)
@@ -282,7 +293,7 @@ export function renderAtelier(host: HTMLElement, mot: MotOrtho, opts: AtelierOpt
 	host.querySelector('#btnAtelierDone')!.addEventListener('click', async () => {
 		// Double négation supprimée (« Tu n'as rien entouré. Continuer quand même ? »).
 		// Choix sûr = revenir entourer (primaire, focus) ; continuer reste possible.
-		if (entourages.length === 0) {
+		if (entourages.length === 0 && !opts.detour) {
 			const ok = await uiConfirm({
 				title: 'Tu veux continuer sans rien entourer ?',
 				confirmLabel: 'Continuer quand même',
@@ -303,6 +314,10 @@ export function renderAtelier(host: HTMLElement, mot: MotOrtho, opts: AtelierOpt
 		redrawSvg();
 	};
 	window.addEventListener('resize', resizeHandler);
+
+	// Le bouton qui a ouvert le détour vient de disparaître avec son écran : sans cela, le
+	// focus retomberait sur `body` et le changement d'écran ne serait pas annoncé.
+	if (opts.detour) host.querySelector<HTMLElement>('.ortho-run-consigne')!.focus();
 
 	maybeAutoAide('atelier'); // bulle d'aide au 1er lancement (une fois par profil)
 }

@@ -842,6 +842,8 @@ function optionsTacheRevision(
 		// a rien à corriger (parité avec le garde-fou de saisie vide d'avant ce lot).
 		ignorerReponseVide: true,
 		decisionHTML: giveUpHTML(),
+		// Un mot de secours (`motDeSecours`) n'est pas en banque : la retouche serait perdue.
+		onPiegesModifies: m.id ? () => saveOrtho(ortho) : undefined,
 		onMonte: () =>
 			// Passé (#467) : on montre le mot, sans passer par l'atelier de correction — il n'y
 			// a aucune saisie à comparer, donc rien à souligner ni à ré-entourer. Et RIEN n'est

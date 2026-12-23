@@ -325,7 +325,7 @@ const PAIRES_TEXTE: Paire[] = [
 	{
 		avant: '--accent',
 		arriere: '--paper',
-		ou: 'sprint.scss, titres et libellés dans une carte ; bilan-parcours.scss .bp-consigne-titre, .bp-fin-titre, .bp-recap-titre (#777)',
+		ou: 'orthographe.scss .ortho-pieges-btn (#817) ; sprint.scss, titres et libellés dans une carte ; bilan-parcours.scss .bp-consigne-titre, .bp-fin-titre, .bp-recap-titre (#777)',
 	},
 	{
 		avant: '--accent',

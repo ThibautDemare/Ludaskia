@@ -78,7 +78,7 @@ const progression = (page: Page) => page.locator('.lqcm-progress-lab');
 /** Joue l'opération affichée (juste, ou selon `saisie`), la vérifie, et rend le bouton de suite. */
 async function jouer(page: Page, saisie: Saisie = {}): Promise<void> {
 	await remplir(page, saisie);
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 	await expect(page.locator(VERDICT)).toBeVisible();
 }
 
@@ -144,7 +144,7 @@ test("#808 critères 3, 4 : rien n'est corrigé pendant la saisie, et une retenu
 	const n = await retenues.count();
 	expect(n, 'la grille doit offrir des retenues (addition)').toBeGreaterThan(0);
 	for (let i = 0; i < n; i++) await retenues.nth(i).fill('9');
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 	await expect(page.locator(`${VERDICT}.posee-reussite`)).toBeVisible();
 	await expect(page.locator('#poseeGrille .wrong')).toHaveCount(0);
 	expect(errors).toEqual([]);
@@ -156,7 +156,7 @@ test("#808 critère 5 : une opération vide (même avec des retenues) n'est pas 
 	const errors = watchErrors(page);
 	await ouvrir(page);
 	await expect(page.locator('#poseeAide')).toBeHidden();
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 	await expect(page.locator('#poseeAide')).toBeVisible();
 	await expect(page.locator('#poseeAide')).not.toBeEmpty();
 
@@ -164,7 +164,7 @@ test("#808 critère 5 : une opération vide (même avec des retenues) n'est pas 
 	const retenues = page.locator(RETENUES);
 	const n = await retenues.count();
 	for (let i = 0; i < n; i++) await retenues.nth(i).fill('1');
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 
 	await expect(page.locator('#poseeGrille .correct, #poseeGrille .wrong, .manquante')).toHaveCount(
 		0,
@@ -187,7 +187,7 @@ test('#808 critère 6 : « Vérifier » corrige cette opération, la fige, montr
 	expect(bonnes.length).toBeGreaterThan(1);
 	const idxFaux = bonnes.length - 1;
 	await remplir(page, { fausses: [idxFaux] });
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 
 	// Le verdict suit la grille ; aucun enchaînement automatique.
 	await expect(page.locator(VERDICT)).toBeVisible();
@@ -257,7 +257,7 @@ test('#808 critères 7, 17 : une opération fausse = 3 / 4 sans étoile ; un sec
 	await expect(page.locator(VERDICT)).toBeVisible();
 
 	// Seconds « Vérifier » : bouton, puis Entrée sur une case figée.
-	await page.locator('#btnVerify').dispatchEvent('click');
+	await page.locator('#poseeVerifier').dispatchEvent('click');
 	await page
 		.locator(NOTEES)
 		.last()
@@ -570,7 +570,7 @@ test('#808 critère 5 (annonce) : un second « Vérifier » à vide ré-annonce 
 	await ouvrir(page);
 	const region = page.locator('#poseeStatus');
 	for (let i = 0; i < 2; i++) {
-		await page.locator('#btnVerify').click();
+		await page.locator('#poseeVerifier').click();
 		// Libellé intentionnel : c'est le texte lu à l'oreille qui est l'objet.
 		await expect(region).toContainText(/Écris ton calcul dans les cases/);
 	}

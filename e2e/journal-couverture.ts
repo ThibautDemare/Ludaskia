@@ -604,7 +604,7 @@ export const COUVERTURE_JOURNAL: Record<Exercise['type'], CouvertureFormat> = {
 						const bon = Number((await c.getAttribute('data-answer')) ?? '0');
 						await c.fill(String((bon + 1) % 10));
 					}
-					await page.locator('#btnVerify').click();
+					await page.locator('#poseeVerifier').click();
 					await page.locator('.posee-input.wrong').first().waitFor();
 				},
 				verifie: async (carte) => {
@@ -655,7 +655,7 @@ export const COUVERTURE_JOURNAL: Record<Exercise['type'], CouvertureFormat> = {
 					const q = Math.floor(partiel / v);
 					await etape.locator('.div-q').fill(String(q));
 					await etape.locator('.div-p').fill(String(q * v + 1));
-					await page.locator('#btnVerify').click();
+					await page.locator('#divVerifier').click();
 					await page.locator('.posee-revoir').waitFor();
 				},
 			},

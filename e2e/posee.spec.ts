@@ -24,7 +24,7 @@ test('Addition posée : grille, saisie correcte validée cellule par cellule', a
 		const c = cells.nth(i);
 		await c.fill((await c.getAttribute('data-answer')) ?? '');
 	}
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 	await expect(page.locator('.posee').first().locator('.posee-input.correct')).toHaveCount(n);
 	await expect(page.locator('.posee').first().locator('.posee-input.wrong')).toHaveCount(0);
 	expect(errors).toEqual([]);

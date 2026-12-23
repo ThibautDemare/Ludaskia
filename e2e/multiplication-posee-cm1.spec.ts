@@ -67,7 +67,7 @@ test('#800 : tout juste (zéros de décalage compris) -> tout est correct, aucun
 	const grille = page.locator('.posee').first();
 	const n = await grille.locator('.posee-input').count();
 	await remplirBonnesReponses(grille);
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 	await expect(grille.locator('.posee-input.correct')).toHaveCount(n);
 	await expect(grille.locator('.posee-input.wrong')).toHaveCount(0);
 	await expect(page.locator('.posee-revoir')).toHaveCount(0);
@@ -104,7 +104,7 @@ test('#800 critères 6-7 : une ligne sans ses zéros de décalage -> message sou
 		if (aLaisserVides.has(i)) continue;
 		await cases.nth(i).fill((await cases.nth(i).getAttribute('data-answer')) ?? '');
 	}
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 
 	const revoir = page.locator('.posee-revoir[role="status"]');
 	await expect(revoir).toBeVisible();
@@ -194,7 +194,7 @@ test('#800 critère 10 : une case qui reçoit le focus au clavier est dans la fe
 	expect(box.y).toBeGreaterThanOrEqual(0);
 	expect(box.y + box.height).toBeLessThanOrEqual(vh);
 	// Pas masquée par le bloc de décision collant (bouton Vérifier).
-	const verif = await page.locator('#btnVerify').boundingBox();
+	const verif = await page.locator('#poseeVerifier').boundingBox();
 	if (verif) {
 		const chevauche = box.y < verif.y + verif.height && box.y + box.height > verif.y;
 		expect(chevauche).toBe(false);

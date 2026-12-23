@@ -74,7 +74,7 @@ test('addition posée : lien « Comprendre la méthode » après l’opération 
 		const bonne = Number((await cell.getAttribute('data-answer')) ?? '0');
 		await cell.fill(String(i === 0 ? (bonne + 1) % 10 : bonne));
 	}
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 	// Un quasi-sans-faute peut déclencher la modale de niveau (puis célébration) :
 	// la fermer avant d'aller plus loin, sinon elle intercepte les clics (#484-like).
 	for (const ok of ['#levelupOk', '#celebrateOk']) {
@@ -128,7 +128,7 @@ test('addition posée : lien « Comprendre la méthode » après l’opération 
 		const cell = suivants.nth(i);
 		await cell.fill((await cell.getAttribute('data-answer')) ?? '');
 	}
-	await page.locator('#btnVerify').click();
+	await page.locator('#poseeVerifier').click();
 	await expect(page.locator('.posee-verdict')).toBeVisible();
 	await expect(page.locator('.posee-input.wrong')).toHaveCount(0);
 	await expect(page.locator('#poseeEtayage')).toHaveCount(0);

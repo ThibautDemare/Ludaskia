@@ -142,7 +142,8 @@ for (const l of LECONS) {
 		const op = await boite(page.locator(l.operation));
 		const verif = await boite(bouton);
 		const lien = await boite(page.locator('#leconPasser'));
-		expect(verif.y).toBeGreaterThanOrEqual(op.y + op.height - 1);
+		// Assez loin des cases : un doigt qui déborde corrigerait une opération inachevée.
+		expect(verif.y - (op.y + op.height)).toBeGreaterThanOrEqual(24);
 		expect(lien.y).toBeGreaterThanOrEqual(verif.y + verif.height - 1);
 		expect(errors).toEqual([]);
 	});
@@ -166,6 +167,21 @@ for (const l of [ADDITION, DIVISION]) {
 			await expect(page.locator('#poseeAide')).toBeVisible();
 			await expect(page.locator('#poseeStatus')).not.toBeEmpty();
 		}
+		// Second appui à vide : la région est vidée puis réécrite, sinon le lecteur d'écran, face
+		// au même texte, ne redit rien.
+		const region = page.locator(l === DIVISION ? '#divStatus' : '#poseeStatus');
+		const rappel = await region.innerText();
+		await region.evaluate((el) => {
+			const w = window as unknown as { textes: string[] };
+			w.textes = [];
+			new MutationObserver(() => w.textes.push(el.textContent ?? '')).observe(el, {
+				childList: true,
+			});
+		});
+		await page.locator(l.verifier).click();
+		await expect
+			.poll(() => page.evaluate(() => (window as unknown as { textes: string[] }).textes))
+			.toEqual(['', rappel]);
 		await expect(page.locator(l.verifier)).toBeEnabled();
 		await expect(page.locator('#leconPasser')).toBeVisible();
 		await expect(
@@ -247,7 +263,8 @@ for (const l of [MULT_CM1, DIVISION]) {
 		expect(verif.x).toBeGreaterThanOrEqual(0);
 		expect(verif.x + verif.width).toBeLessThanOrEqual(360);
 		expect(await bouton.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-		expect(verif.y).toBeGreaterThanOrEqual(op.y + op.height - 1);
+		// Assez loin des cases : un doigt qui déborde corrigerait une opération inachevée.
+		expect(verif.y - (op.y + op.height)).toBeGreaterThanOrEqual(24);
 		expect(lien.y).toBeGreaterThanOrEqual(verif.y + verif.height - 1);
 		expect(
 			await page.evaluate(

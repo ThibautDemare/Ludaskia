@@ -2116,6 +2116,18 @@ pas en fiche.
   longue non découpée. Dette **pré-existante** — aucun hunk de #641 n'y tombe, elle a
   seulement changé de fichier avec #640 —, hors périmètre de cette PR, à traiter dans une
   refacto dédiée plutôt qu'au fil d'un changement qui ne la touche pas.
+- **Détour vers l'atelier depuis le mot affiché (#817).** `renderMotCache` pose
+  `#btnPieges` si l'hôte fournit `onPiegesModifies` (`OptionsTache`) : l'hôte persiste, la
+  tâche remonte ensuite telle quelle. Le parcours le fournit toujours, la révision
+  seulement pour un mot en banque. Le détour passe par l'option `detour` de `renderAtelier`
+  (`ortho-atelier.ts`) : libellé « Revenir à mon mot → », aucune confirmation si rien n'est
+  entouré, focus sur la consigne à l'arrivée. L'hôte n'y compte ni activité ni essai.
+  Sous 480 px (à l'écran), les marges latérales de `.page.ortho-run` passent à 16 px. Un
+  mot encore trop large à la taille plancher de `ajusterTailleMot` est resserré
+  (`.is-serre`). Pourquoi un détour : `docs/design-orthographe.md` § *Atelier du mot*.
+  **Limite assumée** : à 320 px, les lettres d'un mot de 18 lettres sont plus étroites que la
+  cible tactile recommandée. Les élargir ferait sortir le mot de l'écran ; le geste glisse
+  d'une lettre à l'autre, se corrige, et l'appareil peut pivoter en paysage.
 - **Suite de #640** (commentaire daté du 2026-09-07) aligne deux décisions qui avaient
   divergé entre les deux hôtes du module partagé, chacune couverte par
   `tests/ortho-taches-hotes.test.ts` (les deux hôtes joués pour de vrai, sur le même état

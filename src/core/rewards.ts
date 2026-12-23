@@ -36,6 +36,7 @@ import {
 import { estAcquis } from './revision';
 import { enReport } from './report-lecon';
 import { tourMatiereFait } from './lecon-du-jour';
+import { chargerLeconsExclues } from './lecons-exclues';
 import { availableLevels, LEVEL_LABEL, LEVEL_ORDER } from './levels';
 import type { SchoolLevel } from './catalog';
 import { loadOrtho } from './orthographe/store';
@@ -56,6 +57,7 @@ const WEAK_PCT = 70; // en dessous : leçon « à revoir »
 export function weakLessons(): string[] {
 	const stats = loadLessonStats();
 	const reports = loadLessonReports();
+	const exclues = chargerLeconsExclues();
 	const now = Date.now();
 	// Périmètre = leçons du niveau actif (les stats sont scopées par matière ; itérer
 	// sur lessonsNiveauActif() rend l'intention explicite — #225).
@@ -65,6 +67,7 @@ export function weakLessons(): string[] {
 			// même en défi de remédiation, ce serait dire « retente-la » pendant qu'on vient
 			// justement de la laisser reposer. Elle continue de revenir en révision espacée.
 			if (enReport(reports[l.id], now)) return false;
+			if (exclues.has(l.id)) return false; // plus proposée d'office (#821)
 			const a = lessonAvgPct(stats[l.id]);
 			return a != null && a < WEAK_PCT;
 		})

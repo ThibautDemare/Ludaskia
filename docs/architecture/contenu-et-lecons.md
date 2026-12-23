@@ -547,8 +547,9 @@ source épinglée que les verbes. **Pré-généré au build** par `tools/lexique
 (`npm run lexique:gen`) en shards JSON `lexique-NNN.json` + `manifest.json` + `ATTRIBUTION.md`
 (notice MPL). Consommateurs : l'alerte « mot absent du dictionnaire » du formulaire de liste
 (#798, cf. `orthographe/dictionnaire.ts` dans [Core](core.md), où le **rejet écrit** de la
-tolérance oe ≡ œ, des graphies proches et des suggestions est consigné) et le gate des banques
-(cf. [Tests](tests.md)) ; #794 (tableaux d'accord) viendra.
+tolérance oe ≡ œ, des graphies proches et des suggestions est consigné), le remplissage des
+formes ✍️ (#794, `orthographe/formes-proposees.ts`, ibid.) et le gate des banques
+(cf. [Tests](tests.md)).
 
 **API** (rien n'est chargé avant la première recherche ; un seul shard par requête) :
 
@@ -586,9 +587,8 @@ aux indices de ses tables (`[]` pour un verbe, un adverbe, un mot grammatical).
 nom/adjectif distincts ; **118 fichiers** de 4 000 formes ; **12,10 Mo bruts** dans le dépôt,
 **2,12 Mo gzip** au total, 18 Ko gzip en moyenne, **50,9 Ko gzip** pour le plus gros fichier
 (`lexique-000`, qui porte les clés à majuscule).
-Génération : ~25 s. Les fichiers ne sont **pas encore dans `dist`** : Vite n'émet un shard que
-si un module l'importe, et aucun écran ne le fait avant #798 / #794. Une fois émis, ils sont
-**différés** du précache du service worker (cf. [Build & déploiement](build-et-deploiement.md)).
+Génération : ~25 s. Les shards sont **différés** du précache du service worker
+(cf. [Build & déploiement](build-et-deploiement.md)).
 
 **Déterminisme : contrôle manuel, rejet assumé du gate automatique (critères 8 et 10).** Les
 tests le prouvent sur une fixture à lignes mélangées. Sur la vraie archive, le contrôle est à
@@ -606,16 +606,32 @@ et `fr-accords-irreguliers` (séparation règle/exception, avis pédagogique) **
 une leçon CM1 `fr-accords-cm1` (« Pluriel et féminin — au CM1 », #243, banque plus
 exigeante : adjectifs -er/-ère, -f/-ve, -et/-ète sans doublement, -eur/-euse &
 -teur/-trice, -al/-aux + noms à pluriel -aux, avec le piège festival/festivals).
-`accordType({ banque, inclureFlechies? })` fabrique un `ExerciseType` **deux modes**
+`accordType({ banque, listes? })` fabrique un `ExerciseType` **deux modes**
 (saisie/QCM, moteur de la conjugaison) à partir d'une **banque** `FormesAccord[]` :
 `generate()` tire une transformation (« Mets au pluriel : grand → @ ») dont la
 réponse est la **forme stockée** (jamais déduite) ; QCM aux distracteurs = **vraies
 formes** (jamais une faute affichée) ; **repli mots longs** = les formes cibles
 longues ne sont proposées **qu'en QCM** (chaque mode reste stable en type, contrainte
-du routage des runners). Seule la leçon des réguliers active `inclureFlechies` :
-elle complète son pool avec les **mots fléchis de la banque** du profil
-(`MotOrtho.formes`, saisis par le parent), qui « remontent » dans les exercices ;
-les leçons irréguliers et CM1 gardent une **banque prédéfinie pure** (pas de mixage).
+du routage des runners). Une transformation dont la cible égale la source (« élève » →
+« élève ») n'est jamais posée.
+
+**Mots des listes** (#794) : tout mot de la banque du profil qui a des `MotOrtho.formes`
+(tapées ou remplies par ✍️). Les deux leçons CE2 les reçoivent, triés **transformation par
+transformation** (`estTransfoReguliere`) ; la leçon CM1 garde une banque prédéfinie pure.
+
+- **Régulière** : pluriel = source + « s » ; féminin = source + « e », ou depuis un pluriel
+  en « s » le « e » glissé avant (« verts » → « vertes »). Elle va aux **réguliers**, tirée
+  comme les natives.
+- **Toute autre** va aux **irréguliers**, en **série seulement** (`generateSession`) : au
+  plus 40 % des questions (`PART_MAX_PERSO_IRREGULIERS`), hors celles déjà natives. Un
+  tirage isolé (`generate()` : révision, sprint, bilan express) n'en met aucune, faute de
+  série où tenir le plafond. Sans mot à placer, la série vaut `null` (leçon inchangée).
+- **Masculin qui ne marque pas le nombre** (`transfosDesListes`) : finale « s » / « x », ou
+  singulier égal au pluriel, la consigne devient « Mets au féminin singulier » ; et si
+  singulier et pluriel sont égaux, masculin pluriel → féminin pluriel n'est pas posé.
+  Réservé aux mots des listes. **Limite connue** : les banques natives ont le même doublon
+  (doux, gros, heureux…), que #794 n'a pas corrigé pour laisser les leçons natives
+  inchangées ; à décider par le mainteneur.
 
 #### `francais/participe-passe-etre.ts` (#205)
 

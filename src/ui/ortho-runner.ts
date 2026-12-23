@@ -528,6 +528,7 @@ function optionsTacheParcours(word: MotOrtho, act: ModeOrtho): OptionsTache {
 		ecoute: cibleEcoute(word),
 		essaisAvantCorrection: act === 'tuiles' ? Infinity : 2,
 		ignorerReponseVide: true,
+		onPiegesModifies: () => saveOrtho(st),
 		onReussite: (mode, fb) => {
 			reussiteMode(word, mode);
 			reussite(fb, true);

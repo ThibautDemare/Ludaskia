@@ -32,7 +32,12 @@ import { creerGardeDoubleAppui } from '../core/orthographe/double-appui';
 import { checkAnswer } from '../core/exercise';
 import { TEXT_ANSWER_INPUT_ATTRS } from '../core/items';
 import type { MotOrtho, ModeOrtho } from '../core/orthographe/types';
-import { lettresMotHTML, dessinerEntourages, ajusterTailleMot } from './ortho-atelier';
+import {
+	lettresMotHTML,
+	dessinerEntourages,
+	ajusterTailleMot,
+	renderAtelier,
+} from './ortho-atelier';
 import { dicter } from './tts';
 import { icon } from './icon';
 import { monterBoutonAide, maybeAutoAide } from './aide-exercice';
@@ -72,6 +77,10 @@ export interface OptionsTache {
 	decisionHTML?: SafeHtml;
 	/** Câblage propre à l'hôte, une fois la tâche montée (le lien ci-dessus). */
 	onMonte?: () => void;
+	/** Persiste les pièges retouchés depuis le mot affiché (#817). Le mot est à l'hôte, donc
+	    l'écriture aussi. Absent = pas de bouton : un mot hors banque perdrait la retouche.
+	    Ce détour n'est ni une activité, ni un essai : l'hôte ne doit rien y compter. */
+	onPiegesModifies?: () => void;
 	/** Réussite : à l'hôte de faire franchir la marche, de compter l'XP et d'enchaîner.
 	    `fb` est la zone de retour de la tâche, où le parcours écrit « Bravo » et son
 	    bouton « Continuer → » ; un hôte qui remplace tout l'écran peut l'ignorer. */
@@ -173,6 +182,11 @@ export function renderMotCache(word: MotOrtho, o: OptionsTache): void {
         <div class="ortho-mot-affiche" id="motAffiche">${lettresMotHTML(word.mot)}</div>
         <svg class="atelier-svg" id="motSvg" aria-hidden="true"></svg>
       </div>
+      ${
+				o.onPiegesModifies
+					? html`<div class="ortho-pieges" id="zonePieges"><button type="button" class="ortho-pieges-btn" id="btnPieges"><span aria-hidden="true">✏️</span> ${word.entourage.length ? 'Changer mes pièges' : 'Surligner les pièges'}</button></div>`
+					: VIDE
+			}
       <div><button class="btn-primary" id="btnCacher">Cacher et écrire →</button></div>
       <div class="ortho-saisie" id="zoneSaisie" hidden>
         <input class="ortho-input" id="orthoInput" ${TEXT_ANSWER_INPUT_ATTRS}
@@ -200,7 +214,9 @@ export function renderMotCache(word: MotOrtho, o: OptionsTache): void {
 	// fois les polices prêtes (premier rendu). Nettoyé dès qu'on cache le mot.
 	const retracer = (): void => {
 		ajusterTailleMot(motAffiche, motStage);
-		if (word.entourage.length) dessinerEntourages(motAffiche, motSvg, word.entourage);
+		// Même sans entourage : c'est ce tracé qui dimensionne le SVG. Laissé à sa largeur par
+		// défaut (300 px), il ferait défiler la page de côté sur un petit écran (#817).
+		dessinerEntourages(motAffiche, motSvg, word.entourage);
 	};
 	retracer();
 	void document.fonts?.ready?.then(retracer);
@@ -219,10 +235,30 @@ export function renderMotCache(word: MotOrtho, o: OptionsTache): void {
 		rendreLaMainApresEcoute(btnEcouter);
 	}
 
+	// Retoucher ses pièges avant de cacher (#817) : un détour par l'atelier, puis retour à ce
+	// même écran, mot encore affiché. On remonte la tâche telle quelle : aucun essai n'a pu
+	// être consommé, puisqu'on ne vérifie qu'une fois le mot caché.
+	const zonePieges = hote.querySelector<HTMLElement>('#zonePieges');
+	hote.querySelector('#btnPieges')?.addEventListener('click', () => {
+		nettoyerTaches();
+		renderAtelier(hote, word, {
+			detour: true,
+			cadre: cadreDe(o),
+			consigne: 'Surligne les pièges, puis reviens à ton mot.',
+			contexteHTML: contexteHTML(word),
+			ecoute: ecouteAtelier(o.ecoute ?? word, o.dispoDictee),
+			onDone: () => {
+				o.onPiegesModifies?.();
+				renderMotCache(word, o);
+			},
+		});
+	});
+
 	btnCacher.addEventListener('click', () => {
 		nettoyerTaches(); // mot caché : plus d'entourages à retracer
 		motStage.style.display = 'none';
 		btnCacher.style.display = 'none';
+		if (zonePieges) zonePieges.hidden = true; // l'atelier redonnerait le mot à écrire
 		zone.hidden = false;
 		focaliserChamp(input);
 	});

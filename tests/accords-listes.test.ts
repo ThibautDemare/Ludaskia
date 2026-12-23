@@ -44,6 +44,7 @@ import {
 } from '../src/data/francais/accords';
 import { genLessonSession, getLessonById } from '../src/core/catalog';
 import type { Exercise, ExerciseType, GenerateOpts } from '../src/core/exercise';
+import { tirerExercices } from '../src/core/partage/tirage';
 import { withSeed } from '../src/core/utils';
 
 beforeEach(() => {
@@ -95,7 +96,15 @@ function construire(f: FormesAccord, desListes: boolean): Tr[] {
 	push('pluriel', C_PLURIEL, f.femSing, f.femPlur);
 	push('feminin', sansMarque ? C_FEMININ_SING : C_FEMININ, f.mascSing, f.femSing);
 	if (!invariable) push('feminin', C_FEMININ, f.mascPlur, f.femPlur);
-	return out.filter(nonTriviale);
+	const triees = out.filter(nonTriviale);
+	if (!desListes) return triees;
+	// D5 : un mot des listes ne rend jamais deux fois la même transformation (épicènes).
+	const vues = new Set<string>();
+	return triees.filter((t) => {
+		if (vues.has(cle(t))) return false;
+		vues.add(cle(t));
+		return true;
+	});
 }
 /** Mot d'une banque native : définition des leçons, inchangée (critère 11). */
 const transfosDe = (f: FormesAccord): Tr[] => construire(f, false);
@@ -205,8 +214,9 @@ const GRIS = mot('gris', 'grise', 'gris', 'grises');
 const JALOUX = mot('jaloux', 'jalouse', 'jaloux', 'jalouses');
 // Masculin en -s, pluriel non renseigné.
 const MAUVAIS = mot('mauvais', 'mauvaise');
-// Épicène (critère 13).
+// Épicènes (critère 13, D5).
 const ELEVE = mot('élève', 'élève', 'élèves', 'élèves');
+const LIVRE = mot('livre', 'livre', 'livres', 'livres');
 
 function poserListe(mots: { mot: string; formes?: FormesAccord }[]): void {
 	const s = loadOrtho();
@@ -414,10 +424,56 @@ describe('transfosDesListes — masculins qui ne marquent pas le nombre (23/12)'
 
 	// L'oracle de ce fichier tient les mêmes exemples (il sert aux tirages plus bas).
 	it('l’oracle du fichier rend les mêmes transformations', () => {
-		for (const m of [COURAGEUX, HEUREUX, GRIS, JALOUX, MAUVAIS, BEAU, BON])
+		for (const m of [COURAGEUX, HEUREUX, GRIS, JALOUX, MAUVAIS, BEAU, BON, LIVRE, ELEVE])
 			expect(transfosListe(m.formes).map(ligne).sort(), m.mot).toEqual(
 				transfosDesListes(m.formes).map(ligne).sort(),
 			);
+	});
+});
+
+/* ---------- D5 : pas de doublon dans les transformations d'un mot des listes ---------- */
+
+describe('D5 — transfosDesListes ne rend jamais deux fois la même transformation', () => {
+	// « livre » épicène : masculin et féminin s'écrivent pareil, donc « livre → livres » deux
+	// fois (au masculin, au féminin). Un doublon double son poids dans la leçon des réguliers.
+	it('« livre / livre / livres / livres » : une seule « Mets au pluriel : livre → livres »', () => {
+		expect(transfosDesListes(LIVRE.formes).map(ligne)).toEqual([
+			'pluriel | Mets au pluriel : livre → livres',
+		]);
+	});
+
+	it('le doublon se juge en NFC : « élève » décomposé au masculin, composé au féminin', () => {
+		const f: FormesAccord = {
+			mascSing: 'e\u0301le\u0300ve',
+			femSing: 'élève',
+			mascPlur: 'e\u0301le\u0300ves',
+			femPlur: 'élèves',
+		};
+		expect(transfosDesListes(f).map(ligne)).toEqual(['pluriel | Mets au pluriel : élève → élèves']);
+	});
+
+	it('aucun mot des listes de ce fichier, ni aucun mot natif passé par elle, n’a de doublon', () => {
+		const mots = [
+			...[LAPIN, CONTENT, BON, CHER, GENTIL, HIBOU, BLANC, CHEVAL, BEAU, COURAGEUX, HEUREUX],
+			...[GRIS, JALOUX, MAUVAIS, ELEVE, LIVRE],
+		].map((m) => m.formes);
+		const doublons = [
+			...mots,
+			...ACCORDS_REGULIERS,
+			...ACCORDS_IRREGULIERS,
+			...ACCORDS_CM1,
+		].flatMap((f) => {
+			const cles = transfosDesListes(f).map(cle);
+			return cles.filter((k, i) => cles.indexOf(k) !== i);
+		});
+		expect(doublons).toEqual([]);
+	});
+
+	// Critère 11 : les banques natives passent par `transfosDisponibles`, qui ne change pas.
+	it('les banques natives gardent leur nombre de transformations', () => {
+		expect(ACCORDS_REGULIERS.flatMap(transfosDisponibles)).toHaveLength(NATIVES_REG.length);
+		expect(ACCORDS_IRREGULIERS.flatMap(transfosDisponibles)).toHaveLength(NATIVES_IRR.length);
+		expect(ACCORDS_CM1.flatMap(transfosDisponibles)).toHaveLength(NATIVES_CM1.length);
 	});
 });
 
@@ -632,6 +688,31 @@ describe('leçon des irréguliers — critère 7 : les mots des listes, 40 % au 
 		const s = serieGarantie(IRREGULIERS, 8, SAISIE, 1);
 		expect(s.filter((ex) => perso.has(enonce(lire(ex))))).toHaveLength(1);
 	});
+
+	// D6 : la séance partagée tire sa série par `tirerExercices`, qui doit emprunter le même
+	// chemin que la fiche (`generateSession`), donc tenir le même plafond.
+	it.each([
+		['saisie', SAISIE],
+		['QCM', QCM],
+	])(
+		'D6 : séance partagée (tirerExercices), exactement 3 mots des listes sur 8, en %s',
+		(_, opts) => {
+			poserListe(LISTE);
+			const l = getLessonById(IRREGULIERS);
+			if (!l) throw new Error(IRREGULIERS);
+			const perso = persoIrregulieres(LISTE, enSaisie(opts));
+			const fautes = GRAINES.slice(0, 60).flatMap((g) =>
+				verifierSerie(
+					withSeed(g, () => tirerExercices(l, 8, 'ce2', opts.mode)),
+					8,
+					3,
+					perso,
+					opts,
+				).map((f) => `graine ${g} : ${f}`),
+			);
+			expect(fautes).toEqual([]);
+		},
+	);
 
 	// Un tirage isolé (révision, bilan court) n'est pas une série : rien n'y tient un plafond.
 	it('un tirage isolé (generate) reste sur la banque de la leçon', () => {

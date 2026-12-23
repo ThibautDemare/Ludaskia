@@ -424,14 +424,14 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   **`generateSession?(count, opts)`** (correctif des répétitions de « Familles de mots
   à relier ») — méthode **optionnelle** qui tire une **session entière** de `count`
   manches en un seul appel, au lieu de `count` appels indépendants à `generate()` :
-  réservée aux formats à runner **multi-manches** qui veulent garantir une propriété
-  **globale** de la session (ici, l'appariement — un tirage **sans remise**, aucune
-  répétition inter-manches). Absente ⇒ le runner retombe sur des `generate()`
-  indépendants (comportement historique, dédup au mieux) ; la garantie, quand la
-  méthode est fournie, est portée par la fabrique (seule à connaître sa banque), pas
-  par le runner (`ui/lecon-appariement.ts:genManches` l'emprunte en priorité — voir
-  `data/francais/familles.ts:tirerSessionAppariement` dans [Contenu &
-  leçons](contenu-et-lecons.md)).
+  pour les fabriques qui veulent garantir une propriété **globale** de la série
+  (tirage **sans remise** de l'appariement, paliers gradués, plafond de mots des listes
+  des irréguliers d'accords #794). La garantie est portée par la fabrique (seule à
+  connaître sa banque), pas par l'appelant. Méthode absente, ou qui rend **`null`** (rien
+  à garantir pour CET appel) ⇒ repli sur des `generate()` indépendants, dédup au mieux.
+  L'empruntent en priorité : `core/build.ts:genItems` (fiche),
+  `ui/lecon-qcm.ts:genQcmQuestions` et `ui/lecon-appariement.ts:genManches` (voir
+  [Contenu & leçons](contenu-et-lecons.md)).
   Le type `text` porte aussi un drapeau de **présentation** **`decomposition`** (énoncé
   « N = t1 + … », propagé à l'`Item` par `genLessonItem`/`catalog.ts`, accepté par le schéma de
   partage `core/partage/exercices.ts`) : **`decompositionHTML`** (`items.ts`) rend un bloc
@@ -799,6 +799,24 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   **suggestions de correction** ont été **refusées par le mainteneur le 11/12/2026**. La
   correction compare à la saisie exacte du parent : s'il a tapé « coeur », c'est peut-être son
   clavier, et l'enfant aura le même. Ne pas le re-proposer en relecture.
+- **`orthographe/formes-proposees.ts`** (#794, pur ; rendu dans `ui/ortho-liste.ts`) — les
+  formes masculin/féminin × singulier/pluriel dont **✍️ remplit les champs vides**.
+  `formesProposees(state, mot)` : la **banque du profil** d'abord, le lexique
+  (`formesNomAdj`, #662) sinon ; n'importe quelle forme du mot suffit. La priorité est **par
+  mot, pas par champ** : une case laissée vide en banque n'est pas complétée par le lexique.
+  Un mot à plusieurs tableaux différents est `ambigu` (rien n'est rempli). Ne rejette
+  jamais : lexique injoignable = `inconnu`. S'y ajoutent `champsARemplir` (jamais une case
+  déjà remplie) et les textes d'annonce.
+  - **Quand** : seulement à l'**ouverture** du panneau par le parent (ligne en mode mot), jamais
+    à la frappe, au collage, au blur ni à la réouverture d'une liste. Saisir une liste sans
+    ouvrir ✍️ ne cherche aucune forme.
+  - **Une tentative par ligne et par mot** : refermer puis rouvrir ne remplit pas ce que le
+    parent a vidé. Une ligne chargée qui a déjà des formes compte comme tentée. `inconnu`
+    n'est pas retenu. Une réponse périmée (mot changé, panneau refermé, ligne retirée) est
+    ignorée.
+  - Les formes remplies sont **enregistrées** même sans retouche du parent.
+  - **A11y** : nombre de formes et provenance annoncés par `#orthoStatut` ; le cas ambigu a en
+    plus une ligne visible (`.ortho-formes-ambigu`), effacée dès que le mot change.
 - **`compteur-etoiles.ts`** (#559, pur) — texte du compteur `#recLecon` (carte accueil
   « Une leçon à la fois ») : **`compteurEtoilesHTML(état)`** choisit entre deux
   formulations selon que le cumul **tous niveaux** (`starsCumul`) dépasse ou non les

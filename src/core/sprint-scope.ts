@@ -23,6 +23,7 @@
 import type { LessonDef } from './catalog';
 import { loadLessonFirstSeen } from './progress';
 import { loadVuAilleurs } from './vu-ailleurs';
+import { chargerLeconsExclues } from './lecons-exclues';
 
 export type SprintScope = 'all' | 'seen';
 
@@ -38,6 +39,15 @@ export function loadRencontrees(): CarteRencontrees {
 /* Une leçon est « rencontrée » si elle est présente dans cette union (niveau actif). */
 export function estRencontree(id: string, vues: CarteRencontrees = loadRencontrees()): boolean {
 	return vues[id] != null;
+}
+
+/* Retire du pool les leçons que l'encadrant ne veut plus voir proposées (#821). À ne PAS
+   appliquer à un favori : c'est une sélection explicite. */
+export function sansExclues<T extends LessonDef>(
+	lessons: T[],
+	exclues: Set<string> = chargerLeconsExclues(),
+): T[] {
+	return lessons.filter((l) => !exclues.has(l.id));
 }
 
 /* Restreint une liste de leçons selon le périmètre : `seen` ne garde que les

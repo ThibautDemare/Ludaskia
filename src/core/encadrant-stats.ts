@@ -60,6 +60,7 @@ import { BLOCAGES_SIGNAL_ADULTE, type EtatReport } from './report-lecon';
 import { consolidationBasNiveau } from './consolidation-bas-niveau';
 import { touchProfile, type Profile } from './profiles';
 import { epingleLecon } from './revoir-cible';
+import { chargerLeconsExcluesFor } from './lecons-exclues';
 import { niveauProfilMatiere } from './niveau-profil';
 import { loadRevoirFor, orthoRevoirId } from './revoir-file';
 import { loadOrthoFor, saveOrthoFor, supprimerMot, ORTHO_KEY } from './orthographe/store';
@@ -1563,12 +1564,16 @@ export function revisionProfil(profile: Profile, now: number): RecapRevision {
 	const lessonRev = lsGetRaw(uuid + '/' + LESSON_REVISION_KEY, {}) as Record<string, EtatRevision>;
 	const ortho = lsGetRaw(uuid + '/' + ORTHO_KEY, null) as OrthoState | null;
 
+	// Les leçons exclues (#821) ne sont plus servies : comme les clés dormantes ci-dessous, les
+	// compter annoncerait à l'adulte des révisions qui n'auront pas lieu.
+	const exclues = chargerLeconsExcluesFor(uuid);
 	const entrees: EntreeRevision[] = [];
 	for (const k in lessonRev) {
 		const etat = lessonRev[k];
 		if (!etat || !Number.isFinite(etat.palier)) continue;
 		const lesson = getLessonById(lessonOfKey(k));
 		if (!lesson) continue; // leçon sortie du catalogue (ex. après un changement de version) → ignorée
+		if (exclues.has(lesson.id)) continue;
 		// Afficher ce que le moteur RÉVISE VRAIMENT : le niveau actif de la matière, plus le
 		// niveau immédiatement inférieur depuis que la séance l'entretient (#232). Ces clés-là
 		// ne sont plus dormantes — les masquer rendrait le suivi faux, le parent ne verrait pas

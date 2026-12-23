@@ -22,6 +22,9 @@
      #485) : elle sort du fil et y revient d'elle-même, pour qu'un mur ne gèle pas la
      progression sur tout le reste du programme.
 
+   Une leçon EXCLUE par l'encadrant (#821) n'est jamais proposée, à aucun titre (fil,
+   prérequis, appoint), et ne compte pas dans le tour de sa matière.
+
    La leçon du jour avance par la MAÎTRISE, jamais par un calendrier. `leconSuivante`
    offre en plus un contournement immédiat (« voir une autre leçon »), utile dès le
    premier essai, avant que le report n'ait de quoi se déclencher.
@@ -33,6 +36,7 @@ import { loadStars, loadLessonReports, loadCartesBrutes } from './progress';
 import { consolidationBasNiveau, type CartesBrutes } from './consolidation-bas-niveau';
 import { prerequisOuverts } from './prerequis';
 import { enReport, estFranchie, type EtatReport } from './report-lecon';
+import { chargerLeconsExclues } from './lecons-exclues';
 
 /* Nombre maximal de leçons mises de côté EN MÊME TEMPS dans une matière. Au-delà, la
    plus anciennement reportée revient dans le fil même si son délai court : sans ce
@@ -55,7 +59,7 @@ export const APPOINT_SUIVIES_RESTANTES_MIN = 3;
 
 interface EtatMatiere {
 	lessons: LessonDef[]; // la séquence du niveau actif, ordre pédagogique
-	restantes: LessonDef[]; // à franchir, ordre pédagogique (reportées comprises)
+	restantes: LessonDef[]; // à franchir, ordre pédagogique (reportées comprises, exclues non)
 	actives: LessonDef[]; // à franchir et proposables aujourd'hui (hors reportées)
 	masquees: Set<string>; // mises de côté en ce moment (au plus MAX_REPORTEES_MATIERE)
 	/** Ce dont la matière s'est « acquittée » pour l'instant = leçons franchies + leçons
@@ -78,9 +82,11 @@ function etatMatiere(
 	stars: Record<string, number>,
 	reports: Record<string, EtatReport>,
 	now: number,
+	exclues: Set<string>,
 ): EtatMatiere {
 	const lessons = getLessonsBySubject(subject, niveauActifMatiere(subject));
-	const restantes = lessons.filter((l) => !estFranchie(reports[l.id], estAcquise(stars, l.id)));
+	const aFranchir = lessons.filter((l) => !estFranchie(reports[l.id], estAcquise(stars, l.id)));
+	const restantes = aFranchir.filter((l) => !exclues.has(l.id));
 	const masquees = new Set(
 		restantes
 			.filter((l) => enReport(reports[l.id], now))
@@ -93,7 +99,9 @@ function etatMatiere(
 		restantes,
 		actives: restantes.filter((l) => !masquees.has(l.id)),
 		masquees,
-		avancement: lessons.length - restantes.length + masquees.size,
+		// Compté sur `aFranchir` : exclure une leçon n'est pas un travail de l'enfant, cela ne
+		// doit donc ni avancer la matière, ni lui retirer une leçon déjà franchie.
+		avancement: lessons.length - aFranchir.length + masquees.size,
 	};
 }
 
@@ -137,12 +145,13 @@ function insertionsClassePrecedente(
 	reports: Record<string, EtatReport>,
 	bas: CartesBrutes,
 	now: number,
+	exclues: Set<string>,
 ): LessonDef[] {
 	const niveauActif = niveauActifMatiere(subject);
 	const conso = consolidationBasNiveau(subject, niveauActif, bas);
 	if (!conso) return [];
 	const cle = (l: LessonDef) => `${l.id}@${conso.niveau}`;
-	const proposable = (l: LessonDef) => !enReport(bas.reports[cle(l)], now);
+	const proposable = (l: LessonDef) => !exclues.has(l.id) && !enReport(bas.reports[cle(l)], now);
 
 	const tete = etat.actives[0];
 	const prerequis = tete
@@ -173,13 +182,18 @@ function insertionsClassePrecedente(
     Même barre que le fil (`estFranchie` : étoilée OU réussie au seuil), et non celle de
     « Sans faute partout » (une étoile sur chaque leçon), plus stricte — c'est justement le
     chemin non étoilé que rien ne fêtait. Les leçons mises de côté ne comptent pas comme
-    franchies : elles restent à faire, elles sont seulement différées. */
+    franchies : elles restent à faire, elles sont seulement différées. Les leçons EXCLUES par
+    l'encadrant (#821), elles, sortent du compte — et une matière entièrement exclue n'est pas
+    achevée, pour la même raison qu'une matière vide. */
 export function tourMatiereFait(
 	subject: SubjectId,
 	stars: Record<string, number> = loadStars(),
 	reports: Record<string, EtatReport> = loadLessonReports(),
+	exclues: Set<string> = chargerLeconsExclues(),
 ): boolean {
-	const lessons = getLessonsBySubject(subject, niveauActifMatiere(subject));
+	const lessons = getLessonsBySubject(subject, niveauActifMatiere(subject)).filter(
+		(l) => !exclues.has(l.id),
+	);
 	if (lessons.length === 0) return false;
 	return lessons.every((l) => estFranchie(reports[l.id], estAcquise(stars, l.id)));
 }
@@ -216,9 +230,10 @@ export function sequenceLeconDuJour(
 	now: number = Date.now(),
 	bas: CartesBrutes = loadCartesBrutes(),
 ): LessonDef[] {
+	const exclues = chargerLeconsExclues();
 	const etats = SUBJECTS.map((s, i) => {
-		const etat = etatMatiere(s.id, stars, reports, now);
-		const avant = insertionsClassePrecedente(s.id, etat, stars, reports, bas, now);
+		const etat = etatMatiere(s.id, stars, reports, now, exclues);
+		const avant = insertionsClassePrecedente(s.id, etat, stars, reports, bas, now, exclues);
 		return { i, ...etat, file: [...avant, ...etat.actives] };
 	}).sort((a, b) => a.avancement - b.avancement || a.i - b.i);
 	const fil = entrelacer(etats.map((m) => m.file));

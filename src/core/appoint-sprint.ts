@@ -22,6 +22,7 @@ import {
 } from './catalog';
 import { consolidationBasNiveau, type CartesBrutes } from './consolidation-bas-niveau';
 import { niveauActifMatiere } from './niveau-actif';
+import { chargerLeconsExclues } from './lecons-exclues';
 
 /** Part maximale des tirages d'un sprint accordée aux leçons de la classe précédente. */
 export const PART_APPOINT_SPRINT_MAX = 0.15;
@@ -35,7 +36,7 @@ export function partAppointSprint(k: number, n: number): number {
 /** Leçons de la classe précédente que le sprint peut tirer en appoint, pour un filtre :
     matière donnée, sinon celle de la catégorie, sinon toutes. Chaque matière est lue à SON
     niveau actif ; seules restent les leçons éligibles au sprint (mêmes exclusions de format
-    que le pool actif). */
+    que le pool actif), et que l'encadrant n'a pas exclues (#821). */
 export function fragilesSprint(
 	filtre: { subject?: SubjectId; category?: string },
 	cartes: CartesBrutes,
@@ -47,11 +48,13 @@ export function fragilesSprint(
 		: categorie
 			? [categorie.subject]
 			: SUBJECTS.map((s) => s.id);
+	const exclues = chargerLeconsExclues();
 	const out: LessonDef[] = [];
 	for (const subject of matieres) {
 		const conso = consolidationBasNiveau(subject, niveauActifMatiere(subject), cartes);
 		for (const { lesson } of conso?.fragiles ?? []) {
 			if (filtre.category && lesson.category !== filtre.category) continue;
+			if (exclues.has(lesson.id)) continue;
 			if (estEligibleSprintHorsNiveau(lesson)) out.push(lesson);
 		}
 	}

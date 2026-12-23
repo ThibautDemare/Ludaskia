@@ -37,6 +37,7 @@ import type { EtatRevision, OrthoState } from './orthographe/types';
 import { ajouterEssaiRecent, essaisRecents, niveauNotion, type LessonStat } from './maitrise';
 import { apresEssaiLecon, type EtatReport } from './report-lecon';
 import type { CartesBrutes } from './consolidation-bas-niveau';
+import { chargerLeconsExclues, chargerLeconsExcluesFor } from './lecons-exclues';
 
 /* La forme `LessonStat` et ses dérivations pures (moyennes) vivent dans maitrise.ts
    (socle sans stockage, cf. cycle d'import) ; on les re-expose ici pour les nombreux
@@ -672,8 +673,14 @@ export const LESSON_REVISION_KEY = 'ludaskia_lessonRevision';
 function loadLessonRevisionsRaw(): Record<string, EtatRevision> {
 	return lsGet(LESSON_REVISION_KEY, {});
 }
+/* Sans les leçons exclues (#821), ici et dans `loadLessonRevisionsBasNiveau` : ces deux vues
+   alimentent la carte d'accueil ET la séance, donc « annoncé = proposé » (#478) tient par
+   construction. Vue de LECTURE : la réenregistrer effacerait le palier des exclues, toute
+   écriture part de la carte brute. */
 export function loadLessonRevisions(): Record<string, EtatRevision> {
-	return scopeActif(loadLessonRevisionsRaw());
+	const vue = scopeActif(loadLessonRevisionsRaw());
+	for (const id of chargerLeconsExclues()) delete vue[id];
+	return vue;
 }
 /* Notions ANCRÉES (#660) : paires leçon × niveau arrivées au sommet de l'escalier de
    répétition espacée (`PALIER_ACQUIS`, soit 137 jours sans échec au minimum). Sert de
@@ -714,12 +721,14 @@ export function notionsAncrees(): number {
    pur) ; ce module en est seulement le producteur — lui seul sait lire le profil. */
 export function loadLessonRevisionsBasNiveau(): LeconBasNiveau[] {
 	const raw = loadLessonRevisionsRaw();
+	const exclues = chargerLeconsExclues();
 	const cache: Record<string, SchoolLevel | undefined> = {};
 	const out: LeconBasNiveau[] = [];
 	for (const k in raw) {
 		const lessonId = lessonOfKey(k);
 		const lesson = getLessonById(lessonId);
 		if (!lesson) continue; // leçon sortie du catalogue → ignorée, comme dans la sélection
+		if (exclues.has(lessonId)) continue;
 		const subject = lesson.subject;
 		if (!(subject in cache)) {
 			cache[subject] = niveauInferieurImmediat(niveauActifMatiere(subject));
@@ -903,8 +912,11 @@ export function promouvoirEntreesEnAttente(uuid: string, now: number, plafond: n
 	   propre (contrairement à `promues`, borné par date et par nombre). */
 	const orphelins = cles.filter((k) => !estHorsRotation(all[k]));
 	for (const k of orphelins) delete file.attente[k];
+	// Une leçon exclue (#821) attend sans consommer de budget : promue, elle prendrait la place
+	// d'une leçon que l'enfant verrait vraiment.
+	const exclues = chargerLeconsExcluesFor(uuid);
 	const candidats = cles
-		.filter((k) => estHorsRotation(all[k]))
+		.filter((k) => estHorsRotation(all[k]) && !exclues.has(lessonOfKey(k)))
 		.sort((a, b) => file.attente[a] - file.attente[b] || (a < b ? -1 : 1));
 	const ages = candidats.filter((k) => now - file.attente[k] > REVISION_ATTENTE_MAX);
 	const jeunes = candidats.filter((k) => now - file.attente[k] <= REVISION_ATTENTE_MAX);

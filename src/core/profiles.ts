@@ -31,6 +31,7 @@ import { evaluateTrophies } from './rewards';
 import { REVISION_PLAFOND, REVISION_PLAFOND_MIN, REVISION_PLAFOND_MAX } from './revision';
 import { enregistrerExport } from './rappel-sauvegarde';
 import type { SchoolLevel } from './catalog';
+import { chargerLeconsExcluesFor, enregistrerLeconsExcluesFor } from './lecons-exclues';
 
 /* Réglages d'accessibilité par profil (#42). Vivent dans la MÉTA de profil (pas
    dans les clés de données) : un aménagement doit survivre à « Réinitialiser »,
@@ -309,6 +310,17 @@ export function touchProfile(uuid: string) {
 	if (!p) return;
 	p.updatedAt = Date.now();
 	saveProfilesMeta(m);
+}
+/* Exclut une leçon de ce que l'appli propose d'elle-même à un profil, ou la rétablit (#821,
+   cf. lecons-exclues.ts). Geste explicite de l'adulte → le profil est marqué modifié, sinon
+   la fusion par récence de l'import écraserait le réglage. */
+export function exclureLeconFor(uuid: string, lessonId: string, exclue: boolean): void {
+	const exclues = chargerLeconsExcluesFor(uuid);
+	if (exclues.has(lessonId) === exclue) return;
+	if (exclue) exclues.add(lessonId);
+	else exclues.delete(lessonId);
+	enregistrerLeconsExcluesFor(uuid, exclues);
+	touchProfile(uuid);
 }
 export function confortLecture(): boolean {
 	return getPrefs().confortLecture === true;

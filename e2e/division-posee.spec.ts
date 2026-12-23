@@ -519,3 +519,122 @@ for (const cas of ['juste', 'fausse'] as const) {
 		expect(errors).toEqual([]);
 	});
 }
+
+/* ---------- #816 critère 17 : Entrée sur une potence incomplète ----------
+   Entrée sur la dernière case affichée ne valide que si toutes les cases attendues sont
+   remplies (la ligne « 0 × d = 0 » ne l'est jamais). Sinon : première case attendue vide. */
+
+const aucunVerdict = (page: Page): Promise<void> =>
+	expect(page.locator('.div-egalite, .posee-revoir, .wrong')).toHaveCount(0);
+
+test('#816 critère 17, leçon : étape non finale sans reste + Entrée -> focus sur le reste, ni verdict ni journal', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op = await ouvrirTirage(page, (o) => o.chiffres.length - bonK(o) >= 1, 'au moins 2 étapes');
+	const k = bonK(op);
+	await choisirK(page, k);
+	const e0 = etapes(op, k)[0];
+	const loc = etapeLoc(page, 0);
+	await loc.locator('.div-q').fill(String(e0.q));
+	await loc.locator('.div-p').fill(String(e0.p));
+	await loc.locator('.div-b').fill(String(e0.b));
+	await loc.locator('.div-b').press('Enter');
+
+	await expect(loc.locator('.div-r')).toBeFocused();
+	await aucunVerdict(page);
+	await gotoHash(page, 'encadrant');
+	await expect(page.locator('.enc-block').first()).toBeVisible();
+	await expect(page.locator('.enc-err-lecon')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 17, leçon : dernière étape avec une case vide + Entrée -> case vide ; complétée + Entrée -> corrigée', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op = await ouvrirTirage(page, (o) => o.chiffres.length - bonK(o) >= 1, 'au moins 2 étapes');
+	const k = bonK(op);
+	await choisirK(page, k);
+	const liste = etapes(op, k);
+	await remplir(page, liste);
+	const derniere = etapeLoc(page, liste.length - 1);
+	await derniere.locator('.div-p').fill('');
+	await derniere.locator('.div-r').press('Enter');
+
+	await expect(derniere.locator('.div-p')).toBeFocused();
+	await aucunVerdict(page);
+
+	await derniere.locator('.div-p').fill(String(liste[liste.length - 1].p));
+	await derniere.locator('.div-r').press('Enter');
+	await expect(page.locator('.div-reussite')).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 17, leçon : « Vérifier » accepte toujours une potence inachevée', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const op = await ouvrirEtLire(page);
+	const k = bonK(op);
+	await choisirK(page, k);
+	await etapeLoc(page, 0)
+		.locator('.div-q')
+		.fill(String(etapes(op, k)[0].q));
+	await page.locator('#btnVerify').click();
+	await expect(page.locator('.div-egalite')).toBeVisible();
+	await expect(page.locator('.posee-revoir')).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 17, séance partagée : Entrée mène à la vraie case attendue (pas au produit du zéro) ; la forme courte complète est rendue', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await horsDecembre(page);
+	await seedAideVue(page);
+	const code = await codeDe(
+		envoiRunnerDe(
+			LECON.replace(/^lecon-/, ''),
+			undefined,
+			[
+				{ type: 'divisionPosee', dividende: 618, diviseur: 3 },
+				{ type: 'divisionPosee', dividende: 60, diviseur: 3 },
+			],
+			'cm1',
+		),
+	);
+	await gotoHash(page, `envoi/${code}`);
+	await page.locator('#partageCommencer').click();
+
+	// 618 ÷ 3, zéro en forme courte, produit de la DERNIÈRE étape oublié.
+	await choisirK(page, 1);
+	await remplir(page, etapes({ D: 618, v: 3, chiffres: [6, 1, 8] }, 1), true);
+	const derniere = etapeLoc(page, 2);
+	await derniere.locator('.div-p').fill('');
+	await derniere.locator('.div-r').press('Enter');
+	await expect(derniere.locator('.div-p')).toBeFocused();
+	expect((await lirePotence(page)).D).toBe(618);
+
+	await derniere.locator('.div-p').fill('18');
+	await derniere.locator('.div-r').press('Enter');
+	await expect(page.locator('#partageAnnonce')).toContainText('Question 2');
+
+	// 60 ÷ 3 : le dernier chiffre du quotient est 0, rien d'autre n'est attendu.
+	await expect(page.locator('.div-chiffre')).toHaveCount(2);
+	await choisirK(page, 1);
+	for (const [champ, v] of [
+		['.div-q', '2'],
+		['.div-p', '6'],
+		['.div-r', '0'],
+		['.div-b', '0'],
+	])
+		await etapeLoc(page, 0).locator(champ).fill(v);
+	await etapeLoc(page, 1).locator('.div-q').fill('0');
+	await etapeLoc(page, 1).locator('.div-q').press('Enter');
+	await expect(page.locator('#partageFin')).toBeVisible();
+	expect(errors).toEqual([]);
+});

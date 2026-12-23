@@ -777,7 +777,7 @@ html.anim-reduced .tuile-slot.is-caret .tuile-curseur {
 }
 /* Mot trop long même à la taille plancher (cf. ajusterTailleMot, #817). */
 .is-serre {
-	letter-spacing: 0.02em;
+	letter-spacing: 0;
 }
 .is-serre .atelier-lettre {
 	padding: 0 1px;
@@ -830,6 +830,7 @@ html.anim-reduced .tuile-slot.is-caret .tuile-curseur {
 	margin: 0.75rem 0;
 }
 .atelier-undo {
+	min-height: 44px;
 	font: inherit;
 	font-family: var(--ui);
 	font-size: 0.95rem;

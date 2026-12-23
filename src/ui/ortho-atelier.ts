@@ -173,7 +173,7 @@ export function renderAtelier(host: HTMLElement, mot: MotOrtho, opts: AtelierOpt
         <button type="button" class="atelier-undo" id="atelierUndo">↩️ Effacer le dernier</button>
         <button type="button" class="atelier-undo" id="atelierClear">🧹 Tout effacer</button>
       </div>
-      <div class="atelier-done"><button class="btn-primary" id="btnAtelierDone">${opts.detour ? 'Revenir à mon mot →' : 'Continuer →'}</button></div>
+      <div class="atelier-done"><button class="btn-primary" id="btnAtelierDone">${opts.detour ? html`Revenir à mon mot <span aria-hidden="true">→</span>` : 'Continuer →'}</button></div>
     </div>`.balisage;
 
 	monterBoutonAide(host.querySelector('.ortho-run'), 'atelier'); // bouton « ? » persistant (#272)

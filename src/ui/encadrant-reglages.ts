@@ -27,6 +27,8 @@ import {
 } from '../core/vu-ailleurs';
 import { dicteeDisponible, messageSansVoix } from './tts';
 import { consulteUuid, renderEspace } from './encadrant-commun';
+import { exclusionsHTML } from './encadrant-exclusions';
+import { chargerLeconsExcluesFor } from '../core/lecons-exclues';
 import { html, type SafeHtml, VIDE, joindre, drapeau } from '../core/html';
 
 /* La section « Réglages » : classe + aménagements + déjà vu en classe + bloc PIN
@@ -38,6 +40,7 @@ export function reglagesHTML(consulte: Profile, pinBlock: SafeHtml): SafeHtml {
       ${amenagementsHTML(consulte)}
       ${plafondRevisionHTML(consulte)}
       ${vuEnClasseHTML(consulte)}
+      ${exclusionsHTML(consulte)}
       ${pinBlock}
     </section>`;
 }
@@ -113,7 +116,8 @@ function vuEnClasseHTML(consulte: Profile): SafeHtml {
 		niveauProfilMatiere(consulte, s),
 	);
 	if (cats.length === 0) return VIDE;
-	const blocs = joindre(cats.map(categorieVuHTML));
+	const exclues = chargerLeconsExcluesFor(consulte.uuid);
+	const blocs = joindre(cats.map((c) => categorieVuHTML(c, exclues)));
 	return html`<div class="enc-block" id="encVuBloc">
       <h3 class="enc-h3">Leçons déjà vues en classe</h3>
       <p class="enc-hint">Cochez ce que ${consulte.name} a déjà travaillé en classe, hors de l'application. Ces leçons rejoignent « ce que tu connais déjà » pour le sprint et entrent en révision : la première révision arrive dès le lendemain.</p>
@@ -132,16 +136,21 @@ function vuEnClasseHTML(consulte: Profile): SafeHtml {
    Une leçon DÉJÀ travaillée dans l'appli est cochée et désactivée : elle est déjà
    rencontrée, la déclarer n'ajouterait rien — et la décocher ne la retirerait pas du
    périmètre, ce qui serait incompréhensible. */
-function categorieVuHTML(c: CategorieDeclarable): SafeHtml {
+function categorieVuHTML(c: CategorieDeclarable, exclues: Set<string>): SafeHtml {
 	const items = joindre(
 		c.lecons.map((l) => {
 			const off = l.jouee ? drapeau('disabled') : '';
 			const mention = l.jouee
 				? html` <small class="enc-vu-note">(déjà travaillée dans l'application)</small>`
 				: VIDE;
+			// Déclarée vue ET exclue (#821) : cochée, mais ni révisée ni tirée. Le dire ici, sinon
+			// la case promet une révision qui ne viendra pas.
+			const nonProposee = exclues.has(l.lessonId)
+				? html` <small class="enc-vu-note">(non proposée)</small>`
+				: VIDE;
 			return html`<li><label class="enc-vu-item">
           <input type="checkbox" class="enc-vu-lecon" data-act="vu-lecon" data-cat="${c.categoryId}" data-lesson="${l.lessonId}" data-niveau="${l.niveau}"${l.declaree || l.jouee ? drapeau('checked') : ''}${off} />
-          <span>${l.label}${mention}</span>
+          <span>${l.label}${mention}${nonProposee}</span>
         </label></li>`;
 		}),
 	);

@@ -16,6 +16,7 @@
      - `encadrant-revision` : récap de la révision espacée (#423) ;
      - `encadrant-seance`   : composition du « programme du jour » (#440) ;
      - `encadrant-reglages`  : classe + aménagements ;
+     - `encadrant-exclusions` : leçons que l'appli ne propose plus (#821) ;
      - `encadrant-profils`   : liste, gestion, sauvegarde.
    La logique de données vit dans core/ (encadrant-stats.ts, encadrant-lock.ts).
    ============================================================ */
@@ -66,6 +67,7 @@ import {
 	reglagesApresRendu,
 } from './encadrant-reglages';
 import { profilsHTML, sauvegardeHTML, profilsClick } from './encadrant-profils';
+import { exclusionsClick, oublierRetourExclusion } from './encadrant-exclusions';
 import { selecteurClick, selecteurInput, selecteurToggle } from './selecteur-lecon';
 import { segmentKeydown } from './segment';
 import { html, type SafeHtml, joindre, drapeau, attribut } from '../core/html';
@@ -101,6 +103,7 @@ export function enterEncadrant(el: HTMLElement): void {
 	const existe = demande !== null && listProfiles().some((p) => p.uuid === demande);
 	setConsulteUuid(existe ? demande : (activeProfile()?.uuid ?? null));
 	setActiveTab(tabFromHash()); // onglet initial (lien direct / rechargement, #459)
+	oublierRetourExclusion();
 	resetPin(); // réinitialise l'état transitoire du verrou + calcule la vue initiale
 	rerender();
 }
@@ -255,6 +258,7 @@ function onClick(e: Event): void {
 	// avant elles — sinon chaque section devrait relayer les mêmes trois handlers.
 	if (selecteurClick(act, el)) return;
 	if (pinClick(act, el)) return;
+	if (exclusionsClick(act, el)) return; // composé par Réglages ET Suivi (#821)
 	if (reglagesClick(act, el)) return;
 	if (profilsClick(act, el)) return;
 	if (revisionClick(act, el)) return;
@@ -310,6 +314,7 @@ function onKeydown(e: KeyboardEvent): void {
 function onTab(tab: string): void {
 	if (!TAB_IDS.includes(tab)) return;
 	setActiveTab(tab as EncTab);
+	oublierRetourExclusion();
 	const cible = '#encadrant' + (tab === 'suivi' ? '' : '/' + tab);
 	if (location.hash !== cible) history.replaceState(null, '', cible);
 	renderEspace();

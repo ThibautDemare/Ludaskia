@@ -25,6 +25,8 @@ import type { TauxTranche } from '../core/retard-journal';
 import { LEVEL_LABEL } from '../core/levels';
 import { renderEspace, container } from './encadrant-commun';
 import { segmentHTML } from './segment';
+import { boutonExclureHTML, retourExclusionHTML } from './encadrant-exclusions';
+import { lessonOfKey } from '../core/progress';
 import { html, type SafeHtml, VIDE, joindre } from '../core/html';
 
 /* ---------- État de la section (module) ---------- */
@@ -88,12 +90,15 @@ function entreeHTML(e: EntreeRevision, o: RenduEntree = {}): SafeHtml {
 		: VIDE;
 	// Nomme la nature « mot » pour les lecteurs d'écran (un mot isolé serait ambigu).
 	const natureSr = e.nature === 'mot' ? html`<span class="sr-only">Mot : </span>` : VIDE;
+	// « Ne plus proposer » (#821), pour les leçons seulement : un mot se retire de sa banque.
+	const exclure = e.nature === 'lecon' ? boutonExclureHTML(lessonOfKey(e.cle), e.label) : VIDE;
 	return html`<li class="enc-rev-item${e.acquis ? ' acquis' : ''}">
       <span class="enc-rev-main">
         <span class="enc-rev-lab">${natureSr}${e.label}</span>
         ${niveau}${cat}
       </span>
       ${etat}
+      ${exclure}
     </li>`;
 }
 
@@ -338,6 +343,7 @@ export function revisionHTML(consulte: Profile, now: number): SafeHtml {
 	if (recap.total === 0) {
 		return html`<section class="enc-section enc-rev-section">
       ${titre}
+      ${retourExclusionHTML(consulte)}
       <p class="enc-rev-frame">Le mode Révision propose de revoir, à intervalles de plus en plus espacés, ce que ${consulte.name} a déjà travaillé.</p>
       <p class="enc-hint">Aucune révision n'est programmée pour l'instant : les révisions apparaîtront après les premières leçons et dictées.</p>
     </section>`;
@@ -376,6 +382,7 @@ export function revisionHTML(consulte: Profile, now: number): SafeHtml {
 
 	return html`<section class="enc-section enc-rev-section">
       ${titre}
+      ${retourExclusionHTML(consulte)}
       <p class="enc-rev-frame">Le mode Révision propose de revoir, à intervalles de plus en plus espacés, ce que ${consulte.name} a déjà travaillé. Chaque entrée gravit cet escalier : ${escalier} ; plus le palier est haut, mieux la notion est ancrée.</p>
       <div class="enc-block">
         <p class="enc-hint">${synthese}</p>

@@ -2234,3 +2234,31 @@ $frise-neutre: #7c8494;
 	font-weight: 600;
 	margin: 0.4rem 0 0;
 }
+
+/* ---------- Leçons non proposées (#821) ---------- */
+/* Retour du dernier geste : le message, puis « Annuler » et le lien vers la liste. */
+.enc-exclu-retour {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 0.8rem;
+	margin: 0.4rem 0 0.7rem;
+	padding: 0.6rem 0.7rem;
+	border: 1px solid var(--admin-accent);
+	border-radius: 10px;
+	background: var(--paper);
+}
+.enc-exclu-retour p {
+	flex: 1 1 14rem;
+	margin: 0;
+	font-size: 0.9rem;
+	font-weight: 700;
+	color: var(--ink);
+}
+.enc-exclu-note {
+	font-size: 0.78rem;
+	color: var(--grey);
+}
+.enc-exclu-choisir {
+	margin-top: 0.7rem;
+}

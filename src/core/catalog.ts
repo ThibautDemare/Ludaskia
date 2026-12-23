@@ -1636,10 +1636,9 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			_lesson: lesson.id,
 		};
 	}
-	// Division posée (#801) : la potence vit dans son runner. Hors de lui (bilan, révision,
-	// séance partagée en bilan), le repli le plus simple qui se corrige et se journalise :
-	// le QUOTIENT, en saisie numérique. Sur PAPIER, `division` fait imprimer la potence
-	// (vide, ou complète au corrigé) à la place du champ (`renderItem`).
+	// Division posée (#801) : `division` fait monter la potence partout où l'item se joue
+	// (révision, bilans, #816) et l'imprime sur PAPIER (`renderItem`). L'énoncé et le quotient
+	// ne servent qu'à relire une réponse donnée avant #816 (bilan commencé puis repris).
 	if (ex.type === 'divisionPosee') {
 		const operation = operationDivision(ex.dividende, ex.diviseur);
 		return {

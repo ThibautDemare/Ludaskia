@@ -798,10 +798,11 @@ export function initSession() {
 			}
 		}
 		// Le `.ans` CACHÉ d'un QCM joué en séance partagée (#734) n'est pas une étape : le
-		// viser rendrait Entrée muette juste avant la question.
+		// viser rendrait Entrée muette juste avant la question. Une potence pas commencée en est
+		// une (#816) : on y entre par le premier chiffre du dividende.
 		const all = [
-			...document.querySelectorAll<HTMLInputElement>(
-				'#sheets input.ans:not([type="hidden"]), #sheets input.ans-free, #sheets input.heure-min',
+			...document.querySelectorAll<HTMLElement>(
+				'#sheets input.ans:not([type="hidden"]), #sheets input.ans-free, #sheets input.heure-min, #sheets .div-chiffre:first-child:not(:disabled)',
 			),
 		];
 		// En fin de grille CM1, la case de départ est la DERNIÈRE de la grille (la case active,

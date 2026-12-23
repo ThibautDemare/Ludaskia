@@ -17,6 +17,7 @@ import {
 	colonneQuotient,
 	colonnesNombre,
 	nombreEtapes,
+	operationDivision,
 	partielsSaisis,
 	rangeesEtape,
 	type CorrectionDivision,
@@ -50,11 +51,24 @@ export interface Potence {
 	marquer(c: CorrectionDivision): void;
 }
 
+/** Une potence hors de sa leçon (#816) : l'opération en toutes lettres (le lecteur d'écran n'a
+    que des chiffres isolés sinon), le premier geste, la potence. Le groupe est NOMMÉ par
+    l'opération : sur un bilan envoyé, plusieurs potences ont les mêmes noms de cases. */
+export function hotePotenceHTML(d: Division): SafeHtml {
+	const operation = operationDivision(d.dividende, d.diviseur);
+	return html`<div class="div-hote" role="group"${attribut('aria-label', `Division ${d.dividende} divisé par ${d.diviseur}`)}>
+      <p class="div-consigne"><span class="div-op">${operation}</span></p>
+      <p class="div-aide">${AIDE_PREMIER}</p>
+      ${potenceHTML(d)}
+    </div>`;
+}
+
 export interface OptionsPotence {
 	/** L'enfant a choisi son premier nombre ou écrit dans une case. */
 	onChange?: () => void;
-	/** Entrée sur la dernière case. */
-	onFin?: () => void;
+	/** Entrée sur la dernière case affichée. `complete` : c'est aussi la dernière case de la
+	    division. Sinon, des cases vides plus haut retiennent l'étape suivante. */
+	onFin?: (complete: boolean) => void;
 }
 
 /* ---------- Rendu ---------- */
@@ -77,7 +91,7 @@ export function potenceHTML(d: Division, id?: string): SafeHtml {
 			html`<button type="button" class="div-chiffre" data-j="${j}" aria-pressed="false"${attribut('aria-label', `Premier nombre : ${chiffres.slice(0, j + 1).join('')}`)}${attribut('style', `grid-column: ${j + 1}`)}>${c}</button>`,
 	);
 	const dividende = html`<div class="div-dividende" role="group"${attribut('aria-label', `Dividende ${d.dividende}`)}${attribut('style', place(1, `1 / ${n + 1}`))}>${joindre(boutons)}</div>`;
-	return html`<div class="posee div-potence"${id ? attribut('id', id) : VIDE}${attribut('style', style)}>${dividende}<span class="div-barre" aria-hidden="true"${attribut('style', place('1 / span 2', colonneBarre(n)))}></span><span class="div-diviseur"${attribut('aria-label', `divisé par ${d.diviseur}`)}${attribut('style', place(1, `${colonneQuotient(n, 0)} / -1`))}>${d.diviseur}</span></div>`;
+	return html`<div class="posee div-potence"${id ? attribut('id', id) : VIDE}${attribut('style', style)}>${dividende}<span class="div-barre" aria-hidden="true"${attribut('style', place('1 / span 2', colonneBarre(n)))}></span><span class="div-diviseur"${attribut('style', place(1, `${colonneQuotient(n, 0)} / -1`))}><span class="sr-only">divisé par </span>${d.diviseur}</span></div>`;
 }
 
 const champHTML = (classe: string, longueur: number, label: string, style = ''): SafeHtml =>
@@ -319,7 +333,7 @@ export function brancherPotence(
 		if (fige) return;
 		const suivante = caseSuivante(t);
 		if (suivante) suivante.focus();
-		else options.onFin?.();
+		else options.onFin?.(k !== null && champDe(t).i === nombreEtapes(d.dividende, k) - 1);
 	});
 	racine.addEventListener('focusin', (e) => {
 		if (e.target instanceof HTMLInputElement) garderCaseVisible(e.target);

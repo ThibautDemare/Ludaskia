@@ -49,7 +49,7 @@ import { bindConsigneTts, bindEcouteMot } from './consigne-tts';
 import { focaliserChamp } from './anti-suggestion';
 import { monterBoutonAide } from './aide-exercice';
 import { radioVisee } from './segment';
-import { AIDE_PREMIER, brancherPotence, potenceHTML } from './potence';
+import { AIDE_PREMIER, brancherPotence, hotePotenceHTML } from './potence';
 import { operationDivision, potenceVide, type Division } from '../core/division-posee';
 
 /** Ce que l'état du parcours donne à montrer, et à qui rendre la réponse. */
@@ -460,13 +460,11 @@ function monterDivision(
 	pret: (ok: boolean) => void,
 ): () => ReponseQuestion {
 	const parle = `${operationDivision(d.dividende, d.diviseur)}. ${AIDE_PREMIER}`;
-	stage.innerHTML = html`${consigneHTML(q, parle)}<div class="div-hote">
-      <p class="div-aide">${AIDE_PREMIER}</p>
-      ${potenceHTML(d)}
-    </div>`.balisage;
+	stage.innerHTML = html`${consigneHTML(q, parle)}${hotePotenceHTML(d)}`.balisage;
 	const pot = brancherPotence(stage.querySelector<HTMLElement>('.div-potence')!, d, {
 		onChange: () => pret(!potenceVide(pot.saisie())),
-		onFin: valider,
+		// Entrée sur une étape inachevée mène à la case vide : elle ne rend pas la réponse.
+		onFin: (complete) => (complete ? valider() : pot.viser()),
 	});
 	return () => ({ kind: 'division', saisie: pot.saisie() });
 }

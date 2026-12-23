@@ -36,11 +36,20 @@ import { questionDeRevision, type QuestionRevision } from './revision-question';
 import { QUESTIONS_PAR_FICHE } from './build';
 import { checkItemAnswer, dispositionPosee, type PosedSpec } from './items';
 import { decouperSaisieMultiplication } from './posee-lignes';
+import {
+	attendueDivision,
+	corrigerDivision,
+	operationDivision,
+	potenceVide,
+	type Division,
+	type SaisieDivision,
+} from './division-posee';
 import { classeDeCategorie, niveauLecon } from './niveau-actif';
 import { labelLecon } from './levels';
 import {
 	attendueIntervalle,
 	attendueItem,
+	donneeDivisionFausse,
 	enonceClicMotJournal,
 	journalMultiplication,
 	enonceEtapeLisible,
@@ -398,6 +407,7 @@ export function repartirEnParties(questions: readonly QuestionRevision[]): Parti
 export type ReponseQuestion =
 	| { kind: 'saisie'; valeur: string }
 	| { kind: 'posee'; chiffres: string[] } // cellules à trouver, en ordre de lecture
+	| { kind: 'division'; saisie: SaisieDivision } // potence, telle que l'enfant l'a remplie (#816)
 	| { kind: 'choix'; valeur: string }
 	| { kind: 'tuile'; posee: string | null }
 	| { kind: 'ordre'; propose: string[] }
@@ -437,7 +447,13 @@ export interface ErreurCorrigee {
 export interface Correction {
 	reussi: boolean;
 	erreurs: ErreurCorrigee[];
+	/** Entrées du journal du parent quand elles sont plus fines que `erreurs` (potence, #816 :
+	    une par étape fautive, « (vide) » compris). Jamais montrées à l'enfant. */
+	journal?: ErreurCorrigee[];
 }
+
+/** Ce qui part au journal du parent pour une question corrigée. */
+export const entreesJournal = (c: Correction): ErreurCorrigee[] => c.journal ?? c.erreurs;
 
 const JUSTE: Correction = { reussi: true, erreurs: [] };
 
@@ -450,10 +466,14 @@ export function corrigerQuestion(q: QuestionRevision, r: ReponseQuestion): Corre
 		case 'num':
 			if (q.item.kind === 'posed' && q.item.posed)
 				return r.kind === 'posee' ? corrigerPosee(q, q.item.posed, r.chiffres) : passee(q);
+			if (r.kind === 'division')
+				return q.item.division ? corrigerPotence(q, q.item.division, r.saisie) : passee(q);
+			// Une division répondue avant #816 n'a que son quotient (bilan commencé puis repris) :
+			// elle reste jugée sur lui.
 			if (r.kind !== 'saisie') return passee(q);
 			return checkItemAnswer(q.item, r.valeur)
 				? JUSTE
-				: fausse(q, reponseLisible(r.valeur.trim()), attendueItem(q.item));
+				: fausse(q, reponseLisible(r.valeur.trim()), attendueQuestion(q));
 		case 'qcm':
 			if (r.kind !== 'choix') return passee(q);
 			return checkItemAnswer(q.item, r.valeur)
@@ -505,6 +525,8 @@ function reponseVide(r: ReponseQuestion): boolean {
 			return r.valeur.trim() === '';
 		case 'posee':
 			return r.chiffres.every((c) => c.trim() === '');
+		case 'division':
+			return potenceVide(r.saisie);
 		case 'tuile':
 			return r.posee === null || r.posee === '';
 		case 'ordre':
@@ -554,6 +576,8 @@ export function enonceQuestion(q: QuestionRevision): string {
 	switch (q.kind) {
 		case 'num': {
 			if (q.item.posed) return dispositionPosee(q.item.posed).operation;
+			if (q.item.division)
+				return operationDivision(q.item.division.dividende, q.item.division.diviseur);
 			const t = lisible(q.item.text);
 			if (t) return t;
 			return q.item.figure?.balisage
@@ -586,7 +610,9 @@ function libelleRepli(lessonId: string): string {
 export function attendueQuestion(q: QuestionRevision): string {
 	switch (q.kind) {
 		case 'num':
-			return attendueItem(q.item);
+			return q.item.division
+				? attendueDivision(q.item.division.dividende, q.item.division.diviseur)
+				: attendueItem(q.item);
 		case 'qcm':
 			return libelleQcm(q, String(q.item.answer));
 		case 'tuile':
@@ -620,6 +646,24 @@ export function attendueQuestion(q: QuestionRevision): string {
 function libelleQcm(q: Extract<QuestionRevision, { kind: 'qcm' }>, valeur: string): string {
 	if (q.variante === 'ponctuation') return PONCT_MOTS[valeur] ?? valeur;
 	return libelleChoix(q.choices, q.choicesView, valeur);
+}
+
+/* Division posée (#816) : la correction de la leçon, étape par étape. L'écran de fin de
+   partie n'en montre qu'UNE erreur (quotient et reste donnés, quotient et reste attendus) ;
+   le journal du parent reçoit une entrée par étape fautive, comme en leçon. */
+function corrigerPotence(
+	q: QuestionRevision,
+	division: Division,
+	saisie: SaisieDivision,
+): Correction {
+	const c = corrigerDivision(division.dividende, division.diviseur, saisie);
+	if (c.juste) return JUSTE;
+	const journal = c.erreurs.map(({ journal: { text, donnee, attendue } }) => ({
+		enonce: text,
+		donnee,
+		attendue,
+	}));
+	return { ...fausse(q, donneeDivisionFausse(division, saisie), attendueQuestion(q)), journal };
 }
 
 /* Opération posée : TOUTES les cellules à trouver (produits partiels compris) doivent être

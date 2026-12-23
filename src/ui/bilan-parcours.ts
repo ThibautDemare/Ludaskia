@@ -24,6 +24,7 @@ import {
 	construireParcours,
 	corrigerQuestion,
 	debutsDesParties,
+	entreesJournal,
 	figureDeQuestion,
 	libelleSeuilNonAtteint,
 	PASSE,
@@ -350,7 +351,7 @@ function corrigerPartie(k: number): void {
 	if (e.rejeu) return; // révision des erreurs : déjà journalisées, rien à créditer
 	const debut = debutsDesParties(e.parties)[k];
 	e.parties[k].questions.forEach((q, i) => {
-		for (const err of corriger(q, e.reponses[debut + i]).erreurs) journaliser(q, err);
+		for (const err of entreesJournal(corriger(q, e.reponses[debut + i]))) journaliser(q, err);
 	});
 	if (k === e.parties.length - 1) cloreBilan();
 }

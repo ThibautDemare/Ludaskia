@@ -432,6 +432,45 @@ export function corrigerDivision(D: number, v: number, saisie: SaisieDivision): 
 	}
 }
 
+/* ---------- La potence en mots (récapitulatif d'un bilan, journal, séance partagée) ---------- */
+
+/** Une division, telle que la porte un item (`Item.division`). */
+export interface Division {
+	dividende: number;
+	diviseur: number;
+}
+
+/** Rien d'écrit : aucun premier nombre choisi, ou aucune case remplie. Une potence vide est
+    une question non tentée, jamais une réponse fausse (#816, critère 8). */
+export function potenceVide(s: SaisieDivision): boolean {
+	return (
+		s.k === null ||
+		s.etapes.every((e) => [e.q, e.p, e.r, e.b].every((c) => (c ?? '').trim() === ''))
+	);
+}
+
+/** Bonne réponse lisible hors de l'appli : « quotient 52, reste 1 ». */
+export function attendueDivision(D: number, v: number): string {
+	return `quotient ${formatNombre(Math.floor(D / v))}, reste ${D % v}`;
+}
+
+/** Ce que l'enfant a écrit : son quotient chiffre à chiffre (« 052 » reste « 052 ») et son
+    dernier reste, « … » pour une case vide. Chaîne vide si rien n'est écrit. Avec `division`,
+    un dernier 0 au quotient sans sa ligne « 0 × d = 0 » (facultative) donne le reste qu'il
+    laisse, pas un reste manquant : 60 ÷ 3 en forme courte est une réponse complète. */
+export function saisieDivisionLisible(s: SaisieDivision, division?: Division): string {
+	if (s.k === null || potenceVide(s)) return '';
+	const quotient = s.etapes.map((e) => e.q.trim() || '…').join('');
+	const fin = s.etapes.at(-1);
+	let reste = fin?.r.trim() ?? '';
+	if (!reste && division && fin?.q.trim() === '0' && !fin.p.trim()) {
+		const { dividende, diviseur } = division;
+		if (s.etapes.length === nombreEtapes(dividende, s.k))
+			reste = String(partielsSaisis(dividende, diviseur, s).at(-1));
+	}
+	return `quotient ${quotient}, reste ${reste || '…'}`;
+}
+
 /* ---------- Géométrie de la potence (écran et papier) ----------
    Une seule grille CSS, colonnes : les n chiffres du dividende, la barre verticale, puis les
    colonnes du quotient (une par étape, jamais plus que n). Rangée 1 : dividende et diviseur ;

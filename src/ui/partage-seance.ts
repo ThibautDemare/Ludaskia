@@ -57,6 +57,7 @@ import {
 	pseudoParDefaut,
 	pseudoValide,
 	statutItem,
+	statutPotence,
 	terminerPremierPassage,
 	type BlocPassage,
 	type ChampCorrige,
@@ -77,6 +78,19 @@ import { icon } from './icon';
 import { capterErreur } from './erreur-capture';
 import { analyserResultatPosee, saisieLisibleItem } from '../core/erreur-representation';
 import { journalGrillesCm1 } from './posee-cm1';
+import {
+	AIDE_PREMIER,
+	blocCorrection,
+	brancherPotence,
+	potenceHTML,
+	type Potence,
+} from './potence';
+import {
+	corrigerDivision,
+	egaliteDivision,
+	operationDivision,
+	type SaisieDivision,
+} from '../core/division-posee';
 import { bindConsigneTts } from './consigne-tts';
 import { annoncer, causeRefus, copierTexte, urlDuLien } from './lien-partage';
 import {
@@ -143,6 +157,8 @@ interface SeanceEnCours {
 	/** Rejeu après un premier passage : rien n'est figé ni envoyé (critère 15). */
 	entrainement: boolean;
 	ctx: RenderContext;
+	/** Potences d'un bilan (#816), par question ; vide dans un runner. */
+	potences: Map<HTMLElement, Potence>;
 	capture: Capture;
 	finie: boolean;
 	/** Erreurs notées par un runner, journalisées à la fin du passage seulement : rien
@@ -364,6 +380,7 @@ function demarrer(el: HTMLElement, p: PassageOk, entrainement: boolean): void {
 		blocs: p.blocs,
 		entrainement,
 		ctx,
+		potences: new Map(),
 		capture: nouvelleCapture(items.map((i) => i.capture)),
 		finie: false,
 		erreurs: [],
@@ -394,7 +411,7 @@ function demarrer(el: HTMLElement, p: PassageOk, entrainement: boolean): void {
         <button type="button" id="partageFini" class="partage-btn partage-btn-principal">J'ai fini</button>
       </div>
     </div>`.balisage;
-	brancherQuestions(el);
+	brancherQuestions(el, items, seance.potences);
 	el.querySelector('#partageFini')!.addEventListener('click', () => terminer(el));
 	bindConsigneTts(el);
 	// Focus sur le repère, pas sur le premier champ (relecture a11y) : sur tablette, un champ
@@ -408,7 +425,10 @@ function demarrer(el: HTMLElement, p: PassageOk, entrainement: boolean): void {
    radio (`qcmChoixHTML`), et ceux d'un QCM à trou viennent se placer dans la phrase
    (`qcmTrouHTML`, #777). */
 function itemHTML(ip: ItemPassage, rang: number, ctx: RenderContext): SafeHtml {
-	const corps = renderItem(ip.item, ctx);
+	const d = ip.item.division;
+	const corps = d
+		? html`<div class="div-hote"><p class="div-consigne"><span class="div-op">${operationDivision(d.dividende, d.diviseur)}</span></p><p class="div-aide">${AIDE_PREMIER}</p>${potenceHTML(d)}</div>`
+		: renderItem(ip.item, ctx);
 	// Nom de la case : l'énoncé, pas un numéro que rien n'affiche. Sur un bilan, un lecteur
 	// d'écran entendrait sinon trente fois « Je ne sais pas » sans savoir de quelle question.
 	const nom = `Je ne sais pas : ${ip.capture.enonce || `question ${rang + 1}`}`;
@@ -425,17 +445,22 @@ const PLACEHOLDER_JNSP = 'Je ne sais pas';
    décocher la restitue. Taper dans un champ décoche : un enfant de 8 ans ne fera pas le
    lien « il faut d'abord décocher », et un champ désactivé qui ne réagit pas au doigt le
    ferait se croire bloqué (avis designer). */
-function brancherQuestions(el: HTMLElement): void {
-	el.querySelectorAll<HTMLElement>('.partage-item').forEach((question) => {
+function brancherQuestions(
+	el: HTMLElement,
+	items: readonly ItemPassage[],
+	potences: Map<HTMLElement, Potence>,
+): void {
+	el.querySelectorAll<HTMLElement>('.partage-item').forEach((question, rang) => {
 		const caseJnsp = question.querySelector<HTMLInputElement>('.partage-jnsp input')!;
 		const champs = () => [
-			...question.querySelectorAll<HTMLInputElement>('input:not([type="checkbox"])'),
+			...question.querySelectorAll<HTMLInputElement>('input:not([type="checkbox"]):not(.div-case)'),
 		];
 		const visibles = () =>
 			[...question.querySelectorAll<HTMLInputElement>('input.ans')].filter(
 				(c) => c.type !== 'hidden' && !c.classList.contains('posee-cell'),
 			);
 		let deCote: { valeur: string; coche: boolean }[] | null = null;
+		let potenceDeCote: SaisieDivision | null = null;
 		const quitterJnsp = () => {
 			question.classList.remove('partage-item-jnsp');
 			for (const c of visibles()) c.removeAttribute('placeholder');
@@ -446,8 +471,23 @@ function brancherQuestions(el: HTMLElement): void {
 			for (const c of question.querySelectorAll<HTMLInputElement>('input.ans[type="hidden"]'))
 				afficherChoixAuTrou(c);
 		};
+		/* L'enfant répond : « Je ne sais pas » ne vaut plus, ce qui était de côté non plus. */
+		const repondre = () => {
+			if (!caseJnsp.checked) return;
+			caseJnsp.checked = false;
+			deCote = null;
+			potenceDeCote = null;
+			quitterJnsp();
+		};
+		const racine = question.querySelector<HTMLElement>('.div-potence');
+		const division = items[rang]?.item.division;
+		const potence =
+			racine && division ? brancherPotence(racine, division, { onChange: repondre }) : null;
+		if (potence) potences.set(question, potence);
 		caseJnsp.addEventListener('change', () => {
 			if (caseJnsp.checked) {
+				potenceDeCote = potence?.saisie() ?? null;
+				potence?.vider();
 				deCote = champs().map((c) => ({ valeur: c.value, coche: c.checked }));
 				for (const c of champs()) {
 					if (c.type === 'radio') c.checked = false;
@@ -465,14 +505,13 @@ function brancherQuestions(el: HTMLElement): void {
 					if (c.type === 'radio') c.checked = gardes[i]?.coche ?? false;
 					else c.value = gardes[i]?.valeur ?? '';
 				});
+			if (potenceDeCote) potence?.poser(potenceDeCote);
+			potenceDeCote = null;
 			majTrous();
 			quitterJnsp();
 		});
 		question.addEventListener('input', (e) => {
-			if (e.target === caseJnsp || !caseJnsp.checked) return;
-			caseJnsp.checked = false;
-			deCote = null;
-			quitterJnsp();
+			if (e.target !== caseJnsp) repondre();
 		});
 	});
 }
@@ -481,7 +520,7 @@ const MESSAGE_SEUIL =
 	'Il reste des questions sans réponse. Réponds-y, ou coche « Je ne sais pas ».';
 
 /* `lignes` : multiplication posée CM1 fausse (#800), une entrée de journal par ligne fausse
-   (et l'addition), comme sur la fiche ordinaire. */
+   (et l'addition), comme sur la fiche ordinaire ; division posée (#816), une par étape. */
 type Verdict = {
 	statut: StatutReponse;
 	saisie: string;
@@ -505,6 +544,9 @@ function terminer(el: HTMLElement): void {
 	const items = s.blocs.flatMap((b) => b.items);
 	const verdicts = questions.map((question, i): Verdict => {
 		const jnsp = question.querySelector<HTMLInputElement>('.partage-jnsp input')!.checked;
+		const pot = s.potences.get(question);
+		const division = items[i]?.item.division;
+		if (pot && division) return statutPotence(division, pot.saisie(), jnsp);
 		const champs = [...question.querySelectorAll<HTMLInputElement>('input.ans')].map(
 			(inp): ChampCorrige => {
 				const lu = parId.get(inp.id);
@@ -553,9 +595,12 @@ function terminer(el: HTMLElement): void {
 		// mené à la première question sans réponse — le message ne dit pas laquelle.
 		annoncer(el.querySelector<HTMLElement>('#partageSeuil')!, MESSAGE_SEUIL);
 		const premiere = questions[verdicts.findIndex((v) => v.statut === 'vide')];
-		premiere
-			?.querySelector<HTMLInputElement>('input:not([type="hidden"])')
-			?.focus({ preventScroll: true });
+		const pot = premiere && s.potences.get(premiere);
+		if (pot) pot.viser();
+		else
+			premiere
+				?.querySelector<HTMLInputElement>('input:not([type="hidden"])')
+				?.focus({ preventScroll: true });
 		premiere?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		return;
 	}
@@ -574,6 +619,7 @@ function terminer(el: HTMLElement): void {
 		journaliser(items, verdicts, s.envoi.niveau);
 		marquerChamps(inputs, statuses, s.ctx.items);
 		revelerQuestions(questions, verdicts);
+		corrigerPotences(questions, items, verdicts, s.potences);
 		figerFiche(el);
 	} catch {
 		// La correction est un confort ; le lien de résultat, lui, doit sortir quoi qu'il
@@ -653,6 +699,37 @@ function revelerQuestions(questions: HTMLElement[], verdicts: Verdict[]): void {
 	});
 }
 
+/* Potences d'un bilan (#816) : marques et étape à revoir, comme en leçon ; après « je ne sais
+   pas », l'égalité de la division seule, sans marque. Blocs muets : la correction s'ouvre
+   d'un coup, et plusieurs régions live se couperaient la parole. */
+function corrigerPotences(
+	questions: HTMLElement[],
+	items: readonly ItemPassage[],
+	verdicts: readonly Verdict[],
+	potences: ReadonlyMap<HTMLElement, Potence>,
+): void {
+	questions.forEach((question, i) => {
+		const pot = potences.get(question);
+		const d = items[i]?.item.division;
+		if (!pot || !d) return;
+		pot.figer();
+		question.querySelector('.div-aide')?.remove();
+		if (verdicts[i].statut === 'vide') return;
+		if (verdicts[i].statut === 'jnsp') {
+			const egalite = egaliteDivision(d.dividende, d.diviseur);
+			pot.racine.insertAdjacentHTML(
+				'afterend',
+				html`<p class="div-egalite"><span>La réponse : </span><strong>${egalite}</strong></p>`
+					.balisage,
+			);
+			return;
+		}
+		const c = corrigerDivision(d.dividende, d.diviseur, pot.saisie());
+		pot.marquer(c);
+		pot.racine.insertAdjacentElement('afterend', blocCorrection(c, { muet: true }));
+	});
+}
+
 /* La fiche corrigée ne se modifie plus : le résultat est figé, et une saisie retouchée
    effacerait la marque qu'on vient de poser. Cases et choix restent ATTEIGNABLES au
    clavier (`aria-disabled` plutôt que `disabled`) : l'enfant au lecteur d'écran doit
@@ -716,6 +793,7 @@ function ouvrirCadre(
 		blocs: p.blocs,
 		entrainement,
 		ctx: createRenderContext(),
+		potences: new Map(),
 		capture: nouvelleCapture(captures),
 		finie: false,
 		erreurs: [],

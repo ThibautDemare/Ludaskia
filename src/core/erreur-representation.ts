@@ -17,6 +17,12 @@
    Et (#467) la règle qui décide s'il y a une entrée à écrire du tout quand une question est
    PASSÉE, selon ce que l'enfant avait déjà posé — voir la section ci-dessous.
    ============================================================ */
+import {
+	resolutionDivision,
+	saisieDivisionLisible,
+	type Division,
+	type SaisieDivision,
+} from './division-posee';
 import { separateurSuite } from './exercise';
 import type { ChoiceView, NatureOrdre } from './exercise';
 import { formatNombre, formatReponseRevelee } from './nombres';
@@ -239,6 +245,17 @@ export interface ResultatPosee {
     ligne intermédiaire : le parent n'a pas la grille, et « 408 » donné pour « 408 » attendu
     ne dirait rien. Même formule au journal et au parcours de bilan (#808, critère 11). */
 export const LIGNE_DU_CALCUL_FAUSSE = 'une ligne du calcul est fausse';
+
+/** Ce que l'enfant a donné dans une potence jugée FAUSSE (#816). Quand le quotient et le
+    reste écrits sont les bons, la faute est dans une étape : sans la mention, la réponse
+    donnée et la bonne réponse se liraient pareil. */
+export function donneeDivisionFausse(division: Division, saisie: SaisieDivision): string {
+	const donnee = saisieDivisionLisible(saisie, division);
+	const { quotient, reste } = resolutionDivision(division.dividende, division.diviseur);
+	return donnee === `quotient ${quotient}, reste ${reste}`
+		? `${donnee} (${LIGNE_DU_CALCUL_FAUSSE})`
+		: donnee;
+}
 
 /* Analyse les cellules du résultat d'UNE opération posée pour n'en faire qu'UNE
    entrée d'erreur (pas une par chiffre). On ne journalise que si l'enfant a saisi

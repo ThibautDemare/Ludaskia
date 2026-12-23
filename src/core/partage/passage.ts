@@ -18,6 +18,7 @@ import {
 import { labelLecon } from '../levels';
 import {
 	attendueLisibleItem,
+	donneeDivisionFausse,
 	enonceClicMotJournal,
 	enonceDroiteJournal,
 	enonceListeJournal,
@@ -25,7 +26,15 @@ import {
 	questionPourJournal,
 } from '../erreur-representation';
 import { estListe } from '../qcm-liste';
-import { operationDivision } from '../division-posee';
+import {
+	attendueDivision,
+	corrigerDivision,
+	operationDivision,
+	potenceVide,
+	saisieDivisionLisible,
+	type Division,
+	type SaisieDivision,
+} from '../division-posee';
 import { addXP, recordActivitePartage } from '../progress';
 import { lsGet, lsGetRaw, lsSet } from '../storage';
 import { enonceJournalOrtho } from '../orthographe/exercise';
@@ -192,10 +201,18 @@ function itemPassage(
 		enonce: enRunner ? enonceRunner(ex) : enonceLisible(item),
 		// Une liste jouée dans son runner attend QUELS nombres cocher (la phrase de corrigé),
 		// pas le « Oui/Non » de son repli de fiche (#802).
-		attendue: enRunner && estListe(ex) ? ex.liste.corrigePapier : attendueLisibleItem(item),
+		attendue: enRunner && estListe(ex) ? ex.liste.corrigePapier : attenduePassage(item),
 	};
 	if (mode !== undefined) capture.mode = mode;
 	return { item, capture };
+}
+
+/* La bonne réponse telle que l'encadrant la lira : une potence (#816) attend un quotient ET
+   un reste, pas le seul quotient de son item. */
+function attenduePassage(item: Item): string {
+	return item.division
+		? attendueDivision(item.division.dividende, item.division.diviseur)
+		: attendueLisibleItem(item);
 }
 
 /* Un mot dicté. L'énoncé est celui du journal de la dictée en jeu libre (« Mot à écrire
@@ -218,6 +235,7 @@ function itemDictee(mot: MotDictee, lecon: string): ItemDictee {
    pas de texte. */
 function enonceLisible(item: Item): string {
 	if (item.kind === 'posed' && item.posed) return dispositionPosee(item.posed).operation;
+	if (item.division) return operationDivision(item.division.dividende, item.division.diviseur);
 	return questionPourJournal(item.text, !!item.figure?.balisage);
 }
 
@@ -261,6 +279,28 @@ export function statutItem(
 	return {
 		statut: tries.every((c) => c.correct) ? 'juste' : 'faux',
 		saisie: incomplet ? '(incomplet)' : tries.map((c) => c.saisie).join(''),
+	};
+}
+
+/** Statut d'une potence d'un bilan envoyé (#816), par la correction de la leçon. `lignes` :
+ *  une entrée de journal par étape fautive. */
+export function statutPotence(
+	division: Division,
+	saisie: SaisieDivision,
+	jnsp: boolean,
+): {
+	statut: StatutReponse;
+	saisie: string;
+	lignes?: { text: string; donnee: string; attendue: string }[];
+} {
+	if (jnsp) return { statut: 'jnsp', saisie: '' };
+	if (potenceVide(saisie)) return { statut: 'vide', saisie: '' };
+	const c = corrigerDivision(division.dividende, division.diviseur, saisie);
+	if (c.juste) return { statut: 'juste', saisie: saisieDivisionLisible(saisie, division) };
+	return {
+		statut: 'faux',
+		saisie: donneeDivisionFausse(division, saisie),
+		lignes: c.erreurs.map((e) => e.journal),
 	};
 }
 

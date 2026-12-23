@@ -215,18 +215,27 @@ export function transfosDisponibles(f: FormesAccord): Transfo[] {
 export function transfosDesListes(f: FormesAccord): Transfo[] {
 	const ms = norm(f.mascSing ?? '');
 	const invariable = ms !== '' && ms === norm(f.mascPlur ?? '');
-	if (!invariable && !/[sx]$/.test(ms)) return transfosDisponibles(f);
+	const sansNombre = invariable || /[sx]$/.test(ms);
 	// Un invariable perd son masculin pluriel : plus de « masculin pluriel → féminin pluriel »
 	// (son « Mets au pluriel » était déjà écarté, la cible y valant la source).
 	const formes: FormesAccord = invariable
 		? { mascSing: f.mascSing, femSing: f.femSing, femPlur: f.femPlur }
 		: f;
-	return transfosDisponibles(formes).map((t) =>
-		t.nature === 'feminin' && t.source === f.mascSing
-			? { ...t, consigne: CONSIGNE_FEMININ_SINGULIER }
-			: t,
-	);
+	const vues = new Set<string>();
+	return transfosDisponibles(formes).flatMap((t) => {
+		// Un épicène (« livre », « élève ») pose deux fois « Mets au pluriel : livre → livres » :
+		// une seule suffit, sinon le mot pèserait double dans le tirage.
+		const cle = cleDe(t);
+		if (vues.has(cle)) return [];
+		vues.add(cle);
+		const auSingulier = sansNombre && t.nature === 'feminin' && t.source === f.mascSing;
+		return [auSingulier ? { ...t, consigne: CONSIGNE_FEMININ_SINGULIER } : t];
+	});
 }
+
+/* Clé d'une transformation : nature, source et cible (NFC). PAS la consigne : « Mets au
+   féminin singulier : heureux » d'une liste est la native « Mets au féminin : heureux ». */
+const cleDe = (t: Transfo): string => `${t.nature}¦${norm(t.source)}¦${norm(t.answer)}`;
 
 /** Une transformation est RÉGULIÈRE si la marque s'ajoute sans rien changer au mot (#794,
     règle du 09/12 adoptée le 23/12) : pluriel = source + « s » ; féminin = source + « e »,
@@ -318,11 +327,6 @@ function exerciceDe({ f, t }: Paire, enQcm: boolean, pool: FormesAccord[]): Exer
 	return { type: 'text', question, answer: t.answer };
 }
 
-/* Clé d'une transformation, pour reconnaître une transformation des listes déjà native. Sur
-   la NATURE et pas la consigne : « Mets au féminin singulier : heureux » d'une liste est la
-   native « Mets au féminin : heureux » (même source, même cible). */
-const cleTransfo = ({ t }: Paire): string => `${t.nature}¦${norm(t.source)}¦${norm(t.answer)}`;
-
 /* Configuration d'une leçon d'accords (#243) : la banque de mots PRÉDÉFINIE de la leçon et,
    optionnellement, la part des mots des listes du parent qu'elle reçoit (#794) :
    - `regulieres` : leurs transformations régulières (critère 6), tirées comme les natives ;
@@ -333,10 +337,38 @@ interface AccordConfig {
 	listes?: 'regulieres' | 'irregulieres';
 }
 
+/* Série ENTIÈRE de la leçon des irréguliers (#794, critère 7) : exactement
+   k = min(⌊count × 40 %⌋, transformations des listes disponibles) questions des listes, le reste
+   natif, sans doublon, ordre mélangé. `null` quand k = 0 : rien des listes à placer, l'appelant
+   retombe sur des `generate()` indépendants, comme avant ce lot (critère 11). Une transformation
+   des listes déjà native n'est pas comptée : elle n'a rien de personnel, et la tirer deux fois
+   doublerait une question. */
+function sessionIrregulieres(
+	banque: FormesAccord[],
+	natives: Paire[],
+	count: number,
+	opts?: GenerateOpts,
+): Exercise[] | null {
+	const enQcm = opts?.mode === 'qcm';
+	const flechies = banqueFlechies();
+	const vues = new Set(natives.map((p) => cleDe(p.t)));
+	const perso = pairesDe(flechies, transfosDesListes).filter((p) => {
+		const cle = cleDe(p.t);
+		if (estTransfoReguliere(p.t) || !tenable(enQcm)(p) || vues.has(cle)) return false;
+		vues.add(cle);
+		return true;
+	});
+	const k = Math.min(Math.floor(count * PART_MAX_PERSO_IRREGULIERS), perso.length);
+	if (k === 0) return null;
+	const serie = [...sample(perso, k), ...sample(natives.filter(tenable(enQcm)), count - k)];
+	const pool = [...banque, ...flechies];
+	return sample(serie, serie.length).map((p) => exerciceDe(p, enQcm, pool));
+}
+
 /* Fabrique l'ExerciseType d'une leçon d'accords à partir de sa banque. */
 function accordType(config: AccordConfig): ExerciseType {
 	const natives = pairesDe(config.banque);
-	const type: ExerciseType = {
+	return {
 		modes: ACCORD_MODE_OPTIONS,
 		consigne: 'Écris chaque mot à la forme demandée.', // #42 : nomme la tâche
 		/* Tirage ISOLÉ : fiche ou QCM sans série à tenir, révision, sprint, bilan court. La
@@ -354,35 +386,14 @@ function accordType(config: AccordConfig): ExerciseType {
 			const pool = [...config.banque, ...flechies];
 			return exerciceDe(choice(candidates.length ? candidates : paires), enQcm, pool);
 		},
+		...(config.listes === 'irregulieres'
+			? {
+					generateSession: (count: number, opts?: GenerateOpts) =>
+						sessionIrregulieres(config.banque, natives, count, opts),
+				}
+			: {}),
 		check: (exercise, input) => checkAnswer(exercise, input),
 	};
-	if (config.listes === 'irregulieres') type.generateSession = sessionIrregulieres;
-	return type;
-
-	/* Série ENTIÈRE de la leçon des irréguliers (#794, critère 7) : exactement
-	   k = min(⌊count × 40 %⌋, transformations des listes disponibles) questions des listes,
-	   le reste natif, sans doublon, ordre mélangé. `null` quand k = 0 : rien des listes à
-	   placer, l'appelant retombe sur des `generate()` indépendants, comme avant ce lot
-	   (critère 11). Une transformation des listes déjà native n'est pas comptée : elle n'a
-	   rien de personnel, et la tirer deux fois doublerait une question. */
-	function sessionIrregulieres(count: number, opts?: GenerateOpts): Exercise[] | null {
-		const enQcm = opts?.mode === 'qcm';
-		const flechies = banqueFlechies();
-		const dejaNatives = new Set(natives.map(cleTransfo));
-		const vues = new Set<string>();
-		const perso = pairesDe(flechies, transfosDesListes).filter((p) => {
-			const cle = cleTransfo(p);
-			if (estTransfoReguliere(p.t) || !tenable(enQcm)(p) || dejaNatives.has(cle) || vues.has(cle))
-				return false;
-			vues.add(cle);
-			return true;
-		});
-		const k = Math.min(Math.floor(count * PART_MAX_PERSO_IRREGULIERS), perso.length);
-		if (k === 0) return null;
-		const serie = [...sample(perso, k), ...sample(natives.filter(tenable(enQcm)), count - k)];
-		const pool = [...config.banque, ...flechies];
-		return sample(serie, serie.length).map((p) => exerciceDe(p, enQcm, pool));
-	}
 }
 
 const RUBRIQUE_ACCORDS = 'Les accords';

@@ -98,7 +98,7 @@ import {
 	ouvrirEtayage,
 	type EtayageDemande,
 } from './etayage-panneau';
-import { AIDE_PREMIER, blocCorrection, brancherPotence, potenceHTML } from './potence';
+import { AIDE_PREMIER, blocCorrection, brancherPotence, hotePotenceHTML } from './potence';
 import {
 	attendueDivision,
 	corrigerDivision,
@@ -312,6 +312,16 @@ function updateHud() {
 function viderStatut(): void {
 	const statut = document.getElementById('revStatus');
 	if (statut) statut.textContent = '';
+}
+
+/* Écrit dans la région fixe, vidée d'abord : le même message redit (deuxième « Valider » à
+   vide) doit être relu, et une région qui garde son texte ne réannonce rien. */
+function direStatut(message: string): void {
+	viderStatut();
+	const statut = document.getElementById('revStatus');
+	window.setTimeout(() => {
+		if (statut?.isConnected && statut.textContent === '') statut.textContent = message;
+	}, 50);
 }
 
 /* Lève le figeage posé sur la question précédente (#467, #543). Indispensable, et propre à
@@ -609,10 +619,7 @@ function renderDivision(it: Extract<RevItem, { kind: 'num' }>, d: Division) {
 		undefined,
 		`${it.consigneAction ?? ''} ${operation}. ${AIDE_PREMIER}`.trim(),
 	);
-	stage.innerHTML = html`${consigneHTML(it)}${actionHTML}<div class="div-hote">
-      <p class="div-aide">${AIDE_PREMIER}</p>
-      ${potenceHTML(d)}
-    </div>
+	stage.innerHTML = html`${consigneHTML(it)}${actionHTML}${hotePotenceHTML(d)}
     ${apresHTML(decideHTML())}`.balisage;
 	const aide = stage.querySelector<HTMLElement>('.div-aide')!;
 	const egalite = egaliteDivision(d.dividende, d.diviseur);
@@ -621,7 +628,8 @@ function renderDivision(it: Extract<RevItem, { kind: 'num' }>, d: Division) {
 			aide.classList.remove('div-aide--rappel');
 			viderStatut();
 		},
-		onFin: valider,
+		// Entrée sur une étape inachevée mène à la case vide : elle ne tranche pas la question.
+		onFin: (complete) => (complete ? valider() : pot.viser()),
 	});
 	const trancher = (): void => {
 		pot.figer();
@@ -637,8 +645,7 @@ function renderDivision(it: Extract<RevItem, { kind: 'num' }>, d: Division) {
 		if (potenceVide(saisie)) {
 			if (saisie.k === null) {
 				aide.classList.add('div-aide--rappel');
-				const statut = document.getElementById('revStatus');
-				if (statut) statut.textContent = AIDE_PREMIER;
+				direStatut(AIDE_PREMIER);
 			}
 			pot.viser();
 			return;
@@ -650,8 +657,12 @@ function renderDivision(it: Extract<RevItem, { kind: 'num' }>, d: Division) {
 		pot.marquer(c);
 		recordGrade(false);
 		figerCarte(stage);
-		// Le bloc sous la potence annonce le verdict et la bonne réponse : pas d'annonce de plus.
-		pot.racine.insertAdjacentElement('afterend', blocCorrection(c));
+		// Annoncé par la région fixe, pas par le bloc : une région live insérée déjà remplie,
+		// juste avant que le focus parte sur « Continuer », peut rester muette.
+		pot.racine.insertAdjacentElement('afterend', blocCorrection(c, { muet: true }));
+		direStatut(
+			`Ce n'est pas ça. ${c.erreurs.map((e) => e.message).join(' ')} La bonne réponse : ${c.egalite}.`,
+		);
 		document.getElementById('revAfter')!.innerHTML = verdictHTML({ etat: 'ko' }).balisage;
 		wireRevNext();
 	}

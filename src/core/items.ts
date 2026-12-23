@@ -111,9 +111,9 @@ export interface Item {
 	// HORS résultat (lignes intermédiaires). L'entrée reste unique par opération, mais une
 	// ligne fausse ou vide sous un résultat juste la rend fausse (`analyserResultatPosee`).
 	posedLigne?: { groupe: string };
-	// Division posée (#801) repliée hors de son runner : à l'écran, une question sur le
-	// quotient (`text`, `answer`) ; sur PAPIER, la potence elle-même, vide sur la feuille et
-	// complète au corrigé (`renderItem`, `potencePapierHTML`). Même parti pris que `liste`.
+	// Division posée (#801) : la potence, à l'écran (`ui/potence.ts`, montée par la révision et
+	// les bilans, #816) comme sur PAPIER, vide sur la feuille et complète au corrigé
+	// (`renderItem`, `potencePapierHTML`). `text` et `answer` n'en sont que le repli.
 	division?: { dividende: number; diviseur: number };
 }
 
@@ -632,7 +632,7 @@ function listePapierHTML(l: ItemListe, ctx: RenderContext): SafeHtml {
 
 export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 	// Division posée (#801) sur papier : la potence, vide ou complète au corrigé. À l'écran,
-	// l'item reste une question sur le quotient (cf. `Item.division`).
+	// elle est montée par son hôte (cf. `Item.division`).
 	if (it.division && ctx.printMode)
 		return potencePapierHTML(it.division.dividende, it.division.diviseur, ctx.corrigeMode);
 	// Opération posée : déployée en grille de colonnes (plusieurs champs .ans).

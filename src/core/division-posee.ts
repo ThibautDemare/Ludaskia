@@ -2,7 +2,7 @@
    Division posée CM1 (#801) : la potence, version longue, diviseur à un chiffre.
    ------------------------------------------------------------
    Module PUR (aucun DOM) : la résolution attendue, et la correction d'une potence remplie
-   par l'enfant. Le rendu vit dans `ui/lecon-division-posee.ts` (écran) et dans
+   par l'enfant. Le rendu vit dans `ui/potence.ts` (écran) et dans
    `core/items.ts` (papier), qui lisent tous deux la géométrie exportée plus bas.
 
    Version longue (décision du mainteneur, 18/12/2026) : à chaque étape, l'enfant écrit le

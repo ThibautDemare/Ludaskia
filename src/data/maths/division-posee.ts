@@ -83,13 +83,13 @@ const divisionPoseeType: ExerciseType = {
 	// Runner d'écran dédié (#348) : classé sans appeler generate(), exclu du sprint.
 	exerciseKind: 'divisionPosee',
 	// Consigne de la fiche et du papier (#265) : sans geste d'écran, elle vaut sur la feuille
-	// comme dans le repli d'un bilan. Le runner dit, lui, de toucher le premier nombre.
+	// comme en révision et en bilan. L'écran dit, lui, de toucher le premier nombre.
 	consigne: 'Pose la division et calcule.',
 	generate(): Exercise {
 		return { type: 'divisionPosee', ...tirerDivision() };
 	},
-	// Non utilisé par le runner (correction étape par étape, core/division-posee.ts) ; repli
-	// cohérent avec la question d'un bilan, qui demande le quotient.
+	// Aucun écran ne l'utilise (correction étape par étape, core/division-posee.ts) ; repli sur
+	// le quotient, comme l'item (`itemDepuisExercice`).
 	check(exercise: Exercise, input: string): boolean {
 		if (exercise.type !== 'divisionPosee') return false;
 		return Number(input.trim()) === Math.floor(exercise.dividende / exercise.diviseur);

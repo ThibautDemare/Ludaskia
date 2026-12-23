@@ -78,19 +78,8 @@ import { icon } from './icon';
 import { capterErreur } from './erreur-capture';
 import { analyserResultatPosee, saisieLisibleItem } from '../core/erreur-representation';
 import { journalGrillesCm1 } from './posee-cm1';
-import {
-	AIDE_PREMIER,
-	blocCorrection,
-	brancherPotence,
-	potenceHTML,
-	type Potence,
-} from './potence';
-import {
-	corrigerDivision,
-	egaliteDivision,
-	operationDivision,
-	type SaisieDivision,
-} from '../core/division-posee';
+import { blocCorrection, brancherPotence, hotePotenceHTML, type Potence } from './potence';
+import { corrigerDivision, egaliteDivision, type SaisieDivision } from '../core/division-posee';
 import { bindConsigneTts } from './consigne-tts';
 import { annoncer, causeRefus, copierTexte, urlDuLien } from './lien-partage';
 import {
@@ -426,9 +415,7 @@ function demarrer(el: HTMLElement, p: PassageOk, entrainement: boolean): void {
    (`qcmTrouHTML`, #777). */
 function itemHTML(ip: ItemPassage, rang: number, ctx: RenderContext): SafeHtml {
 	const d = ip.item.division;
-	const corps = d
-		? html`<div class="div-hote"><p class="div-consigne"><span class="div-op">${operationDivision(d.dividende, d.diviseur)}</span></p><p class="div-aide">${AIDE_PREMIER}</p>${potenceHTML(d)}</div>`
-		: renderItem(ip.item, ctx);
+	const corps = d ? hotePotenceHTML(d) : renderItem(ip.item, ctx);
 	// Nom de la case : l'énoncé, pas un numéro que rien n'affiche. Sur un bilan, un lecteur
 	// d'écran entendrait sinon trente fois « Je ne sais pas » sans savoir de quelle question.
 	const nom = `Je ne sais pas : ${ip.capture.enonce || `question ${rang + 1}`}`;
@@ -482,7 +469,15 @@ function brancherQuestions(
 		const racine = question.querySelector<HTMLElement>('.div-potence');
 		const division = items[rang]?.item.division;
 		const potence =
-			racine && division ? brancherPotence(racine, division, { onChange: repondre }) : null;
+			racine && division
+				? brancherPotence(racine, division, {
+						onChange: repondre,
+						onFin: (complete) => {
+							if (complete) allerQuestionSuivante(el, question);
+							else potences.get(question)?.viser();
+						},
+					})
+				: null;
 		if (potence) potences.set(question, potence);
 		caseJnsp.addEventListener('change', () => {
 			if (caseJnsp.checked) {
@@ -514,6 +509,18 @@ function brancherQuestions(
 			if (e.target !== caseJnsp) repondre();
 		});
 	});
+}
+
+/* Entrée sur la dernière case d'une potence (#816) : la question suivante, sinon « J'ai fini ».
+   Le parcours des autres champs est celui de la fiche (`ui/session.ts`). */
+function allerQuestionSuivante(el: HTMLElement, question: HTMLElement): void {
+	const questions = [...el.querySelectorAll<HTMLElement>('.partage-item')];
+	const suivante = questions[questions.indexOf(question) + 1];
+	const cible =
+		suivante?.querySelector<HTMLElement>(
+			'.div-chiffre:not(:disabled), .div-case, input:not([type="hidden"])',
+		) ?? el.querySelector<HTMLElement>('#partageFini');
+	cible?.focus();
 }
 
 const MESSAGE_SEUIL =

@@ -65,6 +65,7 @@ import {
 } from '../core/progress';
 import {
 	appliquerScope,
+	sansExclues,
 	scopeParDefaut,
 	perimetreChoisissable,
 	loadRencontrees,
@@ -151,7 +152,9 @@ function lessonsForFilter(f: SprintFilter): LessonDef[] {
 	// #392…) ne se jouent pas « une réponse à la fois » : `estEligibleSprintHorsNiveau` les
 	// écarte, avec les leçons explicitement exclues. Le prédicat vit dans le
 	// catalogue depuis #630, pour que le gate du texte parlé interroge le même pool.
-	return auNiveau.filter(estEligibleSprintHorsNiveau);
+	const eligibles = auNiveau.filter(estEligibleSprintHorsNiveau);
+	// Leçons exclues par l'encadrant (#821) : même exception que le niveau pour un favori.
+	return f.type === 'lessons' ? eligibles : sansExclues(eligibles);
 }
 
 function filterLabel(f: SprintFilter): string {

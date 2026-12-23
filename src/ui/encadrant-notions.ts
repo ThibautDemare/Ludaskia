@@ -19,6 +19,7 @@
    commentaire qui les y garde) ; seul leur markup commun, `boutonsImpression`, a rejoint
    `encadrant-commun`.
    ============================================================ */
+import { chargerLeconsExcluesFor } from '../core/lecons-exclues';
 import { enumererFr } from '../core/utils';
 import { LEVEL_LABEL } from '../core/levels';
 import { icon } from './icon';
@@ -86,6 +87,7 @@ export function notionsHTML(recap: RecapProfil): SafeHtml {
 	// « travaillée N fois · dernière fois … · acquise le … » + mot + frise d'états + actions :
 	// épingler/retirer + imprimer une fiche + imprimer avec corrigé).
 	const now = Date.now();
+	const exclues = chargerLeconsExcluesFor(recap.uuid);
 	const detail = (c: RecapProfil['parCategorie'][number]) =>
 		joindre(
 			c.lecons.map((l) => {
@@ -103,6 +105,7 @@ export function notionsHTML(recap: RecapProfil): SafeHtml {
 					l.vues > 0 ? `travaillée ${l.vues} fois` : 'pas encore travaillée',
 					l.vues > 0 && quand ? `dernière fois ${quand}` : '',
 					franchi,
+					exclues.has(l.lessonId) ? 'non proposée' : '', // #821
 				]
 					.filter(Boolean)
 					.join(' · ');

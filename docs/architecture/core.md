@@ -799,7 +799,7 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   **suggestions de correction** ont été **refusées par le mainteneur le 11/12/2026**. La
   correction compare à la saisie exacte du parent : s'il a tapé « coeur », c'est peut-être son
   clavier, et l'enfant aura le même. Ne pas le re-proposer en relecture.
-- **`orthographe/formes-proposees.ts`** (#794, pur ; rendu dans `ui/ortho-liste.ts`) — les
+- **`orthographe/formes-proposees.ts`** (#794, pur ; rendu dans `ui/ortho-liste-formes.ts`) — les
   formes masculin/féminin × singulier/pluriel dont **✍️ remplit les champs vides**.
   `formesProposees(state, mot)` : la **banque du profil** d'abord, le lexique
   (`formesNomAdj`, #662) sinon ; n'importe quelle forme du mot suffit. La priorité est **par
@@ -815,8 +815,17 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
     n'est pas retenu. Une réponse périmée (mot changé, panneau refermé, ligne retirée) est
     ignorée.
   - Les formes remplies sont **enregistrées** même sans retouche du parent.
-  - **A11y** : nombre de formes et provenance annoncés par `#orthoStatut` ; le cas ambigu a en
-    plus une ligne visible (`.ortho-formes-ambigu`), effacée dès que le mot change.
+  - **Elles suivent le mot**, comme le « comme dans » de #793 : changer le mot (frappe ou
+    collage) vide les champs que l'appli a remplis et que le parent n'a pas retouchés, et
+    oublie la tentative. Ce vidage ne compte pas comme une modification du parent :
+    enregistrer n'efface pas les formes que la banque a déjà pour le nouveau mot.
+  - Un champ vide qui a le **focus** à l'arrivée de la réponse n'est pas rempli : la frappe du
+    parent s'ajouterait à la forme.
+  - **Signes** : deux lignes en tête du panneau, jamais live. « n formes ajoutées… : vérifie-les. »
+    (`.ortho-formes-info`, le même texte que l'annonce, pour le parent qui ne l'entend pas) ou
+    « Plusieurs mots différents s'écrivent… » (`.ortho-formes-ambigu`). Elles restent tant que le
+    mot ne change pas. Le texte est aussi annoncé par `#orthoStatut`, origine « formes » (voir
+    `ui/annonce.ts` dans `ui.md`).
 - **`compteur-etoiles.ts`** (#559, pur) — texte du compteur `#recLecon` (carte accueil
   « Une leçon à la fois ») : **`compteurEtoilesHTML(état)`** choisit entre deux
   formulations selon que le cumul **tous niveaux** (`starsCumul`) dépasse ou non les

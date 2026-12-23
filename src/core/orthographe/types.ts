@@ -54,6 +54,14 @@ export interface FormesAccord {
 	femPlur?: string; // féminin pluriel (ex. « grandes »)
 }
 
+/** Les quatre cases de `FormesAccord`, dans l'ordre des champs ✍️ du formulaire. */
+export const CLES_FORMES: readonly (keyof FormesAccord)[] = [
+	'mascSing',
+	'femSing',
+	'mascPlur',
+	'femPlur',
+];
+
 /** Phrase de contexte d'une cible VERBE (#261) : la forme conjuguée (= `mot`)
     s'écrit dans le « trou » d'une phrase « pronom + forme + complément », affichée
     autour du slot interactif dans tous les modes et lue en TTS pour lever

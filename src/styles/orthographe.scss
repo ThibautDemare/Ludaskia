@@ -164,9 +164,11 @@
 .ortho-formes[hidden] {
 	display: none;
 }
-/* « Plusieurs mots s'écrivent … » (#794) : au-dessus des quatre champs, sur toute la largeur.
+/* Lignes d'information du remplissage ✍️ (#794) : « plusieurs mots s'écrivent… » et « n formes
+   ajoutées… : vérifie-les. », au-dessus des quatre champs, sur toute la largeur.
    Texte `.ortho-hint` (--muted) sur --accent-soft : couple tenu par contraste-tokens (#576). */
-.ortho-formes-ambigu {
+.ortho-formes-ambigu,
+.ortho-formes-info {
 	grid-column: 1 / -1;
 	margin: 0;
 }

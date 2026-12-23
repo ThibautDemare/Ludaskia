@@ -829,3 +829,77 @@ test('#816 critère 8, lien : décocher « Je ne sais pas » restitue l’étape
 	expect(await etatPotence(a)).toEqual(avant);
 	expect(errors).toEqual([]);
 });
+
+/* ---------- Critère 17 : Entrée sur une potence incomplète ---------- */
+
+/* Tout est juste, puis une case attendue de la dernière étape est effacée : Entrée sur le
+   reste (dernière case affichée) doit y mener. C'est le produit, sauf si le tirage finit par un
+   0 au quotient : son produit est facultatif, on efface alors ce 0. Rend la case à remplir. */
+async function entreeDerniereEtapeInachevee(
+	racine: Locator,
+	op: Op,
+): Promise<{ derniere: Locator; videe: Locator; valeur: string }> {
+	const liste = etapes(op);
+	await poser(racine, op, liste);
+	const derniere = etapeDe(racine, liste.length - 1);
+	const { q, p } = liste[liste.length - 1];
+	const videe = derniere.locator(q === 0 ? '.div-q' : '.div-p');
+	await videe.fill('');
+	await derniere.locator('.div-r').press('Enter');
+	await expect(videe).toBeFocused();
+	return { derniere, videe, valeur: String(q === 0 ? q : p) };
+}
+
+test('#816 critère 17, révision : dernière étape inachevée + Entrée -> case vide, ni verdict ni journal', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page, true);
+	const { stage, op } = await revisionTirage(page, aDeuxEtapes, 'deux étapes');
+	await entreeDerniereEtapeInachevee(stage, op);
+	await expect(page.locator('.rev-feedback')).toHaveCount(0);
+
+	// Révision non terminée : la sortie se confirme (#63).
+	await gotoHash(page, 'encadrant');
+	await page.getByRole('button', { name: 'Oui, arrêter' }).click();
+	await gotoHash(page, 'encadrant');
+	await expect(page.locator('.enc-block').first()).toBeVisible();
+	await expect(page.locator('.enc-err-lecon')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 17, bilan : dernière étape inachevée + Entrée -> case vide, réponse non rendue', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await preparer(page);
+	const { stage, op } = await bilanTirage(page, 2);
+	const numero = await page.locator('.bp-question-num').innerText();
+	const { derniere, videe, valeur } = await entreeDerniereEtapeInachevee(stage, op);
+	await expect(page.locator('.bp-question-num')).toHaveText(numero);
+
+	await videe.fill(valeur);
+	await derniere.locator('.div-r').press('Enter');
+	await expect(page.locator('.bp-question-num')).not.toHaveText(numero);
+	expect(errors).toEqual([]);
+});
+
+test('#816 critère 17, lien : dernière étape inachevée + Entrée -> le focus reste dans la même potence ; forme courte complète -> suite', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const court: Op = { D: 60, v: 3, chiffres: [6, 0] };
+	const items = await ouvrirEnvoi(page, [court, OP_B]);
+	const [a, b] = [items.nth(0), items.nth(1)];
+	// 60 ÷ 3 en forme courte : rien n'est attendu après le 0 du quotient.
+	await choisirK(a, 1);
+	await remplir(a, etapes(court).slice(0, 1));
+	await etapeDe(a, 0).locator('.div-b').fill('0');
+	await etapeDe(a, 1).locator('.div-q').fill('0');
+	await etapeDe(a, 1).locator('.div-q').press('Enter');
+	await expect(b.locator(':focus')).toHaveCount(1);
+
+	await entreeDerniereEtapeInachevee(b, OP_B);
+	await expect(page.locator('#partageFini')).not.toBeFocused();
+	expect(errors).toEqual([]);
+});

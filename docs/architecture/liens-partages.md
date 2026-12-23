@@ -173,6 +173,9 @@ changement d'écran) oublie la séance. Aucune exception ne finit en écran blan
   forme que le journal d'erreurs).
 - `statutItem` : un statut par item (`juste`, `faux`, `jnsp`, `vide`) ; « je ne sais pas »
   l'emporte ; une opération posée n'est juste que si tous ses chiffres le sont.
+- `statutPotence` (#816) : la division posée d'un **bilan** se joue dans la fiche avec sa
+  potence (`ui/potence.ts`), jugée par la correction de la leçon ; une entrée de journal par
+  étape fautive, et l'attendu est « quotient …, reste … ».
 - `passageTermine` : au moins `SEUIL_REPONDUS` (60 %) d'items non `vide`.
 - `terminerPremierPassage` fige le **premier** passage terminé d'un envoi, par profil,
   sous `ludaskia_partagesRecus` (relue champ par champ via `schemaResultatGarde`, dans une

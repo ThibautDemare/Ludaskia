@@ -1250,7 +1250,8 @@ jamais tiré). Logique des lignes : `core/posee-lignes.ts` ; rendu et clavier :
 **Cinquième leçon, CM1 seulement (#801) : `calc-division-posee`** (« La division posée »,
 `levels: ['cm1']`, `maths/division-posee.ts`). Type d'exercice **`divisionPosee`** (dividende +
 diviseur), joué dans **son propre runner d'écran** (`ui/lecon-division-posee.ts`), non par la
-grille `posed`. Le générateur (`tirerDivision`) tire un diviseur de 2 à 9 et un dividende de
+grille `posed`. La même potence (`ui/potence.ts`) sert en révision et en bilan (#816) ; le
+sprint exclut la leçon. Le générateur (`tirerDivision`) tire un diviseur de 2 à 9 et un dividende de
 2 / 3 / 4 chiffres (15 / 50 / 35 %), avec un premier dividende partiel à 1 et à 2 chiffres (20 %
 au moins chacun), un 0 au quotient ciblé (20 % au moins) et un reste nul comme non nul (30 % au
 moins). Consigne : « Pose la division et calcule. ». Méthode : la **potence en version longue**,

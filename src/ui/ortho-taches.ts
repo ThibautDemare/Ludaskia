@@ -241,6 +241,7 @@ export function renderMotCache(word: MotOrtho, o: OptionsTache): void {
 	const zonePieges = hote.querySelector<HTMLElement>('#zonePieges');
 	hote.querySelector('#btnPieges')?.addEventListener('click', () => {
 		nettoyerTaches();
+		const avant = JSON.stringify(word.entourage);
 		renderAtelier(hote, word, {
 			detour: true,
 			cadre: cadreDe(o),
@@ -248,7 +249,8 @@ export function renderMotCache(word: MotOrtho, o: OptionsTache): void {
 			contexteHTML: contexteHTML(word),
 			ecoute: ecouteAtelier(o.ecoute ?? word, o.dispoDictee),
 			onDone: () => {
-				o.onPiegesModifies?.();
+				// Une simple visite n'écrit rien : la sauvegarde daterait le profil pour rien.
+				if (JSON.stringify(word.entourage) !== avant) o.onPiegesModifies?.();
 				renderMotCache(word, o);
 			},
 		});

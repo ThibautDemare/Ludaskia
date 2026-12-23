@@ -39,7 +39,8 @@ export interface Potence {
 	racine: HTMLElement;
 	/** Ce que l'enfant a écrit ; les étapes pas encore apparues sont vides. */
 	saisie(): SaisieDivision;
-	/** Mène au prochain geste : choisir le premier nombre, sinon la première case vide. */
+	/** Mène au prochain geste : choisir le premier nombre, sinon la première case vide attendue
+	    (jamais celles de la ligne facultative « 0 × d = 0 »). */
 	viser(): void;
 	/** Retour à la potence vide, sans prévenir l'hôte. */
 	vider(): void;
@@ -66,8 +67,8 @@ export function hotePotenceHTML(d: Division): SafeHtml {
 export interface OptionsPotence {
 	/** L'enfant a choisi son premier nombre ou écrit dans une case. */
 	onChange?: () => void;
-	/** Entrée sur la dernière case affichée. `complete` : c'est aussi la dernière case de la
-	    division. Sinon, des cases vides plus haut retiennent l'étape suivante. */
+	/** Entrée sur la dernière case affichée. `complete` : toutes les cases attendues, jusqu'à la
+	    dernière étape, sont remplies. Sinon l'hôte ramène à la case vide (`viser`). */
 	onFin?: (complete: boolean) => void;
 }
 
@@ -278,6 +279,16 @@ export function brancherPotence(
 		return caseDe(i + 1, 'q');
 	}
 
+	/* La première case vide que le calcul attend (#816, critère 17). La ligne « 0 × d = 0 » est
+	   facultative : son produit et son reste ne sont jamais attendus. */
+	function caseAttendue(): HTMLInputElement | undefined {
+		return [...racine.querySelectorAll<HTMLInputElement>('.div-case')].find((c) => {
+			const { i, champ } = champDe(c);
+			const facultative = (champ === 'p' || champ === 'r') && valeur(i, 'q') === '0';
+			return c.value.trim() === '' && !facultative;
+		});
+	}
+
 	function vider(): void {
 		prendre(0);
 		majChiffres();
@@ -333,7 +344,10 @@ export function brancherPotence(
 		if (fige) return;
 		const suivante = caseSuivante(t);
 		if (suivante) suivante.focus();
-		else options.onFin?.(k !== null && champDe(t).i === nombreEtapes(d.dividende, k) - 1);
+		else
+			options.onFin?.(
+				k !== null && etapeVisible(nombreEtapes(d.dividende, k) - 1) && !caseAttendue(),
+			);
 	});
 	racine.addEventListener('focusin', (e) => {
 		if (e.target instanceof HTMLInputElement) garderCaseVisible(e.target);
@@ -344,8 +358,8 @@ export function brancherPotence(
 		racine,
 		saisie,
 		viser: () => {
-			const cases = [...racine.querySelectorAll<HTMLInputElement>('.div-case')];
-			(cases.find((c) => c.value.trim() === '') ?? cases[0] ?? chiffres()[0])?.focus();
+			const premiere = racine.querySelector<HTMLInputElement>('.div-case');
+			(caseAttendue() ?? premiere ?? chiffres()[0])?.focus();
 		},
 		vider,
 		poser,

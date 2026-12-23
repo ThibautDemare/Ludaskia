@@ -2006,14 +2006,15 @@ pas en fiche.
   sprint exclut la division posée. Les trois partagent `hotePotenceHTML(d)` : un groupe nommé
   « Division 618 divisé par 3 » avec la consigne, l'opération, l'aide et la potence.
   **Entrée** sur la dernière case appelle `onFin(complete)`. Potence complète : la révision et
-  le bilan à l'écran valident, le bilan par lien passe à la question suivante. Étape
-  inachevée : les trois ramènent à la case à remplir. En révision,
+  le bilan à l'écran valident, le bilan par lien passe à la question suivante. Sinon,
+  tous les hôtes, leçon comprise, ramènent à la première case vide attendue (`viser`) ; les
+  cases de la ligne facultative « 0 × d = 0 » ne le sont jamais. Le bouton, lui, accepte une
+  potence inachevée. En révision,
   `direStatut` vide `#revStatus` puis l'écrit, pour qu'un même message soit réannoncé.
   **Rejets écrits (#816)** : (1) après « Vérifier », le premier nombre touché n'est pas
   réannoncé : le message « À revoir » le dit déjà ; (2) au bilan à l'écran, « Je passe » sur
   une potence entamée donne une seule entrée « sans tentative » au journal, comme pour les
-  autres formats du parcours ; (3) dans la leçon, Entrée sur une étape inachevée vérifie
-  comme avant : le critère 12 de #816 gèle la leçon.
+  autres formats du parcours.
 - **`lecon-division-posee.ts`** (#801) — runner d'écran de la **division posée CM1** (une
   division par écran, `runLeconDivisionPosee`). La potence vient de `potence.ts` (ci-dessus).
   Aucune correction avant « Vérifier » ; la correction est `core/division-posee.ts`, avec une

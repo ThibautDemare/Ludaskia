@@ -119,7 +119,7 @@ test("#801 critère 3 : la leçon s'ouvre, rien d'autre que le dividende et le d
 	const errors = watchErrors(page);
 	await preparer(page);
 	await ouvrirEtLire(page);
-	await expect(page.locator('#btnVerify')).toBeVisible();
+	await expect(page.locator('#divVerifier')).toBeVisible();
 	await expect(page.locator('.div-etape:visible')).toHaveCount(0);
 	await expect(page.locator('.div-chiffre.est-pris')).toHaveCount(0);
 	expect(errors).toEqual([]);
@@ -167,7 +167,7 @@ test('#801 critère 5 : division juste avec un zéro au quotient, sans la ligne 
 	await choisirK(page, k);
 	const liste = etapes(op, k);
 	await remplir(page, liste, true);
-	await page.locator('#btnVerify').click();
+	await page.locator('#divVerifier').click();
 
 	await expect(page.locator('.div-egalite')).toBeVisible();
 	// L'égalité annoncée contient les vraies valeurs : le dividende et le diviseur.
@@ -190,7 +190,7 @@ test("#801 critères 6-7 : une soustraction fausse, la suite juste sur les valeu
 	const juste = etapes(op, k)[0].r;
 	const faux = juste > 0 ? juste - 1 : 1;
 	await remplir(page, etapes(op, k, faux));
-	await page.locator('#btnVerify').click();
+	await page.locator('#divVerifier').click();
 
 	const revoir = page.locator('.posee-revoir[role="status"]');
 	await expect(revoir).toBeVisible();
@@ -259,7 +259,7 @@ test("#801 G2 : sur une potence vide, « Je ne sais pas » mène à l'issue de s
 	const errors = watchErrors(page);
 	await preparer(page);
 	const op = await ouvrirEtLire(page);
-	// Pas de `#btnVerify` à presser : la potence est vide. Le lien est celui des autres runners à widget (#467).
+	// Sans passer par « Vérifier » : la potence est vide. Le lien est celui des autres runners à widget (#467).
 	await page.locator('#leconPasser').click();
 
 	await expect(page.locator('.lecon-reveal')).toBeVisible();
@@ -285,7 +285,7 @@ test('#801 G4 reprise : après une division jouée et un rechargement, « Contin
 	await preparer(page);
 	const op1 = await ouvrirEtLire(page);
 	await divisionJuste(page, op1);
-	await page.locator('#btnVerify').click();
+	await page.locator('#divVerifier').click();
 	await expect(page.locator('.div-egalite')).toBeVisible();
 	await page.locator('#divActions button').click();
 	// Division 2 affichée, pas encore commencée : c'est elle que la reprise doit rendre.
@@ -353,14 +353,14 @@ test('#801 G4 vérifier puis continuer : « Vérifier » corrige bien la NOUVELL
 	await preparer(page);
 	const op1 = await ouvrirEtLire(page);
 	await divisionJuste(page, op1);
-	await page.locator('#btnVerify').click();
+	await page.locator('#divVerifier').click();
 	await expect(page.locator('.div-egalite')).toBeVisible();
 	await page.locator('#divActions button').click();
 
 	const op2 = await lirePotence(page);
 	await expect(page.locator('.div-egalite')).toHaveCount(0);
 	await divisionJuste(page, op2);
-	await page.locator('#btnVerify').click();
+	await page.locator('#divVerifier').click();
 	// Le verdict porte sur la division 2 : son dividende est dans l'égalité.
 	const egalite = (await page.locator('.div-egalite').innerText()).replace(/[\s\u00a0\u202f]/g, '');
 	expect(egalite).toContain(String(op2.D));
@@ -511,7 +511,7 @@ for (const cas of ['juste', 'fausse'] as const) {
 		await choisirK(page, k);
 		const juste = etapes(op, k)[0].r;
 		await remplir(page, etapes(op, k, cas === 'juste' ? undefined : juste > 0 ? juste - 1 : 1));
-		await page.locator('#btnVerify').click();
+		await page.locator('#divVerifier').click();
 		await expect(page.locator('.div-egalite')).toBeVisible();
 
 		const regions = page.locator('#sheets [role="status"]').filter({ hasText: /\S/ });
@@ -584,7 +584,7 @@ test('#816 critère 17, leçon : « Vérifier » accepte toujours une potence in
 	await etapeLoc(page, 0)
 		.locator('.div-q')
 		.fill(String(etapes(op, k)[0].q));
-	await page.locator('#btnVerify').click();
+	await page.locator('#divVerifier').click();
 	await expect(page.locator('.div-egalite')).toBeVisible();
 	await expect(page.locator('.posee-revoir')).toBeVisible();
 	expect(errors).toEqual([]);

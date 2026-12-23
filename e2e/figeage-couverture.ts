@@ -264,9 +264,9 @@ export const COUVERTURE_FIGEAGE: Record<string, EntreeFigeage[]> = {
 			},
 			completer: async (page) => {
 				await remplirDivisionPosee(page);
-				await page.locator('#btnVerify:not([disabled])').waitFor();
+				await page.locator('#divVerifier:not([disabled])').waitFor();
 			},
-			valider: '#btnVerify',
+			valider: '#divVerifier',
 		},
 	],
 
@@ -287,9 +287,9 @@ export const COUVERTURE_FIGEAGE: Record<string, EntreeFigeage[]> = {
 					const bon = await champs.nth(i).getAttribute('data-answer');
 					await champs.nth(i).fill(bon ?? '');
 				}
-				await page.locator('#btnVerify:not([disabled])').waitFor();
+				await page.locator('#poseeVerifier:not([disabled])').waitFor();
 			},
-			valider: '#btnVerify',
+			valider: '#poseeVerifier',
 		},
 	],
 

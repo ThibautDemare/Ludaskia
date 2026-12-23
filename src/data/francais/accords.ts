@@ -16,9 +16,13 @@
    distracteurs du QCM sont de VRAIES formes (jamais une faute affichée,
    cf. risque d'ancrage). Repli QCM automatique pour les formes longues.
 
-   La leçon des réguliers pioche AUSSI les mots de la banque du profil qui
-   ont des formes renseignées (listes du parent, #109) : ils « remontent »
-   ainsi dans les exercices.
+   Les deux leçons CE2 piochent AUSSI les mots de la banque du profil qui ont
+   des formes renseignées (listes du parent, #109 ; remplies depuis le
+   dictionnaire, #794), triés TRANSFORMATION par transformation pour ne pas
+   mélanger règle et exception (`estTransfoReguliere`) :
+   - les régulières (+ s, + e) vont aux réguliers, tirées comme les natives ;
+   - les autres vont aux irréguliers, en SÉRIE seulement (`generateSession`),
+     au plus 40 % des questions, pour garder le taux de réussite.
    ============================================================ */
 import type { Exercise, ExerciseType, ModeOption, GenerateOpts } from '../../core/exercise';
 import { checkAnswer } from '../../core/exercise';
@@ -66,7 +70,7 @@ const ACCORDS_REGULIERS: FormesAccord[] = [
    -f/-ve, -et/-ète sans doublement, -eur/-euse & -teur/-trice, -al/-aux) et
    quelques noms à pluriel -aux (avec l'exception « festival/festivals » pour le
    piège). Banque plus exigeante que le CE2 ; elle NE MIXE PAS les mots fléchis du
-   profil (réservés à la leçon des réguliers). Aucun mot déjà présent en CE2. */
+   profil (réservés aux deux leçons CE2). Aucun mot déjà présent en CE2. */
 const ACCORDS_CM1: FormesAccord[] = [
 	// Adjectifs -er / -ère.
 	{ mascSing: 'léger', femSing: 'légère', mascPlur: 'légers', femPlur: 'légères' },
@@ -161,27 +165,85 @@ const ACCORDS_IRREGULIERS: FormesAccord[] = [
 	{ mascSing: 'métal', mascPlur: 'métaux' },
 ];
 
+/* Nature d'une transformation : la marque que la consigne demande. */
+export type NatureTransfo = 'pluriel' | 'feminin';
+
 /* Une transformation possible : consigne + forme de départ → forme cible. */
-interface Transfo {
+export interface Transfo {
+	nature: NatureTransfo;
 	consigne: string;
 	source: string;
 	answer: string;
 }
 
+const CONSIGNE_TRANSFO: Record<NatureTransfo, string> = {
+	pluriel: 'Mets au pluriel',
+	feminin: 'Mets au féminin',
+};
+const CONSIGNE_FEMININ_SINGULIER = 'Mets au féminin singulier';
+
+const norm = (s: string) => s.normalize('NFC');
+
 /* Transformations disponibles pour un mot, d'après les formes renseignées.
-   On écarte les transformations triviales (source === cible : ex. « gris » au
-   pluriel reste « gris », « heureux » au pluriel reste « heureux »). */
+   On écarte les transformations triviales (source === cible, à la normalisation NFC près :
+   « gris » au pluriel reste « gris », l'épicène « élève » au féminin reste « élève »). Elles
+   n'apprennent rien, dans aucune des deux leçons (#794, critère 13). */
 export function transfosDisponibles(f: FormesAccord): Transfo[] {
 	const out: Transfo[] = [];
-	const push = (consigne: string, source?: string, answer?: string) => {
-		if (source && answer && source !== answer) out.push({ consigne, source, answer });
+	const push = (nature: NatureTransfo, source?: string, answer?: string) => {
+		if (source && answer && norm(source) !== norm(answer))
+			out.push({ nature, consigne: CONSIGNE_TRANSFO[nature], source, answer });
 	};
-	push('Mets au pluriel', f.mascSing, f.mascPlur);
-	push('Mets au pluriel', f.femSing, f.femPlur);
-	push('Mets au féminin', f.mascSing, f.femSing);
-	push('Mets au féminin', f.mascPlur, f.femPlur);
+	push('pluriel', f.mascSing, f.mascPlur);
+	push('pluriel', f.femSing, f.femPlur);
+	push('feminin', f.mascSing, f.femSing);
+	push('feminin', f.mascPlur, f.femPlur);
 	return out;
 }
+
+/** Transformations d'un mot DES LISTES du parent (#794) : celles de `transfosDisponibles`,
+    sans le doublon de féminin d'un masculin qui ne marque pas le nombre (heureux, gris).
+    Sans ce tri, « Mets au féminin : heureux → @ » serait posé deux fois, attendant tantôt
+    « heureuse », tantôt « heureuses » : un enfant qui écrit juste serait compté faux. Avis
+    pédagogique du 23/12 (commentaire daté sur #794) :
+    - masculin singulier en -s / -x, ou égal au masculin pluriel : la question de féminin
+      précise « singulier » (« heureuses » devient un vrai distracteur du QCM) ;
+    - masculin pluriel égal au singulier : pas de masculin pluriel → féminin pluriel ; le
+      pluriel féminin reste travaillé par « Mets au pluriel : heureuse → heureuses ».
+    Les banques NATIVES ont le même défaut (doux, gros, heureux…) mais ne passent pas par
+    ici : les corriger changerait les leçons natives, ce que #794 s'interdit (critère 11). */
+export function transfosDesListes(f: FormesAccord): Transfo[] {
+	const ms = norm(f.mascSing ?? '');
+	const invariable = ms !== '' && ms === norm(f.mascPlur ?? '');
+	if (!invariable && !/[sx]$/.test(ms)) return transfosDisponibles(f);
+	// Un invariable perd son masculin pluriel : plus de « masculin pluriel → féminin pluriel »
+	// (son « Mets au pluriel » était déjà écarté, la cible y valant la source).
+	const formes: FormesAccord = invariable
+		? { mascSing: f.mascSing, femSing: f.femSing, femPlur: f.femPlur }
+		: f;
+	return transfosDisponibles(formes).map((t) =>
+		t.nature === 'feminin' && t.source === f.mascSing
+			? { ...t, consigne: CONSIGNE_FEMININ_SINGULIER }
+			: t,
+	);
+}
+
+/** Une transformation est RÉGULIÈRE si la marque s'ajoute sans rien changer au mot (#794,
+    règle du 09/12 adoptée le 23/12) : pluriel = source + « s » ; féminin = source + « e »,
+    ou, depuis un pluriel en « s », le « e » glissé avant ce « s » (« verts » → « vertes »).
+    Tout le reste est irrégulier : -x, consonne doublée (bon → bonne), accent (cher → chère).
+    C'est ce qui trie les mots des listes entre les deux leçons ; la banque native des
+    réguliers respecte déjà cette règle sur ses 75 transformations. */
+export function estTransfoReguliere(t: Pick<Transfo, 'nature' | 'source' | 'answer'>): boolean {
+	const source = norm(t.source);
+	const cible = norm(t.answer);
+	if (t.nature === 'pluriel') return cible === source + 's';
+	return cible === source + 'e' || (source.endsWith('s') && cible === source.slice(0, -1) + 'es');
+}
+
+/** Part maximale des questions d'une série de la leçon des irréguliers venue des mots des
+    listes (#794, critère 7 ; avis pédagogique du 09/12 : garder le taux de réussite). */
+export const PART_MAX_PERSO_IRREGULIERS = 0.4;
 
 /* Au-delà de cette longueur, la forme cible est pénible à taper sans faute de
    frappe : on bascule en QCM même en mode saisie (repli « mots longs », #109). */
@@ -192,8 +254,6 @@ const ACCORD_MODE_OPTIONS: ModeOption[] = [
 	{ id: 'saisie', label: "J'écris la forme", icon: 'pencil', recommended: true },
 	{ ...MODE_QCM_CHECK, hint: 'plus facile pour commencer', recommended: false },
 ];
-
-const norm = (s: string) => s.normalize('NFC');
 
 /* Toutes les formes connues d'un mot (pour les distracteurs : de VRAIES formes). */
 const formesDe = (f: FormesAccord): string[] =>
@@ -222,8 +282,8 @@ function distracteurs(mot: FormesAccord, answer: string, pool: FormesAccord[]): 
 	return picked.slice(0, QCM_CHOICES - 1);
 }
 
-/* Mots de la banque du profil ayant des formes renseignées (listes du parent) :
-   ils « remontent » dans les exercices d'accord. Robuste hors navigateur. */
+/* Mots de la banque du profil ayant des formes renseignées : listes du parent, formes tapées
+   à la main ou remplies depuis le dictionnaire (#794). Robuste hors navigateur. */
 function banqueFlechies(): FormesAccord[] {
 	try {
 		return Object.values(loadOrtho().banque)
@@ -234,42 +294,95 @@ function banqueFlechies(): FormesAccord[] {
 	}
 }
 
-/* Configuration d'une leçon d'accords (#243) : la banque de mots PRÉDÉFINIE de la
-   leçon et, optionnellement, l'ajout des mots fléchis du profil (listes du parent).
-   Seule la leçon des réguliers CE2 active `inclureFlechies` — les autres leçons
-   (irréguliers, CM1) gardent une banque PRÉDÉFINIE pure, sans mots du profil. */
-interface AccordConfig {
-	banque: FormesAccord[];
-	inclureFlechies?: boolean;
+/* Une question possible : le mot (pour ses distracteurs) et la transformation demandée. */
+interface Paire {
+	f: FormesAccord;
+	t: Transfo;
 }
 
-/* Fabrique l'ExerciseType d'une leçon d'accords à partir de sa banque. La leçon
-   des réguliers complète son pool avec les mots fléchis de la banque du profil. */
+const pairesDe = (banque: FormesAccord[], transfos = transfosDisponibles): Paire[] =>
+	banque.flatMap((f) => transfos(f).map((t) => ({ f, t })));
+
+/* Repli « mots longs » (#109) : en saisie, une forme cible longue (pénible à taper sans faute
+   de frappe) n'est proposée qu'en QCM. Chaque mode reste ainsi STABLE en type d'exercice (le
+   routage du runner sonde generate(mode).type). */
+const tenable = (enQcm: boolean) => (p: Paire) => enQcm || p.t.answer.length <= LONG_SEUIL;
+
+/* L'exercice d'une paire, en saisie ou en QCM (distracteurs : de VRAIES formes de `pool`). */
+function exerciceDe({ f, t }: Paire, enQcm: boolean, pool: FormesAccord[]): Exercise {
+	const question = `${t.consigne} : ${t.source} → @`;
+	if (enQcm) {
+		const choices = sample([t.answer, ...distracteurs(f, t.answer, pool)], QCM_CHOICES);
+		return { type: 'qcm', question, answer: t.answer, choices };
+	}
+	return { type: 'text', question, answer: t.answer };
+}
+
+/* Clé d'une transformation, pour reconnaître une transformation des listes déjà native. Sur
+   la NATURE et pas la consigne : « Mets au féminin singulier : heureux » d'une liste est la
+   native « Mets au féminin : heureux » (même source, même cible). */
+const cleTransfo = ({ t }: Paire): string => `${t.nature}¦${norm(t.source)}¦${norm(t.answer)}`;
+
+/* Configuration d'une leçon d'accords (#243) : la banque de mots PRÉDÉFINIE de la leçon et,
+   optionnellement, la part des mots des listes du parent qu'elle reçoit (#794) :
+   - `regulieres` : leurs transformations régulières (critère 6), tirées comme les natives ;
+   - `irregulieres` : toutes les autres, en série seulement, au plus 40 % (critère 7).
+   La leçon CM1 garde une banque PRÉDÉFINIE pure, sans mots du profil. */
+interface AccordConfig {
+	banque: FormesAccord[];
+	listes?: 'regulieres' | 'irregulieres';
+}
+
+/* Fabrique l'ExerciseType d'une leçon d'accords à partir de sa banque. */
 function accordType(config: AccordConfig): ExerciseType {
-	return {
+	const natives = pairesDe(config.banque);
+	const type: ExerciseType = {
 		modes: ACCORD_MODE_OPTIONS,
 		consigne: 'Écris chaque mot à la forme demandée.', // #42 : nomme la tâche
+		/* Tirage ISOLÉ : fiche ou QCM sans série à tenir, révision, sprint, bilan court. La
+		   leçon des irréguliers n'y met jamais de mot des listes : un tirage isolé ne connaît
+		   pas sa série, et ne saurait pas tenir le plafond de 40 % (une question sur deux d'un
+		   bilan court en ferait déjà 50). */
 		generate(opts?: GenerateOpts): Exercise {
-			const mode = opts?.mode;
-			const base = config.inclureFlechies ? [...config.banque, ...banqueFlechies()] : config.banque;
-			// Toutes les transformations possibles (mot + transformation).
-			const paires = base.flatMap((f) => transfosDisponibles(f).map((t) => ({ f, t })));
-			const enQcm = mode === 'qcm';
-			// Repli « mots longs » (#109) : en saisie, on écarte les formes cibles
-			// longues (pénibles à taper sans faute de frappe) — elles ne sont
-			// proposées qu'en QCM. Chaque mode reste ainsi STABLE en type d'exercice
-			// (le routage du runner sonde generate(mode).type).
-			const candidates = enQcm ? paires : paires.filter((p) => p.t.answer.length <= LONG_SEUIL);
-			const { f: mot, t } = choice(candidates.length ? candidates : paires);
-			const question = `${t.consigne} : ${t.source} → @`;
-			if (enQcm) {
-				const choices = sample([t.answer, ...distracteurs(mot, t.answer, base)], QCM_CHOICES);
-				return { type: 'qcm', question, answer: t.answer, choices };
-			}
-			return { type: 'text', question, answer: t.answer };
+			const enQcm = opts?.mode === 'qcm';
+			const flechies = config.listes === 'regulieres' ? banqueFlechies() : [];
+			const paires = [
+				...natives,
+				...pairesDe(flechies, transfosDesListes).filter((p) => estTransfoReguliere(p.t)),
+			];
+			const candidates = paires.filter(tenable(enQcm));
+			const pool = [...config.banque, ...flechies];
+			return exerciceDe(choice(candidates.length ? candidates : paires), enQcm, pool);
 		},
 		check: (exercise, input) => checkAnswer(exercise, input),
 	};
+	if (config.listes === 'irregulieres') type.generateSession = sessionIrregulieres;
+	return type;
+
+	/* Série ENTIÈRE de la leçon des irréguliers (#794, critère 7) : exactement
+	   k = min(⌊count × 40 %⌋, transformations des listes disponibles) questions des listes,
+	   le reste natif, sans doublon, ordre mélangé. `null` quand k = 0 : rien des listes à
+	   placer, l'appelant retombe sur des `generate()` indépendants, comme avant ce lot
+	   (critère 11). Une transformation des listes déjà native n'est pas comptée : elle n'a
+	   rien de personnel, et la tirer deux fois doublerait une question. */
+	function sessionIrregulieres(count: number, opts?: GenerateOpts): Exercise[] | null {
+		const enQcm = opts?.mode === 'qcm';
+		const flechies = banqueFlechies();
+		const dejaNatives = new Set(natives.map(cleTransfo));
+		const vues = new Set<string>();
+		const perso = pairesDe(flechies, transfosDesListes).filter((p) => {
+			const cle = cleTransfo(p);
+			if (estTransfoReguliere(p.t) || !tenable(enQcm)(p) || dejaNatives.has(cle) || vues.has(cle))
+				return false;
+			vues.add(cle);
+			return true;
+		});
+		const k = Math.min(Math.floor(count * PART_MAX_PERSO_IRREGULIERS), perso.length);
+		if (k === 0) return null;
+		const serie = [...sample(perso, k), ...sample(natives.filter(tenable(enQcm)), count - k)];
+		const pool = [...config.banque, ...flechies];
+		return sample(serie, serie.length).map((p) => exerciceDe(p, enQcm, pool));
+	}
 }
 
 const RUBRIQUE_ACCORDS = 'Les accords';
@@ -329,7 +442,7 @@ export const ACCORD_LESSONS: AccordLessonDef[] = [
 		label: 'Pluriel et féminin — réguliers',
 		motsCles: ['mettre au pluriel', 'mettre au féminin', 'ajouter un s', 'ajouter un e'],
 		rubrique: RUBRIQUE_ACCORDS,
-		exerciseType: accordType({ banque: ACCORDS_REGULIERS, inclureFlechies: true }),
+		exerciseType: accordType({ banque: ACCORDS_REGULIERS, listes: 'regulieres' }),
 		etayage: [ETAYAGE_REGULIERS],
 	},
 	{
@@ -337,7 +450,7 @@ export const ACCORD_LESSONS: AccordLessonDef[] = [
 		label: 'Pluriel et féminin — irréguliers',
 		motsCles: ['exceptions du pluriel', 'pluriel en x', 'cas particuliers'],
 		rubrique: RUBRIQUE_ACCORDS,
-		exerciseType: accordType({ banque: ACCORDS_IRREGULIERS }),
+		exerciseType: accordType({ banque: ACCORDS_IRREGULIERS, listes: 'irregulieres' }),
 		etayage: [ETAYAGE_IRREGULIERS],
 	},
 ];

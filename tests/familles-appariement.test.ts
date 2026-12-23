@@ -258,7 +258,7 @@ describe('Familles à relier — fabrique appariementType (#392)', () => {
 	it('generateSession(5) : hérite de l’anti-répétition inter-manches', () => {
 		for (let seed = 0; seed < 100; seed++) {
 			withSeed(seed, () => {
-				const manches = type.generateSession!(5).map(asManche);
+				const manches = type.generateSession!(5)!.map(asManche);
 				expect(manches.length).toBe(5);
 				const bases = new Set<string>();
 				for (const m of manches) {

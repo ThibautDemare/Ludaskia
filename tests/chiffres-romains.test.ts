@@ -205,6 +205,7 @@ function tirer(mode: ExerciseMode, combien = TAILLE): Exercise[] {
 			while (reste > 0) {
 				if (type.generateSession) {
 					const lot = type.generateSession(Math.min(reste, 10), opts);
+					if (!lot) throw new Error('generateSession a rendu null (pas de série)');
 					if (lot.length === 0) throw new Error('generateSession a rendu une session vide');
 					out.push(...lot);
 					reste -= lot.length;

@@ -593,8 +593,12 @@ export interface ExerciseType {
 	 *  inter-manches. `count` = nombre de manches souhaitées. Optionnel : absent ⇒ le
 	 *  runner retombe sur des `generate()` indépendants (comportement historique). Quand
 	 *  il est présent, la garantie de non-répétition est portée par la fabrique, pas par
-	 *  le runner (qui reste agnostique de la banque). */
-	generateSession?(count: number, opts?: GenerateOpts): Exercise[];
+	 *  le runner (qui reste agnostique de la banque).
+	 *  `null` : la fabrique n'a, pour CET appel, aucune propriété de série à garantir ;
+	 *  l'appelant retombe sur des `generate()` indépendants, comme sans `generateSession`.
+	 *  C'est le cas des irréguliers d'accords (#794) sans mot des listes à plafonner : la
+	 *  leçon se comporte alors exactement comme avant. */
+	generateSession?(count: number, opts?: GenerateOpts): Exercise[] | null;
 	check(exercise: Exercise, input: string): boolean;
 }
 

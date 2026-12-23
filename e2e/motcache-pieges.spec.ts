@@ -1,6 +1,7 @@
 /* ============================================================
    « Je regarde puis j'écris » : retoucher ses pièges avant de cacher le mot (#817).
-   Tests écrits AVANT l'implémentation, depuis les critères 1 à 11 de l'issue.
+   Tests écrits depuis les critères 1 à 11 de l'issue (avant l'implémentation, puis complétés
+   à la relecture).
    Depuis l'écran du mot, `#btnPieges` ouvre l'atelier puis ramène au même mot.
    Les libellés et la consigne cités au mot près sont ceux de l'issue : ce sont
    eux l'objet du test.
@@ -135,6 +136,57 @@ async function instantane(page: Page, motId: string): Promise<Record<string, unk
 	}, motId);
 }
 
+/* Toutes les clés `ludaskia_` telles qu'écrites, sans aucun retrait : ce qu'un détour SANS
+   retouche doit laisser intact, `updatedAt` des profils compris. */
+async function stockageBrut(page: Page): Promise<Record<string, string>> {
+	return page.evaluate(() =>
+		Object.fromEntries(
+			Object.keys(localStorage)
+				.filter((k) => k.includes('ludaskia_'))
+				.sort()
+				.map((k) => [k, localStorage.getItem(k)!]),
+		),
+	);
+}
+
+async function visiterSansRetoucher(page: Page): Promise<void> {
+	const avant = await stockageBrut(page);
+	await versAtelier(page);
+	await revenir(page);
+	expect(await stockageBrut(page), 'détour sans retouche : rien ne doit être écrit').toEqual(avant);
+}
+
+/* Marges (px) entre le mot et la zone de contenu de la carte de révision, padding déduit.
+   Négative = le mot dépasse de ce côté. */
+async function margesDansCarte(page: Page, mot: string) {
+	return page.evaluate((sel) => {
+		const carte = document.querySelector('#revStage')!;
+		const c = carte.getBoundingClientRect();
+		const s = getComputedStyle(carte);
+		const m = document.querySelector(sel)!.getBoundingClientRect();
+		const gauche = c.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft);
+		const droite = c.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight);
+		const d = document.documentElement;
+		const arrondi = (n: number) => Math.round(n * 10) / 10;
+		return {
+			mot: arrondi(m.width),
+			contenu: arrondi(droite - gauche),
+			margeGauche: arrondi(m.left - gauche),
+			margeDroite: arrondi(droite - m.right),
+			debordementPage: d.scrollWidth - d.clientWidth,
+		};
+	}, mot);
+}
+
+async function attendreDansCarte(page: Page, mot: string, ecran: string): Promise<void> {
+	const m = await margesDansCarte(page, mot);
+	console.log(`révision 320 px, ${ecran} : ${JSON.stringify(m)}`);
+	// `soft` : les trois écrans sont mesurés même quand le premier est rouge.
+	expect.soft(m.debordementPage, `${ecran} : débordement de page`).toBeLessThanOrEqual(0);
+	expect.soft(m.margeGauche, `${ecran} : mot hors carte à gauche`).toBeGreaterThanOrEqual(-0.5);
+	expect.soft(m.margeDroite, `${ecran} : mot hors carte à droite`).toBeGreaterThanOrEqual(-0.5);
+}
+
 /* Chaque rectangle encadre ses lettres (marge de 6 px de l'atelier, tolérance 2 px pour
    l'arrondi des offsets). Rejoué par `toPass` : le retracé suit la mise en page. */
 async function attendreCales(page: Page, plages: [number, number][]): Promise<void> {
@@ -235,6 +287,7 @@ test('critères 3 et 4 : aller, retouche, retour au même mot ; retouches gardé
 	await expect(page.locator('#atelierMot [data-diff]')).toHaveCount(0);
 	await expect(page.locator('#btnEcouterAtelier')).toHaveCount(0); // aucune voix
 	await expect(page.locator('#btnAtelierDone')).toHaveText('Revenir à mon mot →');
+	await expect(page.locator('#btnAtelierDone')).toHaveAccessibleName('Revenir à mon mot');
 
 	// Retrait du piège existant (lettre 3), puis ajout sur la lettre 6.
 	await lettre(page, 3).click();
@@ -330,11 +383,13 @@ test('critères 6, 8 et 9 : en révision espacée, détour sans effet sur le ré
 	const id = premier === 'bonjour' ? 'w1' : 'w2';
 	const second = premier === 'bonjour' ? 'alors' : 'bonjour';
 	await expect(bouton(page)).toContainText('Changer mes pièges');
+	await visiterSansRetoucher(page);
 	const avant = await instantane(page, id);
 
 	await versAtelier(page);
 	await expect(page.locator('.ortho-run-consigne')).toContainText(CONSIGNE_DETOUR);
 	await expect(page.locator('#btnAtelierDone')).toHaveText('Revenir à mon mot →');
+	await expect(page.locator('#btnAtelierDone')).toHaveAccessibleName('Revenir à mon mot');
 	await lettre(page, 0).click();
 	await revenir(page);
 
@@ -444,6 +499,52 @@ test('critère 7 : à 320 px, un mot long sans surlignage ne déborde pas non pl
 	expect(await debordement(page)).toBeLessThanOrEqual(0);
 });
 
+test('critère 7 : en révision espacée à 320 px, un mot long reste dans la carte, à l’écran du mot, à l’atelier et au retour', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await page.setViewportSize({ width: 320, height: 640 });
+	await semer(
+		page,
+		etat([
+			{
+				id: 'w1',
+				mot: 'extraordinairement',
+				entourage: [{ debut: 2, fin: 4, couleur: 1 }],
+				due: true,
+			},
+		]),
+	);
+	await gotoHash(page, 'revision-espacee');
+	await expect(bouton(page)).toBeVisible();
+	await attendreCales(page, [[2, 4]]);
+	await attendreDansCarte(page, '#motAffiche', 'écran du mot');
+
+	await versAtelier(page);
+	await attendreDansCarte(page, '#atelierMot', 'atelier du détour');
+	await lettre(page, 17).click();
+	await revenir(page);
+	await attendreCales(page, [
+		[2, 4],
+		[17, 17],
+	]);
+	await attendreDansCarte(page, '#motAffiche', 'retour au mot');
+
+	expect(errors).toEqual([]);
+});
+
+test('atelier du détour : « Effacer le dernier » et « Tout effacer » hauts d’au moins 44 px', async ({
+	page,
+}) => {
+	await semer(page, etat([BONJOUR]));
+	await ouvrirMot(page);
+	await versAtelier(page);
+	for (const id of ['#atelierUndo', '#atelierClear']) {
+		const boite = (await page.locator(id).boundingBox())!;
+		expect(boite.height, id).toBeGreaterThanOrEqual(44);
+	}
+});
+
 test('critère 8 : une fois le mot caché, plus de bouton, y compris au deuxième essai', async ({
 	page,
 }) => {
@@ -485,6 +586,7 @@ test('critère 9 : plusieurs allers-retours ne changent rien d’autre que les s
 	await ouvrirMot(page);
 	const premier = await motLu(page);
 	const id = `w${textes.indexOf(premier) + 1}`;
+	await visiterSansRetoucher(page);
 	const avant = await instantane(page, id);
 
 	for (const i of [0, 1, 0]) {

@@ -10,6 +10,8 @@
    la proposition est annoncée aux lecteurs d'écran dans `#orthoStatut`.
    Un mot absent du dictionnaire (« Mot » ou forme ✍️) reçoit une note sous son champ quand
    le parent quitte le champ (#798, `core/orthographe/dictionnaire.ts`) ; rien n'est bloqué.
+   Ouvrir ✍️ remplit les champs vides avec les formes connues du mot, banque du profil
+   d'abord, dictionnaire sinon (#794, `core/orthographe/formes-proposees.ts`).
    ============================================================ */
 import { ORTHO_CATEGORY_ID } from '../core/catalog';
 import {
@@ -29,6 +31,12 @@ import {
 	texteNote,
 	annonceIntrouvables,
 } from '../core/orthographe/dictionnaire';
+import {
+	formesProposees,
+	champsARemplir,
+	annonceFormesAjoutees,
+	texteFormesAmbigues,
+} from '../core/orthographe/formes-proposees';
 import { motsDevenusOrphelins } from '../core/orthographe/banque';
 import type { MotInput, FormesAccord, VerbeConfig, OrthoState } from '../core/orthographe/types';
 import { lookupConjugaison, type Conjugaison, type VerbTense } from '../data/francais/verbs-lookup';
@@ -188,6 +196,66 @@ function noteDictionnaire(
 		return absents;
 	};
 	return { note, verifier };
+}
+
+/* Champs ✍️ d'une ligne, par case de `FormesAccord`. */
+const CLASSES_FORMES: Record<keyof FormesAccord, string> = {
+	mascSing: '.ortho-f-ms',
+	femSing: '.ortho-f-fs',
+	mascPlur: '.ortho-f-mp',
+	femPlur: '.ortho-f-fp',
+};
+const CLES_FORMES = Object.keys(CLASSES_FORMES) as (keyof FormesAccord)[];
+
+/* Remplissage du panneau ✍️ à son ouverture (#794, `core/orthographe/formes-proposees.ts`).
+   Rend la fonction à appeler quand le parent OUVRE le panneau : c'est le seul moment où les
+   formes sont cherchées (critère 12).
+   Une tentative par mot (`formeNormalisee`) : refermer puis rouvrir sans changer le mot ne
+   remplit pas de nouveau ce que le parent a vidé (critère 9). Une ligne chargée qui a déjà
+   des formes compte comme tentée pour son mot, pour la même raison. Un dictionnaire
+   injoignable (`inconnu`) ne compte pas : la prochaine ouverture réessaie.
+   Seuls les champs vides sont remplis (critère 8), et `formesEcrites` les fait compter comme
+   touchés : ce que le parent voit à l'enregistrement est écrit (critère 3). */
+function creerRemplissageFormes(
+	state: OrthoState,
+	ligne: { mot: HTMLInputElement; panel: HTMLElement; ambigu: HTMLElement },
+	dejaTente: boolean,
+	effets: { formesEcrites: () => void; annoncer: (texte: string | null) => void },
+): () => Promise<void> {
+	const { mot, panel, ambigu } = ligne;
+	let tentePour: string | null = dejaTente ? formeNormalisee(mot.value) : null;
+	let seq = 0;
+	// La ligne « plusieurs mots » parle du mot tapé : elle tombe dès qu'il change.
+	mot.addEventListener('input', () => {
+		ambigu.hidden = true;
+	});
+	const champ = (k: keyof FormesAccord) =>
+		panel.querySelector(CLASSES_FORMES[k]) as HTMLInputElement;
+	return async () => {
+		const valeur = mot.value.trim();
+		const forme = formeNormalisee(valeur);
+		if (!valeur || forme === tentePour) return;
+		const n = ++seq;
+		const r = await formesProposees(state, valeur);
+		// Périmé (nouvelle ouverture, mot changé), panneau refermé ou ligne retirée : rien.
+		if (n !== seq || mot.value.trim() !== valeur || panel.hidden || !panel.isConnected) return;
+		if (r.statut === 'inconnu') return;
+		tentePour = forme;
+		if (r.statut === 'ambigu') {
+			ambigu.textContent = texteFormesAmbigues(valeur);
+			ambigu.hidden = false;
+			effets.annoncer(ambigu.textContent);
+			return;
+		}
+		if (r.statut !== 'trouve') return;
+		const actuelles: FormesAccord = {};
+		for (const k of CLES_FORMES) actuelles[k] = champ(k).value;
+		const aEcrire = champsARemplir(actuelles, r.formes);
+		const cles = CLES_FORMES.filter((k) => aEcrire[k]);
+		for (const k of cles) champ(k).value = aEcrire[k]!;
+		if (cles.length) effets.formesEcrites();
+		effets.annoncer(annonceFormesAjoutees(cles.length, r.source));
+	};
 }
 
 /* Pronoms cochés d'office sur une ligne qui passe en mode verbe (#793, critère 9) : « il » et
@@ -391,7 +459,12 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 			f.append(inp, dico.note);
 			return f;
 		};
+		// Mot à plusieurs entrées (#794, critère 5) : rien n'est rempli, cette ligne le dit.
+		const ambigu = document.createElement('p');
+		ambigu.className = 'ortho-hint ortho-formes-ambigu';
+		ambigu.hidden = true;
 		panel.append(
+			ambigu,
 			mkForme('ortho-f-ms', 'Masculin singulier', 'grand', data.formes?.mascSing),
 			mkForme('ortho-f-fs', 'Féminin singulier', 'grande', data.formes?.femSing),
 			mkForme('ortho-f-mp', 'Masculin pluriel', 'grands', data.formes?.mascPlur),
@@ -402,6 +475,12 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		const suivi = creerSuiviLigne(state, { mot: inMot, comme: inComme, formes: panel }, chargee);
 		suivis.set(wrap, suivi);
 		verifs.set(wrap, { mot: dicoMot.verifier, formes: verifsFormes });
+		const remplirFormes = creerRemplissageFormes(state, { mot: inMot, panel, ambigu }, aFormes, {
+			formesEcrites: () => {
+				suivi.formesTouchees = true;
+			},
+			annoncer: (texte) => annoncerTexte(texte),
+		});
 
 		// ----- Verbe (#261) : détection + panneau de paramétrage -----
 		let mode: 'mot' | 'verbe' = data.verbe ? 'verbe' : 'mot';
@@ -611,6 +690,7 @@ export function renderOrthoListeForm(el: HTMLElement, listeId: string | null): v
 		toggle.addEventListener('click', () => {
 			panel.hidden = !panel.hidden;
 			toggle.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+			if (!panel.hidden && mode === 'mot') void remplirFormes(); // #794 : à l'ouverture seule
 		});
 		del.addEventListener('click', () => {
 			wrap.remove();

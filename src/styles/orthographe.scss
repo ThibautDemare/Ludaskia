@@ -164,6 +164,12 @@
 .ortho-formes[hidden] {
 	display: none;
 }
+/* « Plusieurs mots s'écrivent … » (#794) : au-dessus des quatre champs, sur toute la largeur.
+   Texte `.ortho-hint` (--muted) sur --accent-soft : couple tenu par contraste-tokens (#576). */
+.ortho-formes-ambigu {
+	grid-column: 1 / -1;
+	margin: 0;
+}
 .ortho-forme {
 	display: flex;
 	flex-direction: column;

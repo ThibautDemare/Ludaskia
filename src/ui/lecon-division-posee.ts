@@ -14,10 +14,9 @@
    puis l'égalité de la division, critère 8), et une entrée de journal encadrant par erreur
    (#391, critère 9).
 
-   « Vérifier » est le bouton de la BARRE (`#btnVerify`), comme sur une fiche : la potence se
-   valide d'un seul geste, quand l'enfant a fini. `ui/session.ts` lui délègue (cf.
-   `deleguerVerification`). Une potence vide VALIDÉE ne compte pas : on redit de choisir le
-   premier nombre.
+   « Vérifier » est SOUS la potence (`decisionHTML`), comme dans les autres leçons une question
+   à la fois (#822), et actif dès l'affichage. Une potence vide VALIDÉE ne compte pas : on
+   redit de choisir le premier nombre.
 
    « Je ne sais pas, montre-moi » (#467), sous la potence comme dans les autres runners à
    widget : la division passée est révélée par son égalité, sur le verdict neutre commun
@@ -47,7 +46,7 @@ import {
 	type Division,
 } from '../core/division-posee';
 import { html, VIDE } from '../core/html';
-import { goHome, setToolbar } from './navigation';
+import { goHome } from './navigation';
 import {
 	demarrerRunner,
 	finishLeconRun,
@@ -60,14 +59,12 @@ import { enregistrerRunner } from './runner-reprise';
 import { capterErreur } from './erreur-capture';
 import {
 	capterPasse,
+	decisionHTML,
 	figerQuestion,
 	ligneRevelation,
-	PASSER_ID,
 	revelerSolution,
 	wirePasser,
 } from './lecon-passer';
-import { lienPasserHTML } from './revelation-neutre';
-import { deleguerVerification } from './session';
 import {
 	AIDE_PREMIER,
 	blocCorrection,
@@ -207,7 +204,7 @@ function renderQuestion(): void {
           <p class="div-consigne">Calcule le quotient et le reste de <span class="div-op">${operationDivision(q.dividende, q.diviseur)}</span>.</p>
           <p class="div-aide" id="divAide">${AIDE_PREMIER}</p>
           ${potenceHTML(q, 'divPotence')}
-          ${s ? decisionPartageHTML('divValider') : html`<div class="lecon-decide">${lienPasserHTML('lecon-passer', PASSER_ID)}</div>`}
+          ${s ? decisionPartageHTML('divValider') : decisionHTML('divVerifier', { actif: true })}
           <p class="sr-only" id="divStatus" role="status" aria-live="polite" aria-atomic="true"></p>
           <div class="sprint-correction" id="divFeedback" hidden></div>
           <div class="sprint-actions" id="divActions" hidden></div>
@@ -232,9 +229,7 @@ function renderQuestion(): void {
 			onValider: () => validerPartage(s),
 		});
 	} else {
-		// « Vérifier » de la barre, présent dès le début (critère 4), délégué à cet écran.
-		setToolbar({ verify: true, home: true, profile: false });
-		deleguerVerification({ ecran: pot.racine, verifier });
+		sheets().querySelector('#divVerifier')!.addEventListener('click', verifier);
 		wirePasser(sheets(), passer); // « Je ne sais pas, montre-moi » (#467)
 	}
 	window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -247,10 +242,9 @@ function surGeste(): void {
 	decision?.widgetTouche();
 }
 
-/** Sortie de l'écran (`resetSessionUI`, ui/navigation.ts, et fin de série) : « Vérifier »
-    rendu à la fiche, écouteur du clavier natif retiré. */
+/** Sortie de l'écran (`resetSessionUI`, ui/navigation.ts, et fin de série) : écouteur du
+    clavier natif retiré. */
 export function leconDivisionCleanup(): void {
-	deleguerVerification(null);
 	oublierClavier();
 }
 
@@ -259,6 +253,17 @@ export function leconDivisionCleanup(): void {
 function viderStatut(): void {
 	const statut = sheets().querySelector('#divStatus');
 	if (statut) statut.textContent = '';
+}
+
+/* Rappel du premier geste : région vidée, puis réécrite un instant après, pour qu'un second
+   « Vérifier » à vide soit relu (un texte identique ne l'est pas). Même motif que
+   `lecon-posee.ts`. Un premier nombre choisi entre-temps l'annule. */
+function annoncerRappel(pot: Potence): void {
+	viderStatut();
+	const statut = sheets().querySelector<HTMLElement>('#divStatus');
+	window.setTimeout(() => {
+		if (statut?.isConnected && !fige && pot.saisie().k === null) statut.textContent = AIDE_PREMIER;
+	}, 50);
 }
 
 /* ---------- Correction (jeu libre) ---------- */
@@ -271,8 +276,7 @@ function verifier(): void {
 	// redit par où commencer, à l'écran et à l'oreille.
 	if (saisie.k === null) {
 		sheets().querySelector('#divAide')?.classList.add('div-aide--rappel');
-		const statut = sheets().querySelector('#divStatus');
-		if (statut) statut.textContent = AIDE_PREMIER;
+		annoncerRappel(potence);
 		potence.viser();
 		return;
 	}
@@ -306,11 +310,8 @@ function verifier(): void {
 	);
 }
 
-/* La question est tranchée (vérifiée ou révélée) : « Vérifier » de la barre rendu à la
-   fiche, rappel du premier geste retiré. */
+/* La question est tranchée (vérifiée ou révélée) : le rappel du premier geste part. */
 function quitterSaisie(): void {
-	deleguerVerification(null);
-	setToolbar({ verify: false, home: true, profile: false });
 	viderStatut();
 	sheets().querySelector('#divAide')?.setAttribute('hidden', '');
 }

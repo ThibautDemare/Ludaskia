@@ -1400,7 +1400,10 @@ trophée est attribué **sans célébration**, au prochain rendu de l'accueil (`
 à l'activation du profil (`core/profiles.ts:absorberTropheesDeReparation`). Une matière
 entièrement exclue n'est pas achevée.
 
-**En attente d'une décision du mainteneur** : le **bilan express** n'est pas filtré à ce jour.
+**Bilans** (décision du 24/12/2026) : l'express et le complet d'une catégorie, composés par
+l'appli, n'ont plus les leçons écartées (boutons retirés si toute la catégorie l'est). Un bilan
+composé par l'enfant ou par l'adulte les garde, comme un bilan envoyé par lien et l'impression
+de la catégorie.
 
 **Rejet écrit** : dans le sélecteur, les lignes CE2 et CM1 d'une même leçon portent des
 boutons de même nom. Écarté : les deux ont le même effet (l'exclusion vaut pour la leçon).

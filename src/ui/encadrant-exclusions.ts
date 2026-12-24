@@ -152,7 +152,7 @@ export function exclusionsHTML(consulte: Profile): SafeHtml {
 		: html`<p class="enc-hint">Toutes les leçons peuvent être proposées.</p>`;
 	return html`<div class="enc-block" id="encExcluBloc">
       <h3 class="enc-h3">Leçons non proposées</h3>
-      <p class="enc-hint">L'application ne propose plus d'elle-même ces leçons à ${consulte.name} (révision, sprint, prochaine leçon, défi du jour). Elles ne comptent plus pour le diplôme de la matière, mais restent dans le catalogue. Une leçon épinglée ou mise au programme reste proposée. Rien n'est effacé.</p>
+      <p class="enc-hint">L'application ne propose plus d'elle-même ces leçons à ${consulte.name} (révision, sprint, bilans express et complet, prochaine leçon, défi du jour). Elles ne comptent plus pour le diplôme de la matière, mais restent dans le catalogue. Une leçon épinglée, mise au programme ou choisie dans un bilan personnalisé reste proposée. Rien n'est effacé.</p>
       ${retourExclusionHTML(consulte)}
       ${liste}
       <button type="button" class="enc-btn-sec enc-exclu-choisir" data-act="exclusion-choisir" aria-expanded="${String(selecteurOuvert)}"${selecteurOuvert ? attribut('aria-controls', 'encExcluSel') : ''}>${selecteurOuvert ? 'Fermer le catalogue' : 'Choisir une leçon'}</button>

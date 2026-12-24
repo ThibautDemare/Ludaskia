@@ -117,7 +117,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			s(
 				'peinture encadrée',
 				'Au musée, nous admirons un **tableau** très ancien.',
-				'Le peintre a signé son **tableau**.',
+				'Ce **tableau** est accroché dans le salon de mamie.',
 			),
 			s(
 				'grille de lignes et de colonnes',
@@ -162,7 +162,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			s(
 				'calcul à faire avec des nombres',
 				'Pose cette **opération** sur ton cahier.',
-				'Vérifie ton **opération** avec la calculatrice.',
+				'Ton **opération** est fausse, refais-la.',
 			),
 			s(
 				'soin fait par un chirurgien pour réparer le corps',
@@ -377,7 +377,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			s(
 				'sortie du ballon par le côté du terrain',
 				"L'arbitre siffle : il y a **touche**.",
-				'Le joueur remet le ballon en jeu après la **touche**.',
+				'Après la **touche**, le joueur relance le jeu à deux mains.',
 			),
 		],
 	},

@@ -1654,8 +1654,9 @@ quarts, multiples de 5), positions d'aiguilles quasi superposées (dont 12 h 00)
 **CM1 (#754) — à la minute près.** `calibrated` (`CONFIG_CE2` / `CONFIG_CM1`, CE2
 byte-identique) ; `labelNiveau` CM1 « Je lis l'heure à la minute près ». Minutes **jamais
 multiples de 5** (sinon l'item serait déjà tirable au CE2), en quatre familles pondérées
-(`genHeureCm1`) : à 1 minute d'un gros trait (30 %), petite aiguille près du chiffre suivant
-(51–58, 20 %), minutes 02–08 à écrire avec leur zéro (10 %), autres (20 %) ; 59 exclue,
+(`genHeureCm1`, tirage sur 80) : à 1 minute d'un gros trait (30/80), petite aiguille près du
+chiffre suivant (51–58, 20/80), minutes 02–08 à écrire avec leur zéro (10/80), autres
+(20/80) ; 59 exclue,
 aiguilles superposées toujours écartées. Distracteurs QCM par priorité
 (`distracteursCm1`) : heure suivante aux mêmes minutes, m ± 1, **chiffre pointé lu comme
 des minutes**, m ± 5. Le cadran affichait déjà les 60 graduations ; au CM1 elles sont

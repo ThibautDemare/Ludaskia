@@ -178,7 +178,10 @@ const MINUTES_PRES_DU_SUIVANT = [51, 52, 53, 54, 56, 57, 58];
 const MINUTES_ZERO = [2, 3, 4, 6, 7, 8];
 const MINUTES_AUTRES = [12, 13, 17, 18, 22, 23, 27, 28, 32, 33, 37, 38, 42, 43, 47, 48];
 
-/* Tire une heure du CM1 : minute jamais multiple de 5, aiguilles jamais superposées. */
+/* Tire une heure du CM1 : minute jamais multiple de 5, aiguilles jamais superposées.
+   Tirage sur 80, pas sur 100 : l'avis pédagogique répartissait 30/20/10/20 % et gardait
+   20 % de multiples de 5, que le critère 2 écarte au CM1 (commentaire daté sur #754). Les
+   quatre familles restantes gardent leurs proportions : 37,5 / 25 / 12,5 / 25 %. */
 function genHeureCm1(): Heure {
 	for (;;) {
 		const r = rnd(1, 80);

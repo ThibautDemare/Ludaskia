@@ -21,7 +21,8 @@ exercices adaptés.
   décompositions, fractions, chiffres romains), **Calcul** (additions, soustractions,
   multiplications et divisions posées), **Calcul mental** (tables, compléments, doubles et
   moitiés, multiples, multiplier par 10/100…, partages), **Grandeurs et mesures**
-  (longueurs, masses, contenances, durées, monnaie, lire l'heure, périmètre),
+  (longueurs, masses, contenances, choix de l'unité, durées, monnaie, lire l'heure,
+  périmètre),
   **Géométrie** (figures planes, cercle, solides, angles, symétrie) et
   **Résolution de problèmes**.
 - **Français** — **Grammaire** (pronom sujet, accord sujet-verbe, classes de

@@ -18,11 +18,29 @@
    - aiguille des heures proportionnelle aux minutes (gérée par le
      rendu SVG) ; on écarte les positions où les deux aiguilles se
      superposent (dont 12 h 00) → lecture ambiguë.
+
+   Au CM1 (#754, avis pedagogue-primaire du 24/12/2026, précisé le même jour sur
+   l'issue) : la leçon est `calibrated`, le CE2 garde son générateur tel quel. Le CM1 lit
+   l'heure À LA MINUTE PRÈS, dans les deux modes, et TOUTES ses minutes sont hors des
+   multiples de 5 : une minute multiple de 5 serait un item du CE2 (critère 2, qui prévaut
+   sur la « majorité » du critère 16). Répartition (les 20 % de multiples de 5 de l'avis
+   reversés au prorata) :
+   - 37,5 % à une minute d'un gros trait (7 h 39, 7 h 41), hors 51 à 59 ;
+   - 25 % de 51 à 58 : la petite aiguille touche presque le chiffre suivant (7 h 56),
+     lire le chiffre le plus proche donne une heure de trop (critère 17) ;
+   - 12,5 % de 02 à 08 : un zéro à écrire (7 h 03) ;
+   - 25 % les autres minutes (2 h 23, 9 h 37).
+   La minute 59 est écartée (aiguille des heures quasi sur le chiffre suivant : lecture
+   incertaine même pour un adulte). Le filtre des aiguilles superposées reste.
+   Distracteurs du QCM CM1 (critère 18), par priorité : l'heure suivante avec les mêmes
+   minutes, la minute du trait voisin (± 1), le chiffre pointé lu comme des minutes (grande
+   aiguille entre le 8 et le 9 lue « 8 minutes »), puis ± 5 minutes.
    ============================================================ */
 import type { Exercise, ExerciseType, ExerciseMode, ModeOption } from '../../core/exercise';
 import { checkAnswer } from '../../core/exercise';
 import { etayageRedige, MODE_QCM_POINT } from '../_shared';
 import type { LessonInput } from '../_shared';
+import { calibrated } from '../../core/level-combinators';
 import { rnd, choice, sample } from '../../core/utils';
 import { renderFigure } from '../../core/figures';
 
@@ -153,11 +171,81 @@ function distracteurs(h: number, m: number): Heure[] {
 	return out;
 }
 
-function genExercise(mode?: ExerciseMode): Exercise {
-	const { h, m } = genHeure();
+/* ---------- CM1 (#754) : la minute près ---------- */
+
+const MINUTES_BORD = [1, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 29, 31, 34, 36, 39, 41, 44, 46, 49];
+const MINUTES_PRES_DU_SUIVANT = [51, 52, 53, 54, 56, 57, 58];
+const MINUTES_ZERO = [2, 3, 4, 6, 7, 8];
+const MINUTES_AUTRES = [12, 13, 17, 18, 22, 23, 27, 28, 32, 33, 37, 38, 42, 43, 47, 48];
+
+/* Tire une heure du CM1 : minute jamais multiple de 5, aiguilles jamais superposées. */
+function genHeureCm1(): Heure {
+	for (;;) {
+		const r = rnd(1, 80);
+		const m = choice(
+			r <= 30
+				? MINUTES_BORD
+				: r <= 50
+					? MINUTES_PRES_DU_SUIVANT
+					: r <= 60
+						? MINUTES_ZERO
+						: MINUTES_AUTRES,
+		);
+		const h = rnd(1, 12);
+		if (ecartAiguilles(h, m) >= 12) return { h, m };
+	}
+}
+
+/* Distracteurs du CM1 (critère 18), dans l'ordre de priorité de l'avis : heure suivante,
+   trait voisin (± 1, dans un sens tiré au hasard), chiffre pointé lu comme des minutes,
+   puis ± 5. On garde les trois premiers valides et distincts : l'heure suivante et le
+   trait voisin sont donc toujours là, le chiffre pointé dès que la grande aiguille a
+   dépassé le 1. */
+function distracteursCm1(h: number, m: number): Heure[] {
+	const wrapH = (x: number) => ((x - 1 + 12) % 12) + 1;
+	const sens = rnd(0, 1) === 0 ? 1 : -1;
+	const pointe = Math.floor(m / 5);
+	const cands: Heure[] = [
+		{ h: wrapH(h + 1), m },
+		{ h, m: m + sens },
+		...(pointe >= 1 ? [{ h, m: pointe }] : []),
+		{ h, m: m - sens },
+		{ h, m: m + 5 },
+		{ h, m: m - 5 },
+		{ h: wrapH(h - 1), m },
+	];
+	const seen = new Set([fmtHeure(h, m)]);
+	const out: Heure[] = [];
+	for (const c of cands) {
+		if (c.m < 0 || c.m > 59) continue;
+		const key = fmtHeure(c.h, c.m);
+		if (seen.has(key)) continue;
+		seen.add(key);
+		out.push(c);
+		if (out.length === 3) break;
+	}
+	return out;
+}
+
+/* Paramètres d'un niveau : le tirage de l'heure et celui des trois distracteurs. Le CE2
+   pioche 3 distracteurs parmi ses erreurs classiques ; le CM1 garde les trois premiers de
+   sa liste de priorité (aucune pioche). */
+interface ConfigHeure {
+	heure: () => Heure;
+	trois: (h: number, m: number) => Heure[];
+}
+
+const CONFIG_CE2: ConfigHeure = {
+	heure: genHeure,
+	trois: (h, m) => sample(distracteurs(h, m), 3),
+};
+const CONFIG_CM1: ConfigHeure = { heure: genHeureCm1, trois: distracteursCm1 };
+
+function genExercise(config: ConfigHeure, mode?: ExerciseMode): Exercise {
+	const { h, m } = config.heure();
 	const figure = renderFigure({ kind: 'horloge', heures: h, minutes: m });
 	if (mode === 'qcm') {
-		const opts = [{ h, m }, ...sample(distracteurs(h, m), 3)];
+		const opts = [{ h, m }, ...config.trois(h, m)];
 		const choices = sample(opts, opts.length).map((o) => fmtHeure(o.h, o.m));
 		return {
 			type: 'qcm',
@@ -177,11 +265,11 @@ function genExercise(mode?: ExerciseMode): Exercise {
 	};
 }
 
-export function heureType(): ExerciseType {
+export function heureType(config: ConfigHeure = CONFIG_CE2): ExerciseType {
 	return {
 		modes: MODES,
 		consigne: "Lis l'heure sur l'horloge, en heures et minutes.", // #777, critère 4
-		generate: (opts) => genExercise(opts?.mode),
+		generate: (opts) => genExercise(config, opts?.mode),
 		check: (exercise, input) => checkAnswer(exercise, input),
 	};
 }
@@ -190,8 +278,10 @@ export const HEURE_LESSONS: LessonInput[] = [
 	{
 		id: 'mes-lecture-heure',
 		label: "Je lis l'heure",
-		motsCles: ['lire', 'horloge', 'pendule', 'aiguilles'],
-		exerciseType: heureType(),
+		// Au CM1, la lecture se fait à la minute près (#754) : le libellé le dit.
+		labelNiveau: { ce2: "Je lis l'heure", cm1: "Je lis l'heure à la minute près" },
+		motsCles: ['lire', 'horloge', 'pendule', 'aiguilles', 'minutes'],
+		exerciseType: calibrated<ConfigHeure>({ ce2: CONFIG_CE2, cm1: CONFIG_CM1 }, heureType),
 		// « Le chiffre qu'elle vient de DÉPASSER » : la petite aiguille est presque toujours
 		// entre deux chiffres, et lire le plus proche donne une heure de trop dès la demie.
 		// Le comptage de 5 en 5 est ensuite la seule façon de lire les minutes sans les
@@ -205,6 +295,19 @@ export const HEURE_LESSONS: LessonInput[] = [
 					'Regarde la grande aiguille et compte de 5 en 5 depuis le 12.',
 					'La grande sur le 9 : 5, 10, 15, 20, 25, 30, 35, 40, 45. Il est donc 5 h 45.',
 				],
+			),
+			// CM1 (#754) : l'exemple du CE2 tombe sur un chiffre (5 h 45), or aucune minute du
+			// CM1 n'est un multiple de 5. L'exemple est posé dès le premier pas ; le dernier
+			// pas vise l'erreur de l'heure suivante (7 h 56 lu 8 h 56).
+			etayageRedige(
+				"Lire l'heure à la minute près",
+				"La grande aiguille avance de 5 minutes d'un chiffre au suivant, et d'une minute à chaque petit trait.",
+				[
+					'Exemple : la petite aiguille a dépassé le 7, et la grande est 4 petits traits après le 7.',
+					"Compte de 5 en 5 jusqu'au 7, puis ajoute les petits traits un par un : 35, puis 36, 37, 38, 39. Il est 7 h 39.",
+					"Quand la grande aiguille approche du 12, la petite touche presque le chiffre suivant sans l'avoir atteint : il est 7 h 56, pas 8 h 56.",
+				],
+				'cm1',
 			),
 		],
 	},

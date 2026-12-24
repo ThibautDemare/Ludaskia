@@ -86,10 +86,13 @@ import {
 	renderSymJuger,
 	renderSymMiroir,
 	renderSymImage,
+	renderSymAxes,
 	type SymShape,
 	type SymAxis,
 	type SymMotif,
 	type SymTransform,
+	type FormeAxes,
+	type TraitAxes,
 } from './symetrie';
 import { renderAngle, renderAnglePair, renderAngleNomme, type AngleSpec } from './angles';
 import { renderGroupes } from './groupes';
@@ -104,7 +107,15 @@ import {
     pour chaque nouvelle figure. */
 export type FigureSpec =
 	| { kind: 'horloge'; heures: number; minutes: number }
-	| { kind: 'polygoneCote'; points: Array<[number, number]>; labels: string[] }
+	// Options de codage (#754, CM1) : absentes au CE2, voir `PolygoneCoteOptions`.
+	| {
+			kind: 'polygoneCote';
+			points: Array<[number, number]>;
+			labels: string[];
+			marques?: number[];
+			anglesDroits?: number[];
+			desc?: string;
+	  }
 	| {
 			kind: 'quadrillage';
 			cols: number;
@@ -127,7 +138,7 @@ export type FigureSpec =
 			parallelisme?: boolean;
 	  }
 	| { kind: 'sceneFigures'; cells: Array<{ shape: PlaneShape; rotation?: number }> }
-	| { kind: 'cercle'; segment?: 'rayon' | 'diametre'; label?: string }
+	| { kind: 'cercle'; segment?: 'rayon' | 'diametre'; label?: string; centre?: string }
 	| { kind: 'solide'; solid: Solid; orient?: SolidOrient }
 	| { kind: 'groupes'; paniers: number; total: number }
 	| { kind: 'fractionBarre'; num: number; den: number }
@@ -150,6 +161,7 @@ export type FigureSpec =
 	| { kind: 'symJuger'; shape: SymShape; axis?: SymAxis }
 	| { kind: 'symMiroir'; motif: SymMotif; axis: 'v' | 'h' }
 	| { kind: 'symImage'; motif: SymMotif; axis: 'v' | 'h'; t: SymTransform }
+	| { kind: 'symAxes'; forme: FormeAxes; rotation: number; trait?: TraitAxes }
 	| { kind: 'angle'; opening: number; bisector: number }
 	| { kind: 'anglePair'; a: AngleSpec; b: AngleSpec; labels?: [string, string] }
 	| { kind: 'angleNomme'; spec: AngleSpec; points: [string, string, string] }
@@ -195,7 +207,11 @@ function renderFigureSvg(spec: FigureSpec): string {
 		case 'horloge':
 			return renderHorloge(spec.heures, spec.minutes);
 		case 'polygoneCote':
-			return renderPolygoneCote(spec.points, spec.labels);
+			return renderPolygoneCote(spec.points, spec.labels, {
+				marques: spec.marques,
+				anglesDroits: spec.anglesDroits,
+				desc: spec.desc,
+			});
 		case 'quadrillage':
 			return renderQuadrillage(spec.cols, spec.rows, spec.cells, spec.mode);
 		case 'quadrillagePaire':
@@ -205,7 +221,7 @@ function renderFigureSvg(spec: FigureSpec): string {
 		case 'sceneFigures':
 			return renderSceneFigures(spec.cells);
 		case 'cercle':
-			return renderCercle(spec.segment, spec.label);
+			return renderCercle(spec.segment, spec.label, spec.centre);
 		case 'solide':
 			return renderSolide(spec.solid, spec.orient);
 		case 'groupes':
@@ -241,6 +257,8 @@ function renderFigureSvg(spec: FigureSpec): string {
 			return renderSymMiroir(spec.motif, spec.axis);
 		case 'symImage':
 			return renderSymImage(spec.motif, spec.axis, spec.t);
+		case 'symAxes':
+			return renderSymAxes(spec.forme, spec.rotation, spec.trait);
 		case 'angle':
 			return renderAngle(spec.opening, spec.bisector);
 		case 'anglePair':

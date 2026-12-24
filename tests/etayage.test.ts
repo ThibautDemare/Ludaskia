@@ -355,10 +355,9 @@ describe('leconPrerequise — la précédente de sa catégorie, dans l’ordre d
 		const masses = lecon('mes-masses');
 		expect(masses.levels).toContain('ce2');
 		expect(masses.levels).toContain('cm1');
-		// Au CE2, la lecture de l'heure s'intercale entre longueurs et masses ; elle est
-		// CE2-only, donc au CM1 la précédente redevient les longueurs.
+		// Au CE2, la lecture de l'heure s'intercale entre longueurs et masses ; au CM1 (#754),
+		// elle vient après les contenances, donc la précédente redevient les longueurs.
 		expect(leconPrerequise(masses, 'ce2')?.id).toBe('mes-lecture-heure');
-		expect(lecon('mes-lecture-heure').levels).not.toContain('cm1');
 		expect(leconPrerequise(masses, 'cm1')?.id).toBe('mes-longueurs');
 		// Et les longueurs ouvrent la catégorie aux deux niveaux.
 		expect(leconPrerequise(lecon('mes-longueurs'), 'ce2')).toBeUndefined();

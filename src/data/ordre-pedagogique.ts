@@ -69,6 +69,9 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'num-situer-10000',
 			'math-multiples-25',
 			'mes-contenances',
+			// Choisir l'unité (#754) : juste après les trois grandeurs (longueurs, masses,
+			// contenances), dont elle mélange les unités dans une même série.
+			'mes-choisir-unite',
 			'geo-solides-reconnaitre',
 			'num-decompose-10000',
 			// « Je range les nombres » (#448) : 3ᵉ pilier du paragraphe programme
@@ -199,6 +202,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// (juger le codage : angle droit, côtés égaux), placée APRÈS triangles ET
 			// quadrilatères (elle réinvestit leurs propriétés), avant les solides.
 			'geo-cm1-figures-proprietes',
+			// Symétrie et cercle rouverts au CM1 (#754) : après la synthèse des figures planes,
+			// car compter les axes d'un rectangle ou d'un losange réinvestit leurs propriétés.
+			'geo-symetrie-axiale',
+			'geom-cercle',
 			'geo-cm1-solides',
 			'geo-cm1-polyedre',
 			'geo-cm1-solides-comptage',
@@ -256,7 +263,13 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'mes-longueurs',
 			'mes-masses',
 			'mes-contenances',
+			// Rouvertes au CM1 (#754) : choisir l'unité juste après les trois grandeurs ; lire
+			// l'heure à la minute près avant les durées (h ↔ min) et la durée écoulée qui la
+			// réinvestit ; calculer un côté à partir du périmètre avant l'aire.
+			'mes-choisir-unite',
+			'mes-lecture-heure',
 			'mes-durees',
+			'mes-perimetre-cotes',
 			// Aire et périmètre (#253) : 100 % comptage sur quadrillage (aire en carreaux,
 			// périmètre en côtés). Réinvestit le périmètre sur quadrillage du CE2 ; indépendant
 			// des conversions/décimaux. Placé dans le cluster mesures, avant le capstone durée.
@@ -581,8 +594,8 @@ export const PREREQUIS: Record<string, readonly ExigencePrerequis[]> = {
 	// compte le périmètre en côtés de carreaux sur quadrillage : c'est donc la leçon CE2
 	// sur quadrillage qui est le prérequis, et non celle qui additionne des côtés notés.
 	'mes-aire-perimetre': ['mes-perimetre-quadrillage'],
-	// La leçon ne réenseigne pas la lecture de l'heure.
-	'mes-duree-ecoulee': ['mes-lecture-heure'],
+	// `mes-duree-ecoulee` → `mes-lecture-heure` retiré (#754) : la lecture de l'heure est
+	// rouverte au CM1, l'ordre pédagogique de la classe la place avant la durée écoulée.
 	// Le geste -s/-e doit être automatisé avant les cas étendus ; l'irrégulier reste un
 	// chantier CM1, pas un prérequis.
 	'fr-accords-cm1': ['fr-accords-reguliers'],

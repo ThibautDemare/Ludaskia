@@ -20,12 +20,34 @@
    - quadrillage : figure ≤ 6×6, périmètre 8–20 côtés ; on surligne le
      contour et on compte des CÔTÉS de carreaux (pas des cases → aire) ;
    - formules : carré côté 2–12, rectangle L≠l avec L+l ≤ 30.
+
+   `mes-perimetre-cotes` au CM1 (#754, avis pedagogue-primaire du 24/12/2026) : la leçon
+   est `calibrated`, le CE2 garde son générateur tel quel (même tirage, graine par graine).
+   Le CM1 pose cinq familles, toutes en longueurs ENTIÈRES et en cm seulement (critère 7),
+   sans quadrillage ni formule nommée (critères 20, 21) :
+   - 25 % le côté manquant d'un polygone de 4 ou 5 côtés, les autres cotés, le côté
+     cherché marqué « ? » (problème inverse, critère 5) ;
+   - 25 % la largeur d'un rectangle dont on donne le périmètre et la longueur (critère 5),
+     sans figure : c'est le raisonnement sur les deux longueurs et les deux largeurs qui
+     est en jeu ;
+   - 25 % une figure en L dont un côté horizontal et un côté vertical ne sont pas cotés,
+     angles droits codés et dits (critère 6) ;
+   - 15 % une figure à côtés égaux codés par de petits traits, dont des côtés non cotés
+     (critère 6) ;
+   - 10 % la même figure codée, périmètre donné, un côté égal marqué « ? » à trouver.
+     L'avis proposait ici « le côté d'un carré ou d'un triangle équilatéral dont on donne
+     le périmètre » ; il n'est pas retenu : sans aucune cote numérique sur la figure, la
+     longueur du côté ne se lit plus à l'échelle du dessin, que le critère 21 impose.
+   Toute figure est DESSINÉE À L'ÉCHELLE (sommets construits depuis les longueurs, côtés
+   obliques tirés de triplets pythagoriciens ou de deux triangles), pour qu'aucune cote ne
+   contredise le dessin (critère 21).
    ============================================================ */
-import type { Exercise, ExerciseType, GenerateOpts } from '../../core/exercise';
+import type { ConsigneFiche, Exercise, ExerciseType, GenerateOpts } from '../../core/exercise';
 import { etayageRedige, type LessonInput } from '../_shared';
 import { checkNumerique } from '../../core/check-helpers';
+import { calibrated, consigneParNiveau } from '../../core/level-combinators';
 import { renderFigure, boundaryEdges } from '../../core/figures';
-import { rnd } from '../../core/utils';
+import { choice, rnd } from '../../core/utils';
 
 type Pt = [number, number];
 
@@ -89,6 +111,425 @@ function cotesFact(): Exercise {
 		answer: String(f.perim),
 		figure: renderFigure({ kind: 'polygoneCote', points: f.points, labels: f.labels }),
 	};
+}
+
+/* ---------- Sous-objectif 1 au CM1 (#754) : côtés à déduire, problème inverse ---------- */
+
+/* Une figure cotée du CM1 : sommets (repère maths), cotes et codage. La cote
+   « ? » désigne le côté cherché ; une cote vide, un côté à déduire. */
+interface FigureCm1 {
+	points: Pt[];
+	labels: string[];
+	marques?: number[];
+	anglesDroits?: number[];
+}
+
+const COTE_MIN = 5;
+const COTE_MAX = 30;
+const PERIM_MAX_INVERSE = 120;
+
+/* Triplets pythagoriciens (écart horizontal, écart vertical, côté oblique) : un côté
+   oblique ENTIER dessiné à l'échelle. Les deux orientations de chaque triplet. */
+const TRIPLETS: Array<[number, number, number]> = [
+	[3, 4, 5],
+	[4, 3, 5],
+	[6, 8, 10],
+	[8, 6, 10],
+	[5, 12, 13],
+	[12, 5, 13],
+	[9, 12, 15],
+	[12, 9, 15],
+	[8, 15, 17],
+	[15, 8, 17],
+	[12, 16, 20],
+	[16, 12, 20],
+	[15, 20, 25],
+	[20, 15, 25],
+	[7, 24, 25],
+	[24, 7, 25],
+];
+
+const dansPlage = (c: number): boolean => c >= COTE_MIN && c <= COTE_MAX;
+const somme = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
+
+/* Longueurs réelles des côtés d'un polygone, à partir de ses sommets. */
+function longueurs(points: Pt[]): number[] {
+	return points.map((a, i) => {
+		const b = points[(i + 1) % points.length];
+		return Math.hypot(b[0] - a[0], b[1] - a[1]);
+	});
+}
+
+/* Encombrement raisonnable (pas de figure en lame de couteau, illisible à 200 px). */
+function proportionne(points: Pt[], rapportMax = 3): boolean {
+	const xs = points.map((p) => p[0]);
+	const ys = points.map((p) => p[1]);
+	const w = Math.max(...xs) - Math.min(...xs);
+	const h = Math.max(...ys) - Math.min(...ys);
+	return Math.max(w, h) / Math.min(w, h) <= rapportMax;
+}
+
+/* Polygones à côtés ENTIERS du problème inverse « côté manquant » (4 ou 5 côtés), un
+   gabarit tiré au hasard, rejeté tant qu'une contrainte n'est pas tenue. */
+function polygoneEntier(): { points: Pt[]; cotes: number[] } {
+	for (;;) {
+		const g = rnd(1, 5);
+		let points: Pt[];
+		let cotes: number[];
+		if (g === 1) {
+			// Trapèze rectangle : base B, côté vertical dy, côté oblique du triplet.
+			const [dx, dy, hyp] = choice(TRIPLETS);
+			const B = rnd(dx + COTE_MIN, COTE_MAX);
+			points = [
+				[0, 0],
+				[B, 0],
+				[B - dx, dy],
+				[0, dy],
+			];
+			cotes = [B, hyp, B - dx, dy];
+		} else if (g === 2) {
+			// Trapèze isocèle : deux côtés obliques égaux.
+			const [dx, dy, hyp] = choice(TRIPLETS);
+			if (2 * dx + COTE_MIN > COTE_MAX) continue;
+			const B = rnd(2 * dx + COTE_MIN, COTE_MAX);
+			points = [
+				[0, 0],
+				[B, 0],
+				[B - dx, dy],
+				[dx, dy],
+			];
+			cotes = [B, hyp, B - 2 * dx, hyp];
+		} else if (g === 3) {
+			// Quadrilatère quelconque : deux triangles de part et d'autre d'une diagonale.
+			const [a, b, c, d] = [rnd(6, 24), rnd(6, 24), rnd(6, 24), rnd(6, 24)];
+			const lo = Math.max(Math.abs(a - b), Math.abs(c - d)) + 2;
+			const hi = Math.min(a + b, c + d) - 2;
+			if (hi <= lo) continue;
+			const e = lo + (hi - lo) * (0.3 + 0.4 * (rnd(0, 100) / 100));
+			const xb = (a * a - b * b + e * e) / (2 * e);
+			const yb = Math.sqrt(a * a - xb * xb);
+			const xd = (d * d - c * c + e * e) / (2 * e);
+			const yd = -Math.sqrt(d * d - xd * xd);
+			// Convexe : la diagonale BD coupe AC strictement entre A et C.
+			const xi = xb + ((xd - xb) * yb) / (yb - yd);
+			if (!(yb >= 3 && -yd >= 3 && xi > 0.15 * e && xi < 0.85 * e)) continue;
+			points = [
+				[0, 0],
+				[xb, yb],
+				[e, 0],
+				[xd, yd],
+			];
+			cotes = [a, b, c, d];
+		} else if (g === 4) {
+			// Maison : un rectangle surmonté d'un toit à deux pentes égales.
+			const w = rnd(8, 24);
+			const h = rnd(COTE_MIN, 20);
+			const t = rnd(Math.floor(w / 2) + 2, Math.min(COTE_MAX, w + 4));
+			const toit = Math.sqrt(t * t - (w / 2) * (w / 2));
+			points = [
+				[0, 0],
+				[w, 0],
+				[w, h],
+				[w / 2, h + toit],
+				[0, h],
+			];
+			cotes = [w, h, t, t, h];
+		} else {
+			// Rectangle dont un coin est coupé en biais (côté du triplet).
+			const [dx, dy, hyp] = choice(TRIPLETS);
+			const W = rnd(dx + COTE_MIN, COTE_MAX);
+			const H = rnd(dy + COTE_MIN, COTE_MAX);
+			points = [
+				[0, 0],
+				[W, 0],
+				[W, H - dy],
+				[W - dx, H],
+				[0, H],
+			];
+			cotes = [W, H - dy, hyp, W - dx, H];
+		}
+		if (!cotes.every(dansPlage)) continue;
+		// Garde-fou : la figure dessinée a bien les longueurs écrites sur ses côtés.
+		if (longueurs(points).some((l, i) => Math.abs(l - cotes[i]) > 1e-6)) continue;
+		if (somme(cotes) > PERIM_MAX_INVERSE || !proportionne(points)) continue;
+		return { points, cotes };
+	}
+}
+
+const DESC_INCONNU = 'Figure cotée : le côté marqué « ? » est à trouver.';
+const DESC_A_DEDUIRE = 'Figure cotée : certains côtés ne portent pas leur mesure.';
+const QUESTION_EGAUX = 'Les côtés marqués de la même façon ont la même longueur.';
+
+function figureCm1(f: FigureCm1, desc: string) {
+	return renderFigure({
+		kind: 'polygoneCote',
+		points: f.points,
+		labels: f.labels,
+		...(f.marques ? { marques: f.marques } : {}),
+		...(f.anglesDroits ? { anglesDroits: f.anglesDroits } : {}),
+		desc,
+	});
+}
+
+/* Côté manquant d'un polygone dont les autres côtés sont cotés (critère 5). */
+function coteManquant(): Exercise {
+	const { points, cotes } = polygoneEntier();
+	const k = rnd(0, cotes.length - 1);
+	const labels = cotes.map((c, i) => (i === k ? '?' : String(c)));
+	return {
+		type: 'text',
+		question: `Le périmètre de cette figure est ${somme(cotes)} cm. Combien mesure le côté marqué « ? » ? @ cm`,
+		answer: String(cotes[k]),
+		figure: figureCm1({ points, labels }, DESC_INCONNU),
+	};
+}
+
+/* Largeur d'un rectangle, périmètre et longueur donnés (critère 5). */
+function largeurRectangle(): Exercise {
+	for (;;) {
+		const L = rnd(8, 45);
+		const l = rnd(3, Math.min(30, L - 1));
+		if (2 * (L + l) > 150) continue;
+		return {
+			type: 'text',
+			question: `Un rectangle a un périmètre de ${2 * (L + l)} cm. Sa longueur est ${L} cm. Quelle est sa largeur ? @ cm`,
+			answer: String(l),
+		};
+	}
+}
+
+/* Figure en L : un côté horizontal et un côté vertical non cotés, à déduire (critère 6).
+   Encoche de 3 au moins dans chaque sens ; la figure est parfois retournée, pour que
+   l'encoche ne soit pas toujours en haut à droite. */
+function figureEnLCm1(): Exercise {
+	const W = rnd(8, 20);
+	const H = rnd(6, 15);
+	const cw = rnd(3, W - 3);
+	const ch = rnd(3, H - 3);
+	const sx = rnd(0, 1) === 1;
+	const sy = rnd(0, 1) === 1;
+	const pose = ([x, y]: Pt): Pt => [sx ? W - x : x, sy ? H - y : y];
+	const points: Pt[] = (
+		[
+			[0, 0],
+			[W, 0],
+			[W, H - ch],
+			[W - cw, H - ch],
+			[W - cw, H],
+			[0, H],
+		] as Pt[]
+	).map(pose);
+	const cotes = [W, H - ch, cw, ch, W - cw, H];
+	const cacheH = choice([0, 2, 4]); // côtés horizontaux : 0, 2, 4
+	const cacheV = choice([1, 3, 5]); // côtés verticaux : 1, 3, 5
+	const labels = cotes.map((c, i) => (i === cacheH || i === cacheV ? '' : String(c)));
+	return {
+		type: 'text',
+		question: 'Tous les angles de cette figure sont droits. Quel est son périmètre ? @ cm',
+		answer: String(2 * (W + H)),
+		figure: figureCm1({ points, labels, anglesDroits: [0, 1, 2, 3, 4, 5] }, DESC_A_DEDUIRE),
+	};
+}
+
+/* Figures à côtés égaux codés (critère 6). Chaque gabarit rend ses sommets, la longueur
+   de chaque côté et le nombre de traits de chaque côté (0 = pas de marque) ; `cotes`
+   dit quels côtés portent leur mesure. Côtés de 4 à 30. */
+interface FigureCodee {
+	points: Pt[];
+	longueurs: number[];
+	marques: number[];
+	anglesDroits?: number[];
+	/** Côtés cotés en direct (au moins un de chaque famille de traits). */
+	cotes: number[];
+	/** Côté marqué « ? » au problème inverse (un côté égal à un côté coté). */
+	inconnu: number;
+}
+
+function figureCodee(): FigureCodee {
+	for (;;) {
+		const g = rnd(1, 7);
+		if (g === 1) {
+			// Triangle isocèle : base b, deux côtés égaux s.
+			const b = rnd(4, 24);
+			const s = rnd(Math.floor(b / 2) + 2, COTE_MAX);
+			const h = Math.sqrt(s * s - (b / 2) * (b / 2));
+			const points: Pt[] = [
+				[0, 0],
+				[b, 0],
+				[b / 2, h],
+			];
+			if (!proportionne(points)) continue;
+			const leg = choice([1, 2]);
+			return {
+				points,
+				longueurs: [b, s, s],
+				marques: [0, 1, 1],
+				cotes: [0, leg],
+				inconnu: leg,
+			};
+		}
+		if (g === 2) {
+			// Losange : quatre côtés égaux, diagonales franchement inégales.
+			const s = rnd(4, COTE_MAX);
+			const a = (rnd(26, 36) * Math.PI) / 180; // demi-angle au sommet de gauche
+			const p = s * Math.cos(a);
+			const q = s * Math.sin(a);
+			const points: Pt[] = [
+				[0, q],
+				[p, 0],
+				[0, -q],
+				[-p, 0],
+			];
+			const k = rnd(0, 3);
+			return { points, longueurs: [s, s, s, s], marques: [1, 1, 1, 1], cotes: [k], inconnu: -1 };
+		}
+		if (g === 3) {
+			// Cerf-volant : deux côtés égaux en haut, deux autres égaux en bas.
+			const a = rnd(5, 20);
+			const b = rnd(a + 3, COTE_MAX);
+			// Demi-largeur au moins la moitié du petit côté, et rapport plus serré que pour les
+			// autres figures : un cerf-volant étroit serre ses marques et ses cotes au tirage
+			// papier (aperçu imprimé du 24/12/2026).
+			const h = rnd(Math.max(3, Math.ceil(a / 2)), a - 1) * 0.9;
+			const points: Pt[] = [
+				[0, Math.sqrt(a * a - h * h)],
+				[h, 0],
+				[0, -Math.sqrt(b * b - h * h)],
+				[-h, 0],
+			];
+			if (!proportionne(points, 2.2)) continue;
+			return {
+				points,
+				longueurs: [a, b, b, a],
+				marques: [1, 2, 2, 1],
+				cotes: [choice([0, 3]), choice([1, 2])],
+				inconnu: 1,
+			};
+		}
+		if (g === 4) {
+			// Trapèze isocèle : deux côtés obliques égaux (triplet).
+			const [dx, dy, hyp] = choice(TRIPLETS);
+			if (COTE_MAX - 2 * dx < 4) continue;
+			const T = rnd(4, COTE_MAX - 2 * dx);
+			const B = T + 2 * dx;
+			if (B > COTE_MAX || hyp > COTE_MAX) continue;
+			const points: Pt[] = [
+				[0, 0],
+				[B, 0],
+				[B - dx, dy],
+				[dx, dy],
+			];
+			if (!proportionne(points)) continue;
+			const leg = choice([1, 3]);
+			return {
+				points,
+				longueurs: [B, hyp, T, hyp],
+				marques: [0, 1, 0, 1],
+				cotes: [0, 2, leg],
+				inconnu: leg,
+			};
+		}
+		if (g === 5) {
+			// Rectangle : deux longueurs (un trait), deux largeurs (deux traits).
+			const L = rnd(8, COTE_MAX);
+			const l = rnd(4, L - 2);
+			const points: Pt[] = [
+				[0, 0],
+				[L, 0],
+				[L, l],
+				[0, l],
+			];
+			if (!proportionne(points)) continue;
+			return {
+				points,
+				longueurs: [L, l, L, l],
+				marques: [1, 2, 1, 2],
+				anglesDroits: [0, 1, 2, 3],
+				cotes: [choice([0, 2]), choice([1, 3])],
+				inconnu: -1,
+			};
+		}
+		if (g === 6) {
+			// Triangle équilatéral.
+			const s = rnd(4, COTE_MAX);
+			const points: Pt[] = [
+				[0, 0],
+				[s, 0],
+				[s / 2, (s * Math.sqrt(3)) / 2],
+			];
+			return { points, longueurs: [s, s, s], marques: [1, 1, 1], cotes: [rnd(0, 2)], inconnu: -1 };
+		}
+		// Carré.
+		const s = rnd(4, COTE_MAX);
+		const points: Pt[] = [
+			[0, 0],
+			[s, 0],
+			[s, s],
+			[0, s],
+		];
+		return {
+			points,
+			longueurs: [s, s, s, s],
+			marques: [1, 1, 1, 1],
+			anglesDroits: [0, 1, 2, 3],
+			cotes: [rnd(0, 3)],
+			inconnu: -1,
+		};
+	}
+}
+
+/* Périmètre d'une figure à côtés égaux codés, des côtés non cotés à déduire (critère 6). */
+function cotesEgauxDirect(): Exercise {
+	const f = figureCodee();
+	const labels = f.longueurs.map((c, i) => (f.cotes.includes(i) ? String(c) : ''));
+	const perim = somme(f.longueurs);
+	return {
+		type: 'text',
+		question: `${QUESTION_EGAUX} Quel est le périmètre ? @ cm`,
+		answer: String(perim),
+		figure: figureCm1(
+			{ points: f.points, labels, marques: f.marques, anglesDroits: f.anglesDroits },
+			DESC_A_DEDUIRE,
+		),
+	};
+}
+
+/* Même codage, périmètre donné : le côté égal marqué « ? » est à trouver. Seules les
+   figures qui gardent une cote numérique sur un côté DIFFÉRENT de l'inconnu s'y prêtent
+   (isocèle, trapèze isocèle, cerf-volant) : la longueur cherchée n'est alors écrite nulle
+   part, et la figure reste lisible à l'échelle. */
+function cotesEgauxInverse(): Exercise {
+	for (;;) {
+		const f = figureCodee();
+		if (f.inconnu < 0) continue;
+		const perim = somme(f.longueurs);
+		if (perim > PERIM_MAX_INVERSE) continue;
+		// Cotes : celles du direct, moins le côté de l'inconnu et tout côté de sa famille.
+		const famille = f.marques[f.inconnu];
+		const labels = f.longueurs.map((c, i) => {
+			if (i === f.inconnu) return '?';
+			if (f.marques[i] === famille) return '';
+			return f.cotes.includes(i) || f.marques[i] === 0 ? String(c) : '';
+		});
+		return {
+			type: 'text',
+			question: `${QUESTION_EGAUX} Le périmètre de cette figure est ${perim} cm. Combien mesure le côté marqué « ? » ? @ cm`,
+			answer: String(f.longueurs[f.inconnu]),
+			figure: figureCm1(
+				{ points: f.points, labels, marques: f.marques, anglesDroits: f.anglesDroits },
+				DESC_INCONNU,
+			),
+		};
+	}
+}
+
+function cotesFactCm1(): Exercise {
+	const r = rnd(1, 100);
+	if (r <= 25) return coteManquant();
+	if (r <= 50) return largeurRectangle();
+	if (r <= 75) return figureEnLCm1();
+	if (r <= 90) return cotesEgauxDirect();
+	return cotesEgauxInverse();
 }
 
 /* ---------- Sous-objectif 2 : contour sur quadrillage ---------- */
@@ -156,7 +597,7 @@ function formuleFact(): Exercise {
 
 /* ---------- Fabrique + descripteurs ---------- */
 
-function perimetreType(genFact: () => Exercise, consigne: string): ExerciseType {
+function perimetreType(genFact: () => Exercise, consigne: ConsigneFiche): ExerciseType {
 	return {
 		consigne, // #777, critère 4 : consigne de fiche, propre à la leçon
 		generate(_opts?: GenerateOpts): Exercise {
@@ -169,9 +610,24 @@ function perimetreType(genFact: () => Exercise, consigne: string): ExerciseType 
 export const PERIMETRE_LESSONS: LessonInput[] = [
 	{
 		id: 'mes-perimetre-cotes',
-		label: 'Je calcule le périmètre',
-		motsCles: ['calculer', "tour d'une figure", 'addition des côtés'],
-		exerciseType: perimetreType(cotesFact, 'Calcule le périmètre de la figure, en centimètres.'),
+		// Libellé de base NEUTRE (contrat de `LessonDef.labelNiveau`) : juste aux deux niveaux,
+		// pour les écrans sans niveau. Au CM1, la leçon fait aussi trouver un côté à partir du
+		// périmètre (#754) : « Je calcule le périmètre » n'y dirait que la moitié de la tâche.
+		label: 'Je calcule avec le périmètre',
+		labelNiveau: {
+			ce2: 'Je calcule le périmètre',
+			cm1: 'Je calcule un périmètre ou un côté',
+		},
+		motsCles: ['calculer', "tour d'une figure", 'addition des côtés', 'côté manquant'],
+		exerciseType: calibrated<'ce2' | 'cm1'>({ ce2: 'ce2', cm1: 'cm1' }, (niveau) =>
+			perimetreType(
+				niveau === 'cm1' ? cotesFactCm1 : cotesFact,
+				consigneParNiveau({
+					ce2: 'Calcule le périmètre de la figure, en centimètres.',
+					cm1: 'Trouve la longueur demandée, en centimètres.',
+				}),
+			),
+		),
 		// Les trois leçons de périmètre partagent la même idée-force (le TOUR) et diffèrent
 		// par le geste : additionner les côtés notés, compter des côtés de carreaux, ou
 		// utiliser la régularité du rectangle. Trois entrées distinctes, donc, et non une
@@ -185,6 +641,18 @@ export const PERIMETRE_LESSONS: LessonInput[] = [
 					'Note chaque longueur au passage, une par côté.',
 					'Additionne-les toutes : 5 + 3 + 5 + 3 = 16 cm.',
 				],
+			),
+			// CM1 (#754) : la tâche nouvelle est le problème inverse (périmètre donné, un côté
+			// à trouver), que l'entrée CE2 ne montre pas. L'exemple est posé dès le premier pas.
+			etayageRedige(
+				'Le périmètre et le côté qui manque',
+				"Le périmètre, c'est la somme de tous les côtés : quand on le connaît, on retrouve le côté qui manque.",
+				[
+					'Exemple : le périmètre vaut 20 cm, et les autres côtés mesurent 6 cm, 5 cm et 4 cm.',
+					'Additionne les côtés connus : 6 + 5 + 4 = 15 cm.',
+					"Le côté qui manque, c'est ce qu'il reste : 20 - 15 = 5 cm.",
+				],
+				'cm1',
 			),
 		],
 	},

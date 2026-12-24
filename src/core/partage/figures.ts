@@ -108,6 +108,9 @@ export const SCHEMAS_FIGURE: SchemasFigure = {
 		kind: parmi('polygoneCote'),
 		points: liste(point, { min: 3, max: 12 }),
 		labels: liste(libelleFigure, { max: 12 }),
+		marques: facultatif(liste(entier(0, 3), { max: 12 })),
+		anglesDroits: facultatif(liste(entier(0, 11), { max: 12 })),
+		desc: facultatif(descFigure),
 	}),
 	quadrillage: objet<Spec<'quadrillage'>>(
 		{
@@ -141,6 +144,7 @@ export const SCHEMAS_FIGURE: SchemasFigure = {
 		kind: parmi('cercle'),
 		segment: facultatif(parmi('rayon', 'diametre')),
 		label: facultatif(libelleFigure),
+		centre: facultatif(texteFigure(3)),
 	}),
 	solide: objet<Spec<'solide'>>({
 		kind: parmi('solide'),
@@ -230,6 +234,25 @@ export const SCHEMAS_FIGURE: SchemasFigure = {
 		motif: motifSym,
 		axis: axeHV,
 		t: parmi('reflet', 'glisse', 'tourne'),
+	}),
+	symAxes: objet<Spec<'symAxes'>>({
+		kind: parmi('symAxes'),
+		forme: parmi(
+			'carre',
+			'rectangle',
+			'losange',
+			'triangleEquilateral',
+			'triangleIsocele',
+			'trapezeIsocele',
+			'cerfVolant',
+			'parallelogramme',
+			'triangleQuelconque',
+			'triangleRectangle',
+		),
+		rotation,
+		trait: facultatif(
+			parmi('diag02', 'diag13', 'milieux02', 'milieux13', 'sommet0', 'sommet1', 'sommet2'),
+		),
 	}),
 	angle: objet<Spec<'angle'>>({
 		kind: parmi('angle'),

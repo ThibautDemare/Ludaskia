@@ -48,6 +48,7 @@ import { MBP_LESSONS } from '../data/francais/mbp';
 import { LETTRE_G_LESSONS } from '../data/francais/lettre-g';
 import { MESURE_LESSONS } from '../data/maths/mesures';
 import { DUREE_ECOULEE_LESSONS } from '../data/maths/duree-ecoulee';
+import { CHOISIR_UNITE_LESSONS } from '../data/maths/choisir-unite';
 import { MONNAIE_LESSONS } from '../data/maths/monnaie';
 import { HEURE_LESSONS } from '../data/maths/heure';
 import { PERIMETRE_LESSONS } from '../data/maths/perimetre';
@@ -692,6 +693,13 @@ const GRANDEURS_LESSONS: LessonDef[] = [
 		category: 'math-grandeurs-mesures',
 		levels: (d) => d.exerciseType.levels ?? ['ce2'],
 	}),
+	// Choisir l'unité (#754) : QCM calibré CE2 + CM1 (une liste d'unités par classe),
+	// niveaux DÉRIVÉS du moteur.
+	...toLessonDefs(CHOISIR_UNITE_LESSONS, {
+		subject: 'math',
+		category: 'math-grandeurs-mesures',
+		levels: (d) => d.exerciseType.levels ?? ['ce2'],
+	}),
 	// Durée écoulée (#252) : leçon CM1-only, hors sprint (deux champs + lecture d'énoncé),
 	// sur le runner « problème ». Niveaux dérivés du moteur (['cm1']).
 	...toLessonDefs(DUREE_ECOULEE_LESSONS, {
@@ -700,11 +708,19 @@ const GRANDEURS_LESSONS: LessonDef[] = [
 		levels: (d) => d.exerciseType.levels ?? ['cm1'],
 		excludeFromSprint: (d) => d.excludeFromSprint,
 	}),
-	// Monnaie (#96), lecture de l'heure (#88) et périmètre : CM1 non surfacé (relève du
-	// déploiement CM1 de ces notions) → `levels: ['ce2']` (défaut).
-	...toLessonDefs([...MONNAIE_LESSONS, ...HEURE_LESSONS, ...PERIMETRE_LESSONS], {
+	// Monnaie (#96) : CM1 non surfacé (relève du déploiement CM1 de la notion), alors même
+	// que « Je rends la monnaie » est calibrée → `levels: ['ce2']` (défaut), mappée à part.
+	...toLessonDefs(MONNAIE_LESSONS, {
 		subject: 'math',
 		category: 'math-grandeurs-mesures',
+	}),
+	// Lecture de l'heure (#88) et périmètre (#99) : niveaux DÉRIVÉS du moteur (#754). La
+	// lecture de l'heure et `mes-perimetre-cotes` sont calibrées CE2 + CM1 ; les deux autres
+	// leçons de périmètre restent CE2 (aucun `levels` sur leur moteur).
+	...toLessonDefs([...HEURE_LESSONS, ...PERIMETRE_LESSONS], {
+		subject: 'math',
+		category: 'math-grandeurs-mesures',
+		levels: (d) => d.exerciseType.levels ?? ['ce2'],
 	}),
 	// Aire et périmètre (#253) : leçon CM1-only, 100 % comptage sur quadrillage. Mappée
 	// SÉPARÉMENT (levels ['cm1'] explicites) pour ne pas surfacer de niveau CM1 sur les
@@ -1135,13 +1151,23 @@ const DIVISION_POSEE_LESSONS_DEFS: LessonDef[] = toLessonDefs(DIVISION_POSEE_LES
 
 /* ---------- Catalogue des leçons « Géométrie » (figures planes, #100) ----------
    Clientes du moteur de figures SVG : reconnaissance visuelle (modes QCM/saisie)
-   et propriétés/vocabulaire (QCM textuel). Figures planes / cercle / solides restent
-   CE2 (défaut) ; « Les angles » est calibrée CE2+CM1 (#252, comparaison de deux angles
-   au CM1) → ses niveaux sont DÉRIVÉS du moteur. On mappe les angles SÉPARÉMENT pour ne
-   pas surfacer d'éventuels niveaux latents sur les autres leçons (ordre de déclaration
-   préservé : figures → cercle → solides → angles). */
+   et propriétés/vocabulaire (QCM textuel). Figures planes et solides restent CE2
+   (défaut) ; « Le cercle » (#754) et « Les angles » (#252, comparaison de deux angles au
+   CM1) sont calibrées CE2+CM1 → leurs niveaux sont DÉRIVÉS du moteur. On les mappe
+   SÉPARÉMENT pour ne pas surfacer d'éventuels niveaux latents sur les autres leçons
+   (ordre de déclaration préservé : figures → cercle → solides → angles). */
 const GEOMETRIE_LESSONS_DEFS: LessonDef[] = [
-	...toLessonDefs([...GEOMETRIE_LESSONS, ...CERCLE_LESSONS, ...SOLIDE_LESSONS], {
+	...toLessonDefs(GEOMETRIE_LESSONS, {
+		subject: 'math',
+		category: 'math-geometrie',
+	}),
+	// Le cercle : CE2 + CM1 (#754), niveaux DÉRIVÉS du moteur calibré.
+	...toLessonDefs(CERCLE_LESSONS, {
+		subject: 'math',
+		category: 'math-geometrie',
+		levels: (d) => d.exerciseType.levels ?? ['ce2'],
+	}),
+	...toLessonDefs(SOLIDE_LESSONS, {
 		subject: 'math',
 		category: 'math-geometrie',
 	}),
@@ -1181,6 +1207,8 @@ const FIGURES_PROPRIETES_LESSONS_DEFS: LessonDef[] = toLessonDefs(FIGURES_PROPRI
 const SYMETRIE_LESSONS_DEFS: LessonDef[] = toLessonDefs(SYMETRIE_LESSONS, {
 	subject: 'math',
 	category: 'math-geometrie',
+	// CE2 + CM1 (#754) : niveaux DÉRIVÉS du moteur calibré.
+	levels: (d) => d.exerciseType.levels ?? ['ce2'],
 	excludeFromSprint: (d) => d.excludeFromSprint,
 });
 

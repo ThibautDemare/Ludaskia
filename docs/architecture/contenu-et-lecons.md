@@ -1579,6 +1579,23 @@ côté connu ET côté réponse — les deux valeurs sont connues à la généra
 **byte-identique**, `uniteAccordee` renvoyant tout symbole tel quel). TTS : les mots se
 lisent tels quels (pas le souci du « h »).
 
+#### `maths/choisir-unite.ts` (#754, CE2 et CM1)
+
+leçon **« Je choisis l'unité qui convient »** (`mes-choisir-unite`, Grandeurs et
+mesures), QCM mono-mode (`MODE_QCM_POINT`), `calibrated` : une liste d'unités **par
+classe**. CE2 : cm, m, km, g, kg, L ; 3 propositions ; grandeurs tirées 45/40/15 %. CM1 :
+mm, cm, m, km, mg, g, kg, t, mL, cL, L, hL ; 4 propositions ; 40/35/25 %. Jamais dam, hm,
+dg, cg ni dL. Tirage grandeur → unité → objet ; la réponse est **stockée** avec l'objet
+(une banque par unité, avis `pedagogue-primaire` ; la banque CM1 reprend la banque commune
+et ajoute la sienne). Chaque objet peut exclure des leurres **défendables** pour lui
+(`exclus` : pas de cL pour une grande bouteille, pas de kg pour un autocar…). Un leurre
+d'une autre grandeur dans environ 40 % des items quand la grandeur offre assez de leurres,
+davantage sinon (au CE2, le litre est la seule contenance : ses deux leurres sont d'une
+autre grandeur). Propositions au format « centimètre (cm) », `explication` par unité.
+`generateSession` : pas d'objet répété, au moins deux grandeurs par série. Objets écartés
+(liste noire du critère 25 et avis) : arbre, stylo, enfant, baignoire, éléphant, yaourt,
+pièce de monnaie, piscine, biberon, petite bouteille d'eau, porte, voiture, vache, cheval.
+
 #### `maths/duree-ecoulee.ts` (#252, CM1)
 
 leçon **« Je calcule une durée »** (`mes-duree-ecoulee`, CM1-only, hors sprint),
@@ -1627,6 +1644,18 @@ pédagogique) : horloge **12 h** uniquement, 4 plages pondérées (heures pile, 
 quarts, multiples de 5), positions d'aiguilles quasi superposées (dont 12 h 00)
 écartées.
 
+**CM1 (#754) — à la minute près.** `calibrated` (`CONFIG_CE2` / `CONFIG_CM1`, CE2
+byte-identique) ; `labelNiveau` CM1 « Je lis l'heure à la minute près ». Minutes **jamais
+multiples de 5** (sinon l'item serait déjà tirable au CE2), en quatre familles pondérées
+(`genHeureCm1`) : à 1 minute d'un gros trait (30 %), petite aiguille près du chiffre suivant
+(51–58, 20 %), minutes 02–08 à écrire avec leur zéro (10 %), autres (20 %) ; 59 exclue,
+aiguilles superposées toujours écartées. Distracteurs QCM par priorité
+(`distracteursCm1`) : heure suivante aux mêmes minutes, m ± 1, **chiffre pointé lu comme
+des minutes**, m ± 5. Le cadran affichait déjà les 60 graduations : aucun changement de
+figure. Étayage CM1 dédié (compter de 5 en 5 puis de 1 en 1). Le prérequis
+`mes-duree-ecoulee` → `mes-lecture-heure` a été retiré de `PREREQUIS` (les deux leçons
+sont au CM1 ; l'ordre pédagogique les enchaîne).
+
 #### `maths/perimetre.ts` (#99)
 
 **3 leçons** de périmètre (catégorie « Grandeurs
@@ -1639,6 +1668,21 @@ triangle isocèle / figure en L cotés — `renderPolygoneCote`), `mes-perimetre
 `2 × (L + l)`). La définition (« le périmètre, c'est le tour ») est rappelée dans
 chaque énoncé. Calibrage CE2 : côtés 2–15, périmètre ≤ ~50 ; figures à l'échelle
 (triangle isocèle, L cohérent) ; quadrillage ≤ 6×6, périmètre 8–20.
+
+**`mes-perimetre-cotes` au CM1 (#754).** Seule des trois leçons à être `calibrated`
+(les deux autres restent CE2) ; `label` neutre « Je calcule avec le périmètre »,
+`labelNiveau` CE2 « Je calcule le périmètre » (inchangé) / CM1 « Je calcule un périmètre
+ou un côté », consigne par niveau (`consigneParNiveau`). Générateur `cotesFactCm1` :
+côté manquant d'un polygone à côtés entiers (25 %, trapèzes, quadrilatère convexe,
+maison, rectangle à coin coupé ; un côté « ? » ; P ≤ 120), largeur d'un rectangle sans
+figure (25 %), figure en L à angles droits codés avec un côté horizontal et un vertical
+non cotés (25 %), côtés égaux **codés** (15 %) et leur inverse, un côté « ? » à déduire du
+périmètre (10 %). Le cas « côté d'un carré ou d'un triangle équilatéral, périmètre donné »
+de l'avis pédagogique n'est pas repris (incompatible avec le format du critère 5).
+`renderPolygoneCote` gagne trois options **désactivées par défaut** (CE2 octet pour
+octet) : `marques` (petits traits d'égalité par côté), `anglesDroits` (carré de codage
+par sommet) et `desc` (description accessible) ; en rendu enrichi, les cotes s'écartent
+du côté vers l'extérieur d'après l'aire signée.
 
 #### `maths/aire-perimetre.ts` (#253, CM1)
 
@@ -1684,8 +1728,23 @@ leçon **« Le cercle »** (`geom-cercle`, Géométrie),
 deux modes `qcm` (conseillé) / `saisie`. Trois familles : rayon → diamètre (d = 2 r),
 diamètre → rayon (r = d / 2) et vocabulaire (centre / rayon / diamètre). Le cercle
 SVG (`renderCercle`) met en évidence le segment concerné (coté pour le calcul, « ? »
-pour le vocabulaire). Calibrage : rayon **2–20** (CE2 ; `calibrated` CM1 2–50 prêt
-derrière `level`, non surfacé), distracteurs = confusion rayon/diamètre (×2 oublié/ajouté).
+pour le vocabulaire). Calibrage CE2 : rayon **2–20**, distracteurs = confusion
+rayon/diamètre (×2 oublié/ajouté).
+
+**CM1 (#754) — le cercle et le disque.** Surfacée au CM1 (niveaux dérivés, mappée à
+part au catalogue) ; `labelNiveau` CM1 « Le cercle et le disque », consigne par niveau.
+Aucun item CE2 n'est repris. **QCM** : situer un point d'après sa distance au centre
+(40 % ; rayon 3–30, sur le cercle 35 % / à l'intérieur 35 % / à l'extérieur 30 % ; 30 %
+des énoncés donnent le diamètre, le point étant alors souvent entre rayon et diamètre),
+cercle **ou** disque (20 % : quatre énoncés à varier, « le centre fait-il partie… ? »,
+distance au centre d'un point du cercle), rayon ↔ diamètre avec un rayon **21–50** (40 %).
+Les choix de position sont « à l'intérieur, sans toucher le cercle » / « sur le cercle »
+/ « à l'extérieur » (jamais « dans le disque » : un point du cercle y est aussi),
+empilés (`choicesEmpilees`), avec une `explication` qui compare la distance au rayon.
+**Saisie** : rayon ↔ diamètre (60 %), distance d'un point du cercle (15 %), le mot
+« cercle » ou « disque » à écrire (25 %) ; situer un point reste au QCM. Ni π, ni
+longueur du cercle, ni compas. `renderCercle` accepte un nom de centre (`centre: 'O'`),
+absent au CE2.
 
 #### `maths/solides.ts` (#103)
 
@@ -1771,6 +1830,17 @@ pas le reflet). Reflet calculé par réflexion **exacte** des points (`renderSym
 comme l'horloge ou les solides, c'est une **tâche purement visuelle** — le format « quel reflet ? »
 n'est **pas résoluble au lecteur d'écran** par conception (verbaliser l'orientation donnerait la
 réponse) ; publics servis = clavier et basse vision (figures agrandies, libellés positionnels).
+
+**CM1 (#754) — les axes de symétrie.** `calibrated` (CE2 byte-identique, piège de la
+diagonale compris) ; `labelNiveau` CM1 « Les axes de symétrie ». Deux formats, aucun reflet :
+« combien d'axes ? » (65 %, choix fixes 0 à 4 ; 0 axe 25 %, 1 axe 25 %, 2 axes 25 %,
+3 axes 10 %, 4 axes 15 % ; jamais de cercle ni de figure à plus de 4 axes) et « le trait
+en pointillé est-il un axe ? » (35 %, dont les **vraies** diagonales du rectangle (non) et
+du losange (oui)). Figure dédiée `symAxes` (`renderSymAxes`, `core/figures/symetrie.ts`) :
+dix polygones aux proportions franches, tournés (l'axe n'est pas toujours vertical), un
+trait facultatif (`diag02`, `milieux13`, `sommet2`…). La réponse est **calculée** sur les
+sommets (`nombreAxesForme`, `traitEstAxe`, par réflexion des sommets), jamais lue dans une
+table. Lettres et étoiles (facultatives selon l'avis) non reprises.
 
 #### `maths/angles.ts` (#202, extension CM1 #252)
 

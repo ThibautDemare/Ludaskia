@@ -9,7 +9,7 @@
      l'enfant désigne le vrai REFLET (format 3, cœur de la leçon).
    Partis pris (avis pedagogue-primaire + gamification-enfant) :
    - symétrie EXACTE par construction : le reflet est calculé par réflexion des
-     points places (pixel-perfect), jamais dessiné « à la main » ;
+     points placés (pixel-perfect), jamais dessiné « à la main » ;
    - distracteurs FORMATEURS au format 3 : une figure « glissée » (translation,
      même sens) et une « tournée » (rotation d'un demi-tour) à distinguer du
      reflet (retourné) → les motifs sont FRANCHEMENT asymétriques (chiraux) ;

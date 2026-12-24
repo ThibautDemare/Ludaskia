@@ -173,7 +173,10 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   - **`horloge.ts`** — **`renderHorloge(h, m, opts?)`** (cadran, graduations, chiffres,
     deux aiguilles distinctes — la petite/heures **proportionnelle aux minutes**) ;
     `opts.minutesMarquees` renforce les traits de minute (lecture à la minute près, CM1
-    #754), absent au CE2.
+    #754), absent au CE2. **Rejet écrit (relecture impression, décembre 2026)**, à ne pas
+    re-remonter : les aiguilles passent sur les chiffres (1, 8, 11…). C'est ce que fait une
+    vraie horloge, et la lecture se fait sur les graduations ; décaler les chiffres ou
+    raccourcir les aiguilles éloignerait le cadran de celui que l'enfant doit lire.
   - **`polygones.ts`** — figures planes cotées, quadrillage, reconnaissance/codage
     et cercle ; **c'est le socle réutilisable** des figures de « Grandeurs et
     mesures » / « Géométrie ». **`renderPolygoneCote(points, labels)`** (#99 —

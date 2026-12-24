@@ -22,12 +22,14 @@ import { fragilesSprint } from '../src/core/appoint-sprint';
 import {
 	getAllLessons,
 	getLessonById,
+	getLessonsByCategory,
 	getLessonsBySubject,
 	type SchoolLevel,
 	type SubjectId,
 } from '../src/core/catalog';
 import { revisionProfil } from '../src/core/encadrant-stats';
 import { ERREURS_KEY, journaliserErreur } from '../src/core/erreurs-journal';
+import { leconAvant, leconAvantJouee, leconPrerequise } from '../src/core/etayage';
 import {
 	leconDuJour,
 	leconSuivante,
@@ -73,7 +75,15 @@ import {
 } from '../src/core/progress';
 import { selectDueGroups } from '../src/core/revision-select';
 import { revoirActives, toggleRevoirFor } from '../src/core/revoir-file';
-import { evaluateTrophies, loadTrophies, trophiesVisibles } from '../src/core/rewards';
+import {
+	CHALLENGES,
+	challengeContext,
+	evaluateTrophies,
+	getGoal,
+	loadTrophies,
+	trophiesVisibles,
+	weakLessons,
+} from '../src/core/rewards';
 import { sansExclues } from '../src/core/sprint-scope';
 import {
 	lsGet,
@@ -713,6 +723,102 @@ describe('#821 critères 10 à 12 — ce que l’exclusion ne touche pas', () =>
 		exclure(DIV);
 		toggleRevoirFor(moi(), DIV);
 		expect(epingles()).toEqual([ROMAINS, DIV]);
+	});
+});
+
+describe('#821 — défi du jour (précision du 24/12/2026)', () => {
+	const remediation = CHALLENGES.find((c) => c.type === 'remediation')!;
+
+	it('une leçon faible exclue quitte la liste, les autres restent ; rétablie, elle y revient', () => {
+		travailler(ROMAINS, 3);
+		travailler(DIV, 3);
+		expect(weakLessons().sort()).toEqual([DIV, ROMAINS].sort()); // témoin
+		exclure(ROMAINS);
+		expect(weakLessons()).toEqual([DIV]);
+		retablir(ROMAINS);
+		expect(weakLessons().sort()).toEqual([DIV, ROMAINS].sort());
+	});
+
+	it('seule leçon faible exclue : le défi de remédiation est indisponible, puis revient', () => {
+		travailler(ROMAINS, 3);
+		expect(remediation.avail(challengeContext())).toBe(true); // témoin
+		exclure(ROMAINS);
+		expect(remediation.avail(challengeContext())).toBe(false);
+		retablir(ROMAINS);
+		expect(remediation.avail(challengeContext())).toBe(true);
+	});
+
+	it('sur 200 jours de défis tirés, aucun ne porte sur l’exclue', () => {
+		travailler(ROMAINS, 3);
+		travailler(DIV, 3);
+		exclure(ROMAINS);
+		const visees = new Set<string>();
+		// Tirage déterministe : `Math.random` balaie [0, 1[ par un pas irrationnel.
+		let n = 0;
+		const alea = vi.spyOn(Math, 'random').mockImplementation(() => (++n * 0.618034) % 1);
+		try {
+			for (let j = 0; j < 200; j++) {
+				vi.setSystemTime(T + j * JOUR);
+				const g = getGoal();
+				if (g.type === 'remediation') visees.add(g.lesson!);
+			}
+		} finally {
+			alea.mockRestore();
+		}
+		expect([...visees]).toEqual([DIV]); // non vide : le défi a bien été tiré
+	});
+});
+
+describe('#821 — panneau d’aide : une exclue n’est jamais nommée « à revoir avant »', () => {
+	const SANS_CARTES = { stars: {}, stats: {}, reports: {} };
+	const lecon = (id: string) => getLessonById(id)!;
+	/** Les leçons de la catégorie de DIV placées AVANT elle en CM1, de la plus proche à la plus loin. */
+	const precedentes = (): string[] => {
+		const ids = getLessonsByCategory(lecon(DIV).category, 'cm1').map((l) => l.id);
+		return ids.slice(0, ids.indexOf(DIV)).reverse();
+	};
+
+	it('prémisse : DIV a au moins deux précédentes dans sa catégorie', () => {
+		expect(precedentes().length).toBeGreaterThanOrEqual(2);
+	});
+
+	it('précédente exclue : celle d’avant est nommée, de proche en proche, puis plus aucune', () => {
+		const exclues = new Set<string>();
+		for (const id of precedentes()) {
+			expect(leconPrerequise(lecon(DIV), 'cm1', exclues)?.id).toBe(id);
+			exclues.add(id);
+		}
+		expect(leconPrerequise(lecon(DIV), 'cm1', exclues)).toBeUndefined();
+	});
+
+	// `leconAvantJouee` est éprouvée depuis la classe suivie CE2 : la leçon est prise au-dessus.
+	it.each([
+		['leconAvant', (ex?: Set<string>) => leconAvant(lecon(DIV), 'cm1', 'cm1', SANS_CARTES, ex)],
+		[
+			'leconAvantJouee',
+			(ex?: Set<string>) => leconAvantJouee(lecon(DIV), 'cm1', 'ce2', SANS_CARTES, ex),
+		],
+	])('%s : prérequis ouvert suivant, puis précédente de catégorie, puis rien', (_nom, nommer) => {
+		const vu = (...ids: string[]) => {
+			const r = nommer(new Set(ids));
+			return r && [r.lesson.id, r.niveau];
+		};
+		const [p1, p2] = precedentes();
+		expect(vu()).toEqual([TABLES, 'ce2']); // témoin
+		expect(nommer()?.lesson.id).toBe(TABLES); // défaut : aucune exclusion
+		expect(vu(TABLES)).toEqual([RESTE, 'ce2']);
+		expect(vu(RESTE)).toEqual([TABLES, 'ce2']);
+		expect(vu(TABLES, RESTE)).toEqual([p1, 'cm1']);
+		expect(vu(TABLES, RESTE, p1)).toEqual([p2, 'cm1']);
+		expect(vu(TABLES, RESTE, ...precedentes())).toBeUndefined();
+	});
+
+	it('la leçon JOUÉE peut être exclue sans changer ce qui est nommé', () => {
+		const p1 = precedentes()[0];
+		expect(leconPrerequise(lecon(DIV), 'cm1', new Set([DIV]))?.id).toBe(p1);
+		const ex = new Set([DIV, TABLES, RESTE]);
+		expect(leconAvant(lecon(DIV), 'cm1', 'cm1', SANS_CARTES, ex)?.lesson.id).toBe(p1);
+		expect(leconAvantJouee(lecon(DIV), 'cm1', 'ce2', SANS_CARTES, ex)?.lesson.id).toBe(p1);
 	});
 });
 

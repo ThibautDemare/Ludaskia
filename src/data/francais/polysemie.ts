@@ -23,12 +23,12 @@
    peut être lue. Le `parle` la lit « à plat » (le gras est invisible à l'oral, et ses
    marqueurs ne doivent pas être lus), puis NOMME le mot dont on cherche le sens.
 
-   SÉRIE : `generateSession` tire des mots DIFFÉRENTS, et en fait revenir un sur quatre
-   dans une seconde phrase, pour que la série montre le même mot dans deux contextes. Les
-   deux phrases ne se suivent jamais (relecture #755 : la seconde se lirait sur la
-   première), et elles sont tirées parmi TOUTES les phrases du mot, sens compris : imposer
-   deux sens différents ferait trouver la seconde réponse par élimination (un mot à deux
-   sens n'en laisse qu'un).
+   SÉRIE : `generateSession` tire des mots DIFFÉRENTS, et en fait revenir un sur quatre (plus
+   au-delà de la taille de la banque) dans une seconde phrase, pour que la série montre le
+   même mot dans deux contextes. Les deux phrases ne se suivent jamais (relecture #755 :
+   la seconde se lirait sur la première), et elles sont tirées parmi TOUTES les phrases
+   du mot, sens compris : imposer deux sens différents ferait trouver la seconde réponse
+   par élimination (un mot à deux sens n'en laisse qu'un).
    ============================================================ */
 import type { Exercise, ExerciseType, ModeOption } from '../../core/exercise';
 import { checkAnswer } from '../../core/exercise';
@@ -460,32 +460,40 @@ interface Tirage {
 const phrasesDuMot = (mot: MotPolysemie): Tirage[] =>
 	mot.sens.flatMap((sens) => sens.phrases.map((phrase) => ({ mot, sens, phrase })));
 
-/* Ordre où deux phrases du même mot ne se suivent jamais. Mélanges successifs (tirage
-   seedé, donc rejouable) ; en dernier recours, chaque phrase qui touche son double est
-   réinsérée à la première place libre de voisin du même mot. */
-function sansVoisinDuMemeMot(tirages: Tirage[]): Tirage[] {
-	const voisin = (l: Tirage[], i: number, t: Tirage): boolean =>
-		l[i - 1]?.mot === t.mot || l[i]?.mot === t.mot;
-	for (let essai = 0; essai < 50; essai++) {
-		const l = sample(tirages, tirages.length);
-		if (l.every((t, i) => i === 0 || t.mot !== l[i - 1].mot)) return l;
-	}
-	const out: Tirage[] = [];
-	for (const t of sample(tirages, tirages.length)) {
-		let i = 0;
-		while (i < out.length && voisin(out, i, t)) i++;
-		out.splice(i, 0, t);
+/* Ordre où deux phrases du même mot ne se suivent jamais, CONSTRUIT plutôt que cherché :
+   les premières phrases dans un ordre mélangé, puis chaque seconde phrase insérée dans un
+   intervalle tiré au hasard parmi ceux qui ne touchent pas sa jumelle. Un mot revient au
+   plus deux fois, donc seuls les deux intervalles qui bordent la jumelle sont exclus : il en
+   reste toujours un dès deux phrases posées. Insérer entre deux voisins ne rapproche
+   personne, l'ordre déjà construit reste valide. */
+function sansVoisinDuMemeMot(premieres: Tirage[], secondes: Tirage[]): Tirage[] {
+	const out = sample(premieres, premieres.length);
+	for (const t of sample(secondes, secondes.length)) {
+		const libres: number[] = [];
+		for (let g = 0; g <= out.length; g++)
+			if (out[g - 1]?.mot !== t.mot && out[g]?.mot !== t.mot) libres.push(g);
+		out.splice(libres.length ? choice(libres) : out.length, 0, t);
 	}
 	return out;
 }
 
-/** Série : des mots tous différents ; ⌊count / 4⌋ d'entre eux reviennent dans une seconde
-    phrase (même mot, deux contextes), jamais juste après la première. */
+/** Nombre de mots qui reviennent : un sur quatre, et davantage quand la série dépasse la
+    banque (au-delà de `MOTS_POLYSEMIE.length` items, chaque item en plus est une seconde
+    phrase). Une série tient donc sa longueur jusqu'à deux fois la banque. */
+export const nbDoublesPolysemie = (count: number): number =>
+	Math.min(MOTS_POLYSEMIE.length, Math.max(Math.floor(count / 4), count - MOTS_POLYSEMIE.length));
+
+/** Série : des mots tous différents, dont `nbDoublesPolysemie(count)` reviennent dans une
+    seconde phrase (même mot, deux contextes), jamais juste après la première. */
 export function sessionPolysemie(count: number): Exercise[] {
-	const nbDoubles = Math.floor(count / 4);
+	const nbDoubles = nbDoublesPolysemie(count);
 	const mots = sample(MOTS_POLYSEMIE, Math.min(count - nbDoubles, MOTS_POLYSEMIE.length));
-	const tirages = mots.flatMap((m, i) => sample(phrasesDuMot(m), i < nbDoubles ? 2 : 1));
-	return sansVoisinDuMemeMot(tirages).map((t) => exercicePolysemie(t.mot, t.sens, t.phrase));
+	const paires = mots.map((m, i) => sample(phrasesDuMot(m), i < nbDoubles ? 2 : 1));
+	const premieres = paires.map((p) => p[0]);
+	const secondes = paires.flatMap((p) => p.slice(1));
+	return sansVoisinDuMemeMot(premieres, secondes).map((t) =>
+		exercicePolysemie(t.mot, t.sens, t.phrase),
+	);
 }
 
 function polysemieType(): ExerciseType {

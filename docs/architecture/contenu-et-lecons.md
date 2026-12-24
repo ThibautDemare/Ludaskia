@@ -968,7 +968,10 @@ vrais sens). 22 mots, 50 sens, 100 phrases. Le mot n'apparaît qu'une fois dans 
 une définition ne reprend aucun mot plein de la phrase qui pointerait vers un autre sens.
 La consigne demande le **sens**, jamais l'emploi (qu'un QCM ne corrige pas). `parle` lit
 la phrase à plat (sans `**`) puis nomme le mot. `generateSession` tire des mots différents
-et en fait revenir un sur quatre dans une seconde phrase, jamais juste après la première ;
+et en fait revenir un sur quatre dans une seconde phrase (davantage quand la série dépasse
+les 22 mots : elle tient sa longueur jusqu'à 44 items, au-delà des 40 d'un envoi), jamais
+juste après la première, par un ordre **construit** (insertion hors des voisins de la
+jumelle) plutôt que cherché par mélanges ;
 les deux phrases sont tirées parmi toutes celles du mot, sens compris, car imposer deux
 sens différents ferait trouver la seconde réponse par élimination (un mot à deux sens n'en
 laisse qu'un). **Exclue du sprint** (jugement de

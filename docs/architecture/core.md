@@ -547,7 +547,9 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   FORMAT n'est pas une erreur de CALCUL. **`wrapGrandsNombres(fragment)`** enveloppe les
   nombres groupés (≥ 10 000) d'un texte **déjà échappé** (`SafeHtml`, #614) dans `<span
   class="bignum">` (rendu
-  identique partout : `tabular-nums`, `nowrap`, `clamp` — cf. `styles/lessons.scss`) ;
+  identique partout : `tabular-nums`, `nowrap`, et la taille de son texte : plus de
+  `font-size` propre depuis #753, c'est la LISTE entière qui grossit quand elle contient un
+  grand nombre — cf. `styles/lessons.scss`) ;
   appelé par `items.ts → enonceTexte`, donc partagé par tous les rendus (fiche, sprint,
   révision, impression). **`grouperChiffresSaisis(chiffres)`** (#327) groupe une **chaîne de
   chiffres bruts** par classes de 3 depuis la droite (U+202F, même seuil ≥ 5 chiffres que
@@ -1268,6 +1270,9 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   avec `corrigeCoverHTML` en intercalaire. Chaque passe crée un `RenderContext` frais
   (`createRenderContext({ printMode: true, corrigeMode: <bool> })`) ; `printMode` et
   `corrigeMode` sont des champs du contexte, pas un état de module (#352).
+  **Rejet écrit (#753, relecture langue)** : la consigne de la fiche « Soustraire 9, 19,
+  29, 39… » (« Calcule chaque soustraction. ») diffère de celle de la fiche d'addition ;
+  l'écart est conservé, l'harmoniser changerait la fiche CE2 (critère 22 de #753).
 - **`build.ts`** — construction **générique multi-matières** : `genItems`,
   `buildLessonFiche` (calcul mental → rendu riche via `LESSONS.build()` ; maths
   modernes & autres matières → liste de questions, consigne « Complète. » pour les

@@ -746,6 +746,10 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 	// comme le champ « signe de comparaison » — sans le voir, rien ne dit qu'on attend des
 	// lettres romaines plutôt qu'un nombre.
 	const romain = it.kind === 'text' && !!it.saisieRomaine;
+	// Suite de nombres dont l'un est groupé (num-ranger au CM1, #753) : ligne d'écriture
+	// sur toute la largeur (`.ans-suite`), assez longue pour quatre ou cinq nombres à six
+	// chiffres. Même porteur que la règle de correction : `nombresAttendus`.
+	const suite = it.nombresAttendus ? drapeau('ans-suite') : '';
 	// Corrigé imprimé d'une intercalation (#446) : « 457 ou tout nombre entre 450 et 465 ».
 	// L'exemple seul faisait BARRER des réponses justes par l'adulte qui corrige sur papier,
 	// alors que la fiche annonce « (plusieurs réponses possibles) ». Les autres corrigés (et
@@ -764,7 +768,7 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 			: romain
 				? html`<input class="ans ans-text ans-romain ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)}${nom} ${TEXT_ANSWER_INPUT_ATTRS}><span class="mark" data-for="${id}"></span>`
 				: it.kind === 'text'
-					? html`<input class="ans ans-text ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)}${nom} ${TEXT_ANSWER_INPUT_ATTRS}><span class="mark" data-for="${id}"></span>`
+					? html`<input class="ans ans-text${suite} ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)}${nom} ${TEXT_ANSWER_INPUT_ATTRS}><span class="mark" data-for="${id}"></span>`
 					: html`<input class="ans${grand} ${extra}" id="${id}"${ansAttr}${attendueAttr}${lessonAttr(ctx)}${nom} inputmode="${inputMode}" autocomplete="off"><span class="mark" data-for="${id}"></span>`;
 	// Zone-réponse garantie à l'impression (#289) : un item sans `@` (ni posé, ni QCM)
 	// ne doit jamais s'imprimer « en l'air » → on ajoute une ligne d'écriture finale.

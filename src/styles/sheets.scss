@@ -142,10 +142,36 @@
    de l'écho groupé à la frappe (#327) : « 9 999 999 » = 7 chiffres + 2 espaces fines. */
 .ans-grand {
 	width: 11ch;
-	// Taille alignée sur l'énoncé (.bignum, lessons.scss) : grossit sur tablette pour
-	// relire chiffre par chiffre un nombre à 7 chiffres, plancher 1.1rem sur petit écran.
+	// Grossit sur tablette pour relire chiffre par chiffre un nombre à 7 chiffres,
+	// plancher 1.1rem sur petit écran. Propre à la SAISIE : l'énoncé (.bignum) garde la
+	// taille de son texte depuis #753, la liste entière grossissant à sa place.
 	font-size: clamp(1.1rem, 4vw, var(--num-fs));
 	font-variant-numeric: tabular-nums;
+}
+/* UNE largeur de réponse par liste (#753, relecture impression) : dès qu'une grille de
+   fiche, une liste de fiche ou un bloc de bilan contient un champ `.ans-grand`, TOUS ses
+   champs numériques prennent sa largeur et sa taille. Sinon la longueur de la ligne
+   annonçait la taille du résultat (une ligne longue = au moins 10 000), une grille à
+   plusieurs colonnes partait en escalier, et en bilan `.bloc .ans` (48 px) écrasait
+   `.ans-grand` : « 954 000 » tenait sur 13 mm. Une liste sans grand nombre garde le
+   champ standard, donc le CE2 ne change pas. Exclus : les cases d'une opération posée,
+   les heures et le chiffre d'une fraction, qui ont leur propre gabarit. */
+:is(.grid, .conj-list, .bloc):has(.ans-grand)
+	.ans:is([inputmode='numeric'], [inputmode='decimal']):not(
+		.posee-cell,
+		.heure-h,
+		.frac-num-input
+	) {
+	width: 11ch;
+	font-size: clamp(1.1rem, 4vw, var(--num-fs));
+	font-variant-numeric: tabular-nums;
+}
+/* Suite de nombres à écrire quand l'un d'eux est groupé (num-ranger au CM1, repli texte,
+   #753) : la ligne prend toute la largeur, sur sa propre ligne. Avec 3 cm, « 617 741 ;
+   22 316 ; 22 305 ; 9402 » ne s'écrivait pas à la main. La classe ne se pose que sur un
+   item porteur de `nombresAttendus` (core/items.ts), jamais au CE2. */
+.ans-suite {
+	flex: 1 0 100%;
 }
 /* Champ d'écriture romaine (#717) : les sept signes, en capitales. Chiffres tabulaires
    et interlettrage aéré — « MMMCMXCIX » se relit signe par signe, et c'est justement ce
@@ -195,6 +221,11 @@
 	border-bottom: 1px solid #999;
 	background: transparent;
 	color: var(--ink);
+}
+/* Case d'un produit partiel à 3 chiffres (décomposition CM1, #753) : « 680 » ou « 980 »
+   s'écrivent à la main ; 34 px (9 mm) suffisaient aux produits du CE2. */
+.ans-free.ans-free-large {
+	width: 56px;
 }
 .ans-free:focus {
 	outline: none;

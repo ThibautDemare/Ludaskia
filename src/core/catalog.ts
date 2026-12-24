@@ -487,7 +487,7 @@ const MATH_LESSONS: LessonDef[] = avecEtayage([
 		subject: 'math',
 		category: 'math-calcul-mental',
 		levels: ['ce2'],
-		exerciseType: mathType(2, 'Trouve le nombre qui complète à 10, à 100 ou à 1 000.'),
+		exerciseType: mathType(2, 'Trouve le nombre qui complète à 10, à 100 ou à 1\u202F000.'),
 	},
 	{
 		id: 'math-doubles',
@@ -592,7 +592,7 @@ const MATH_LESSONS: LessonDef[] = avecEtayage([
 		label: 'Multiplier par 10, par 100',
 		labelNiveau: {
 			ce2: 'Multiplier par 10, par 100',
-			cm1: 'Multiplier par 10, par 100, par 1 000',
+			cm1: 'Multiplier par 10, par 100, par 1\u202F000',
 		},
 		motsCles: ['fois 10', 'fois 100', 'zéro'],
 		subject: 'math',
@@ -602,7 +602,7 @@ const MATH_LESSONS: LessonDef[] = avecEtayage([
 			12,
 			consigneParNiveau({
 				ce2: 'Calcule de tête le produit par 10 ou par 100.',
-				cm1: 'Calcule de tête le produit par 10, par 100 ou par 1 000.',
+				cm1: 'Calcule de tête le produit par 10, par 100 ou par 1\u202F000.',
 			}),
 		),
 	},
@@ -630,7 +630,7 @@ const MATH_LESSONS: LessonDef[] = avecEtayage([
 			14,
 			consigneParNiveau({
 				ce2: 'Calcule de tête le produit par 20, par 30 ou par 40.',
-				cm1: 'Calcule de tête le produit par un nombre entier de dizaines ou de centaines.',
+				cm1: 'Calcule de tête le produit par des dizaines ou des centaines (comme 60 ou 400).',
 			}),
 		),
 	},

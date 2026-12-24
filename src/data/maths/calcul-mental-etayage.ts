@@ -96,9 +96,9 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 			'Ajouter 9, 19, 29, 39 (et 8, 18, 28, 38)',
 			"Ajouter 29, c'est ajouter 30 puis enlever 1 : le nombre rond est bien plus facile.",
 			[
-				'Monte au nombre rond juste au-dessus : 29 devient 30, et 38 devient 40.',
-				'Ajoute ce nombre rond : 396 + 30 = 426. Tu passes la centaine : 3 centaines deviennent 4.',
-				'Rends ce que tu as ajouté en trop : 1 de trop pour 9, 19, 29, 39 ; 2 de trop pour 8, 18, 28, 38. Donc 426 - 1 = 425.',
+				'Pour 396 + 29, monte au nombre rond juste au-dessus : 29 devient 30. Avec 38, ce serait 40.',
+				'Ajoute ce nombre rond : 396 + 30 = 426. Tu dépasses 400 : 3 centaines deviennent 4.',
+				'Enlève ce que tu as ajouté en trop : 1 de trop pour 9, 19, 29, 39 ; 2 de trop pour 8, 18, 28, 38. Donc 426 - 1 = 425.',
 			],
 			'cm1',
 		),
@@ -117,11 +117,11 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 		// non 1. L'aide du CE2 (« rends 1 ») y donnerait une réponse fausse d'exactement 1.
 		etayageRedige(
 			'Soustraire 9, 19, 29, 39 (et 8, 18, 28, 38)',
-			"Enlever 29, c'est enlever 30 puis en rendre 1 : on en a enlevé un de trop.",
+			"Enlever 18, c'est enlever 20 puis en rendre 2 : on en a enlevé deux de trop.",
 			[
-				'Monte au nombre rond juste au-dessus : 19 devient 20, et 18 devient 20 aussi.',
-				'Enlève ce nombre rond : 412 - 20 = 392. Tu repasses sous la centaine : 4 centaines deviennent 3.',
-				'Rends ce que tu as enlevé en trop : 1 pour 9, 19, 29, 39 ; 2 pour 8, 18, 28, 38. Ici 18, donc 392 + 2 = 394.',
+				'Pour 412 - 18, monte au nombre rond juste au-dessus : 18 devient 20.',
+				'Enlève ce nombre rond : 412 - 20 = 392. Tu redescends sous 400 : 4 centaines deviennent 3.',
+				'Rends ce que tu as enlevé en trop : 1 pour 9, 19, 29, 39 ; 2 pour 8, 18, 28, 38. Donc 392 + 2 = 394.',
 			],
 			'cm1',
 		),
@@ -210,7 +210,7 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 			[
 				"Par 10, chaque chiffre monte d'un rang ; par 100, de deux rangs ; par 1\u202F000, de trois rangs.",
 				'Les rangs laissés vides à droite reçoivent un 0 : 47 × 1\u202F000 = 47\u202F000.',
-				'Un 0 déjà là monte avec les autres chiffres : 350 × 100 = 35\u202F000.',
+				'Un 0 déjà écrit monte avec les autres chiffres : 350 × 100 = 35\u202F000.',
 			],
 			'cm1',
 		),
@@ -224,6 +224,18 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 				'Double encore : 48 (tu viens de faire 12 × 4).',
 				'Double une dernière fois : 96.',
 			],
+		),
+		// Version CM1 (#753) : l'exemple du CE2 (12 × 8) sort de la plage CM1, qui part de
+		// 26 pour × 4 et de 16 pour × 8. Même procédure, exemple dans la plage.
+		etayageRedige(
+			'Multiplier par 4, par 8',
+			"Multiplier par 4, c'est doubler deux fois ; par 8, c'est doubler trois fois.",
+			[
+				'Double une première fois : pour 35 × 8, calcule 35 + 35 = 70.',
+				'Double encore : 140 (tu viens de faire 35 × 4).',
+				'Double une dernière fois : 280.',
+			],
+			'cm1',
 		),
 	],
 	'math-multiplier-20-30-40': [
@@ -240,11 +252,11 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 		// l'aide du CE2 (« puis par 10 ») ne couvrait pas.
 		etayageRedige(
 			'Multiplier par des dizaines et des centaines',
-			"70, c'est 7 dizaines ; 400, c'est 4 centaines : on multiplie par le chiffre, puis on remet le rang.",
+			"70, c'est 7 dizaines ; 400, c'est 4 centaines : on calcule en dizaines ou en centaines.",
 			[
-				'Mets le rang de côté : pour 6 × 70, calcule 6 × 7 = 42.',
-				'Remets les dizaines : 42 dizaines, cela fait 420.',
-				"Avec des centaines, même chose : 3 × 400, c'est 12 centaines, donc 1\u202F200.",
+				'Pour 6 × 70, pense 6 × 7 dizaines : cela fait 42 dizaines.',
+				'42 dizaines, cela fait 420.',
+				"Avec des centaines, même chose : 3 × 400, c'est 3 × 4 centaines, donc 12 centaines, soit 1\u202F200.",
 			],
 			'cm1',
 		),
@@ -258,6 +270,18 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 				'Multiplie chaque morceau : 9 × 10 = 90, et 9 × 3 = 27.',
 				'Additionne les deux : 90 + 27 = 117.',
 			],
+		),
+		// Version CM1 (#753) : l'exemple du CE2 (9 × 13) sort de la plage CM1 (un nombre de
+		// 11 à 49 multiplié par 11, 12, 21 ou 22), et l'aide ne disait pas QUEL nombre couper.
+		etayageRedige(
+			'Décomposer pour multiplier',
+			"On coupe le nombre le plus simple en dizaines et unités, puis on multiplie l'autre par chaque morceau.",
+			[
+				'Pour 34 × 22, coupe 22 en dizaines et unités : 22 = 20 + 2.',
+				'Multiplie 34 par chaque morceau : 34 × 20 = 680, et 34 × 2 = 68.',
+				'Additionne les deux : 680 + 68 = 748.',
+			],
+			'cm1',
 		),
 	],
 	// ---- CM1 (#241) ----

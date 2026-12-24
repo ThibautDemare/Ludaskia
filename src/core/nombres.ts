@@ -198,8 +198,8 @@ export function memeSuiteDeNombres(saisie: string, attendus: readonly number[]):
 const NOMBRE_GROUPE = /\d{1,3}(?:\u202F\d{3})+/g;
 
 /** Enveloppe les grands nombres groupés d'un fragment dans un
- *  `<span class="bignum">` (rendu typographique unique : tabular-nums, nowrap,
- *  clamp — cf. lessons.scss). Les petits nombres (< 10 000, sans séparateur) sont
+ *  `<span class="bignum">` (rendu typographique unique : tabular-nums, nowrap, à la
+ *  taille de son texte — cf. lessons.scss, #753). Les petits nombres (< 10 000, sans séparateur) sont
  *  laissés intacts. Appelé par core/items.ts → enonceTexte, donc partagé par tous
  *  les rendus (fiche, sprint, révision, impression).
  *

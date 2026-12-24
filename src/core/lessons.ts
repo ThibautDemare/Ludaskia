@@ -27,7 +27,7 @@ import {
 import type { Item, RenderContext } from './items';
 import type { SchoolLevel } from './catalog';
 import { closestSupported } from './levels';
-import { html, joindre, VIDE, type SafeHtml } from './html';
+import { drapeau, html, joindre, VIDE, type SafeHtml } from './html';
 // Import « tardif » (utilisé seulement dans des corps de fonction) du pipeline
 // générique : dépendance circulaire build ↔ lessons sans effet de bord au chargement.
 import { buildLessonFiche, bilanBlocksForIds } from './build';
@@ -399,8 +399,15 @@ function pairesDistinctes(tirer: () => [number, number], n: number): [number, nu
    le second nombre étant celui qu'on coupe en dizaines et unités. Partagé par la fiche CE2
    (a à 1 chiffre) et la fiche CM1 (#753, deux nombres à 2 chiffres) : la décomposition
    enseignée est la même, seule la taille des nombres change. Toujours une SOMME, jamais une
-   différence (#753, critère 25 : le programme ne cite que la distributivité sur l'addition). */
-function lignesDecomposition(paires: [number, number][], ctx: RenderContext): SafeHtml {
+   différence (#753, critère 25 : le programme ne cite que la distributivité sur l'addition).
+   `produitsLarges` (fiche CM1) : les deux cases des produits partiels s'élargissent
+   (`.ans-free-large`), « 680 » ne s'écrivant pas à la main dans une case de 9 mm. Les
+   cases des facteurs gardent leur largeur, la fiche CE2 ne change pas. */
+function lignesDecomposition(
+	paires: [number, number][],
+	ctx: RenderContext,
+	produitsLarges = false,
+): SafeHtml {
 	const lines = joindre(
 		paires.map(([a, b]) => {
 			// Nom accessible de chaque case (#577) : cette leçon construit ses champs à la
@@ -427,9 +434,11 @@ function lignesDecomposition(paires: [number, number][], ctx: RenderContext): Sa
 			const reveles = [a, dizaines, a, unites, a * dizaines, a * unites];
 			const free = () => {
 				const i = etape++;
+				// Les deux dernières cases (i = 4, 5) reçoivent les produits partiels.
+				const large = produitsLarges && i >= 4 ? drapeau('ans-free-large') : '';
 				return ctx.corrigeMode
 					? html`<span class="ans-corrige">${reveles[i]}</span>`
-					: html`<input class="ans-free" inputmode="numeric" autocomplete="off" aria-label="${`${a} × ${b} — ${ETAPES[i]}`}">`;
+					: html`<input class="ans-free${large}" inputmode="numeric" autocomplete="off" aria-label="${`${a} × ${b} — ${ETAPES[i]}`}">`;
 			};
 			const finalId = nextInputId(ctx);
 			const item: Item = { text: `${a} × ${b} = @`, answer: a * b };
@@ -610,9 +619,11 @@ function multiplierRondCM1(centaines: boolean): Item {
 
 /* Décomposition au CM1 (distributivité « dans des cas simples », ma. l.128-129) : un
    nombre à 2 chiffres (11 à 49) multiplié par un nombre à 2 chiffres qu'on coupe en
-   dizaines et unités. Ce second nombre reste SIMPLE à couper — 1 ou 2 dizaines, 1 à 5
-   unités — pour que la difficulté soit la décomposition, pas le produit partiel. */
-export const DECOMPOSES_CM1 = [11, 12, 13, 14, 15, 21, 22, 23, 24, 25];
+   dizaines et unités. Ce second nombre reste SIMPLE à couper : 1 ou 2 dizaines, 1 ou 2
+   unités (11, 12, 21, 22). Une plage plus large (jusqu'à 25) donnait 47 × 24 ou 49 × 25,
+   trop durs de tête : c'est l'option minimale retenue par le pédagogue, conforme au
+   critère 13 (#753). */
+export const DECOMPOSES_CM1 = [11, 12, 21, 22];
 
 function paireDecompositionCM1(): [number, number] {
 	return [rnd(11, 49), choice(DECOMPOSES_CM1)];
@@ -646,8 +657,8 @@ const VERSIONS_CM1: VersionCM1[] = [
 	{
 		num: 12,
 		id: 'math-multiplier-10-100',
-		title: 'Multiplier par 10, par 100, par 1 000',
-		sub: '×10 : les unités deviennent des dizaines · ×100 : des centaines · ×1 000 : des milliers.',
+		title: 'Multiplier par 10, par 100, par 1\u202F000',
+		sub: '×10 : les unités deviennent des dizaines · ×100 : des centaines · ×1\u202F000 : des milliers.',
 		consigne: 'Calcule.',
 		tirer() {
 			const m = choice(MULTIPLICATEURS_10_CM1);
@@ -682,7 +693,7 @@ const VERSIONS_CM1: VersionCM1[] = [
 		num: 14,
 		id: 'math-multiplier-20-30-40',
 		title: 'Multiplier par des dizaines et des centaines',
-		sub: 'Astuce : 6 × 70 = 42 dizaines = 420 · 3 × 400 = 12 centaines = 1200.',
+		sub: 'Astuce : 6 × 70 = 42 dizaines = 420 · 3 × 400 = 12 centaines = 1\u202F200.',
 		consigne: 'Calcule.',
 		tirer: () => multiplierRondCM1(rnd(0, 1) === 0),
 		build(ctx: RenderContext) {
@@ -710,7 +721,7 @@ const VERSIONS_CM1: VersionCM1[] = [
 				this.title,
 				this.sub,
 				this.consigne,
-				lignesDecomposition(paires, ctx),
+				lignesDecomposition(paires, ctx, true),
 			);
 		},
 	},

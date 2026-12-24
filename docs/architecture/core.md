@@ -178,7 +178,11 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
     et cercle ; **c'est le socle réutilisable** des figures de « Grandeurs et
     mesures » / « Géométrie ». **`renderPolygoneCote(points, labels)`** (#99 —
     polygone dessiné **à l'échelle** depuis ses sommets, chaque côté coté à
-    l'extérieur ; un label vide = côté non coté) et **`renderQuadrillage(cols,
+    l'extérieur ; un label vide = côté non coté ; options de codage CM1 `marques`,
+    `anglesDroits`, `desc`, `libelle`, #754), son contrôle **`cotesLisibles(points,
+    labels, opts)`** (pur : même placement que le rendu, faux si une cote se lit comme
+    celle d'un autre côté ou en chevauche une autre ; appelé par les générateurs CM1 de
+    `perimetre.ts`) et **`renderQuadrillage(cols,
     rows, cells, mode?, opts?)`** (#99/#253 — figure rectiligne sur grille ; le
     helper **`boundaryEdges(cells)`** donne les côtés unitaires du tour, sa
     longueur = le périmètre en côtés de carreaux). **Deux modes de dessin**

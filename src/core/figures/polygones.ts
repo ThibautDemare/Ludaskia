@@ -66,11 +66,13 @@ function demiBoite(lab: string): [number, number] {
 	return [0.3 * COTE_FONTE * lab.length + 1, 5.5];
 }
 
-export function renderPolygoneCote(
+/** Mise en place d'un polygone coté, commune au rendu et au contrôle de lisibilité : sommets
+    dans le repère SVG, géométrie des côtés, carrés d'angle droit et position des cotes. */
+function mettreEnPlace(
 	points: Array<[number, number]>,
 	labels: string[],
-	opts: PolygoneCoteOptions = {},
-): string {
+	opts: PolygoneCoteOptions,
+): { tp: Array<[number, number]>; geo: GeoCote[]; coins: CoinDroit[]; poses: PoseCote[] } {
 	const enrichi =
 		opts.marques !== undefined ||
 		opts.anglesDroits !== undefined ||
@@ -104,15 +106,6 @@ export function renderPolygoneCote(
 		const [x2, y2] = tp[(i + 1) % n];
 		aireSignee += x1 * y2 - x2 * y1;
 	}
-
-	const body: string[] = [
-		polygon(tp, {
-			fill: 'var(--accent-soft)',
-			stroke: 'var(--accent)',
-			'stroke-width': 2.5,
-			'stroke-linejoin': 'round',
-		}),
-	];
 	// Géométrie de chaque côté : milieu, normale vers l'EXTÉRIEUR (par le sens de parcours en
 	// rendu enrichi, sinon à l'opposé du centre des sommets : rendu historique, gelé au CE2)
 	// et tangente (du premier sommet vers le second).
@@ -141,10 +134,33 @@ export function renderPolygoneCote(
 				}))
 		: [];
 	const poses = placerCotes(geo, labels, enrichi, opts.marques ?? [], coins);
+	return { tp, geo, coins, poses };
+}
+
+/** Centre du texte d'une cote posée. */
+function centreCote(g: GeoCote, p: PoseCote): [number, number] {
+	return [g.mx + g.nx * p.d + g.tx * p.t, g.my + g.ny * p.d + g.ty * p.t];
+}
+
+export function renderPolygoneCote(
+	points: Array<[number, number]>,
+	labels: string[],
+	opts: PolygoneCoteOptions = {},
+): string {
+	const { tp, geo, coins, poses } = mettreEnPlace(points, labels, opts);
+	const n = tp.length;
+	const body: string[] = [
+		polygon(tp, {
+			fill: 'var(--accent-soft)',
+			stroke: 'var(--accent)',
+			'stroke-width': 2.5,
+			'stroke-linejoin': 'round',
+		}),
+	];
 	for (const p of poses) {
-		const g = geo[p.i];
+		const [x, y] = centreCote(geo[p.i], p);
 		body.push(
-			text(r2(g.mx + g.nx * p.d + g.tx * p.t), r2(g.my + g.ny * p.d + g.ty * p.t), p.lab, {
+			text(r2(x), r2(y), p.lab, {
 				'text-anchor': 'middle',
 				'dominant-baseline': 'central',
 				'font-family': 'var(--ui)',
@@ -170,6 +186,44 @@ export function renderPolygoneCote(
 		'figure-polygone',
 		opts.libelle ?? 'Figure géométrique cotée',
 	);
+}
+
+/* Marge (px) qui absorbe l'arrondi au centième des coordonnées écrites dans le SVG. */
+const LISIBLE_MARGE = 0.5;
+
+/** La figure cotée se lit-elle sans hésiter, une fois ses cotes posées comme au rendu (mêmes
+ *  points, cotes et options) ? Faux si une cote est au moins aussi près du milieu d'un AUTRE
+ *  côté (coté ou non) que du milieu du sien, ou si deux cotes se chevauchent (boîtes de
+ *  `demiBoite`, sans jour exigé). Cas d'origine (#754) : une figure en L dont un côté
+ *  intérieur ne mesure que 3 ou 4 cm sur une grande figure (environ 20 px) ; aucune place
+ *  de cote ne sépare alors les deux milieux voisins. Pure : les générateurs retirent une
+ *  figure tant qu'elle n'est pas lisible. */
+export function cotesLisibles(
+	points: Array<[number, number]>,
+	labels: string[],
+	opts: PolygoneCoteOptions = {},
+): boolean {
+	const { geo, poses } = mettreEnPlace(points, labels, opts);
+	const centres = poses.map((p) => centreCote(geo[p.i], p));
+	const pres = poses.every((p, k) => {
+		const [x, y] = centres[k];
+		const propre = Math.hypot(x - geo[p.i].mx, y - geo[p.i].my);
+		return geo.every(
+			(g, j) => j === p.i || Math.hypot(x - g.mx, y - g.my) > propre + LISIBLE_MARGE,
+		);
+	});
+	if (!pres) return false;
+	for (let a = 0; a < poses.length; a++)
+		for (let b = a + 1; b < poses.length; b++) {
+			const [aw, ah] = demiBoite(poses[a].lab);
+			const [bw, bh] = demiBoite(poses[b].lab);
+			if (
+				Math.abs(centres[a][0] - centres[b][0]) < aw + bw &&
+				Math.abs(centres[a][1] - centres[b][1]) < ah + bh
+			)
+				return false;
+		}
+	return true;
 }
 
 interface GeoCote {
@@ -202,7 +256,8 @@ interface CoinDroit {
  *  COTE_DECALAGES et un glissement d'au plus COTE_GLISSE_MAX, sans jamais qu'une cote se
  *  lise comme celle d'un autre côté. Si aucune place ne libère tout, on garde celle qui
  *  chevauche le moins : sur des côtés très courts, les deux places habituelles se
- *  confondent et l'écart possible ne suffit pas toujours. */
+ *  confondent et l'écart possible ne suffit pas toujours. Ces figures-là, c'est au
+ *  générateur de les écarter (`cotesLisibles`). */
 function placerCotes(
 	geo: GeoCote[],
 	labels: string[],
@@ -217,10 +272,7 @@ function placerCotes(
 	});
 	if (!enrichi) return poses;
 
-	const centre = (p: PoseCote): [number, number] => {
-		const g = geo[p.i];
-		return [g.mx + g.nx * p.d + g.tx * p.t, g.my + g.ny * p.d + g.ty * p.t];
-	};
+	const centre = (p: PoseCote): [number, number] => centreCote(geo[p.i], p);
 	// Distance minimale au trait : le bord de la boîte (mesuré le long de la normale) garde
 	// COTE_JOUR de jour avec le trait, et avec le bout des tirets sur un côté marqué.
 	const dMin = (p: PoseCote): number => {

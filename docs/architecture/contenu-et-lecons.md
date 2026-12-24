@@ -1705,10 +1705,15 @@ jamais « ? », côtés sans mesure, côtés codés égaux, angles droits ; cons
 signée, reculent quand le coin de leur texte frôlerait le trait ou les traits d'égalité
 (côté oblique), et deux cotes qui se gênent (coin rentrant d'un L aux petits côtés, ou une
 cote sur un carré d'angle droit) cherchent la place la plus proche de l'habituelle, sans
-quitter la zone où elles se lisent comme celles de leur côté. Limite mesurée : sur les L
-aux deux côtés intérieurs très courts (3 ou 4 cm sur une grande figure), environ 1,7 % des
-figures gardent un léger recouvrement des boîtes de texte (moins de 3 px), contre 7,8 %
-avant (#754).
+quitter la zone où elles se lisent comme celles de leur côté. Le placement seul ne suffit
+pas sur un L dont un côté intérieur ne mesure que 3 ou 4 cm sur une grande figure (une
+vingtaine de pixels) : sa cote tombe plus près du milieu du côté voisin que du sien, ou sur
+la cote voisine. Le **générateur** le garantit donc : `cotesLisibles(points, labels, opts)`
+(`core/figures/polygones.ts`, pure) rejoue le placement du rendu et refuse une figure dont
+une cote est au moins aussi près du milieu d'un autre côté que du sien, ou dont deux cotes
+se chevauchent. `figureEnLCm1` retire alors (environ 5 % des L, au plus 50 essais, puis une
+figure de secours fixe et lisible) ; les trois autres familles à figure appellent le même
+garde-fou, jamais déclenché à ce jour. Le CE2 ne l'appelle pas (#754).
 
 #### `maths/aire-perimetre.ts` (#253, CM1)
 

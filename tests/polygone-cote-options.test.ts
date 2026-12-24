@@ -13,6 +13,9 @@
      centrés sur son milieu, carré d'angle dans l'angle du sommet demandé, cotes hors de
      la figure et à l'écart des tirets. Les attendus se mesurent sur le SVG rendu, jamais
      en relisant les constantes du code.
+   Et une règle transversale : un texte d'accessibilité (`desc`, `libelle`) ne change pas
+   la géométrie. Le placement enrichi se demande par `enrichi` ou se déduit du codage,
+   jamais d'une description.
    ============================================================ */
 import { describe, it, expect } from 'vitest';
 import { renderCercle, renderPolygoneCote } from '../src/core/figures/polygones';
@@ -309,9 +312,9 @@ describe('description accessible propre à l’item', () => {
 
 describe('rendu enrichi : chaque cote est hors de la figure, et à l’écart des tirets', () => {
 	const DECLENCHEURS: Array<
-		[string, { marques?: number[]; anglesDroits?: number[]; desc?: string }]
+		[string, { enrichi?: boolean; marques?: number[]; anglesDroits?: number[] }]
 	> = [
-		['une description', { desc: 'Figure en L.' }],
+		['l’option enrichi seule', { enrichi: true }],
 		['des marques à 0', { marques: [0, 0, 0, 0, 0, 0] }],
 		['un angle droit', { anglesDroits: [0] }],
 	];
@@ -361,6 +364,45 @@ describe('rendu enrichi : chaque cote est hors de la figure, et à l’écart de
 			).toBeGreaterThan(portee);
 		}
 	});
+});
+
+/* ---------- Un texte d'accessibilité ne déplace rien ----------
+   La description (`desc`) et le nom accessible (`libelle`) disent la figure ; ils ne la
+   dessinent pas. Seuls, ils laissent donc le dessin exactement tel qu'il est sans option :
+   seuls changent le nom accessible, le titre, la description et le rôle. Le L profond est la
+   figure où le placement historique et le placement enrichi divergent (cote du côté
+   intérieur vertical) : si un texte déclenchait le placement enrichi, c'est là qu'on le
+   verrait. */
+
+describe('un texte d’accessibilité seul ne change pas la géométrie', () => {
+	/** Ce que la figure DESSINE : le SVG sans nom accessible, titre, description ni rôle. */
+	const dessin = (svg: string): string =>
+		svg
+			.replace(/\s(?:aria-label|role)="[^"]*"/g, '')
+			.replace(/<title>[\s\S]*?<\/title>/g, '')
+			.replace(/<desc>[\s\S]*?<\/desc>/g, '');
+
+	it.each([
+		['une description seule', { desc: 'Figure en L : deux côtés ne portent pas leur mesure.' }],
+		['un nom accessible seul', { libelle: 'Figure à 6 côtés. Tous les angles sont droits.' }],
+	] as Array<[string, { desc?: string; libelle?: string }]>)(
+		'L profond, dans les deux sens de parcours, avec %s : même dessin que sans option',
+		(_, opts) => {
+			for (const [sens, pts] of [
+				['direct', L_PROFOND],
+				['inverse', [...L_PROFOND].reverse()],
+			] as Array<[string, Pt[]]>) {
+				const ref = renderPolygoneCote(pts, L_COTES);
+				const avec = renderPolygoneCote(pts, L_COTES, opts);
+				// Le texte est bien pris en compte (sinon la comparaison ne prouverait rien)…
+				expect(avec, sens).not.toBe(ref);
+				// …et le dessin comparé garde le contour et ses six cotes.
+				expect(polygones(dessin(ref)), sens).toHaveLength(1);
+				expect(textes(dessin(ref)), sens).toHaveLength(6);
+				expect(dessin(avec), sens).toBe(dessin(ref));
+			}
+		},
+	);
 });
 
 /* ---------- Nom du centre du cercle ---------- */

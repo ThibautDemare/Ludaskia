@@ -7,17 +7,22 @@
    3. le nom accessible de la figure de périmètre CM1 dit ce que l'enfant voyant lit dessus ;
    4. graduations des minutes épaissies au CM1, cadran du CE2 inchangé ;
    5. chaque cote de la figure CM1 reste près de son côté, sans chevauchement (reste borné) ;
+      les items de secours des générateurs à figure tiennent la même règle, une réponse
+      juste et des côtés sans mesure déductibles ;
    6. « choisir l'unité » : un leurre d'une autre grandeur seulement quand l'item l'impose
-      au CE2, une part bornée au CM1.
+      au CE2, une part bornée au CM1 ;
+   7. la génération CM1 du périmètre finit et rend des items valides même si l'aléa est figé.
    Échantillons larges à graine fixe : un échec se rejoue à l'identique. Pas de DOM : les
    figures sont des chaînes SVG.
    ============================================================ */
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { getLessonById, type LessonDef } from '../src/core/catalog';
 import type { Exercise } from '../src/core/exercise';
-import { cotesLisibles, renderFigure } from '../src/core/figures';
+import { cotesLisibles, renderFigure, type FigureSpec } from '../src/core/figures';
+import { recetteDe } from '../src/core/recette-fragment';
 import { withSeed } from '../src/core/utils';
 import { figureEnLDeSecours, libelleFigureCm1 } from '../src/data/maths/perimetre';
+import { itemsDeSecoursCm1 } from '../src/data/maths/perimetre-cm1';
 import { signesCites } from './gardes-langue';
 
 type Niveau = 'ce2' | 'cm1';
@@ -622,6 +627,205 @@ describe('Gate 5 : placement des cotes de la figure cotée CM1', () => {
 			Math.abs(f.sommets[i][1] - f.sommets[(i + 1) % f.sommets.length][1]) < 0.01;
 		expect(caches.map(horizontal).sort()).toEqual([false, true]);
 	});
+
+	/* Les items de secours des quatre générateurs à figure (`itemsDeSecoursCm1`) : jamais
+	   tirés en pratique, donc absents de l'échantillon ci-dessus. Chacun tient ce que tient
+	   un item tiré : figure lisible (règles (a) et (b) sur le dessin, `cotesLisibles` sur sa
+	   propre recette), codage vrai (cotes, petits traits et angles droits conformes au
+	   dessin), réponse juste dérivée des longueurs, et chaque côté sans mesure déductible
+	   de ce que l'enfant voit. */
+	const SECOURS = itemsDeSecoursCm1();
+
+	it('secours : un item par générateur à figure, deux à trouver un côté, deux à calculer le tour', () => {
+		expect(SECOURS).toHaveLength(4);
+		const aCoteInconnu = SECOURS.map((ex) => polygoneDe(ex).labels.includes('?'));
+		expect(aCoteInconnu.filter(Boolean)).toHaveLength(2);
+	});
+
+	it.each(SECOURS.map((ex, k): [number, Exercise] => [k + 1, ex]))(
+		'secours n° %i : lisible, codage vrai, réponse juste, côtés sans mesure déductibles',
+		(_k, ex) => {
+			if (ex.type !== 'text') throw new Error(`format inattendu : ${ex.type}`);
+			const spec = polygoneDe(ex);
+			const svg = figureDe(ex);
+			if (!svg) throw new Error('item de secours sans figure');
+
+			// Lisible : sur le dessin (règles (a), (b)) et selon le contrôle des générateurs.
+			const f = lireFigureCotee(svg);
+			if (typeof f === 'string') throw new Error(f);
+			expect(fautesProximite(f)).toEqual([]);
+			for (const [, boite] of BOITES) expect(fautesChevauchement(f, boite)).toEqual([]);
+			expect(
+				cotesLisibles(spec.points, spec.labels, {
+					enrichi: spec.enrichi,
+					marques: spec.marques,
+					anglesDroits: spec.anglesDroits,
+					desc: spec.desc,
+					libelle: spec.libelle,
+				}),
+			).toBe(true);
+
+			// Codage vrai : chaque cote est la longueur du côté, les côtés aux mêmes petits traits
+			// sont égaux, les angles dits droits le sont.
+			expect(codageFaux(spec)).toEqual([]);
+
+			// Réponse juste, dérivée des longueurs.
+			const L = longueursReelles(spec.points);
+			const tour = L.reduce((s, l) => s + l, 0);
+			const k = spec.labels.indexOf('?');
+			const donne = /périmètre est de (\d+) cm/.exec(ex.question);
+			const reponse = Number(ex.answer);
+			expect(Number.isInteger(reponse) && reponse > 0, `réponse « ${ex.answer} »`).toBe(true);
+			if (k >= 0) {
+				expect(donne, 'le périmètre est donné dans l’énoncé').not.toBeNull();
+				expect(Number(donne?.[1])).toBeCloseTo(tour, 6);
+				expect(reponse).toBeCloseTo(L[k], 6);
+			} else {
+				expect(donne, 'le périmètre n’est pas donné quand on le demande').toBeNull();
+				expect(reponse).toBeCloseTo(tour, 6);
+			}
+
+			// Chaque côté sans mesure se déduit.
+			expect(
+				inconnusDeductibles(spec, donne !== null),
+				`côtés [${spec.labels.join(' | ')}], traits [${spec.marques?.join(',') ?? ''}]`,
+			).toBe(true);
+		},
+	);
+});
+
+/* ---------- Lecture et vérification d'une recette de figure cotée ---------- */
+
+type PolygoneSpec = Extract<FigureSpec, { kind: 'polygoneCote' }>;
+
+function polygoneDe(ex: Exercise): PolygoneSpec {
+	const fig = 'figure' in ex ? ex.figure : undefined;
+	const recette = fig ? recetteDe(fig) : undefined;
+	if (recette?.k !== 'figure' || recette.spec.kind !== 'polygoneCote')
+		throw new Error('figure sans recette de polygone coté');
+	return recette.spec;
+}
+
+function longueursReelles(points: Pt[]): number[] {
+	return points.map((a, i) => {
+		const b = points[(i + 1) % points.length];
+		return Math.hypot(b[0] - a[0], b[1] - a[1]);
+	});
+}
+
+/** Écarts entre le codage annoncé et la figure : cote ≠ longueur du côté, petits traits
+ *  identiques sur des côtés inégaux, angle dit droit qui ne l'est pas. */
+function codageFaux(spec: PolygoneSpec): string[] {
+	const L = longueursReelles(spec.points);
+	const n = spec.points.length;
+	const out: string[] = [];
+	spec.labels.forEach((lab, i) => {
+		if (NUMERIQUE.test(lab) && Math.abs(Number(lab) - L[i]) > 1e-6)
+			out.push(`côté ${i} : coté ${lab}, mesure ${L[i].toFixed(3)}`);
+	});
+	const m = spec.marques ?? [];
+	for (let i = 0; i < n; i++)
+		for (let j = i + 1; j < n; j++)
+			if ((m[i] ?? 0) > 0 && m[i] === m[j] && Math.abs(L[i] - L[j]) > 1e-6)
+				out.push(`côtés ${i} et ${j} : mêmes traits, ${L[i].toFixed(3)} ≠ ${L[j].toFixed(3)}`);
+	for (const s of spec.anglesDroits ?? []) {
+		const [p, v, q] = [spec.points[(s - 1 + n) % n], spec.points[s], spec.points[(s + 1) % n]];
+		const scalaire = (p[0] - v[0]) * (q[0] - v[0]) + (p[1] - v[1]) * (q[1] - v[1]);
+		if (Math.abs(scalaire) > 1e-6) out.push(`sommet ${s} : angle dit droit, il ne l'est pas`);
+	}
+	return out;
+}
+
+/** Les côtés sans mesure (« » ou « ? ») se déduisent-ils de ce que l'enfant voit ? Les
+ *  équations dont il dispose : les côtés aux mêmes petits traits sont égaux ; si TOUS les
+ *  angles sont droits, le tour revient à son point de départ dans chaque direction (les
+ *  côtés parcourus vers la droite font autant que ceux parcourus vers la gauche, de même en
+ *  hauteur) ; le périmètre, quand l'énoncé le donne. Chaque inconnue est fixée si et
+ *  seulement si le rang de ce système, en les inconnues, égale leur nombre. En particulier,
+ *  deux côtés cachés dans la même direction d'une figure à angles droits, sans traits ni
+ *  périmètre, ne se déduisent pas. */
+function inconnusDeductibles(
+	spec: Pick<PolygoneSpec, 'points' | 'labels' | 'marques' | 'anglesDroits'>,
+	perimetreDonne: boolean,
+): boolean {
+	const n = spec.points.length;
+	const inconnus = spec.labels.flatMap((lab, i) => (NUMERIQUE.test(lab) ? [] : [i]));
+	const zero = (): number[] => Array.from({ length: n }, () => 0);
+	const equations: number[][] = [];
+	const m = spec.marques ?? [];
+	for (let i = 0; i < n; i++)
+		for (let j = i + 1; j < n; j++)
+			if ((m[i] ?? 0) > 0 && m[i] === m[j]) {
+				const e = zero();
+				e[i] = 1;
+				e[j] = -1;
+				equations.push(e);
+			}
+	if (new Set(spec.anglesDroits ?? []).size === n) {
+		const [h, v] = [zero(), zero()];
+		spec.points.forEach((a, i) => {
+			const b = spec.points[(i + 1) % n];
+			const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+			if (Math.abs(dy) < 1e-9) h[i] = Math.sign(dx);
+			else if (Math.abs(dx) < 1e-9) v[i] = Math.sign(dy);
+			else throw new Error(`côté ${i} oblique dans une figure à angles tous droits`);
+		});
+		equations.push(h, v);
+	}
+	if (perimetreDonne) equations.push(Array.from({ length: n }, () => 1));
+	return rang(equations.map((e) => inconnus.map((i) => e[i]))) === inconnus.length;
+}
+
+/** Rang d'une matrice (élimination de Gauss, pivot partiel). */
+function rang(lignes: number[][]): number {
+	const a = lignes.map((l) => [...l]);
+	const cols = a[0]?.length ?? 0;
+	let r = 0;
+	for (let c = 0; c < cols && r < a.length; c++) {
+		let p = r;
+		for (let i = r + 1; i < a.length; i++) if (Math.abs(a[i][c]) > Math.abs(a[p][c])) p = i;
+		if (Math.abs(a[p][c]) < 1e-9) continue;
+		[a[r], a[p]] = [a[p], a[r]];
+		for (let i = 0; i < a.length; i++)
+			if (i !== r) {
+				const k = a[i][c] / a[r][c];
+				for (let j = c; j < cols; j++) a[i][j] -= k * a[r][j];
+			}
+		r++;
+	}
+	return r;
+}
+
+describe('témoin : la vérification des côtés sans mesure sait refuser', () => {
+	// L de 12 × 10 cm à encoche 6 × 5, tous angles droits : côtés 12, 5, 6, 5, 6, 10, les
+	// côtés 0, 2, 4 horizontaux, les côtés 1, 3, 5 verticaux.
+	const L = {
+		points: [
+			[0, 0],
+			[12, 0],
+			[12, 5],
+			[6, 5],
+			[6, 10],
+			[0, 10],
+		] as Pt[],
+		anglesDroits: [0, 1, 2, 3, 4, 5],
+	};
+	const cacher = (...i: number[]) =>
+		['12', '5', '6', '5', '6', '10'].map((c, k) => (i.includes(k) ? '' : c));
+
+	it('un côté horizontal et un vertical cachés : déductibles', () => {
+		expect(inconnusDeductibles({ ...L, labels: cacher(0, 1) }, false)).toBe(true);
+	});
+	it('deux côtés horizontaux cachés : non déductibles, sauf si le périmètre est donné', () => {
+		expect(inconnusDeductibles({ ...L, labels: cacher(0, 2) }, false)).toBe(false);
+		expect(inconnusDeductibles({ ...L, labels: cacher(0, 2) }, true)).toBe(true);
+	});
+	it('codage faux : une cote qui ne mesure pas son côté est vue', () => {
+		expect(codageFaux({ ...L, kind: 'polygoneCote', labels: cacher() })).toEqual([]);
+		expect(
+			codageFaux({ ...L, kind: 'polygoneCote', labels: ['12', '5', '6', '5', '6', '9'] }),
+		).toHaveLength(1);
+	});
 });
 
 /* ---------- `cotesLisibles` sur deux figures construites ----------
@@ -770,4 +974,49 @@ describe('Gate 6 : « choisir l’unité », leurres d’une autre grandeur', ()
 		expect(part, `part non forcée : ${(100 * part).toFixed(2)} %`).toBeGreaterThanOrEqual(0.05);
 		expect(part, `part non forcée : ${(100 * part).toFixed(2)} %`).toBeLessThanOrEqual(0.15);
 	});
+});
+
+/* ============================================================
+   Gate 7 — La génération CM1 du périmètre finit, même quand l'aléa est figé.
+   Un test de bout en bout peut figer `Math.random` sur une constante : chaque retirage
+   rejoue alors le même tirage. Un générateur qui retire « jusqu'à ce que ça tienne » ne
+   finirait jamais ; il doit au contraire rendre, en un temps raisonnable, un item valide
+   (réponse entière strictement positive, en cm). Valeurs choisies pour viser chaque
+   famille et les deux bords de l'intervalle.
+   Le moteur peut lire `Math.random` dès le CHARGEMENT de ses modules : la leçon est donc
+   rechargée APRÈS avoir figé l'aléa, et le test exige que le générateur ait bien appelé la
+   fonction figée (sinon il ne prouverait rien).
+   ============================================================ */
+
+describe('Gate 7 : génération CM1 du périmètre avec Math.random figé', () => {
+	const ALEAS = [0, 0.1, 0.2, 0.5, 0.9, 0.95, 0.999999];
+	const ITEMS = 20;
+	const DUREE_MAX_MS = 1_000;
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it.each(ALEAS)(
+		'Math.random = %f : 20 items en moins d’une seconde, réponses entières > 0',
+		async (x) => {
+			const fige = vi.spyOn(Math, 'random').mockReturnValue(x);
+			vi.resetModules();
+			const { PERIMETRE_LESSONS } = await import('../src/data/maths/perimetre');
+			const l = PERIMETRE_LESSONS.find((p) => p.id === 'mes-perimetre-cotes');
+			if (!l) throw new Error('leçon absente : mes-perimetre-cotes');
+			fige.mockClear();
+
+			const debut = performance.now();
+			const items = Array.from({ length: ITEMS }, () => l.exerciseType.generate({ level: 'cm1' }));
+			const duree = performance.now() - debut;
+
+			expect(fige, 'le générateur n’a pas tiré dans Math.random figé').toHaveBeenCalled();
+			expect(duree, `${duree.toFixed(0)} ms pour ${ITEMS} items`).toBeLessThan(DUREE_MAX_MS);
+			const invalides = items
+				.map((ex) => (ex.type === 'text' ? ex.answer : `format ${ex.type}`))
+				.filter((rep) => !/^\d+$/.test(rep) || Number(rep) <= 0);
+			expect(invalides).toEqual([]);
+		},
+	);
 });

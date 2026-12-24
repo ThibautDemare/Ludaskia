@@ -235,18 +235,19 @@ function distracteursCm1(h: number, m: number): Heure[] {
    sa liste de priorité (aucune pioche). */
 interface ConfigHeure {
 	heure: () => Heure;
-	trois: (h: number, m: number) => Heure[];
+	/** Les trois distracteurs du QCM pour l'heure h:m. */
+	distracteursQcm: (h: number, m: number) => Heure[];
 	/** Graduations des minutes renforcées (CM1, lecture à la minute près). */
 	minutesMarquees?: boolean;
 }
 
 const CONFIG_CE2: ConfigHeure = {
 	heure: genHeure,
-	trois: (h, m) => sample(distracteurs(h, m), 3),
+	distracteursQcm: (h, m) => sample(distracteurs(h, m), 3),
 };
 const CONFIG_CM1: ConfigHeure = {
 	heure: genHeureCm1,
-	trois: distracteursCm1,
+	distracteursQcm: distracteursCm1,
 	minutesMarquees: true,
 };
 
@@ -259,7 +260,7 @@ function genExercise(config: ConfigHeure, mode?: ExerciseMode): Exercise {
 		...(config.minutesMarquees ? { minutesMarquees: true } : {}),
 	});
 	if (mode === 'qcm') {
-		const opts = [{ h, m }, ...config.trois(h, m)];
+		const opts = [{ h, m }, ...config.distracteursQcm(h, m)];
 		const choices = sample(opts, opts.length).map((o) => fmtHeure(o.h, o.m));
 		return {
 			type: 'qcm',

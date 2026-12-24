@@ -169,7 +169,21 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
     **`arc(cx, cy, r, deg1, deg2)`** (path d'arc, #202) ; tokens de style
     **réutilisés d'une famille à l'autre** : `SHAPE_FILL` (remplissage des figures
     pleines) et `ANGLE_MARK` (trait de codage d'un angle droit, partagé par
-    `angles.ts` et le codage de `polygones.ts`, #326).
+    `angles.ts` et le codage de `polygones.ts`, #326), avec la géométrie du carré de
+    codage, **`coinAngleDroitPoints(V, P, N)`** (partagée par le codage des figures
+    planes et le placement des cotes, qui l'évite).
+  - **`cotes.ts`** (#754) — **placement des cotes** du polygone coté, pur et sans
+    balisage, partagé par le rendu (`renderPolygoneCote`) et le contrôle de lisibilité :
+    `mettreEnPlace(points, labels, opts)` (mise à l'échelle, géométrie des côtés, carrés
+    d'angle droit, position de chaque cote), le type **`PolygoneCoteOptions`** (`enrichi`,
+    `marques`, `anglesDroits`, `desc`, `libelle`) et **`cotesLisibles(points, labels,
+    opts)`** (faux si une cote est au moins aussi près du milieu d'un autre côté que du
+    sien, ou en chevauche une autre ; appelé par les générateurs CM1 de
+    `perimetre-cm1.ts`). Seuls `cotesLisibles` et `PolygoneCoteOptions` sont réexportés
+    par `index.ts`. Le **placement enrichi** se demande par `enrichi: true` ; sans lui, il
+    se déduit encore de `marques`, `anglesDroits` ou `desc` (contrat tenu par
+    `tests/polygone-cote-options.test.ts`), jamais de `libelle` : un texte d'accessibilité
+    ne déplace pas les cotes.
   - **`horloge.ts`** — **`renderHorloge(h, m, opts?)`** (cadran, graduations, chiffres,
     deux aiguilles distinctes — la petite/heures **proportionnelle aux minutes**) ;
     `opts.minutesMarquees` renforce les traits de minute (lecture à la minute près, CM1
@@ -181,11 +195,8 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
     et cercle ; **c'est le socle réutilisable** des figures de « Grandeurs et
     mesures » / « Géométrie ». **`renderPolygoneCote(points, labels)`** (#99 —
     polygone dessiné **à l'échelle** depuis ses sommets, chaque côté coté à
-    l'extérieur ; un label vide = côté non coté ; options de codage CM1 `marques`,
-    `anglesDroits`, `desc`, `libelle`, #754), son contrôle **`cotesLisibles(points,
-    labels, opts)`** (pur : même placement que le rendu, faux si une cote se lit comme
-    celle d'un autre côté ou en chevauche une autre ; appelé par les générateurs CM1 de
-    `perimetre.ts`) et **`renderQuadrillage(cols,
+    l'extérieur ; un label vide = côté non coté ; options CM1 de `cotes.ts`, #754 ; le
+    module n'en fait que le dessin) et **`renderQuadrillage(cols,
     rows, cells, mode?, opts?)`** (#99/#253 — figure rectiligne sur grille ; le
     helper **`boundaryEdges(cells)`** donne les côtés unitaires du tour, sa
     longueur = le périmètre en côtés de carreaux). **Deux modes de dessin**

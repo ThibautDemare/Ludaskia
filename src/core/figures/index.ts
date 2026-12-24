@@ -47,6 +47,9 @@ export {
 // Familles de figures (renderers + types).
 export * from './horloge';
 export * from './polygones';
+// Placement des cotes du polygone coté (`cotes.ts`) : seuls le contrôle de lisibilité (appelé
+// par les générateurs CM1 et par le gate de #754) et le type des options sont publics.
+export { cotesLisibles, type PolygoneCoteOptions } from './cotes';
 export * from './solides';
 export * from './fractions';
 export * from './droite';
@@ -113,6 +116,7 @@ export type FigureSpec =
 			kind: 'polygoneCote';
 			points: Array<[number, number]>;
 			labels: string[];
+			enrichi?: boolean;
 			marques?: number[];
 			anglesDroits?: number[];
 			desc?: string;
@@ -210,6 +214,7 @@ function renderFigureSvg(spec: FigureSpec): string {
 			return renderHorloge(spec.heures, spec.minutes, { minutesMarquees: spec.minutesMarquees });
 		case 'polygoneCote':
 			return renderPolygoneCote(spec.points, spec.labels, {
+				enrichi: spec.enrichi,
 				marques: spec.marques,
 				anglesDroits: spec.anglesDroits,
 				desc: spec.desc,

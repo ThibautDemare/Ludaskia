@@ -7,7 +7,7 @@
    tests/lecons-exclues.test.ts.
    ============================================================ */
 import { test, expect, type Page } from '@playwright/test';
-import { watchErrors, gotoHash } from './helpers';
+import { watchErrors, gotoHash, leconsDuNiveau } from './helpers';
 
 const LECON = 'math-doubles';
 const LABEL = 'Les doubles';
@@ -97,6 +97,14 @@ for (const seule of [false, true]) {
 		await expect(ligne).toHaveCount(0);
 		await expect(section.locator('.enc-rev-item')).toHaveCount(seule ? 0 : 1);
 		await expect(section.locator('#encExcluTexte')).toContainText(LABEL);
+		// Leçon non épinglée : rien ne doit laisser croire qu'elle reste proposée.
+		await expect(section.locator('#encExcluTexte')).not.toContainText('À revoir');
+		if (seule) {
+			// Récap vidé par l'exclusion : renvoi aux Réglages, pas de « premières leçons ».
+			const vide = section.locator('.enc-hint');
+			await expect(vide).toContainText('Réglages');
+			await expect(vide).not.toContainText('premières leçons');
+		}
 		const annuler = section.locator('[data-act="exclusion-annuler"]');
 		await expect(annuler).toBeFocused();
 
@@ -108,6 +116,110 @@ for (const seule of [false, true]) {
 		expect(errors).toEqual([]);
 	});
 }
+
+test('Suivi « Par catégorie » : la catégorie reste ouverte, « Annuler » ramène à la ligne ; épinglée, le message le dit', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await semer(page, {
+		ludaskia_lessonRevision: { [`${LECON}@ce2`]: due(3), [`${AUTRE}@ce2`]: due(1) },
+		ludaskia_revoir: [LECON],
+	});
+	await gotoHash(page, 'encadrant');
+
+	const section = page.locator('.enc-rev-section');
+	const categorie = section.locator('details.enc-rev-d', { hasText: 'Calcul mental' });
+	await categorie.locator('> summary').click();
+	const bouton = section.locator(`[data-act="exclure"][data-lesson="${LECON}"]`);
+	await bouton.click();
+
+	await expect(bouton).toHaveCount(0);
+	await expect(categorie).toHaveAttribute('open', '');
+	// Libellés voulus : où la leçon épinglée reste visible pour l'enfant.
+	await expect(section.locator('#encExcluTexte')).toContainText('accueil');
+	await expect(section.locator('#encExcluTexte')).toContainText('« À revoir »');
+
+	await section.locator('[data-act="exclusion-annuler"]').click();
+	await expect(bouton).toBeFocused();
+	await expect(bouton).toBeInViewport();
+
+	expect(errors).toEqual([]);
+});
+
+test('Réglages : sur une ligne basse du catalogue, le bouton garde le focus et sa place ; le geste est annoncé', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await gotoHash(page, 'encadrant/reglages');
+	const bloc = page.locator('#encExcluBloc');
+	await bloc.locator('[data-act="exclusion-choisir"]').click();
+	await bloc.locator('.enc-sel-mat > summary').first().click();
+	const categories = bloc.locator('.enc-sel-mat').first().locator('.enc-sel-cat > summary');
+	for (const resume of await categories.all()) await resume.click();
+
+	const bouton = bloc.locator('.enc-sel-mat').first().locator('[data-act="exclusion-selecteur"]');
+	const bas = bouton.last();
+	await bas.scrollIntoViewIfNeeded();
+	const cadre = bloc.locator('#sel-corps-exclusions');
+	expect(await cadre.evaluate((c) => c.scrollTop)).toBeGreaterThan(0); // le montage défile bien
+	const avant = (await bas.boundingBox())!.y;
+	await bas.click();
+
+	await expect(bas).toBeFocused();
+	await expect(bas).toBeInViewport();
+	expect(Math.abs((await bas.boundingBox())!.y - avant)).toBeLessThan(5);
+	const message = await bloc.locator('#encExcluTexte').innerText();
+	await expect(bloc.locator('#encExcluStatus')).toHaveText(message);
+
+	expect(errors).toEqual([]);
+});
+
+test('catégorie entièrement exclue : plus de bouton « Sprint 5 min », les autres actions restent', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await gotoHash(page, 'categorie-math-calcul-mental');
+	const sprint = page.locator('.cat-action[data-act="sprint"]');
+	await expect(sprint).toBeVisible(); // témoin sans exclusion
+
+	await page.evaluate(
+		([k, ids]) => localStorage.setItem(k, ids),
+		[CLE_EXCLUES, JSON.stringify(leconsDuNiveau('math', 'ce2'))],
+	);
+	await page.reload({ waitUntil: 'networkidle' });
+	for (const act of ['express', 'complet', 'custom', 'print']) {
+		await expect(page.locator(`.cat-action[data-act="${act}"]`)).toBeVisible();
+	}
+	await expect(sprint).toHaveCount(0);
+
+	expect(errors).toEqual([]);
+});
+
+test('panneau d’aide : la leçon d’avant, exclue, n’est plus proposée à épingler', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const AVANT = 'calc-addition-posee';
+	const prerequis = page.locator(`.etay-prerequis[data-prerequis="${AVANT}"]`);
+	const ouvrir = async () => {
+		await page.locator('.etayage-btn').click();
+		await expect(page.locator('#etayageOverlay')).toBeVisible();
+	};
+	await gotoHash(page, 'lecon-calc-soustraction-posee');
+	await ouvrir();
+	await expect(prerequis.locator('#etayEpingler')).toBeVisible(); // témoin sans exclusion
+
+	await page.evaluate(
+		([k, v]) => localStorage.setItem(k, v),
+		[CLE_EXCLUES, JSON.stringify([AVANT])],
+	);
+	await page.reload({ waitUntil: 'networkidle' });
+	await ouvrir();
+	await expect(prerequis).toHaveCount(0);
+	await expect(page.locator('#etayEpingler')).toHaveCount(0);
+
+	expect(errors).toEqual([]);
+});
 
 test('critère 9 — accueil : la seule leçon due est exclue, la carte Révision n’annonce rien', async ({
 	page,

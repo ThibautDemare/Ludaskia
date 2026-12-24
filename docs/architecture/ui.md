@@ -507,6 +507,12 @@ ci-dessous.
   « indéterminé » des cases de catégorie, impossible en HTML seul) et
   `reglagesClick` (dépliage d'une catégorie, déclaration groupée) en plus de
   `reglagesChange`.
+- **`encadrant-exclusions.ts`** (#821) — **leçons non proposées** : le bloc de l'onglet
+  Réglages (liste et sélecteur de leçon partagé), le bouton « Ne plus proposer » composé par
+  `encadrant-revision.ts`, et le message de retour avec « Annuler » (état de module, oublié au
+  changement d'onglet ou de profil consulté). Le re-rendu conserve les replis `data-pli`
+  ouverts et, dans le sélecteur, la position de lecture. Cf. [Espace
+  encadrant](espace-encadrant.md).
 - **`encadrant-profils.ts`** — sélecteur de profils en **consultation** (≠ bascule)
   + **gestion** réservée à l'adulte (renommer/avatar/réinitialiser/supprimer/créer),
   plus export/import de tous les profils (onglet **Profils**, #459).

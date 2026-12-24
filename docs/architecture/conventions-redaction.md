@@ -645,6 +645,13 @@ lexique. « « ecole » n'est pas dans le dictionnaire : vérifie l'orthographe,
 s'il est juste. » (`texteNote`, `core/orthographe/dictionnaire.ts`). La note et l'annonce
 partagent la même tournure, pour qu'un lecteur d'écran n'entende pas deux informations.
 
+## Un titre de leçon cité porte « La leçon », un renvoi porte le titre vu par l'enfant (#821)
+
+Un titre de leçon cité dans une phrase est précédé de « La leçon » : « La leçon « X » est
+écartée. » L'accord reste juste, que le titre soit masculin ou pluriel. Un renvoi vers un
+écran de l'enfant reprend le titre que l'enfant voit (« À revoir »), pas celui du bloc adulte
+(« À revoir ensemble »).
+
 ## Jamais d'article genré devant un libellé de classe (#723)
 
 Un libellé de classe (`LEVEL_LABEL` : « CE2 », « CM1 »…) ne prend pas d'article accolé dans

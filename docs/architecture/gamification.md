@@ -39,7 +39,8 @@ fantôme jamais cochable).
 seulement s'il y a un record). Le vivier de remédiation (`rewards.ts:weakLessons`)
 exclut une leçon actuellement **mise de côté** par la leçon du jour (#485, report,
 cf. [Logique pure](core.md)) : la reproposer irait à l'encontre du répit qu'elle
-vient de recevoir ; elle continue de revenir via la révision espacée.
+vient de recevoir ; elle continue de revenir via la révision espacée. Une leçon **écartée par
+l'encadrant** (#821) en sort aussi (cf. [Espace encadrant](espace-encadrant.md)).
 
 ## Série de jours
 
@@ -81,7 +82,8 @@ sert à la fois de célébration à l'instant (modale + confettis, comme toute
 récompense), de gate anti-rejeu (le stockage des trophées ne rend que le
 nouvellement acquis) et de trace en galerie. **Aucun état dédié** n'est nécessaire :
 la condition (`tourMatiereFait`, cf. [Logique pure](core.md)) est recalculée en direct
-à chaque évaluation.
+à chaque évaluation. Les leçons écartées par l'encadrant (#821) ne comptent pas ; un tour
+acquis par ce seul geste n'est pas célébré (cf. [Espace encadrant](espace-encadrant.md)).
 
 **Barre volontairement plus basse que « Sans faute partout » (`starsAll`)** : une
 leçon est « franchie » ici dès qu'elle est étoilée **ou** réussie au seuil des 70 %

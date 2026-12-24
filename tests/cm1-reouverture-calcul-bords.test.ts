@@ -9,7 +9,11 @@
       le catalogue résout pour la leçon (`effectiveLevel`), jamais un mélange ;
    2. la décomposition au CM1 : bornes des deux facteurs, sur les deux chemins (fiche et
       entraînement), et largeur des cases de produits partiels sur la fiche ;
-   3. les étayages CM1 : exemple dans la plage CM1, égalités arithmétiquement justes.
+   3. les étayages CM1 : exemple dans la plage CM1, égalités arithmétiquement justes ;
+   4. la cohérence catalogue ↔ versions CM1, sur TOUTES les leçons de `LESSONS` et non
+      sur une liste d'ids écrite en dur : une leçon ouverte au CM1 sans version CM1
+      servirait les items CE2 au CM1 (critère 2), une version CM1 d'une leçon fermée au
+      CM1 ne serait jamais servie.
 
    Plages dérivées de l'issue (critères 11 à 16, précisés par le commentaire du 24/12/2026)
    et des libellés CE2, jamais des générateurs. Les plages CE2 sont l'UNION de celles du
@@ -21,7 +25,8 @@ import type { LessonDef, SchoolLevel } from '../src/core/catalog';
 import { buildLessonFiche } from '../src/core/build';
 import { createRenderContext } from '../src/core/items';
 import type { Item } from '../src/core/items';
-import { bilanQ, ficheCalculMental } from '../src/core/lessons';
+import { bilanQ, ficheCalculMental, LESSONS } from '../src/core/lessons';
+import { VERSIONS_CM1 } from '../src/core/lessons-cm1-rouvertes';
 import { effectiveLevel, LEVEL_ORDER } from '../src/core/levels';
 import { etayagePour } from '../src/core/etayage';
 import { ETAYAGES_CALCUL_MENTAL } from '../src/data/maths/calcul-mental-etayage';
@@ -403,5 +408,141 @@ describe('#753 — étayages de calcul mental : chaque égalité écrite est jus
 		// Plancher : une trentaine d'égalités écrites ; un balayage qui n'en lit aucune serait vert à vide.
 		expect(egalites.length).toBeGreaterThan(30);
 		expect(fausses).toEqual([]);
+	});
+});
+
+/* ---------- Cohérence catalogue ↔ versions CM1 ---------- */
+/* Écarts, sur chaque leçon CE2 historique (`LESSONS`), entre ce que le catalogue ouvre
+   (`levels`) et ce que le moteur sert au CM1 (`ficheCalculMental(id, 'cm1')`). Les leçons
+   CM1 seules (`LESSONS_CM1`) sont hors du gate : elles n'ont pas de fiche CE2 à remplacer.
+   Lit les données VIVANTES à chaque appel, pour que les mutations plus bas la mettent à
+   l'épreuve. */
+const ecartsReouverture = (): string[] => {
+	const ecarts: string[] = [];
+	for (const { id } of LESSONS) {
+		const lecon = getLessonById(id);
+		if (!lecon) {
+			ecarts.push(`${id} : absente du catalogue`);
+			continue;
+		}
+		const ouverteCM1 = lecon.levels.includes('cm1');
+		const ce2 = ficheCalculMental(id, 'ce2');
+		const cm1 = ficheCalculMental(id, 'cm1');
+		const aUneVersionCM1 = cm1 !== undefined && cm1 !== ce2;
+		if (ouverteCM1 && !aUneVersionCM1)
+			ecarts.push(
+				`${id} : ouverte au CM1 au catalogue SANS version CM1 (servirait les items CE2 au CM1)`,
+			);
+		if (!ouverteCM1 && aUneVersionCM1)
+			ecarts.push(`${id} : version CM1 JAMAIS servie (\`levels\` sans 'cm1' au catalogue)`);
+		if (aUneVersionCM1 && cm1.num !== ce2?.num)
+			ecarts.push(
+				`${id} : version CM1 n° ${cm1.num} ≠ fiche CE2 n° ${ce2?.num} (\`bilanQ\` la cherche par numéro)`,
+			);
+	}
+	// Une version dont l'id n'est celui d'aucune leçon CE2 n'est jamais servie par la fiche.
+	const idsCE2 = new Set(LESSONS.map((l) => l.id));
+	for (const v of VERSIONS_CM1)
+		if (!idsCE2.has(v.id))
+			ecarts.push(`${v.id} : version CM1 JAMAIS servie (aucune leçon CE2 de cet id)`);
+	return ecarts;
+};
+
+/* Mutation en mémoire, toujours restaurée : jamais de modification de `src/`. */
+const sousMutation = (muter: () => () => void, constat: () => void): void => {
+	const restaurer = muter();
+	try {
+		constat();
+	} finally {
+		restaurer();
+	}
+	// Restauration vérifiée : une mutation qui fuirait fausserait les tests suivants.
+	expect(ecartsReouverture()).toEqual([]);
+};
+
+const indexVersion = (id: string): number => {
+	const i = VERSIONS_CM1.findIndex((v) => v.id === id);
+	if (i < 0) throw new Error(`témoin introuvable : pas de version CM1 pour ${id}`);
+	return i;
+};
+
+describe('#753 critère 2 — catalogue et versions CM1 : ouverte au CM1 si et seulement si une version CM1 existe', () => {
+	it('chaque leçon CE2 historique : `levels` contient cm1 ⇔ version CM1, et même numéro que la fiche CE2', () => {
+		expect(ecartsReouverture()).toEqual([]);
+	});
+
+	it('le gate lit vraiment les données : chaque leçon CE2 de `LESSONS` est au catalogue', () => {
+		// Sans ce témoin, un gate qui ne retrouverait aucune leçon resterait vert à vide.
+		expect(LESSONS.length).toBeGreaterThan(10);
+		expect(
+			LESSONS.filter((l) => getLessonById(l.id)?.levels.includes('cm1')).length,
+		).toBeGreaterThan(0);
+	});
+
+	describe('falsifiabilité (mutations en mémoire, restaurées)', () => {
+		it('version CM1 retirée alors que le catalogue ouvre la leçon au CM1 → signalée', () => {
+			const id = 'math-ajouter-9-19-29';
+			sousMutation(
+				() => {
+					const i = indexVersion(id);
+					const [retiree] = VERSIONS_CM1.splice(i, 1);
+					return () => void VERSIONS_CM1.splice(i, 0, retiree);
+				},
+				() =>
+					expect(ecartsReouverture()).toEqual([
+						expect.stringMatching(new RegExp(`^${id} : ouverte au CM1 .*SANS version CM1`)),
+					]),
+			);
+		});
+
+		it("'cm1' retiré des `levels` d'une leçon qui a une version CM1 → signalée", () => {
+			const id = 'math-multiplier-4-8';
+			sousMutation(
+				() => {
+					const lecon = getLessonById(id);
+					if (!lecon) throw new Error(`témoin introuvable : ${id}`);
+					const avant = lecon.levels;
+					lecon.levels = avant.filter((n) => n !== 'cm1');
+					return () => {
+						lecon.levels = avant;
+					};
+				},
+				() =>
+					expect(ecartsReouverture()).toEqual([
+						expect.stringMatching(new RegExp(`^${id} : version CM1 JAMAIS servie`)),
+					]),
+			);
+		});
+
+		it('version CM1 au numéro différent de la fiche CE2 → signalée', () => {
+			const id = 'math-decomposer-multiplication';
+			sousMutation(
+				() => {
+					const i = indexVersion(id);
+					const avant = VERSIONS_CM1[i];
+					VERSIONS_CM1[i] = { ...avant, num: avant.num + 100 };
+					return () => {
+						VERSIONS_CM1[i] = avant;
+					};
+				},
+				() =>
+					expect(ecartsReouverture()).toEqual([
+						expect.stringMatching(new RegExp(`^${id} : version CM1 n° \\d+ ≠ fiche CE2`)),
+					]),
+			);
+		});
+
+		it("version CM1 à l'id d'aucune leçon CE2 → signalée", () => {
+			sousMutation(
+				() => {
+					VERSIONS_CM1.push({ ...VERSIONS_CM1[0], id: 'math-sans-lecon-ce2', num: 999 });
+					return () => void VERSIONS_CM1.pop();
+				},
+				() =>
+					expect(ecartsReouverture()).toEqual([
+						expect.stringMatching(/^math-sans-lecon-ce2 : version CM1 JAMAIS servie/),
+					]),
+			);
+		});
 	});
 });

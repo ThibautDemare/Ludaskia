@@ -15,7 +15,7 @@ import type {
 import { separateurSuite } from './exercise';
 import { effectiveLevel } from './levels';
 import { consigneParNiveau } from './level-combinators';
-import { aUnNombreGroupe, parseNombreFr } from './nombres';
+import { suiteNumeriqueAttendue } from './nombres';
 import type { IconName } from './icon-names';
 import type { Item } from './items';
 import { bilanQ } from './lessons';
@@ -124,6 +124,14 @@ export interface LessonDef {
 	// CHACUN de ses `levels`. Ce qui ne vaut qu'à un niveau — une borne de plage (« jusqu'à
 	// 10 000 », fausse au CM1), un terme du programme d'une seule classe (« noyau ») — va dans
 	// `labelNiveau`, jamais dans `label` (#777, critère 3).
+	// EXCEPTION, les leçons du moteur historique rouvertes au CM1 (#753) : leur `label` doit
+	// rester le titre de la fiche CE2 (#722, tenu par tests/libelle-affiche.test.ts), et le
+	// critère 22 de #753 interdit de le changer. Il est donc faux au CM1 pour
+	// `math-soustraire-9-19-29` et `math-multiplier-20-30-40`. Ce n'est pas un contresens
+	// visible : tout affichage d'une leçon passe un niveau (`libelleAffiche`,
+	// `labelLecon(…, niveau)`), et les chemins sans niveau de core/lessons.ts (`THEMES`,
+	// `bilanHTML(numero)`, `buildFiches`) n'ont aucun appelant d'écran (relevé du
+	// 24/12/2026). Un nouvel affichage de ces leçons doit donc passer le niveau.
 	labelNiveau?: Partial<Record<SchoolLevel, string>>;
 	// Libellé IMPRIMÉ (#777, critère 19) — surcroît optionnel, sur le modèle de `label` /
 	// `labelNiveau`. À ne remplir que quand le libellé d'écran décrit un GESTE d'écran
@@ -1570,9 +1578,10 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 		// lit la saisie NOMBRE PAR NOMBRE (`Item.nombresAttendus`) : « 12 345 » y compte pour
 		// un seul nombre, écrit avec ou sans l'espace des milliers. Une suite sans nombre
 		// groupé (tout le CE2) garde exactement sa forme et sa correction d'avant.
-		if (ex.nature === 'nombres' && aUnNombreGroupe(ex.ordre)) {
+		const attendus = ex.nature === 'nombres' ? suiteNumeriqueAttendue(ex.ordre) : null;
+		if (attendus) {
 			item.answer = ex.ordre.join(separateurSuite('nombres'));
-			item.nombresAttendus = ex.ordre.map(parseNombreFr);
+			item.nombresAttendus = attendus;
 		}
 		return item;
 	}

@@ -1254,7 +1254,8 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   décomposition `CIBLES_DECOMPO_MULT`, dividendes exacts `DIVIDENDES_DIV_10/100`), elle
   est **centralisée en constante exportée** en tête du module et **partagée** par les
   deux chemins (#287). **Niveau (#753)** : `bilanQ(k, niveau?)` sert la **version CM1**
-  d'une leçon CE2 rouverte (`VERSIONS_CM1`, même `num`, plages et fiche propres) quand le
+  d'une leçon CE2 rouverte (`VERSIONS_CM1`, module **`core/lessons-cm1-rouvertes.ts`**,
+  importé par `lessons.ts` et qui n'en importe rien ; même `num`, plages et fiche propres) quand le
   niveau joue le CM1 ; sans niveau, ou au CE2, le tirage CE2 est inchangé. Les trois
   chemins passent le niveau effectif (`effectiveLevel`) : `genLessonItem`,
   `mathType(...).generate({ level })` et `buildLessonFiche`, qui retrouve la fiche par

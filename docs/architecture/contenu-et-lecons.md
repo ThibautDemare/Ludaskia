@@ -1350,7 +1350,7 @@ Catégorie `math-calcul-mental`. Quatre origines :
   multiplicatives de 60 » garde son vocabulaire mathématique voulu (à revoir avec le
   pédagogue si un jour contesté). **Rouvertes au CM1 (#753)** : ajouter et soustraire
   9·19·29, ×10·×100, ×4·×8, ×20·30·40 et décomposer passent à `levels: ['ce2','cm1']`.
-  Leur version CM1 (`VERSIONS_CM1`, `core/lessons.ts`) a ses plages, sa fiche et, si le
+  Leur version CM1 (`VERSIONS_CM1`, `core/lessons-cm1-rouvertes.ts`) a ses plages, sa fiche et, si le
   titre CE2 devient faux, son libellé (`labelNiveau`) et sa consigne
   (`consigneParNiveau`) ; le `label` de base reste le titre CE2 (gate #722). Voir
   `bilanQ(k, niveau?)` et `ficheCalculMental` dans [core](core.md).

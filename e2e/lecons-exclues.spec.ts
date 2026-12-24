@@ -174,7 +174,7 @@ test('Réglages : sur une ligne basse du catalogue, le bouton garde le focus et 
 	expect(errors).toEqual([]);
 });
 
-test('catégorie entièrement exclue : plus de bouton « Sprint 5 min », les autres actions restent', async ({
+test('catégorie entièrement exclue : ni sprint ni bilan de l’appli ; choisir et imprimer restent', async ({
 	page,
 }) => {
 	const errors = watchErrors(page);
@@ -187,10 +187,89 @@ test('catégorie entièrement exclue : plus de bouton « Sprint 5 min », les au
 		[CLE_EXCLUES, JSON.stringify(leconsDuNiveau('math', 'ce2'))],
 	);
 	await page.reload({ waitUntil: 'networkidle' });
-	for (const act of ['express', 'complet', 'custom', 'print']) {
+	for (const act of ['custom', 'print']) {
 		await expect(page.locator(`.cat-action[data-act="${act}"]`)).toBeVisible();
 	}
-	await expect(sprint).toHaveCount(0);
+	for (const act of ['express', 'complet', 'sprint']) {
+		await expect(page.locator(`.cat-action[data-act="${act}"]`)).toHaveCount(0);
+	}
+
+	expect(errors).toEqual([]);
+});
+
+/* Petite catégorie (3 leçons en CE2) : l'express les prend toutes, sans tirage de leçons. */
+const POSEES = ['calc-addition-posee', 'calc-multiplication-posee', 'calc-soustraction-posee'];
+const ECARTEE = POSEES[0];
+
+/* Passe toutes les questions du bilan en cours, puis lit les leçons du récapitulatif. */
+async function leconsDuRecap(page: Page): Promise<string[]> {
+	const ecran = page.locator('#bpStage, .bp-fin-partie, .bp-recap').first();
+	for (let i = 0; i < 100; i++) {
+		await ecran.waitFor();
+		if (await page.locator('.bp-recap').isVisible()) {
+			const lignes = page.locator('.bp-recap .bp-lecon');
+			return (
+				await lignes.evaluateAll((ls) => ls.map((l) => l.getAttribute('data-lesson')!))
+			).sort();
+		}
+		if (await page.locator('.bp-fin-partie').isVisible()) {
+			await page.locator('#bpPartieSuivante, #bpVoirBilan').click();
+			continue;
+		}
+		const numero = page.locator('.bp-question-num');
+		const avant = await numero.innerText();
+		await page.locator('#bpPasser').click();
+		await expect(page.getByText(avant, { exact: true })).toHaveCount(0);
+	}
+	throw new Error('Le bilan ne se termine pas');
+}
+
+test('bilans express et complet d’une catégorie : sans la leçon exclue', async ({ page }) => {
+	const errors = watchErrors(page);
+	for (const exclue of [false, true]) {
+		if (exclue) {
+			await page.evaluate(
+				([k, v]) => localStorage.setItem(k, v),
+				[CLE_EXCLUES, JSON.stringify([ECARTEE])],
+			);
+		}
+		for (const act of ['express', 'complet']) {
+			await gotoHash(page, 'categorie-math-calcul');
+			await page.locator(`.cat-action[data-act="${act}"]`).click();
+			expect(await leconsDuRecap(page), `${act}, exclue : ${exclue}`).toEqual(
+				exclue ? POSEES.slice(1) : POSEES,
+			);
+		}
+	}
+
+	expect(errors).toEqual([]);
+});
+
+test('bilan « Je choisis mes leçons » et favori : la leçon exclue y reste', async ({ page }) => {
+	const errors = watchErrors(page);
+	await semer(page, {
+		ludaskia_leconsExclues: [ECARTEE],
+		ludaskia_bilans: [
+			{
+				id: 'f1',
+				label: 'Favori',
+				categoryId: 'math-calcul',
+				lessonIds: [ECARTEE],
+				questionsPerLesson: 1,
+				mode: 'bilan',
+			},
+		],
+	});
+	await gotoHash(page, 'categorie-math-calcul');
+	await page.locator('.cat-action[data-act="custom"]').click();
+	await expect(page.locator(`.bc-lesson-check[value="${ECARTEE}"]`)).toBeChecked();
+	await page.locator('#bcRun').click();
+	// Le composeur liste aussi les leçons d’une autre classe : seule la présence compte.
+	expect(await leconsDuRecap(page)).toContain(ECARTEE);
+
+	await gotoHash(page, 'categorie-math-calcul');
+	await page.locator('#catFavoris [data-run="f1"]').click();
+	expect(await leconsDuRecap(page)).toEqual([ECARTEE]);
 
 	expect(errors).toEqual([]);
 });

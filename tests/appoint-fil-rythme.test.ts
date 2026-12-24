@@ -173,12 +173,13 @@ describe('critère 7 : une CE2 fragile sur quatre en tête du fil', () => {
 	it('7c : un prérequis inséré compte comme la CE2 de sa fenêtre', () => {
 		const tete = 'math-ordre-grandeur-produit';
 		const pre = 'math-tables-multiplication';
-		// Prémisses : la tête est dans les 8 premières CM1, `pre` est son prérequis et
-		// une CE2 seule ; l'autre prérequis (`math-multiplier-10-100`) reste jamais travaillé.
-		expect(M1.indexOf(tete)).toBeGreaterThanOrEqual(0);
-		expect(M1.indexOf(tete)).toBeLessThan(8);
+		// Prémisses : `pre` est un prérequis de la tête et une CE2 seule. La tête est
+		// amenée 7e des CM1 restantes (historique non daté sur ce qui la précède, neutre
+		// pour le rythme, cf. 7b) : elle arrive avant le tour d'appoint du prérequis.
+		expect(M1.indexOf(tete)).toBeGreaterThanOrEqual(6);
 		expect(aplatir(PREREQUIS[tete] ?? [])).toContain(pre);
 		expect(estCe2Seule(pre)).toBe(true);
+		etoiler(M1.slice(0, M1.indexOf(tete) - 6), 'cm1');
 		travailler(pre, 8, 20); // 40 %
 		travailler('math-complements', 2, 20); // 10 %
 		travailler('math-doubles', 4, 20); // 20 %

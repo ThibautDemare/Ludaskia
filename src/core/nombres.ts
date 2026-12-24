@@ -126,6 +126,72 @@ export function saisieEstNombre(saisie: string): boolean {
 	return nettoyerSaisieNombre(saisie) !== '' && Number.isFinite(parseNombreFr(saisie));
 }
 
+/* Séparateur de milliers ENTRE DEUX CHIFFRES, sans drapeau `g` : `SEP_MILLIERS` ci-dessus
+   en porte un, qui rendrait `.test()` dépendant de l'appel précédent (`lastIndex`). */
+const SEP_MILLIERS_UNIQUE = new RegExp('[0-9][' + String.fromCharCode(0x202f, 0x00a0) + '][0-9]');
+
+/** Une suite AFFICHÉE contient-elle un nombre groupé par milliers (« 12 345 », écrit par
+ *  `formatNombre`, donc ≥ 10 000) ? Rangement d'une suite (#753) : c'est ce qui rend la
+ *  suite ambiguë dès qu'on la sépare par de simples espaces. */
+export function aUnNombreGroupe(textes: readonly string[]): boolean {
+	return textes.some((t) => SEP_MILLIERS_UNIQUE.test(t));
+}
+
+/** La saisie énonce-t-elle EXACTEMENT la suite d'entiers attendue, dans l'ORDRE (#753,
+ *  critère 9) ? Un nombre peut s'écrire avec ou sans l'espace des milliers : « 12 345 » se
+ *  lit comme UN nombre, jamais comme 12 puis 345.
+ *
+ *  Deux sortes de frontières entre les morceaux de chiffres de la saisie :
+ *  - le point-virgule et la virgule séparent toujours deux nombres (frontière DURE) :
+ *    « 12 ; 345 » fait deux nombres, quoi qu'on attende ;
+ *  - l'espace peut être l'espace des milliers (frontière MOLLE) : elle ne recolle deux
+ *    morceaux que dans la forme d'une écriture groupée, une tête de 1 à 3 chiffres suivie
+ *    de classes d'exactement 3 chiffres (« 12 345 », « 100 002 »).
+ *  La lecture est GUIDÉE par la suite attendue : la saisie est juste s'il existe UNE façon
+ *  de la lire, avec ces règles, qui donne la suite attendue. C'est ce qui rend lisible
+ *  « 12 345 12 346 » (sans séparateur de liste) quand on attend 12 345 puis 12 346. Aucune
+ *  lecture ne coupe ni ne retire un chiffre : un ordre faux ne passerait que si ses
+ *  chiffres, mis bout à bout, coïncidaient avec ceux de l'ordre juste, ce qui demande des
+ *  nombres faits d'un même motif répété (1 212 et 121 212).
+ *  Tout autre caractère qu'un chiffre, un espace, une virgule ou un point-virgule rend la
+ *  saisie illisible, donc fausse. Pur. */
+export function memeSuiteDeNombres(saisie: string, attendus: readonly number[]): boolean {
+	const texte = saisie.replace(/[\u202F\u00A0]/g, ' ').trim();
+	if (!/^[0-9;,\s]*$/.test(texte)) return false;
+	const morceaux: { chiffres: string; dur: boolean }[] = [];
+	let dur = true;
+	for (const [t] of texte.matchAll(/[0-9]+|[;,]|\s+/g)) {
+		if (t === ';' || t === ',') dur = true;
+		else if (/^[0-9]/.test(t)) {
+			morceaux.push({ chiffres: t, dur });
+			dur = false;
+		}
+	}
+	// lire(i, k) : les morceaux à partir de i se lisent-ils comme les nombres attendus à
+	// partir de k ? Tailles minuscules (une suite de 4 ou 5 nombres) : pas de mémo utile.
+	const lire = (i: number, k: number): boolean => {
+		if (i === morceaux.length) return k === attendus.length;
+		if (k === attendus.length) return false;
+		// Pas de zéro en tête d'un nombre (« 012 345 ») : la correction resterait celle d'un
+		// TEXTE, comme l'égalité de chaîne qu'elle remplace (`tests/saisie-numerique.test.ts`
+		// tient cet accord). Une classe de milliers, elle, peut commencer par 0 (100 002).
+		if (morceaux[i].chiffres.length > 1 && morceaux[i].chiffres.startsWith('0')) return false;
+		let chiffres = '';
+		for (let j = i; j < morceaux.length; j++) {
+			const recolle =
+				j > i &&
+				!morceaux[j].dur &&
+				morceaux[j].chiffres.length === 3 &&
+				morceaux[i].chiffres.length <= 3;
+			if (j > i && !recolle) break;
+			chiffres += morceaux[j].chiffres;
+			if (Number(chiffres) === attendus[k] && lire(j + 1, k + 1)) return true;
+		}
+		return false;
+	};
+	return lire(0, 0);
+}
+
 /* Un nombre GROUPÉ (≥ 10 000) repéré par sa séquence « classes de 3 » séparées par
    l'espace fine insécable U+202F — caractère qu'on n'introduit QUE via formatNombre,
    donc marqueur fiable et sans effet de bord ailleurs dans un énoncé. */

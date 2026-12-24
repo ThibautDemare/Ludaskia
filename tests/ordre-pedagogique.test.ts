@@ -51,9 +51,10 @@ describe('core/ordre — helpers', () => {
 		// 2 (lire un diagramme en barres, lire un tableau à double entrée) + chiffres romains
 		// #717 : 1 + proportionnalité #258 : 2 (« Est-ce proportionnel ? », problèmes de
 		// proportionnalité) + multiplication posée « grands nombres » #800 : 1 + division posée
-		// #801 : 1 :
-		// 7 + 6 + 8 + 10 + 6 + 9 + 4 + 2 + 1 + 2 + 1 + 1 = 57 leçons.
-		expect(ordreLecons('math', 'cm1')).toHaveLength(57);
+		// #801 : 1 + leçons CE2 rouvertes au CM1 #753 : 7 (ranger, × 10/100/1 000, × 4/8,
+		// décomposer, dizaines et centaines, ajouter, soustraire) :
+		// 7 + 6 + 8 + 10 + 6 + 9 + 4 + 2 + 1 + 2 + 1 + 1 + 7 = 64 leçons.
+		expect(ordreLecons('math', 'cm1')).toHaveLength(64);
 		expect(ordreLecons('math', 'cm1')[0]).toBe('num-comparer');
 		// Français CM1 : 52 leçons verbe×temps + 3 QCM méta (#239) + 3 leçons de grammaire
 		// « Les phrases » (#245 : type, forme, transfo négative) + 2 leçons d'accords CM1

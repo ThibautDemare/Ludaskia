@@ -4,8 +4,18 @@
    Chaque LessonDef porte un ExerciseType qui encapsule la
    génération et la vérification d'un exercice.
    ============================================================ */
-import type { ExerciseType, Exercise, ExerciseMode, ListeACocher } from './exercise';
+import type {
+	ConsigneFiche,
+	ExerciseType,
+	Exercise,
+	ExerciseMode,
+	GenerateOpts,
+	ListeACocher,
+} from './exercise';
 import { separateurSuite } from './exercise';
+import { effectiveLevel } from './levels';
+import { consigneParNiveau } from './level-combinators';
+import { aUnNombreGroupe, parseNombreFr } from './nombres';
 import type { IconName } from './icon-names';
 import type { Item } from './items';
 import { bilanQ } from './lessons';
@@ -259,12 +269,15 @@ function checkMath(_exercise: Exercise, input: string): boolean {
    `consigne` (#777, critère 4) : consigne d'action de la leçon, lue par le bilan, la
    révision et la séance partagée (`consignePourNiveau`). La fiche historique de ces leçons
    (`LESSONS_CALCUL_MENTAL`, core/lessons.ts) garde la sienne : rendue à part, elle ne lit
-   pas ce champ. */
-function mathType(num: number, consigne: string): ExerciseType {
+   pas ce champ.
+   Le niveau demandé (`opts.level`) part à `bilanQ` (#753) : une leçon CE2 rouverte au CM1
+   y tire sa version CM1, comme par `genLessonItem` et par sa fiche. Une leçon sans version
+   CM1 l'ignore. */
+function mathType(num: number, consigne: ConsigneFiche): ExerciseType {
 	return {
 		consigne,
-		generate(): Exercise {
-			const item = bilanQ(num)!;
+		generate(opts?: GenerateOpts): Exercise {
+			const item = bilanQ(num, opts?.level)!;
 			return { type: 'text', question: item.text, answer: String(item.answer) };
 		},
 		check: checkMath,
@@ -494,22 +507,36 @@ const MATH_LESSONS: LessonDef[] = avecEtayage([
 		levels: ['ce2'],
 		exerciseType: mathType(4, 'Calcule de tête la moitié du nombre.'),
 	},
+	/* Six leçons CE2 rouvertes au CM1 (#753) : `levels: ['ce2', 'cm1']`, même id, version
+	   CM1 distincte tirée par `bilanQ` et rendue par sa propre fiche (`VERSIONS_CM1`,
+	   core/lessons.ts). Le CM1 lit un libellé (`labelNiveau`) et une consigne
+	   (`consigneParNiveau`) écrits pour lui là où ceux du CE2 seraient faux ou incomplets ;
+	   `label` reste le titre de la fiche CE2 (#722 : un seul nom par leçon), et le CE2 est déclaré
+	   aussi, comme pour `num-situer-10000` : chaque classe servie lit un libellé écrit pour elle. */
 	{
 		id: 'math-ajouter-9-19-29',
 		label: 'Ajouter 9, 19, 29 (et 8, 18, 28)',
+		labelNiveau: {
+			ce2: 'Ajouter 9, 19, 29 (et 8, 18, 28)',
+			cm1: 'Ajouter 9, 19, 29, 39 (et 8, 18, 28, 38)',
+		},
 		motsCles: ['plus 9', 'plus 8', 'astuce', 'de tête'],
 		subject: 'math',
 		category: 'math-calcul-mental',
-		levels: ['ce2'],
+		levels: ['ce2', 'cm1'],
 		exerciseType: mathType(5, 'Calcule de tête la somme.'),
 	},
 	{
 		id: 'math-soustraire-9-19-29',
 		label: 'Soustraire 9, 19, 29, 39 et un petit nombre',
+		labelNiveau: {
+			ce2: 'Soustraire 9, 19, 29, 39 et un petit nombre',
+			cm1: 'Soustraire 9, 19, 29, 39 (et 8, 18, 28, 38)',
+		},
 		motsCles: ['moins 9', 'moins 8', 'astuce', 'de tête'],
 		subject: 'math',
 		category: 'math-calcul-mental',
-		levels: ['ce2'],
+		levels: ['ce2', 'cm1'],
 		exerciseType: mathType(6, 'Calcule de tête le résultat.'),
 	},
 	{
@@ -563,11 +590,21 @@ const MATH_LESSONS: LessonDef[] = avecEtayage([
 	{
 		id: 'math-multiplier-10-100',
 		label: 'Multiplier par 10, par 100',
+		labelNiveau: {
+			ce2: 'Multiplier par 10, par 100',
+			cm1: 'Multiplier par 10, par 100, par 1 000',
+		},
 		motsCles: ['fois 10', 'fois 100', 'zéro'],
 		subject: 'math',
 		category: 'math-calcul-mental',
-		levels: ['ce2'],
-		exerciseType: mathType(12, 'Calcule de tête le produit par 10 ou par 100.'),
+		levels: ['ce2', 'cm1'],
+		exerciseType: mathType(
+			12,
+			consigneParNiveau({
+				ce2: 'Calcule de tête le produit par 10 ou par 100.',
+				cm1: 'Calcule de tête le produit par 10, par 100 ou par 1 000.',
+			}),
+		),
 	},
 	{
 		id: 'math-multiplier-4-8',
@@ -575,17 +612,27 @@ const MATH_LESSONS: LessonDef[] = avecEtayage([
 		motsCles: ['fois 4', 'fois 8', 'doubler'],
 		subject: 'math',
 		category: 'math-calcul-mental',
-		levels: ['ce2'],
+		levels: ['ce2', 'cm1'],
 		exerciseType: mathType(13, 'Calcule de tête le produit par 4 ou par 8.'),
 	},
 	{
 		id: 'math-multiplier-20-30-40',
 		label: 'Multiplier par 20, par 30, par 40',
+		labelNiveau: {
+			ce2: 'Multiplier par 20, par 30, par 40',
+			cm1: 'Multiplier par des dizaines et des centaines',
+		},
 		motsCles: ['fois 20', 'fois 30', 'fois 40'],
 		subject: 'math',
 		category: 'math-calcul-mental',
-		levels: ['ce2'],
-		exerciseType: mathType(14, 'Calcule de tête le produit par 20, par 30 ou par 40.'),
+		levels: ['ce2', 'cm1'],
+		exerciseType: mathType(
+			14,
+			consigneParNiveau({
+				ce2: 'Calcule de tête le produit par 20, par 30 ou par 40.',
+				cm1: 'Calcule de tête le produit par un nombre entier de dizaines ou de centaines.',
+			}),
+		),
 	},
 	{
 		id: 'math-decomposer-multiplication',
@@ -593,7 +640,7 @@ const MATH_LESSONS: LessonDef[] = avecEtayage([
 		motsCles: ['fois', 'astuce', 'table'],
 		subject: 'math',
 		category: 'math-calcul-mental',
-		levels: ['ce2'],
+		levels: ['ce2', 'cm1'],
 		exerciseType: mathType(15, 'Calcule le produit en le décomposant.'),
 	},
 ]);
@@ -1464,7 +1511,10 @@ function repliAppariementVide(lesson: LessonDef, ex: MancheAppariement): Item {
    l'ignorer sans que rien ne s'en aperçoive. */
 export function genLessonItem(lesson: LessonDef, level?: SchoolLevel, mode?: ExerciseMode): Item {
 	if (isLegacyMathLesson(lesson)) {
-		const item = bilanQ(MATH_LESSON_NUM[lesson.id])!;
+		// Niveau RÉSOLU sur ceux de la leçon (#753) : une leçon rouverte au CM1 y tire sa
+		// version CM1 ; une leçon CE2 seule demandée au CM1 reste au CE2 (repli).
+		const niveau = level === undefined ? undefined : effectiveLevel(lesson, level);
+		const item = bilanQ(MATH_LESSON_NUM[lesson.id], niveau)!;
 		item._lesson = lesson.id;
 		return item;
 	}
@@ -1507,13 +1557,24 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 	// virgule/point-virgule collées ou espacées (`SEPARATEURS_SUITE`), quelle que soit la
 	// nature — l'enfant écrit comme il l'entend, et seul l'ORDRE est en jeu.
 	if (ex.type === 'tuilesOrdre') {
-		return {
+		const item: Item = {
 			text: `${ex.question} (${ex.tuiles.join(separateurSuite(ex.nature))}) @`,
 			answer: ex.ordre.join(' '),
 			answers: SEPARATEURS_SUITE.map((sep) => ex.ordre.join(sep)),
 			kind: 'text',
 			_lesson: lesson.id,
 		};
+		// Grands nombres GROUPÉS (« 12 345 », rangement au CM1, #753 critère 9) : séparée par
+		// de simples espaces, la suite ne se lirait plus (« 12 345 12 346 » : deux nombres ou
+		// quatre ?). La réponse lisible prend donc le séparateur des nombres, et la correction
+		// lit la saisie NOMBRE PAR NOMBRE (`Item.nombresAttendus`) : « 12 345 » y compte pour
+		// un seul nombre, écrit avec ou sans l'espace des milliers. Une suite sans nombre
+		// groupé (tout le CE2) garde exactement sa forme et sa correction d'avant.
+		if (ex.nature === 'nombres' && aUnNombreGroupe(ex.ordre)) {
+			item.answer = ex.ordre.join(separateurSuite('nombres'));
+			item.nombresAttendus = ex.ordre.map(parseNombreFr);
+		}
+		return item;
 	}
 	// Tri par thème (#114) : l'interaction (deux colonnes) vit dans son runner.
 	// Repli TEXTE non interactif pour fiche/bilan (la révision rejoue le vrai widget,

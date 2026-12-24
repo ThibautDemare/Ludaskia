@@ -13,7 +13,7 @@
    ============================================================ */
 import { describe, it, expect } from 'vitest';
 import { libelleAffiche } from '../src/core/libelle-affiche';
-import { LESSONS_CALCUL_MENTAL } from '../src/core/lessons';
+import { LESSONS_CALCUL_MENTAL, ficheCalculMental } from '../src/core/lessons';
 import {
 	getAllLessons,
 	getLessonById,
@@ -48,7 +48,10 @@ describe('libelleAffiche — calcul mental du moteur historique', () => {
 	it('chacune rend son TITRE (celui de l’écran), à chaque niveau', () => {
 		for (const l of LESSONS_CALCUL_MENTAL)
 			for (const lv of NIVEAUX)
-				expect(libelleAffiche(def(l.id), lv), `${l.id}@${lv}`).toBe(l.title);
+				// Titre de la fiche JOUÉE à ce niveau : une leçon CE2 rouverte au CM1 (#753) y a la sienne.
+				expect(libelleAffiche(def(l.id), lv), `${l.id}@${lv}`).toBe(
+					ficheCalculMental(l.id, lv)?.title,
+				);
 	});
 
 	it('exemples de l’issue : « Multiplier par 4, par 8 » (CE2), « Les multiples de 50 » (CM1)', () => {

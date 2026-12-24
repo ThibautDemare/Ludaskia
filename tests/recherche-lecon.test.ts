@@ -42,7 +42,7 @@ import {
 	type SubjectId,
 } from '../src/core/catalog';
 import type { ExerciseType } from '../src/core/exercise';
-import { LESSONS_CALCUL_MENTAL } from '../src/core/lessons';
+import { ficheCalculMental } from '../src/core/lessons';
 import { labelLecon } from '../src/core/levels';
 import { arbreCatalogue } from '../src/core/catalogue-arbre';
 import type { Profile } from '../src/core/profiles';
@@ -138,9 +138,9 @@ const INACTIVE: ResultatsRecherche = {
    cardRow) : le titre « riche » du moteur historique de calcul mental quand il existe,
    sinon le libellé résolu au niveau (#436). C'est la référence du critère 3 (« le libellé
    que l'enfant voit dans l'écran de sa catégorie »), prise à l'écran, pas au module testé. */
-const TITRES_RICHES = new Map<string, string>(LESSONS_CALCUL_MENTAL.map((l) => [l.id, l.title]));
 function libelleVu(def: LessonDef, niveau: SchoolLevel): string {
-	return TITRES_RICHES.get(def.id) ?? labelLecon(def, niveau);
+	// Titre de la fiche JOUÉE à ce niveau : une leçon CE2 rouverte au CM1 (#753) y a la sienne.
+	return ficheCalculMental(def.id, niveau)?.title ?? labelLecon(def, niveau);
 }
 
 /* Ordre dans lequel l'écran de la catégorie PRÉSENTE ses leçons — la référence du critère 9

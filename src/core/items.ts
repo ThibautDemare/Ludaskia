@@ -6,7 +6,12 @@ import { normalizeText } from './utils';
 import { attribut, brut, html, joindre, VIDE, type SafeHtml, drapeau } from './html';
 import { ttsAttr, texteParle } from './tts-text';
 import { stackFractions } from './fraction-text';
-import { wrapGrandsNombres, parseNombreFr, formatReponseRevelee } from './nombres';
+import {
+	wrapGrandsNombres,
+	parseNombreFr,
+	formatReponseRevelee,
+	memeSuiteDeNombres,
+} from './nombres';
 import { estSigneComparaison, paveSignesHTML } from './signes';
 import { attendueItem, corrigeIntercalation, libelleChoix } from './erreur-representation';
 import { normaliserRomain } from './chiffres-romains';
@@ -68,6 +73,13 @@ export interface Item {
 	// (cf. `memeListeDeMots`) ; `answer` garde la forme LISIBLE (« chien et gamelle »), seule
 	// affichée/journalisée/imprimée. Absent ⇒ correction par égalité de chaîne, inchangée.
 	motsAttendus?: string[];
+	// Réponse = une SUITE D'ENTIERS, dans l'ORDRE (#753) : rangement de grands nombres rejoué
+	// en recopie (fiche / bilan / séance partagée), posé par le catalogue quand la suite a un
+	// nombre groupé par milliers. Même parti pris que `motsAttendus` : présent ⇒
+	// `checkItemAnswer` lit la saisie nombre par nombre (`memeSuiteDeNombres`), « 12 345 »
+	// comptant pour UN nombre, écrit avec ou sans l'espace des milliers ; `answer` garde la
+	// forme LISIBLE (« 12 345 ; 12 346 »). Absent ⇒ correction par égalité de chaîne.
+	nombresAttendus?: number[];
 	// Réponse = une ÉCRITURE ROMAINE (#717), propagé depuis `champRomain` de l'exercice.
 	// Même parti pris que `intervalle` et `motsAttendus` ci-dessus : la règle de correction
 	// est portée par la DONNÉE de l'item, jamais devinée à la forme de la réponse (« DIX »
@@ -241,6 +253,8 @@ export function checkItemAnswer(it: Item, raw: string): boolean {
 	// Liste de mots (#436) : même parti pris que `intervalle` juste au-dessus — la règle de
 	// correction est portée par la DONNÉE de l'item, pas par le `kind` ni par la matière.
 	if (it.motsAttendus) return memeListeDeMots(raw, it.motsAttendus);
+	// Suite de grands nombres (#753, critère 9) : même parti pris, règle portée par l'item.
+	if (it.nombresAttendus) return memeSuiteDeNombres(raw, it.nombresAttendus);
 	// Écriture romaine (#717) : comparaison à la forme canonique STOCKÉE, jamais un décodage
 	// de la saisie (qui accepterait `IIII` pour 4). Seule la casse est repliée — la saisie est
 	// déjà forcée en majuscules à la frappe, mais la révision, le bilan et un collage dans le

@@ -65,25 +65,31 @@ const mettreEnTete = (id: string) => etoiler(M1.slice(0, M1.indexOf(id)), 'cm1')
 
 describe('#724 prérequis — prémisses du scénario', () => {
 	it('les prérequis visés sont bien déclarés, CE2-only, et dans cet ordre CE2', () => {
-		expect(aplatir(OG)).toEqual(expect.arrayContaining([TABLES, X10]));
+		expect(aplatir(OG)).toEqual(expect.arrayContaining([TABLES]));
 		expect(aplatir(DIV)).toEqual(expect.arrayContaining([RESTE, TABLES]));
-		for (const id of [TABLES, X10, RESTE]) expect(estCe2Seule(id)).toBe(true);
+		for (const id of [TABLES, RESTE]) expect(estCe2Seule(id)).toBe(true);
 		expect(estCe2Seule('num-comparer')).toBe(false);
+		// #753 : X10 est rouverte au CM1 et jouée AVANT OG dans le parcours CM1 ; elle
+		// n'est donc plus un prérequis de la classe précédente (invariant de PREREQUIS).
+		expect(estCe2Seule(X10)).toBe(false);
+		expect(aplatir(OG)).not.toContain(X10);
+		expect(M1.indexOf(X10)).toBeGreaterThanOrEqual(0);
+		expect(M1.indexOf(X10)).toBeLessThan(M1.indexOf(OG));
 		const c2 = ordreLecons('math', 'ce2');
-		expect(c2.indexOf(TABLES)).toBeLessThan(c2.indexOf(X10));
-		expect(c2.indexOf(X10)).toBeLessThan(c2.indexOf(RESTE));
-		expect(M1.indexOf(OG)).toBe(6);
-		expect(M1.indexOf(DIV)).toBe(7);
+		expect(c2.indexOf(TABLES)).toBeLessThan(c2.indexOf(RESTE));
+		// DIV suit immédiatement OG dans le parcours CM1 (scénario ci-dessous).
+		expect(M1.indexOf(OG)).toBeGreaterThan(0);
+		expect(M1.indexOf(DIV)).toBe(M1.indexOf(OG) + 1);
 	});
 
 	it('sans rien travailler en CE2, étoiler le début du parcours CM1 met OG puis DIV en tête', () => {
-		etoiler(M1.slice(0, 6), 'cm1');
+		etoiler(M1.slice(0, M1.indexOf(OG)), 'cm1');
 		expect(fil(T)[0]).toBe(OG);
 		localStorage.clear();
 		initProfiles();
 		setNiveauMatiere('math', 'cm1');
 		setNiveauMatiere('francais', 'cp');
-		etoiler(M1.slice(0, 7), 'cm1');
+		etoiler(M1.slice(0, M1.indexOf(DIV)), 'cm1');
 		expect(fil(T)[0]).toBe(DIV);
 		expect(fil(T).every((id) => M1.includes(id))).toBe(true);
 	});
@@ -99,11 +105,11 @@ describe('#724 critère 3 — un prérequis travaillé en CE2 sans être franchi
 		expect(fil(T).slice(0, 2)).toEqual([TABLES, DIV]);
 	});
 
-	it('critère 3 : deux prérequis travaillés (TABLES, X10), OG en tête → [TABLES, X10, OG] en tête du fil', () => {
+	it("critère 3 : TABLES et X10 travaillées, OG en tête → [TABLES, OG] : X10, rouverte au CM1 (#753), n'est plus insérée", () => {
 		mettreEnTete(OG);
-		travailler(X10, 3, 10); // travaillé AVANT TABLES : l'ordre du fil ne suit pas celui du travail
+		travailler(X10, 3, 10); // travaillée AVANT TABLES : l'ordre du fil ne suit pas celui du travail
 		travailler(TABLES, 4, 10);
-		expect(fil(T).slice(0, 3)).toEqual([TABLES, X10, OG]);
+		expect(fil(T).slice(0, 2)).toEqual([TABLES, OG]);
 	});
 
 	it("critère 3 : l'ordre suit le parcours CE2, pas l'ordre de déclaration des prérequis (DIV déclare RESTE avant TABLES)", () => {

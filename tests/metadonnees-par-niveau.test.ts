@@ -65,6 +65,14 @@ const LABEL_NIVEAU_JUSTIFIE: Record<string, string> = {
 		"au CM1, la leçon compare et encadre de GRANDS nombres (autour du million) : « jusqu'à 10 000 » y est une borne fausse (#777, critère 3)",
 	'num-decompose-10000':
 		"au CM1, la leçon décompose des grands nombres, jusqu'à 999 999 (critère 26) : « jusqu'à 10 000 » y est une borne fausse (#777, critère 3)",
+	'math-multiplier-10-100':
+		'au CM1, la leçon multiplie aussi par 1 000 : le libellé CE2 la décrirait incomplètement (#753, critère 3)',
+	'math-multiplier-20-30-40':
+		'au CM1, la leçon multiplie par 50 à 90 et par des centaines, jamais par 20, 30, 40 : le libellé CE2 y serait faux (#753, critère 3)',
+	'math-ajouter-9-19-29':
+		'au CM1, la leçon ajoute aussi 38 et 39 : la liste du libellé CE2 y est incomplète (#753, critère 3)',
+	'math-soustraire-9-19-29':
+		'au CM1, la leçon retire aussi 8, 18, 28, 38 et plus de « petit nombre » : le libellé CE2 y serait faux (#753, critère 3)',
 };
 
 describe('labelLecon — nom de la leçon par niveau (#436)', () => {

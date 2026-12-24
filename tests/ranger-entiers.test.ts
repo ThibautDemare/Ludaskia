@@ -99,13 +99,13 @@ const franchit = (barre: 100 | 1000, valeurs: number[]): boolean =>
 	valeurs.some((v) => v >= barre && v < barre + 10);
 
 describe('« Je range les nombres » — câblage catalogue (#448)', () => {
-	it('leçon num-ranger : CE2-only, Numération, format « rangement d’une suite »', () => {
+	it('leçon num-ranger : CE2 et CM1 (#753), Numération, format « rangement d’une suite »', () => {
 		const l = getLessonById(ID);
 		expect(l).toBeDefined();
 		expect(l!.subject).toBe('math');
 		expect(l!.category).toBe('math-numeration');
-		// CE2 uniquement : l'extension CM1 est explicitement hors périmètre de l'issue.
-		expect(l!.levels).toEqual(['ce2']);
+		// CE2 à l'origine (#448) ; rouverte au CM1 par #753 (version CM1 : jusqu'à 999 999).
+		expect(l!.levels).toEqual(['ce2', 'cm1']);
 		// À plat dans la catégorie, pas rangée sous la rubrique CM1 « Nombres décimaux ».
 		expect(l!.rubrique).toBeUndefined();
 		// Étiquette de format → c'est elle qui aiguille vers le runner de rangement ET qui

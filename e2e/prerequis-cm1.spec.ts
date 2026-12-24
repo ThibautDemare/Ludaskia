@@ -7,15 +7,16 @@
    encadrant) SANS jamais mentionner de classe côté enfant (18), tout en la
    nommant explicitement côté encadrant (13).
 
-   Leçon-cible : math-ordre-grandeur-produit (OG), 7e du fil CM1 maths.
-   Prérequis CE2 attendu : math-tables-multiplication (TABLES), avant
-   math-multiplier-10-100 (X10) dans l'ordre CE2.
+   Leçon-cible : math-ordre-grandeur-produit (OG), dans le fil CM1 maths.
+   Prérequis CE2 attendu : math-tables-multiplication (TABLES), le seul depuis
+   que math-multiplier-10-100 (X10) est rouverte au CM1 et jouée avant OG
+   (#753). Les franchissements de X10 posés plus bas restent inoffensifs.
 
-   Pour amener OG en tête du fil sur un profil CM1 neuf : étoiler les 6
-   premières leçons du fil maths CM1 (jusqu'à juste avant OG) ET les 7
-   premières du fil français CM1 — le fil « prochaine leçon » commence par la
-   matière la moins avancée, donc le français doit être devant pour laisser
-   les maths s'arrêter sur OG.
+   Pour amener OG en tête du fil sur un profil CM1 neuf : étoiler les leçons
+   du fil maths CM1 jusqu'à juste avant OG ET une de plus dans le fil
+   français CM1 — le fil « prochaine leçon » commence par la matière la moins
+   avancée, donc le français doit être devant pour laisser les maths
+   s'arrêter sur OG.
    ============================================================ */
 import { test, expect } from '@playwright/test';
 import { watchErrors, gotoHash, seedAideVueScript } from './helpers';
@@ -46,11 +47,12 @@ function etoilesScript(entries: Array<[string, string]>): string {
 }
 
 function seedTeteFilSurOG(): string {
+	const rangOG = ordreLecons('math', 'cm1').indexOf(OG);
 	const mathsAvantOG = ordreLecons('math', 'cm1')
-		.slice(0, 6)
+		.slice(0, rangOG)
 		.map((id) => [id, 'cm1'] as [string, string]);
 	const francaisAvant = ordreLecons('francais', 'cm1')
-		.slice(0, 7)
+		.slice(0, rangOG + 1)
 		.map((id) => [id, 'cm1'] as [string, string]);
 	return etoilesScript([...mathsAvantOG, ...francaisAvant]);
 }
@@ -259,9 +261,9 @@ test('encadrant (#724 crit. 13) : bloc « Prérequis » sur OG nomme TABLES + so
 	await expect(prerequisBloc).toContainText('Prérequis');
 	await expect(prerequisBloc).toContainText(LABEL_TABLES);
 
-	// Scopé au bloc de CE prérequis : le groupe OG peut afficher DEUX blocs
-	// prérequis (TABLES et X10, tant qu'aucun n'est franchi), chacun avec son
-	// propre badge d'origine.
+	// Scopé au bloc de CE prérequis : un groupe peut afficher plusieurs blocs
+	// prérequis, chacun avec son propre badge d'origine (OG n'en a plus qu'un,
+	// TABLES, depuis #753).
 	const origine = prerequisBloc.locator('.enc-classe-origine');
 	await expect(origine).toBeVisible();
 	await expect(origine).toContainText('CE2');

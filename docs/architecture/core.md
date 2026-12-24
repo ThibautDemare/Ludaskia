@@ -1251,13 +1251,15 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   numérique (cibles de **moitiés** `CIBLES_MOITIES` / `CIBLES_MOITIE_PAIR`,
   décomposition `CIBLES_DECOMPO_MULT`, dividendes exacts `DIVIDENDES_DIV_10/100`), elle
   est **centralisée en constante exportée** en tête du module et **partagée** par les
-  deux chemins (#287). ⚠ Le système fiche/`bilanQ` n'a **pas** de paramètre `level` : le
-  **calibrage d'une leçon est figé** (pas de recalibrage par niveau). Étendre une notion
-  au CM1 se fait par une **leçon distincte** (nouvel `id` + nouveau numéro `bilanQ`, dans
-  `LESSONS_CM1`, taguée `levels: ['cm1']`), **jamais** en surchargeant la plage d'une
-  leçon CE2. Les vues legacy « toutes les leçons » (`buildFiches`, `bilanBlocks`,
-  `bilanHTML`) itèrent le seul `LESSONS` (CE2) ; `buildLessonFiche`
-  retrouve une leçon (tous niveaux) dans `LESSONS_CALCUL_MENTAL`. Côté
+  deux chemins (#287). **Niveau (#753)** : `bilanQ(k, niveau?)` sert la **version CM1**
+  d'une leçon CE2 rouverte (`VERSIONS_CM1`, même `num`, plages et fiche propres) quand le
+  niveau joue le CM1 ; sans niveau, ou au CE2, le tirage CE2 est inchangé. Les trois
+  chemins passent le niveau effectif (`effectiveLevel`) : `genLessonItem`,
+  `mathType(...).generate({ level })` et `buildLessonFiche`, qui retrouve la fiche par
+  **`ficheCalculMental(id, niveau)`** (version CM1 si elle existe, sinon
+  `LESSONS_CALCUL_MENTAL`). Une notion CM1 **nouvelle** reste une leçon distincte dans
+  `LESSONS_CM1` (`levels: ['cm1']`). Les vues legacy « toutes les leçons » (`buildFiches`,
+  `bilanBlocks`, `bilanHTML`) itèrent le seul `LESSONS` (CE2). Côté
   impression : `PrintScope` + **`buildPrintableDOM(scope)`** (contextuel,
   **multi-matières** via `buildLessonFiche`/`bilanBlocksForIds`), `coverHTML(scope)`
   (garde dynamique), pagination 2 fiches/A4. (`buildFiches`/`bilanHTML` historiques

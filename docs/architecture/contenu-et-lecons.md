@@ -940,9 +940,9 @@ groupés via `core/nombres.ts` (`formatNombre`, classe `.bignum`) ; le champ de 
 `saisieGroupee`, réponse numérique ≥ 10 000) **regroupe aussi sa saisie à la frappe** (écho
 U+202F, `ui/grand-nombre-echo.ts`, #327).
 
-#### `maths/ranger-entiers.ts` (#448, CE2) — « Je range les nombres »
+#### `maths/ranger-entiers.ts` (#448, CE2 ; CM1 #753) — « Je range les nombres »
 
-1 leçon `num-ranger` (catégorie `math-numeration`, **CE2 only**) : **ordonner** une
+1 leçon `num-ranger` (catégorie `math-numeration`, **CE2 + CM1** depuis #753) : **ordonner** une
 série d'entiers, 3ᵉ pilier du paragraphe programme « comparer / encadrer / intercaler /
 **ordonner** » (les deux premiers étant `numeration.ts`, #98). L'enfant ne choisit pas
 une suite bien rangée, il la **construit** : `generate()` produit un `Exercise`
@@ -985,6 +985,17 @@ séparateur décimal — et toutes les formes de séparateur acceptées à la co
 **en révision**, le vrai widget est rejoué. Placée dans `ordre-pedagogique.ts` après
 `num-decompose-10000` : c'est la décomposition d'un nombre à 4 chiffres qui explique
 *pourquoi* « plus de chiffres = plus grand », le cœur des cas charnière.
+
+**Calibrage CM1 (#753)** : `calibrated({ ce2: tireSerie, cm1: tireSerieCM1 }, rangerType)`,
+mêmes cinq profils sur des nombres jusqu'à **999 999** (même tête à 5-6 chiffres, chiffres
+permutés à 5-6 chiffres, charnières **9 999/10 000** et **99 999/100 000**, longueurs mêlées
+de 4 à 6 chiffres ; pondération 30/15/20/20/15). Le **repli texte** a été revu comme prévu :
+dès qu'un nombre de la suite est groupé, l'item porte `nombresAttendus` (`core/items.ts`)
+et `checkItemAnswer` lit la saisie avec **`memeSuiteDeNombres`** (`core/nombres.ts`) :
+un nombre se lit avec ou sans espace des milliers, un `;` ou une virgule sépare deux
+nombres, un zéro de tête est refusé. `ExerciseType.check` lit par la même fonction. Au CE2
+(aucun nombre groupé), réponse et correction sont inchangées. Ordre CM1 : après
+`num-situer-10000`, avant `num-droite-entiers`.
 
 #### `maths/position.ts` (#94, grands nombres CM1 #240)
 
@@ -1333,10 +1344,12 @@ Catégorie `math-calcul-mental`. Quatre origines :
   un petit nombre » décrit le contenu réel du générateur (8 soustractions de 9/19/29/39
   plus 4 d'un petit nombre), pas une formule à raccourcir ; « Décompositions
   multiplicatives de 60 » garde son vocabulaire mathématique voulu (à revoir avec le
-  pédagogue si un jour contesté). Système
-  fiche/`bilanQ` **sans paramètre `level`** : le **calibrage** d'une leçon donnée est
-  figé (pas de recalibrage par niveau) — étendre au CM1 se fait par une **leçon
-  distincte** (cf. ci-dessous), pas en surchargeant une plage CE2.
+  pédagogue si un jour contesté). **Rouvertes au CM1 (#753)** : ajouter et soustraire
+  9·19·29, ×10·×100, ×4·×8, ×20·30·40 et décomposer passent à `levels: ['ce2','cm1']`.
+  Leur version CM1 (`VERSIONS_CM1`, `core/lessons.ts`) a ses plages, sa fiche et, si le
+  titre CE2 devient faux, son libellé (`labelNiveau`) et sa consigne
+  (`consigneParNiveau`) ; le `label` de base reste le titre CE2 (gate #722). Voir
+  `bilanQ(k, niveau?)` et `ficheCalculMental` dans [core](core.md).
 - **2 leçons CM1** (#241, `core/lessons.ts`, tableau **`LESSONS_CM1`** + cas `bilanQ`
   16/17) : **« Multiples de 50 »** (`math-multiples-50`, clone CM1 des multiples de 25,
   50×2 → 50×12) et **« Diviser par 10, par 100 »** (`math-diviser-10-100`, symétrique de

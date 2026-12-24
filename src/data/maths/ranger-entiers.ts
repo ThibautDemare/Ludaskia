@@ -33,16 +33,28 @@
    La bonne suite est TOUJOURS calculée par tri numérique (jamais codée en dur), et
    le sens (croissant/décroissant) est tiré PAR QUESTION — ce n'est pas un mode
    (#69 : un mode change le moyen de répondre, pas le fait généré).
+
+   Calibrage CM1 (#753 ; programme CM1 : ordonner les entiers jusqu'à 999 999) : même
+   leçon, même id, recalibrée par `calibrated` (cf. « Séries CM1 » plus bas). Le repli
+   texte, que l'en-tête ci-dessus annonçait à revoir, l'est : un nombre groupé
+   (« 12 345 ») fait passer la suite au point-virgule et à une correction nombre par
+   nombre (`itemDepuisExercice`, core/catalog.ts ; `check` ci-dessous).
    ============================================================ */
 import type { Exercise, ExerciseType } from '../../core/exercise';
 // Même descripteur que les autres leçons de la rubrique « Numération » (niveaux
 // optionnels) : les trois listes sont mappées par le MÊME appel à `toLessonDefs`
 // (core/catalog.ts), qui lit `d.levels` — un descripteur sans ce champ casserait le
-// typage de l'union. `num-ranger` reste CE2-only : elle ne le renseigne pas (défaut).
+// typage de l'union. `num-ranger` le dérive de son moteur calibré (CE2 + CM1, #753).
 import type { NumerationLessonDef } from './numeration';
 import { etayageRedige } from '../_shared';
+import { calibrated } from '../../core/level-combinators';
 import { rnd, choice, sample, melangerDifferemment } from '../../core/utils';
-import { formatNombre } from '../../core/nombres';
+import {
+	aUnNombreGroupe,
+	formatNombre,
+	memeSuiteDeNombres,
+	parseNombreFr,
+} from '../../core/nombres';
 
 /* Plafond de la plage CE2 (cf. en-tête : 10 000 exclu). */
 const MAX_CE2 = 9999;
@@ -157,15 +169,93 @@ function tireSerie(): number[] {
 	return serieLongueursMelees();
 }
 
+/* ---------- Séries CM1 (#753) ----------
+   Mêmes principes qu'au CE2, transposés aux nombres de 4 à 6 chiffres (programme CM1 :
+   jusqu'à 999 999) :
+   - chaque série DÉPASSE 9 999 (le plafond du CE2 : rien de ce que le CE2 a rangé ne
+     revient) et reste sous 1 000 000 ;
+   - dans CHAQUE série, deux nombres ont la même longueur et les trois mêmes premiers
+     chiffres (critère 8) : ni la longueur ni le chiffre de tête ne suffisent à tout
+     ranger, une comparaison au moins se décide plus loin, rang par rang ;
+   - CHARNIÈRES 9 999 / 10 000 et 99 999 / 100 000 (40 % des tirages, comme au CE2) :
+     un nombre juste en dessous de la barre, un juste au-dessus, là où « plus de chiffres
+     = plus grand » doit primer sur « 9 > 1 » ;
+   - mêmes TAILLES couplées au profil : 4 tuiles pour les profils pièges, 4 ou 5 pour
+     le profil lisible.
+   Pondération : 30 % même tête (moitié à 5 chiffres, moitié à 6), 15 % chiffres
+   permutés, 20 % charnière 10 000, 20 % charnière 100 000, 15 % longueurs mêlées. */
+const MAX_CM1 = 999_999;
+
+/* Même tête à 5 ou 6 chiffres : les trois premiers chiffres sont communs à toute la série,
+   seuls les suivants décident (457 208 / 457 280 / 457 028). Une série d'une seule
+   longueur : elle ne franchit aucune charnière. */
+function serieMemeTeteCM1(): number[] {
+	const sixChiffres = choice([true, false]);
+	const pas = sixChiffres ? 1000 : 100;
+	const base = rnd(100, 999) * pas;
+	return completer(new Set<number>(), TAILLE_PIEGE, () => base + rnd(0, pas - 1));
+}
+
+/* Mêmes chiffres permutés, à 5 ou 6 chiffres (aucun 0 : toute permutation garde sa
+   longueur). Les deux premiers ne diffèrent que par leurs deux derniers chiffres
+   échangés (47 615 / 47 651) : la paire « mêmes trois premiers chiffres » est garantie. */
+function seriePermutationCM1(): number[] {
+	const taille = choice([5, 6]);
+	const chiffres = sample([1, 2, 3, 4, 5, 6, 7, 8, 9], taille);
+	const ecrit = chiffres.join('');
+	const echange = ecrit.slice(0, -2) + ecrit.slice(-1) + ecrit.slice(-2, -1);
+	const valeurs = new Set<number>([Number(ecrit), Number(echange)]);
+	return completer(valeurs, TAILLE_PIEGE, () => Number(sample(chiffres, taille).join('')));
+}
+
+/* Charnière CM1 : un nombre juste sous la barre (à 9 près) et un juste au-dessus (à 9
+   près), plus un JUMEAU de l'un des deux, du même côté et à 9 près lui aussi (9 995 /
+   9 998, ou 10 003 / 10 007) : la paire « même longueur, mêmes trois premiers
+   chiffres ». Le reste de la série est tiré autour de la barre. */
+function serieCharniereCM1(barre: 10_000 | 100_000): number[] {
+	const marge = barre === 10_000 ? 300 : 3000;
+	const dessous = () => barre - rnd(1, 9);
+	const dessus = () => barre + rnd(0, 9);
+	const valeurs = new Set<number>([dessous(), dessus()]);
+	const jumeau = choice([dessous, dessus]);
+	for (let garde = 0; valeurs.size < 3 && garde < 50; garde++) valeurs.add(jumeau());
+	return completer(valeurs, TAILLE_PIEGE, () =>
+		choice([true, false]) ? barre - rnd(1, marge) : barre + rnd(0, marge),
+	);
+}
+
+/* Longueurs mêlées : des nombres à 4, 5 et 6 chiffres, le profil LISIBLE (4 ou 5 tuiles).
+   Pour la paire « mêmes trois premiers chiffres », un jumeau du nombre à 5 chiffres
+   (mêmes trois premiers chiffres, deux derniers retirés au sort). */
+function serieLongueursMeleesCM1(): number[] {
+	const cinq = rnd(10_000, 99_999);
+	const jumeau = () => Math.floor(cinq / 100) * 100 + rnd(0, 99);
+	const valeurs = new Set<number>([rnd(1000, 9999), cinq, rnd(100_000, MAX_CM1)]);
+	for (let garde = 0; valeurs.size < 4 && garde < 50; garde++) valeurs.add(jumeau());
+	return completer(valeurs, tailleLisible(), () =>
+		choice([rnd(1000, 9999), rnd(10_000, 99_999), rnd(100_000, MAX_CM1)]),
+	);
+}
+
+function tireSerieCM1(): number[] {
+	const r = rnd(1, 100);
+	if (r <= 30) return serieMemeTeteCM1();
+	if (r <= 45) return seriePermutationCM1();
+	if (r <= 65) return serieCharniereCM1(10_000);
+	if (r <= 85) return serieCharniereCM1(100_000);
+	return serieLongueursMeleesCM1();
+}
+
 /* ---------- Fabrique d'exercice ---------- */
 /* Libellé d'affichage d'un nombre : `formatNombre` par cohérence avec le reste de la
-   numération (no-op sous 10 000, cf. en-tête). Les tuiles et la suite attendue passent
-   par le MÊME libellé — le runner compare les cases par libellé exact. */
+   numération (no-op sous 10 000 : tout le CE2 ; groupé par milliers au-delà, au CM1).
+   Les tuiles et la suite attendue passent par le MÊME libellé — le runner compare les
+   cases par libellé exact. */
 const affiche = (n: number): string => formatNombre(n);
 
-function rangerFact(): Exercise {
+function rangerFact(tirer: () => number[]): Exercise {
 	const croissant = rnd(0, 1) === 0;
-	const nombres = tireSerie();
+	const nombres = tirer();
 	const tries = [...nombres].sort((a, b) => a - b);
 	const ordre = (croissant ? tries : [...tries].reverse()).map(affiche);
 	return {
@@ -184,8 +274,12 @@ function rangerFact(): Exercise {
    sert qu'au repli texte de la fiche / du bilan : les nombres écrits dans l'ordre,
    séparés par des espaces, des virgules ou des points-virgules. La comparaison se
    fait sur les VALEURS (suite de chiffres extraite), ce qui reste sans ambiguïté
-   tant que les nombres ne sont pas groupés (plage CE2, cf. en-tête). */
-function rangerType(): ExerciseType {
+   tant que les nombres ne sont pas groupés (plage CE2, cf. en-tête). Dès qu'un nombre
+   l'est (CM1, #753), la saisie se lit nombre par nombre (`memeSuiteDeNombres`) :
+   « 12 345 » y compte pour un seul nombre. La règle se décide sur l'EXERCICE, pas sur
+   le niveau : `calibrated` prend `check` au plus bas niveau, il doit donc valoir pour
+   tous. */
+function rangerType(tirer: () => number[]): ExerciseType {
 	return {
 		// Rangement d'une suite (#108) : classé sans appeler generate() (#348), hors sprint.
 		exerciseKind: 'tuilesOrdre',
@@ -200,9 +294,11 @@ function rangerType(): ExerciseType {
 				recommended: true,
 			},
 		],
-		generate: () => rangerFact(),
+		generate: () => rangerFact(tirer),
 		check(exercise: Exercise, input: string): boolean {
 			if (exercise.type !== 'tuilesOrdre') return false;
+			if (aUnNombreGroupe(exercise.ordre))
+				return memeSuiteDeNombres(input, exercise.ordre.map(parseNombreFr));
 			const valeurs = (s: string) => (s.match(/\d+/g) ?? []).join(' ');
 			return valeurs(input) === valeurs(exercise.ordre.join(' '));
 		},
@@ -214,7 +310,9 @@ export const RANGER_LESSONS: NumerationLessonDef[] = [
 		id: 'num-ranger',
 		label: 'Je range les nombres',
 		motsCles: ['ranger', 'ordre croissant', 'ordre décroissant'],
-		exerciseType: rangerType(),
+		// CE2 : jusqu'à 9 999 ; CM1 (#753) : de 4 à 6 chiffres, jusqu'à 999 999. Libellé et
+		// consigne valent aux deux niveaux.
+		exerciseType: calibrated({ ce2: tireSerie, cm1: tireSerieCM1 }, rangerType),
 		// Ranger n'est pas une notion de plus : c'est comparer, répété. Les deux premiers pas
 		// reprennent donc mot pour mot ceux de `num-comparer` (l'enfant doit reconnaître qu'il
 		// sait déjà faire) et seul le troisième ajoute la méthode propre au rangement.

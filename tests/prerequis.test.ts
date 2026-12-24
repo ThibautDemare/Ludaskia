@@ -85,7 +85,7 @@ const regleActuelle = (id: string, niveau: SchoolLevel) => {
 
 /* ---------- Ids réels ---------- */
 const DIV_EUCL = 'math-division-euclidienne'; // CM1 → DIV_RESTE + TABLES
-const ORDRE_GRANDEUR = 'math-ordre-grandeur-produit'; // CM1 → TABLES + MULT_10
+const ORDRE_GRANDEUR = 'math-ordre-grandeur-produit'; // CM1 → TABLES
 const DIV_RESTE = 'math-div-reste'; // CE2
 const TABLES = 'math-tables-multiplication'; // CE2
 const ACCORDS_CM1 = 'fr-accords-cm1'; // CM1 → ACCORDS_REG, ouvre sa catégorie au CM1
@@ -100,7 +100,8 @@ const HORS_TABLE = 'math-diviser-10-100'; // CM1 seul, absente de la table
 /** Table validée par le pédagogue (critère 1), recopiée de l'issue. */
 const TABLE_ATTENDUE: Record<string, readonly ExigencePrerequis[]> = {
 	[DIV_EUCL]: [DIV_RESTE, TABLES],
-	[ORDRE_GRANDEUR]: [TABLES, 'math-multiplier-10-100'],
+	// #753 : « × 10, × 100 » en est sorti, la leçon existe désormais aussi au CM1.
+	[ORDRE_GRANDEUR]: [TABLES],
 	'geo-cm1-solides-comptage': ['geo-solides-proprietes'],
 	'mes-aire-perimetre': ['mes-perimetre-quadrillage'],
 	'mes-duree-ecoulee': ['mes-lecture-heure'],

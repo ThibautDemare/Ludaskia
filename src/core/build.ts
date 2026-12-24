@@ -15,9 +15,9 @@ import {
 import type { LessonDef, SchoolLevel } from './catalog';
 import { consignePourNiveau } from './exercise';
 import type { ExerciseMode } from './exercise';
-import { labelImpressionLecon, labelLecon } from './levels';
+import { effectiveLevel, labelImpressionLecon, labelLecon } from './levels';
 import { niveauLecon } from './niveau-actif';
-import { LESSONS_CALCUL_MENTAL } from './lessons';
+import { ficheCalculMental } from './lessons';
 import {
 	renderItem,
 	ficheHTMLGeneric,
@@ -99,18 +99,19 @@ export function buildLessonFiche(
 ): SafeHtml {
 	const lesson = getLessonById(lessonId);
 	if (!lesson) return VIDE;
-	// Calcul mental (moteur bilanQ) : rendu riche dédié (grilles, décomposition…).
+	// Niveau de la fiche : celui imposé par l'appelant (#234), sinon le niveau effectif —
+	// MÊME résolution que `genItems`, pour que le titre, la consigne et le contenu de la
+	// fiche parlent tous du même niveau (#436).
+	const lvl = level ?? niveauLecon(lesson);
+	// Calcul mental (moteur bilanQ) : rendu riche dédié (grilles, décomposition…). Une leçon
+	// CE2 rouverte au CM1 (#753) y a une fiche par niveau : la version CM1 au CM1.
 	if (isLegacyMathLesson(lesson)) {
-		const math = LESSONS_CALCUL_MENTAL.find((l) => l.id === lessonId)!;
+		const math = ficheCalculMental(lessonId, effectiveLevel(lesson, lvl))!;
 		return withLessonId(ctx, lessonId, () => math.build(ctx));
 	}
 	// Sinon (math moderne : conversions… / matière texte) : 8 questions en liste.
 	// L'item math est numérique, la matière texte est une saisie de chaîne ; la
 	// consigne s'adapte, le `@` de l'item place le champ dans les deux cas.
-	// Niveau de la fiche : celui imposé par l'appelant (#234), sinon le niveau effectif —
-	// MÊME résolution que `genItems`, pour que le titre, la consigne et le contenu de la
-	// fiche parlent tous du même niveau (#436).
-	const lvl = level ?? niveauLecon(lesson);
 	// `mode` (#717) : le mode retenu par l'enfant, quand il change ce que la fiche demande
 	// (écrire un nombre en chiffres romains / le lire). Absent partout ailleurs → mode par
 	// défaut du type, comportement d'origine.

@@ -118,7 +118,18 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'math-multiples-50',
 			'num-encadrer-intercaler',
 			'num-valeur-position',
+			// Leçons CE2 rouvertes au CM1 (#753), versions CM1. Ajouter / soustraire 8 à 39 à un
+			// nombre de 3 chiffres : juste après la valeur de position, sur laquelle repose le
+			// passage de la centaine (396 + 29). Puis × 10, 100, 1 000 AVANT son symétrique
+			// ÷ 10, 100, et « dizaines et centaines » (3 × 400) qui s'appuie sur les deux : tous
+			// trois avant l'ordre de grandeur d'un produit, qui arrondit puis multiplie (c'était
+			// l'objet du prérequis CE2 « × 10, × 100 », sorti de la table PREREQUIS ci-dessous
+			// depuis que la leçon existe aussi au CM1).
+			'math-ajouter-9-19-29',
+			'math-soustraire-9-19-29',
+			'math-multiplier-10-100',
 			'math-diviser-10-100',
+			'math-multiplier-20-30-40',
 			// Calcul mental CM1 (#250), groupé avec les autres compétences « de tête » du
 			// début d'année : critères de divisibilité par 2/5/10 (réinvestit la
 			// reconnaissance des multiples), puis ordre de grandeur d'un produit
@@ -135,6 +146,11 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// reprend les critères, et après la division euclidienne, parce que ses preuves
 			// s'écrivent en quotient et reste (« 52 = 3 × 17 + 1. Il reste 1. »).
 			'math-multiples-2-3-5',
+			// × 4, × 8 puis la distributivité (#753, versions CM1) : juste avant la multiplication
+			// posée, dont les deux lignes sont exactement la décomposition 45 × 21 = 45 × 20 +
+			// 45 × 1. La décomposition multiplie par 20 : elle suit « dizaines et centaines ».
+			'math-multiplier-4-8',
+			'math-decomposer-multiplication',
 			// Multiplication posée « grands nombres » (#800) : renforcement de PÉRIODE 1 au CM1
 			// (repères de progressivité), en sortie du bloc de calcul de début d'année. Après
 			// l'ordre de grandeur d'un produit, qui apprend à estimer le résultat et à replacer
@@ -148,6 +164,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'num-decompose-10000',
 			'num-decompose-multiplicative',
 			'num-situer-10000',
+			// Ranger les grands nombres (#753, version CM1) : après comparer et encadrer les
+			// grands nombres (situer, juste au-dessus), dont il répète la comparaison sur toute
+			// une série ; avant la droite graduée, qui lit le même ordre sur une ligne.
+			'num-ranger',
 			// Placer un ENTIER sur la droite graduée (#256) : consolide « situer » les grands
 			// nombres (dépend de la valeur de position et de la comparaison, tout juste vues) en
 			// donnant à lire l'ordre de grandeur sur une droite. Clôt le cluster numération des
@@ -544,8 +564,11 @@ export const PREREQUIS: Record<string, readonly ExigencePrerequis[]> = {
 	// n'est pas listé : « Je découvre le reste » le prolonge (un partage qui ne tombe pas
 	// juste), il en dépend déjà.
 	'math-division-euclidienne': ['math-div-reste', 'math-tables-multiplication'],
-	// Multiplier vite des nombres arrondis et replacer les zéros.
-	'math-ordre-grandeur-produit': ['math-tables-multiplication', 'math-multiplier-10-100'],
+	// Multiplier vite des nombres arrondis et replacer les zéros. « × 10, × 100 »
+	// (`math-multiplier-10-100`) en est sorti (#753) : la leçon existe aussi au CM1, où
+	// l'ordre pédagogique la place avant celle-ci — la table ne porte que des leçons propres
+	// à la classe d'en dessous (cf. en-tête, « socle porté par des leçons à deux niveaux »).
+	'math-ordre-grandeur-produit': ['math-tables-multiplication'],
 	// La leçon CE2 (multiplicateur à un ou deux chiffres) sert d'appoint (#800) : la leçon
 	// CM1 ne réexplique pas la disposition en colonnes ni la première ligne.
 	'calc-multiplication-posee-cm1': ['calc-multiplication-posee'],

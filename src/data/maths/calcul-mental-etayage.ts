@@ -89,6 +89,19 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 				'Rends ce que tu as ajouté en trop : 1 de trop pour 9, 19, 29 ; 2 de trop pour 8, 18, 28. Donc 67 - 1 = 66.',
 			],
 		),
+		// Version CM1 (#753) : la leçon y tire aussi 38 et 39, sur un départ à 3 chiffres qui
+		// passe souvent la centaine. L'aide du CE2 ne nommait ni 38 ni 39 dans le pas qui dit
+		// combien rendre : suivie à la lettre, elle aurait laissé l'enfant sans réponse.
+		etayageRedige(
+			'Ajouter 9, 19, 29, 39 (et 8, 18, 28, 38)',
+			"Ajouter 29, c'est ajouter 30 puis enlever 1 : le nombre rond est bien plus facile.",
+			[
+				'Monte au nombre rond juste au-dessus : 29 devient 30, et 38 devient 40.',
+				'Ajoute ce nombre rond : 396 + 30 = 426. Tu passes la centaine : 3 centaines deviennent 4.',
+				'Rends ce que tu as ajouté en trop : 1 de trop pour 9, 19, 29, 39 ; 2 de trop pour 8, 18, 28, 38. Donc 426 - 1 = 425.',
+			],
+			'cm1',
+		),
 	],
 	'math-soustraire-9-19-29': [
 		etayageRedige(
@@ -99,6 +112,18 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 				'Enlève ce nombre rond : 46 - 20 = 26.',
 				'Rends ce que tu as enlevé en trop : 26 + 1 = 27.',
 			],
+		),
+		// Version CM1 (#753) : la leçon y retire aussi 8, 18, 28 et 38, où il faut rendre 2 et
+		// non 1. L'aide du CE2 (« rends 1 ») y donnerait une réponse fausse d'exactement 1.
+		etayageRedige(
+			'Soustraire 9, 19, 29, 39 (et 8, 18, 28, 38)',
+			"Enlever 29, c'est enlever 30 puis en rendre 1 : on en a enlevé un de trop.",
+			[
+				'Monte au nombre rond juste au-dessus : 19 devient 20, et 18 devient 20 aussi.',
+				'Enlève ce nombre rond : 412 - 20 = 392. Tu repasses sous la centaine : 4 centaines deviennent 3.',
+				'Rends ce que tu as enlevé en trop : 1 pour 9, 19, 29, 39 ; 2 pour 8, 18, 28, 38. Ici 18, donc 392 + 2 = 394.',
+			],
+			'cm1',
 		),
 	],
 	// La règle porte la stratégie que les pas déroulent (repartir d'un résultat connu), et
@@ -177,6 +202,18 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 				'Par 100, chaque chiffre monte de DEUX rangs : 34 × 100 = 3 400.',
 			],
 		),
+		// Version CM1 (#753) : × 1 000 en plus, et des nombres qui finissent déjà par 0
+		// (350 × 100), le piège de « j'ajoute des zéros » quand on ne compte pas ceux qui y sont.
+		etayageRedige(
+			'Multiplier par 10, par 100, par 1\u202F000',
+			"Multiplier par 10, c'est faire monter chaque chiffre d'un rang : les unités deviennent des dizaines.",
+			[
+				"Par 10, chaque chiffre monte d'un rang ; par 100, de deux rangs ; par 1\u202F000, de trois rangs.",
+				'Les rangs laissés vides à droite reçoivent un 0 : 47 × 1\u202F000 = 47\u202F000.',
+				'Un 0 déjà là monte avec les autres chiffres : 350 × 100 = 35\u202F000.',
+			],
+			'cm1',
+		),
 	],
 	'math-multiplier-4-8': [
 		etayageRedige(
@@ -198,6 +235,18 @@ export const ETAYAGES_CALCUL_MENTAL: Record<string, EtayageEntree[]> = {
 				'Remets le rang que tu avais mis de côté : × 10.',
 				'24 × 10 = 240.',
 			],
+		),
+		// Version CM1 (#753) : des dizaines de 50 à 90, et des CENTAINES (200 à 900), que
+		// l'aide du CE2 (« puis par 10 ») ne couvrait pas.
+		etayageRedige(
+			'Multiplier par des dizaines et des centaines',
+			"70, c'est 7 dizaines ; 400, c'est 4 centaines : on multiplie par le chiffre, puis on remet le rang.",
+			[
+				'Mets le rang de côté : pour 6 × 70, calcule 6 × 7 = 42.',
+				'Remets les dizaines : 42 dizaines, cela fait 420.',
+				"Avec des centaines, même chose : 3 × 400, c'est 12 centaines, donc 1\u202F200.",
+			],
+			'cm1',
 		),
 	],
 	'math-decomposer-multiplication': [

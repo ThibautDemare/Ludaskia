@@ -56,9 +56,13 @@ const SYM_DASH = {
 
 /* Halo `--paper` SOUS le pointillé corail : garantit le contraste ≥ 3:1 (WCAG
    1.4.11) là où l'axe traverse le remplissage clair d'une figure (avis
-   relecteur-accessibilite, #201). Halo lui-même pointillé (même motif, un peu
-   plus large) → on ne « bouche » pas les espaces : l'indice non chromatique
-   (les tirets) reste lisible et la figure transparaît entre les tirets. */
+   relecteur-accessibilite, #201). Ce que fait réellement le code (commentaire corrigé
+   à la relecture accessibilité de #754) : le halo a le même motif « 8 6 », mais ses
+   bouts ARRONDIS de 6,5 d'épaisseur débordent de 3,25 de chaque côté de chaque tiret.
+   Ses espaces de 6 se referment donc : le halo forme une bande `--paper` CONTINUE sous
+   l'axe. Les tirets corail (bouts arrondis de 3,5, soit des espaces visibles d'environ
+   2,5) se lisent sur cette bande ; entre deux tirets, on voit le papier, pas la figure.
+   L'indice non chromatique (les tirets) reste lisible. */
 const SYM_HALO = {
 	stroke: 'var(--paper)',
 	'stroke-width': 6.5,
@@ -506,7 +510,11 @@ function reflet(p: SymPt, a: SymPt, b: SymPt): SymPt {
 }
 
 /** La droite (a, b) est-elle un axe de symétrie du polygone `pts` ? Vrai si le reflet de
-    chaque sommet retombe sur un sommet (à une tolérance relative près). */
+    chaque sommet retombe sur un sommet (à une tolérance relative près).
+    Suppose un polygone CONVEXE (les dix formes de `FORMES_AXES_POINTS` le sont) : il est
+    alors l'enveloppe de ses sommets, et une symétrie de l'ensemble des sommets en est une
+    de la figure. Sur un polygone non convexe, le test peut répondre vrai à tort : il ne
+    vérifie pas que le reflet de chaque côté est un côté. */
 export function estAxeDeSymetrie(pts: SymPt[], a: SymPt, b: SymPt): boolean {
 	const taille = Math.max(...pts.map((p) => Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1])));
 	const eps = 1e-6 * (taille || 1);
@@ -516,8 +524,11 @@ export function estAxeDeSymetrie(pts: SymPt[], a: SymPt, b: SymPt): boolean {
 	});
 }
 
-/** Nombre d'axes de symétrie d'un polygone. Un axe passe par le centre des sommets et par
-    un sommet ou par le milieu d'un côté : on essaie ces droites, sans doublon de direction. */
+/** Nombre d'axes de symétrie d'un polygone CONVEXE (même hypothèse que
+    `estAxeDeSymetrie`). Un axe passe par le centre des sommets (une symétrie le conserve)
+    et coupe le contour en deux points, chacun un sommet ou le milieu d'un côté
+    perpendiculaire à l'axe : on essaie ces droites, sans doublon de direction. Sur un
+    polygone non convexe, le compte hérite de la limite de `estAxeDeSymetrie`. */
 export function nombreAxesDeSymetrie(pts: SymPt[]): number {
 	const c = centre(pts);
 	const reperes = pts.flatMap((p, i) => [p, milieu(p, pts[(i + 1) % pts.length])]);

@@ -187,7 +187,14 @@ function situerPoint(): Fait {
 					: rnd(ray + 1, ray + 12);
 	const reponse = dist < ray ? POS_INTERIEUR : dist === ray ? POS_SUR : POS_EXTERIEUR;
 	const donne = parDiametre ? `a un diamètre de ${2 * ray} cm` : `a un rayon de ${ray} cm`;
-	const compare = dist < ray ? 'plus petite que' : dist === ray ? 'égale à' : 'plus grande que';
+	// Chaque variante se relit en entier (conventions-redaction.md, #754) : « elle est plus
+	// petite que le rayon », « elle est égale au rayon », « elle est plus grande que le rayon ».
+	const compare =
+		dist < ray
+			? 'plus petite que le rayon'
+			: dist === ray
+				? 'égale au rayon'
+				: 'plus grande que le rayon';
 	const rayonDit = parDiametre ? `la moitié de ${2 * ray} cm, donc ${ray} cm` : `${ray} cm`;
 	return {
 		base: `Le cercle de centre O ${donne}. Le point A est à ${dist} cm du centre O. Où est le point A ?`,
@@ -200,7 +207,7 @@ function situerPoint(): Fait {
 			label: `${parDiametre ? 2 * ray : ray} cm`,
 			centre: 'O',
 		}),
-		explication: `On compare la distance OA au rayon. Ici le rayon mesure ${rayonDit}, et OA mesure ${dist} cm : c'est ${compare} le rayon.`,
+		explication: `On compare la distance OA au rayon. Ici le rayon mesure ${rayonDit}. La distance OA mesure ${dist} cm : elle est ${compare}.`,
 		empilees: true,
 	};
 }
@@ -265,11 +272,13 @@ function cercleOuDisqueSaisie(): Fait {
 	return { base: v.q(n), saisie: v.saisie(n), answer: v.a, unit: '', choices: [] };
 }
 
-/* Le centre fait-il partie du cercle ? du disque ? (Oui/Non) */
+/* Le centre fait-il partie du cercle ? du disque ? (Oui/Non). La lettre O n'arrive qu'après
+   avoir été présentée comme le centre (conventions-redaction.md, #754). */
 function centreFaitPartie(): Fait {
 	const duCercle = rnd(0, 1) === 0;
+	const figure = duCercle ? 'cercle' : 'disque';
 	return {
-		base: `Le centre O fait-il partie du ${duCercle ? 'cercle' : 'disque'} ?`,
+		base: `O est le centre d'un ${figure}. Le point O fait-il partie de ce ${figure} ?`,
 		answer: duCercle ? 'Non' : 'Oui',
 		unit: '',
 		choices: ['Oui', 'Non'],
@@ -284,7 +293,7 @@ function centreFaitPartie(): Fait {
 function distancePointDuCercle(): Fait {
 	const ray = 2 * rnd(2, 15);
 	return {
-		base: `Le point B est sur un cercle de centre O et de rayon ${ray} cm. À quelle distance du centre O est-il ?`,
+		base: `Le point B est sur un cercle de centre O et de rayon ${ray} cm. À quelle distance du centre O se trouve le point B ?`,
 		answer: String(ray),
 		unit: ' cm',
 		choices: sample([ray, 2 * ray, ray / 2, 0].map(String), 4),
@@ -310,7 +319,9 @@ function faitCm1(qcm: boolean): Fait {
 
 const CONSIGNE = consigneParNiveau({
 	ce2: 'Observe le cercle et réponds à la question.', // #777, critère 4
-	cm1: 'Réponds à la question sur le cercle ou le disque.',
+	// Générique : la consigne chapeaute une série d'items qui posent chacun leur question
+	// (conventions-redaction.md, #754).
+	cm1: 'Réponds aux questions.',
 });
 
 function faitCe2(config: CercleConfig): Fait {
@@ -381,7 +392,7 @@ export const CERCLE_LESSONS: LessonInput[] = [
 				"Tous les points du cercle sont à la même distance du centre : le rayon. Le disque, c'est le cercle et tout son intérieur.",
 				[
 					'Exemple : un cercle de centre O a un rayon de 25 cm. Un point à 25 cm de O est sur le cercle.',
-					"Un point plus près de O est à l'intérieur. Un point plus loin est à l'extérieur.",
+					"Un point à moins de 25 cm de O est à l'intérieur. À plus de 25 cm, il est à l'extérieur.",
 					'Si on te donne le diamètre, prends-en la moitié pour avoir le rayon : 50 ÷ 2 = 25 cm.',
 				],
 				'cm1',

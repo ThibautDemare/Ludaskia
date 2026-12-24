@@ -103,6 +103,7 @@ export const SCHEMAS_FIGURE: SchemasFigure = {
 		kind: parmi('horloge'),
 		heures: entier(0, 23),
 		minutes: entier(0, 59),
+		minutesMarquees: facultatif(booleen),
 	}),
 	polygoneCote: objet<Spec<'polygoneCote'>>({
 		kind: parmi('polygoneCote'),
@@ -111,6 +112,7 @@ export const SCHEMAS_FIGURE: SchemasFigure = {
 		marques: facultatif(liste(entier(0, 3), { max: 12 })),
 		anglesDroits: facultatif(liste(entier(0, 11), { max: 12 })),
 		desc: facultatif(descFigure),
+		libelle: facultatif(descFigure),
 	}),
 	quadrillage: objet<Spec<'quadrillage'>>(
 		{

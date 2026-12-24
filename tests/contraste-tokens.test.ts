@@ -416,6 +416,11 @@ const PAIRES_TEXTE: Paire[] = [
  *  → 3:1 (WCAG 1.4.11). Voir l'en-tête pour ce qui en est délibérément exclu. */
 const PAIRES_NON_TEXTE: Paire[] = [
 	{
+		avant: '--clock-min',
+		arriere: '--paper',
+		ou: 'core/figures/horloge.ts — la grande aiguille (minutes) sur le cadran ; core/figures/symetrie.ts — le trait d’axe en pointillé sur son halo (#754, relecture accessibilité R3)',
+	},
+	{
 		avant: '--cat-partage',
 		arriere: '--paper',
 		ou: 'encadrant.scss .enc-act-partage — segment « séance partagée » du graphe d’activité (#734)',

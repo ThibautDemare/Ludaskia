@@ -7,14 +7,22 @@
      pour ne jamais enseigner une lecture fausse (à X h 30 elle est à
      mi-chemin entre deux chiffres) ;
    - repères 12/3/6/9 renforcés ; pas de trotteuse ; pas de minutes chiffrées
-     (béquille qui court-circuite la conversion « grande aiguille sur 3 → 15 »). */
+     (béquille qui court-circuite la conversion « grande aiguille sur 3 → 15 »).
+   Option `minutesMarquees` (#754, lecture à la minute près au CM1, relecture
+   accessibilité R2) : les graduations des minutes passent de 1,2 à 2 d'épaisseur et de 5
+   à 6 de long, pour se compter une à une à l'écran comme sur papier. Absente au CE2, dont
+   le cadran reste identique octet pour octet. */
 import { circle, line, pointOnCircle, svgCanvas, text } from './primitives';
 
 const CLOCK_SIZE = 200;
 const CX = 100;
 const CY = 100;
 
-export function renderHorloge(heures: number, minutes: number): string {
+export interface HorlogeOptions {
+	minutesMarquees?: boolean;
+}
+
+export function renderHorloge(heures: number, minutes: number, opts: HorlogeOptions = {}): string {
 	const h12 = ((heures % 12) + 12) % 12; // 12 h ↦ 0 pour le calcul d'angle
 	const minuteAngle = minutes * 6;
 	const hourAngle = h12 * 30 + minutes * 0.5;
@@ -30,13 +38,13 @@ export function renderHorloge(heures: number, minutes: number): string {
 	for (let i = 0; i < 60; i++) {
 		const isHour = i % 5 === 0;
 		const rOuter = 88;
-		const len = isHour ? 10 : 5;
+		const len = isHour ? 10 : opts.minutesMarquees ? 6 : 5;
 		const [x1, y1] = pointOnCircle(CX, CY, rOuter, i * 6);
 		const [x2, y2] = pointOnCircle(CX, CY, rOuter - len, i * 6);
 		parts.push(
 			line(x1, y1, x2, y2, {
 				stroke: isHour ? 'var(--grey)' : 'var(--muted)',
-				'stroke-width': isHour ? 3.5 : 1.2,
+				'stroke-width': isHour ? 3.5 : opts.minutesMarquees ? 2 : 1.2,
 				'stroke-linecap': 'round',
 			}),
 		);

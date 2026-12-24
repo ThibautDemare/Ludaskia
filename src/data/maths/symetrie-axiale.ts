@@ -214,10 +214,10 @@ const ROTATIONS = [0, 0, 0, 20, 35, 50, 70, 90, 110, 135, 160];
 /* Explication après la réponse, par forme : elle dit OÙ sont les axes, et pourquoi les
    diagonales du rectangle n'en sont pas. Le nombre cité est celui de la figure. */
 const EXPLICATION_AXES: Record<FormeAxes, string> = {
-	carre: '4 axes : les 2 diagonales et les 2 traits qui passent par le milieu des côtés.',
+	carre: '4 axes : les 2 diagonales et les 2 traits qui relient les milieux des côtés opposés.',
 	rectangle:
 		'2 axes : ils passent par le milieu des côtés opposés. Les diagonales ne sont pas des axes : en pliant dessus, les coins ne se superposent pas.',
-	losange: '2 axes : ce sont ses deux diagonales.',
+	losange: '2 axes : ce sont les deux diagonales du losange.',
 	triangleEquilateral: "3 axes : chacun part d'un sommet et passe par le milieu du côté opposé.",
 	triangleIsocele:
 		'1 axe : il part du sommet entre les deux côtés égaux et passe par le milieu du troisième côté.',
@@ -225,11 +225,11 @@ const EXPLICATION_AXES: Record<FormeAxes, string> = {
 	cerfVolant:
 		"1 axe : c'est la diagonale qui relie les deux sommets où se rejoignent les côtés égaux.",
 	parallelogramme:
-		'0 axe : quelle que soit la façon de plier, les deux moitiés ne se superposent pas.',
+		'Aucun axe : quelle que soit la façon de plier, les deux moitiés ne se superposent pas.',
 	triangleQuelconque:
-		'0 axe : ses trois côtés ont des longueurs différentes, aucun pli ne superpose les deux moitiés.',
+		'Aucun axe : ses trois côtés ont des longueurs différentes, aucun pli ne superpose les deux moitiés.',
 	triangleRectangle:
-		"0 axe : les deux côtés de l'angle droit n'ont pas la même longueur, aucun pli ne superpose les deux moitiés.",
+		"Aucun axe : les deux côtés de l'angle droit n'ont pas la même longueur, aucun pli ne superpose les deux moitiés.",
 };
 
 const CHOIX_AXES = ['0', '1', '2', '3', '4'];

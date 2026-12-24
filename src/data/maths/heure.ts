@@ -233,17 +233,28 @@ function distracteursCm1(h: number, m: number): Heure[] {
 interface ConfigHeure {
 	heure: () => Heure;
 	trois: (h: number, m: number) => Heure[];
+	/** Graduations des minutes renforcées (CM1, lecture à la minute près). */
+	minutesMarquees?: boolean;
 }
 
 const CONFIG_CE2: ConfigHeure = {
 	heure: genHeure,
 	trois: (h, m) => sample(distracteurs(h, m), 3),
 };
-const CONFIG_CM1: ConfigHeure = { heure: genHeureCm1, trois: distracteursCm1 };
+const CONFIG_CM1: ConfigHeure = {
+	heure: genHeureCm1,
+	trois: distracteursCm1,
+	minutesMarquees: true,
+};
 
 function genExercise(config: ConfigHeure, mode?: ExerciseMode): Exercise {
 	const { h, m } = config.heure();
-	const figure = renderFigure({ kind: 'horloge', heures: h, minutes: m });
+	const figure = renderFigure({
+		kind: 'horloge',
+		heures: h,
+		minutes: m,
+		...(config.minutesMarquees ? { minutesMarquees: true } : {}),
+	});
 	if (mode === 'qcm') {
 		const opts = [{ h, m }, ...config.trois(h, m)];
 		const choices = sample(opts, opts.length).map((o) => fmtHeure(o.h, o.m));
@@ -303,9 +314,9 @@ export const HEURE_LESSONS: LessonInput[] = [
 				"Lire l'heure à la minute près",
 				"La grande aiguille avance de 5 minutes d'un chiffre au suivant, et d'une minute à chaque petit trait.",
 				[
-					'Exemple : la petite aiguille a dépassé le 7, et la grande est 4 petits traits après le 7.',
-					"Compte de 5 en 5 jusqu'au 7, puis ajoute les petits traits un par un : 35, puis 36, 37, 38, 39. Il est 7 h 39.",
-					"Quand la grande aiguille approche du 12, la petite touche presque le chiffre suivant sans l'avoir atteint : il est 7 h 56, pas 8 h 56.",
+					'Exemple : la petite aiguille a dépassé le 2, et la grande est 4 petits traits après le 7.',
+					"Compte de 5 en 5 jusqu'au 7, puis ajoute les petits traits un par un : 35, puis 36, 37, 38, 39. Il est 2 h 39.",
+					"Quand la grande aiguille approche du 12, la petite touche presque le chiffre suivant sans l'avoir atteint : si elle touche presque le 8, il est 7 h 56, pas 8 h 56.",
 				],
 				'cm1',
 			),

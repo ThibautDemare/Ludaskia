@@ -152,6 +152,22 @@ test.describe('#754 au CM1', () => {
 		expect(errors).toEqual([]);
 	});
 
+	// Aléa figé bas : la première famille du QCM, « situer un point ».
+	test('cercle, situer un point : trois choix empilés et centre « O » sur la figure', async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await page.addInitScript(() => {
+			Math.random = () => 0.1;
+		});
+		await ouvrirMode(page, 'geom-cercle', 'qcm');
+		await expect(page.locator('#lqcmChoices')).toHaveClass(/\bsprint-choices--pile\b/);
+		await expect(page.locator('#lqcmChoices .sprint-choice')).toHaveCount(3);
+		await expect(figure(page).locator('text').filter({ hasText: /^O$/ })).toBeVisible();
+		await choisirEtAvoirUnRetour(page);
+		expect(errors).toEqual([]);
+	});
+
 	test('choisir l’unité : listée au CM1, un choix donne un retour', async ({ page }) => {
 		const errors = watchErrors(page);
 		await gotoHash(page, 'categorie-math-grandeurs-mesures');

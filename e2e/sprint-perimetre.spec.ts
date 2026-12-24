@@ -40,9 +40,10 @@ test('basculer sur « Tout » réintègre toutes les leçons éligibles', async 
 
 	await page.locator('.sc-scope[value="all"]').check();
 	// En mode « Tout », « Toutes les matières » compte bien plus que 2 leçons.
-	await expect(page.locator('.sc-option', { hasText: 'Toutes les matières' })).not.toContainText(
-		'2 leçons',
-	);
+	const tout = page.locator('.sc-option', { hasText: 'Toutes les matières' });
+	await expect
+		.poll(async () => Number((await tout.innerText()).match(/(\d+)\s+leçons/)?.[1]))
+		.toBeGreaterThan(2);
 	// Le sprint démarre sans erreur.
 	await page.locator('#scLaunch').click();
 	await expect(page.locator('#sprintTime')).toBeVisible();

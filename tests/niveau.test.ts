@@ -403,15 +403,18 @@ describe('trophées « étoiles » sur le cumul tous niveaux (#559)', () => {
 	});
 
 	it('critère 3 : un cumul supérieur au catalogue ne débloque PAS « Sans faute partout »', () => {
-		// Tout le CE2 étoilé, puis passage au CM1 : le trésor dépasse le catalogue CM1…
+		// Tout le CE2 étoilé, puis au CM1 toutes les leçons sauf une : le trésor dépasse le
+		// catalogue CM1… (Le CE2 seul ne suffit plus : le catalogue CM1 a dépassé le CE2.)
 		setNiveauReference('ce2');
 		for (const l of getAllLessons().filter((l) => l.levels.includes('ce2')))
 			recordLessonResult(l.id, true);
 		setNiveauReference('cm1');
+		const cm1 = getAllLessons().filter((l) => l.levels.includes('cm1'));
+		for (const l of cm1.slice(1)) recordLessonResult(l.id, true);
 		const g = gSnapshot();
 		expect(g.starsTousNiveaux).toBeGreaterThan(g.totalLessons);
-		// …mais aucune leçon de la classe suivie n'est étoilée : « partout » reste faux.
-		expect(g.stars).toBe(0);
+		// …mais une leçon de la classe suivie reste sans étoile : « partout » reste faux.
+		expect(g.stars).toBe(g.totalLessons - 1);
 		expect(evaluateTrophies().map((t) => t.id)).not.toContain('starsAll');
 		expect(loadTrophies()).not.toContain('starsAll');
 	});

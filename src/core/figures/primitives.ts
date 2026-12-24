@@ -145,3 +145,29 @@ export const ANGLE_MARK = {
 	'stroke-linecap': 'round',
 	'stroke-linejoin': 'round',
 } as const;
+
+export const COIN_DROIT_LEN = 13; // côté du carré de codage d'angle droit DANS une figure (viewBox 200)
+
+/** Les trois points de la ligne brisée du carré de codage d'un angle droit au sommet `V`
+    d'un polygone (le 4e coin est le sommet), logé DANS le coin et orienté le long des deux
+    côtés adjacents (V→P et V→N) : il SUIT la rotation de la figure (#326). La taille est
+    bornée à 30 % du plus court côté adjacent (figures/côtés courts). Partagé par le codage
+    des figures planes (`polygones.ts`) et le placement des cotes (`cotes.ts`), qui l'évite. */
+export function coinAngleDroitPoints(
+	V: [number, number],
+	P: [number, number],
+	N: [number, number],
+): Array<[number, number]> {
+	const uLen = Math.hypot(P[0] - V[0], P[1] - V[1]) || 1;
+	const wLen = Math.hypot(N[0] - V[0], N[1] - V[1]) || 1;
+	const ux = (P[0] - V[0]) / uLen;
+	const uy = (P[1] - V[1]) / uLen;
+	const wx = (N[0] - V[0]) / wLen;
+	const wy = (N[1] - V[1]) / wLen;
+	const L = Math.min(COIN_DROIT_LEN, 0.3 * Math.min(uLen, wLen));
+	return [
+		[r2(V[0] + ux * L), r2(V[1] + uy * L)],
+		[r2(V[0] + (ux + wx) * L), r2(V[1] + (uy + wy) * L)],
+		[r2(V[0] + wx * L), r2(V[1] + wy * L)],
+	];
+}

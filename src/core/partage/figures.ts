@@ -109,6 +109,7 @@ export const SCHEMAS_FIGURE: SchemasFigure = {
 		kind: parmi('polygoneCote'),
 		points: liste(point, { min: 3, max: 12 }),
 		labels: liste(libelleFigure, { max: 12 }),
+		enrichi: facultatif(booleen),
 		marques: facultatif(liste(entier(0, 3), { max: 12 })),
 		anglesDroits: facultatif(liste(entier(0, 11), { max: 12 })),
 		desc: facultatif(descFigure),

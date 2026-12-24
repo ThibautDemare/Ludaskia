@@ -1686,7 +1686,9 @@ chaque énoncé. Calibrage CE2 : côtés 2–15, périmètre ≤ ~50 ; figures �
 **`mes-perimetre-cotes` au CM1 (#754).** Seule des trois leçons à être `calibrated`
 (les deux autres restent CE2) ; `label` neutre « Je calcule avec le périmètre »,
 `labelNiveau` CE2 « Je calcule le périmètre » (inchangé) / CM1 « Je calcule un périmètre
-ou une longueur », consigne par niveau (`consigneParNiveau`). Générateur `cotesFactCm1` :
+ou une longueur », consigne par niveau (`consigneParNiveau`). Générateur `cotesFactCm1`,
+dans son propre module **`maths/perimetre-cm1.ts`** (`perimetre.ts` garde la déclaration
+des trois leçons, le CE2, et réexporte les noms que les tests y importent) :
 côté manquant d'un polygone à côtés entiers (25 %, trapèzes, quadrilatère convexe,
 maison, rectangle à coin coupé ; un côté marqué « ? », que l'énoncé appelle « le côté
 marqué d'un point d'interrogation » ; P ≤ 120), largeur d'un rectangle sans
@@ -1697,8 +1699,9 @@ de l'avis pédagogique n'est pas repris, ni avec figure ni en texte seul (relect
 le critère 5 lit tout item inverse sans figure exploitable comme « longueur N » et attend
 P/2 − N. L'étayage CM1 tient en trois étapes (plafond du gate) : l'astuce du côté sans
 mesure (côtés marqués pareil, petits côtés d'en face) passe dans la règle.
-`renderPolygoneCote` gagne quatre options **désactivées par défaut** (CE2 octet pour
-octet) : `marques` (petits traits d'égalité par côté, plus courts que sur les figures
+`renderPolygoneCote` gagne cinq options **désactivées par défaut** (CE2 octet pour
+octet), déclarées dans `core/figures/cotes.ts` : `enrichi` (placement enrichi, posé par
+les figures CM1), `marques` (petits traits d'égalité par côté, plus courts que sur les figures
 planes), `anglesDroits` (carré de codage par sommet), `desc` (description accessible) et
 `libelle` (nom accessible de l'item : mesures dans l'ordre du tour, « côté inconnu »
 jamais « ? », côtés sans mesure, côtés codés égaux, angles droits ; construit par
@@ -1710,11 +1713,17 @@ quitter la zone où elles se lisent comme celles de leur côté. Le placement se
 pas sur un L dont un côté intérieur ne mesure que 3 ou 4 cm sur une grande figure (une
 vingtaine de pixels) : sa cote tombe plus près du milieu du côté voisin que du sien, ou sur
 la cote voisine. Le **générateur** le garantit donc : `cotesLisibles(points, labels, opts)`
-(`core/figures/polygones.ts`, pure) rejoue le placement du rendu et refuse une figure dont
+(`core/figures/cotes.ts`, pure) rejoue le placement du rendu et refuse une figure dont
 une cote est au moins aussi près du milieu d'un autre côté que du sien, ou dont deux cotes
-se chevauchent. `figureEnLCm1` retire alors (environ 5 % des L, au plus 50 essais, puis une
-figure de secours fixe et lisible) ; les trois autres familles à figure appellent le même
-garde-fou, jamais déclenché à ce jour. Le CE2 ne l'appelle pas (#754).
+se chevauchent. `figureEnLCm1` retire alors (environ 5 % des L) ; les trois autres familles
+à figure appellent le même garde-fou, jamais déclenché à ce jour. Le CE2 ne l'appelle pas.
+**Tous les retirages sont bornés** (50 essais pour le L, 200 pour les autres), puis une
+**figure de secours** fixe et lisible : la génération finit même si l'aléa est figé
+(`Math.random` constant, où chaque essai rejoue le même tirage). Les quatre secours sont
+exposés par `itemsDeSecoursCm1()` (`figureEnLDeSecours()` pour le L) pour qu'un test les
+vérifie. Le problème inverse tire son gabarit directement parmi les trois qui s'y prêtent
+(isocèle, cerf-volant, trapèze isocèle) ; les sept gabarits codés sont une fonction chacun
+(`GABARITS_CODES`) (#754).
 
 #### `maths/aire-perimetre.ts` (#253, CM1)
 

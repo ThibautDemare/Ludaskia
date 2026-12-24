@@ -139,6 +139,15 @@ courir, rire, ouvrir, cueillir. QCM seul, comme au CE2 : ajouter un mode changer
 liste `modes`, qui fait partie de l'empreinte CE2. Pas de lecture de la phrase (`parle` =
 consigne + infinitif). Étayage CM1 propre (`niveau: 'cm1'`).
 
+**Écarté (#755, relecture)** :
+- *Une série de moins de cinq items sans aucun « qui »* : c'est voulu. Le plafond est
+  ⌊count / 5⌋ par série (critère 7 lu par série). En tirer un dans une série de trois
+  ferait un item sur trois.
+- *Le futur unique d'une série de trois* : c'est l'arrondi de un sur cinq.
+- *Exclure l'accord CM1 du sprint* : `excludeFromSprint` vaut pour la leçon entière, pas
+  pour un niveau. L'exclure retirerait aussi l'accord CE2 du sprint (critère 21). La
+  phrase CM1 reste un QCM à trois formes courtes, que l'écran de sprint affiche.
+
 #### `francais/classes-mots.ts` (#116)
 
 catégorie **Grammaire**, leçon **« Classes de

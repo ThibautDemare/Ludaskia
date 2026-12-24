@@ -59,7 +59,7 @@ export const PHRASES_PARTICIPE_CM1: PhraseParticipe[] = [
 		sujet: 'les filles de la classe',
 		forme: 'fp',
 		infinitif: 'partir',
-		suite: 'en classe verte.',
+		suite: 'en voyage scolaire.',
 		leurre: { texte: 'la classe', forme: 'fs' },
 	},
 	{
@@ -170,14 +170,14 @@ export const PHRASES_PARTICIPE_CM1: PhraseParticipe[] = [
 		leurre: { texte: 'les abeilles', forme: 'fp' },
 	},
 	{
-		sujet: 'la fille des boulangers',
+		sujet: 'la fille des voisins',
 		forme: 'fs',
 		infinitif: 'venir',
 		suite: 'chercher du pain frais.',
-		leurre: { texte: 'les boulangers', forme: 'mp' },
+		leurre: { texte: 'les voisins', forme: 'mp' },
 	},
 	{
-		sujet: 'la pomme du pommier',
+		sujet: 'la plus grosse pomme du pommier',
 		forme: 'fs',
 		infinitif: 'tomber',
 		suite: 'sur la pelouse.',
@@ -259,7 +259,7 @@ export const PHRASES_PARTICIPE_CM1: PhraseParticipe[] = [
 		forme: 'mp',
 		infinitif: 'partir',
 		suite: 'au cinéma.',
-		precision: 'un garçon et une fille : on accorde au masculin pluriel',
+		precision: 'un garçon et une fille',
 	},
 	{
 		sujet: 'les chiens de la voisine',
@@ -269,11 +269,11 @@ export const PHRASES_PARTICIPE_CM1: PhraseParticipe[] = [
 		leurre: { texte: 'la voisine', forme: 'fs' },
 	},
 	{
-		sujet: 'les marrons de la forêt',
+		sujet: "les marrons de l'allée",
 		forme: 'mp',
 		infinitif: 'tomber',
 		suite: 'par terre.',
-		leurre: { texte: 'la forêt', forme: 'fs' },
+		leurre: { texte: "l'allée", forme: 'fs' },
 	},
 	{
 		sujet: 'les oncles de Sophie',
@@ -283,11 +283,11 @@ export const PHRASES_PARTICIPE_CM1: PhraseParticipe[] = [
 		leurre: { texte: 'Sophie', forme: 'fs' },
 	},
 	{
-		sujet: 'les poussins de la poule',
+		sujet: 'les poussins de la poule rousse',
 		forme: 'mp',
 		infinitif: 'naître',
 		suite: 'ce matin.',
-		leurre: { texte: 'la poule', forme: 'fs' },
+		leurre: { texte: 'la poule rousse', forme: 'fs' },
 	},
 	{
 		sujet: 'les amis de ma sœur',
@@ -333,11 +333,11 @@ export const PHRASES_PARTICIPE_CM1: PhraseParticipe[] = [
 	},
 	// ----- Masculin singulier -----
 	{
-		sujet: 'le frère de mes cousines',
+		sujet: 'le frère de mes copines',
 		forme: 'ms',
 		infinitif: 'arriver',
 		suite: 'en retard.',
-		leurre: { texte: 'mes cousines', forme: 'fp' },
+		leurre: { texte: 'mes copines', forme: 'fp' },
 	},
 	{
 		sujet: 'le neveu des voisines',
@@ -375,7 +375,7 @@ export const PHRASES_PARTICIPE_CM1: PhraseParticipe[] = [
 		leurre: { texte: 'mes sœurs', forme: 'fp' },
 	},
 	{
-		sujet: 'le garçon des voisines',
+		sujet: 'le petit frère des voisines',
 		forme: 'ms',
 		infinitif: 'tomber',
 		suite: 'de vélo.',
@@ -389,18 +389,18 @@ export const PHRASES_PARTICIPE_CM1: PhraseParticipe[] = [
 		leurre: { texte: 'mes amies', forme: 'fp' },
 	},
 	{
-		sujet: 'le facteur de la ville',
+		sujet: 'le facteur de notre rue',
 		forme: 'ms',
 		infinitif: 'arriver',
 		suite: 'à midi.',
-		leurre: { texte: 'la ville', forme: 'fs' },
+		leurre: { texte: 'notre rue', forme: 'fs' },
 	},
 	{
-		sujet: 'le poulain de la jument',
+		sujet: 'le poulain de la jument grise',
 		forme: 'ms',
 		infinitif: 'naître',
 		suite: 'dans la prairie.',
-		leurre: { texte: 'la jument', forme: 'fs' },
+		leurre: { texte: 'la jument grise', forme: 'fs' },
 	},
 	{
 		sujet: 'le gardien des chèvres',
@@ -417,7 +417,7 @@ const AMPUTEE: Partial<Record<Forme, Forme>> = { fp: 'fs', mp: 'ms', fs: 'ms' };
 /* Ordre de complément si les pièges ne donnent pas trois propositions. */
 const ORDRE_COMPLEMENT: Forme[] = ['mp', 'fs', 'fp', 'ms'];
 const TEXTE_FORME: Record<Forme, string> = {
-	ms: 'au masculin singulier : pas de marque',
+	ms: "au masculin singulier : on n'ajoute rien",
 	fs: 'au féminin singulier : on ajoute un -e',
 	mp: 'au masculin pluriel : on ajoute un -s',
 	fp: 'au féminin pluriel : on ajoute un -e et un -s',
@@ -470,7 +470,8 @@ function propositions(p: PhraseParticipe, v: VerbeEtre): Proposition[] {
 
 function explication(p: PhraseParticipe, rep: string): string {
 	const sujet = p.precision ? `« ${p.sujet} », ${p.precision}` : `« ${p.sujet} »`;
-	const leurre = p.leurre ? ` « ${p.leurre.texte} » n'est pas le sujet.` : '';
+	// « Attention : » évite d'ouvrir une phrase sur une minuscule entre guillemets.
+	const leurre = p.leurre ? ` Attention : « ${p.leurre.texte} » n'est pas le sujet.` : '';
 	return `Avec « être », le participe passé s'accorde avec le sujet. Le sujet est ${sujet}, ${TEXTE_FORME[p.forme]} → « ${rep} ».${leurre}`;
 }
 

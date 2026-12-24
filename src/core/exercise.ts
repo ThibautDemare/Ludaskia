@@ -558,6 +558,12 @@ export interface ExerciseType {
 	 *  niveau (#436) sous sa forme fonction — voir `ConsigneFiche` ; à LIRE via
 	 *  `consignePourNiveau`, jamais en direct. */
 	consigne?: ConsigneFiche;
+	/** Le bilan imprimé affiche AUSSI cette consigne sous le titre du bloc (#755, opt-in).
+	 *  Par défaut, un bloc du bilan n'a pas de consigne, sauf « Coche la bonne réponse. »
+	 *  pour un QCM : la question de chaque item suffit le plus souvent. Pour une saisie dont
+	 *  l'énoncé seul ne dit pas quoi écrire (« Tu ____ (place) les verres. »), on l'active.
+	 *  Sans effet sur un bloc de QCM, qui garde sa consigne d'action. */
+	consigneAuBilan?: boolean;
 	/** Lexique d'affichage du runner « problème » (#95) — voir `ProbLexique`. */
 	probLexique?: ProbLexique;
 	/** Question du REPLI d'un « relier » À MOTS hors de son widget (#777, critères 2 et 20) :

@@ -206,16 +206,18 @@ const ETAYAGE_ACCORD_SUJET_VERBE = etayageRedige(
 
 /* Au CM1 (#755), la TÂCHE change : le sujet n'est plus affiché, il faut le trouver dans
    une phrase où d'autres noms font concurrence (complément du nom, nom placé avant,
-   « qui »). Le panneau commence donc, cette fois, par « trouve le sujet », et nomme les
-   trois pièges de la banque. Ses exemples sont pris HORS de la banque (fermée : une
-   cinquantaine de phrases, qui reviennent). */
+   « qui »). Le panneau nomme donc les quatre pièges de la banque : complément du nom,
+   nom placé avant la virgule, deux noms reliés par « et », « qui ». Ses exemples sont
+   pris HORS de la banque (fermée : une cinquantaine de phrases, qui reviennent). Il ne dit
+   pas « qui fait l'action » : la formule tombe à faux sur « les clés restent sur la
+   table ». Un mot cité est annoncé par « le mot » : les guillemets ne s'entendent pas. */
 const ETAYAGE_ACCORD_SUJET_VERBE_CM1 = etayageRedige(
 	'Trouver le sujet pour accorder le verbe',
 	"Le verbe s'accorde avec son sujet, même quand d'autres mots les séparent.",
 	[
-		"Cherche qui fait l'action : c'est le sujet. Avec « qui », c'est le nom placé juste avant.",
-		"Dans « les livres de mon frère », c'est « livres » qui commande l'accord : le premier nom du groupe.",
-		'Deux noms reliés par « et » forment un sujet au pluriel.',
+		"Trouve le nom qui commande : dans « les livres de mon frère », c'est le mot « livres », pas le mot « frère ».",
+		"Un nom placé avant la virgule n'est pas le sujet. Deux noms reliés par « et » forment un sujet au pluriel.",
+		'Si le verbe suit le mot « qui », regarde le nom placé juste avant : « qui » le remplace.',
 	],
 	'cm1',
 );

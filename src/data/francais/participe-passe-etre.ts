@@ -294,8 +294,8 @@ const ETAYAGE_PARTICIPE_ETRE_CM1 = etayageRedige(
 	'Accorder le participe passé avec être',
 	"Avec « être », le participe passé s'accorde avec le sujet, comme un adjectif.",
 	[
-		"Trouve le sujet : demande-toi qui fait l'action.",
-		"Dans « les livres de mon frère », c'est « livres » qui compte, pas le mot qui le complète.",
+		'Trouve le sujet : demande-toi de qui ou de quoi parle la phrase.',
+		"Dans « les livres de mon frère », c'est « livres » qui compte, pas le mot qui le complète. Puis demande-toi : masculin ou féminin ? un seul ou plusieurs ?",
 		'Reporte la marque sur le participe : e pour le féminin, s pour le pluriel, les deux ensemble si besoin.',
 	],
 	'cm1',

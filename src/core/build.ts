@@ -150,15 +150,26 @@ export function buildLessonFiche(
    Deux titres par bloc : `theme`, le libellé d'écran, et `themeImpression`, celui du
    bilan IMPRIMÉ (#777, critère 19), résolus au même niveau. */
 export function bilanBlocksForIds(lessonIds: string[], nbQ: number, level?: SchoolLevel) {
-	const blocks: { id: string; theme: string; themeImpression: string; ops: Item[] }[] = [];
+	const blocks: {
+		id: string;
+		theme: string;
+		themeImpression: string;
+		ops: Item[];
+		// Consigne du bloc, pour les seuls types qui l'ont demandée (`consigneAuBilan`, #755).
+		consigne?: string;
+	}[] = [];
 	for (const lesson of getAllLessons()) {
 		if (!lessonIds.includes(lesson.id)) continue;
 		const lvl = level ?? niveauLecon(lesson);
+		const consigne = lesson.exerciseType.consigneAuBilan
+			? consignePourNiveau(lesson.exerciseType, lvl)
+			: undefined;
 		blocks.push({
 			id: lesson.id,
 			theme: labelLecon(lesson, lvl),
 			themeImpression: labelImpressionLecon(lesson, lvl),
 			ops: genItems(lesson, nbQ, level),
+			...(consigne ? { consigne } : {}),
 		});
 	}
 	return blocks;

@@ -946,7 +946,11 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   de mots à relier ») ment sur une feuille. Résolus par **`labelImpressionLecon(lesson,
   niveau)`** (`levels.ts` : par niveau, sinon `labelImpression`, sinon le libellé d'écran),
   lus par les SEULS chemins d'impression (titre de fiche en `printMode`, `themeImpression`
-  des blocs de `bilanBlocksForIds`). Tenu par `tests/impression-gate.test.ts`.
+  des blocs de `bilanBlocksForIds`). Tenu par `tests/impression-gate.test.ts`. Un bloc du
+  bilan n'a pas de consigne, sauf « Coche la bonne réponse. » pour un QCM (#289) ; un type
+  peut demander la sienne avec **`ExerciseType.consigneAuBilan`** (#755, opt-in), que
+  `bilanBlocksForIds` résout au niveau du bloc (`consigne`) : réservé aux saisies dont
+  l'énoncé seul ne dit pas quoi écrire (premier usage : `fr-gram-nom-ou-verbe`).
   **`repliAppariement`** (#777, critères 2 et 20) replie une manche « relier » hors de son
   widget en question **à choix**, sur une paire choisie par une **empreinte** de la manche
   (fonction pure : la séance partagée doit retrouver le repli de la fiche ordinaire) : à

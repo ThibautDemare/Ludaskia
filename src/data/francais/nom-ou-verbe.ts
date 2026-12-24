@@ -83,7 +83,7 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		base: 'élève',
 		infinitif: 'élever',
 		phrases: [
-			n('Les @ de la classe préparent un spectacle.'),
+			n("Les @ de l'école préparent un spectacle."),
 			ns('Une @ de CM2 lit une histoire aux petits.'),
 			pl('Mes grands-parents @ des poules dans leur jardin.'),
 			tu('Tu @ des escargots dans une boîte.'),
@@ -160,7 +160,7 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		infinitif: 'brosser',
 		phrases: [
 			ns('Prends une @ pour te coiffer.'),
-			tu('Tu te @ les dents.'),
+			tu('Tu @ ton manteau.'),
 			pl('Les cavaliers @ leurs chevaux.'),
 		],
 	},
@@ -170,7 +170,7 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		phrases: [
 			ns('Cette @ sèche vite.'),
 			tu('Tu @ des images dans ton cahier.'),
-			pl('Les élèves @ les étiquettes.'),
+			pl('Les écoliers @ les étiquettes.'),
 		],
 	},
 	{
@@ -188,7 +188,7 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		phrases: [
 			n('Le chat sort ses @.'),
 			pl('Les chatons @ le canapé.'),
-			sg('Le soir, il @ la porte pour sortir.'),
+			sg('Quand le chat veut sortir, il @ la fenêtre.'),
 		],
 	},
 	{
@@ -245,7 +245,7 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		base: 'pioche',
 		infinitif: 'piocher',
 		phrases: [
-			n('Les jardiniers portent des @.'),
+			n('Les jardiniers rangent les @ dans la cabane.'),
 			tu('Tu @ une carte dans le paquet.'),
 			pl('Ils @ un jeton à chaque tour.'),
 		],
@@ -256,7 +256,7 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		phrases: [
 			n('On voit des @ de pas dans la neige.'),
 			tu('Tu @ un cercle avec ton compas.'),
-			pl('Les élèves @ un carré sur leur cahier.'),
+			pl('Les écoliers @ un carré sur leur cahier.'),
 		],
 	},
 	{
@@ -265,7 +265,7 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		phrases: [
 			n('Mon tee-shirt a deux @ de peinture.'),
 			tu('Tu @ ta robe avec du chocolat.'),
-			sg('Elle @ ses manches avec la peinture.'),
+			sg('Elle @ ses manches avec de la peinture.'),
 		],
 	},
 	{
@@ -281,16 +281,16 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		base: 'place',
 		infinitif: 'placer',
 		phrases: [
-			n('Il reste deux @ dans le bus.'),
+			n('Il y a encore deux @ dans le bus.'),
 			tu('Tu @ les verres sur la table.'),
-			pl('Les vendeurs @ les fruits sur leur étal.'),
+			pl('Les vendeurs @ les fruits sur la table du marché.'),
 		],
 	},
 	{
 		base: 'classe',
 		infinitif: 'classer',
 		phrases: [
-			n("Les @ de l'école partent en sortie."),
+			n("Les @ de l'école vont en promenade."),
 			ns('Notre @ part à la montagne.'),
 			tu('Tu @ tes cartes par couleur.'),
 			pl('Elles @ les livres par ordre alphabétique.'),
@@ -312,7 +312,7 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		phrases: [
 			n('Mamie aime nos @.'),
 			pl('Les touristes @ le château.'),
-			tu('Tu @ le musée avec ta classe.'),
+			tu('Tu @ le musée avec tes parents.'),
 		],
 	},
 	{
@@ -320,7 +320,7 @@ export const MOTS_NOM_VERBE: MotNomVerbe[] = [
 		infinitif: 'lutter',
 		phrases: [
 			ns('Les pompiers mènent une @ contre le feu.'),
-			pl('Les deux judokas @ sur le tapis.'),
+			pl('Les deux garçons @ sur le tapis.'),
 			sg('Il @ contre le sommeil.'),
 		],
 	},
@@ -377,7 +377,9 @@ const MODES: ModeOption[] = [
 	{ ...MODE_QCM_CHECK, hint: 'plus facile pour commencer', recommended: false },
 ];
 
-const CONSIGNE_SAISIE = 'Nom ou verbe ? Écris le mot entre parenthèses avec la bonne fin.';
+/* Saisie : lue pour UN item (`parle`), puis consigne de la fiche, qui en chapeaute huit. */
+const CONSIGNE_SAISIE = "Écris le mot entre parenthèses comme il s'écrit dans cette phrase.";
+const CONSIGNE_FICHE = "Écris le mot entre parenthèses comme il s'écrit dans chaque phrase.";
 const CONSIGNE_QCM = 'Nom ou verbe ? Choisis la forme qui convient.';
 
 /* Correction (critère 12) : dit la nature du mot, puis ce qui commande sa marque. */
@@ -386,13 +388,13 @@ function explication(m: MotNomVerbe, cas: CasNomVerbe, rep: string): string {
 		case 'nom-pluriel':
 			return `Ici, « ${rep} » est un nom, au pluriel : il prend un -s.`;
 		case 'nom-singulier':
-			return `Ici, « ${rep} » est un nom, au singulier : pas de marque.`;
+			return `Ici, « ${rep} » est un nom, au singulier : on n'ajoute rien à la fin.`;
 		case 'verbe-tu':
 			return `Ici, « ${rep} » est le verbe ${m.infinitif}, conjugué avec « tu » : il prend un -s.`;
 		case 'verbe-pluriel':
 			return `Ici, « ${rep} » est le verbe ${m.infinitif}, avec un sujet au pluriel : il prend -nt.`;
 		case 'verbe-singulier':
-			return `Ici, « ${rep} » est le verbe ${m.infinitif}, avec « il » ou « elle » : pas de marque.`;
+			return `Ici, « ${rep} » est le verbe ${m.infinitif}, avec « il » ou « elle » : on n'ajoute rien à la fin.`;
 	}
 }
 
@@ -457,7 +459,9 @@ function nomOuVerbeType(): ExerciseType {
 		levels: ['cm1'],
 		modes: MODES,
 		// #777, critère 4 : vraie en saisie comme sur papier, où l'on écrit aussi le mot.
-		consigne: CONSIGNE_SAISIE,
+		consigne: CONSIGNE_FICHE,
+		// Bilan imprimé : sans elle, « Tu ____ (place) les verres. » ne dit pas quoi écrire.
+		consigneAuBilan: true,
 		generate(opts?: GenerateOpts): Exercise {
 			const m = choice(MOTS_NOM_VERBE);
 			return exerciceNomVerbe(m, choice(m.phrases), opts?.mode === 'qcm');
@@ -469,22 +473,23 @@ function nomOuVerbeType(): ExerciseType {
 }
 
 /* ---------- Étayage de la notion (#490) ----------
-   Le geste est de LIRE le mot qui précède avant d'écrire : c'est lui qui dit la nature.
-   Aucun mot de la banque n'est cité (elle est fermée : une trentaine de mots). */
+   Le geste est de LIRE les mots qui précèdent avant d'écrire : ce sont eux qui disent la
+   nature. Le panneau dit aussi qu'on n'ajoute parfois rien (un item sur cinq). Aucun mot de
+   la banque n'est cité (elle est fermée : une trentaine de mots). */
 const ETAYAGE_NOM_OU_VERBE = etayageRedige(
 	'Nom ou verbe ?',
 	'Un même mot peut être un nom ou un verbe : sa fin dépend de sa nature.',
 	[
-		'Regarde le mot juste avant : un déterminant comme les, des ou mes annonce un nom.',
-		'Un nom au pluriel prend un s.',
-		'Un verbe prend un s avec tu, et les lettres n et t avec ils, elles ou un sujet au pluriel.',
+		'Regarde les mots avant : « les », « des » ou « une » annoncent un nom ; « tu », « ils » ou « elles » annoncent un verbe.',
+		'Un nom au pluriel prend un s. Un verbe prend un s avec « tu », et les lettres n et t avec « ils », « elles » ou un sujet au pluriel.',
+		"Parfois, on n'ajoute rien : pour un nom au singulier, ou pour un verbe avec « il » ou « elle ».",
 	],
 );
 
 export const NOM_OU_VERBE_LESSONS: LessonInput[] = [
 	{
 		id: 'fr-gram-nom-ou-verbe',
-		label: 'Nom ou verbe : -s ou -nt ?',
+		label: 'Nom ou verbe ?',
 		motsCles: ['nom ou verbe', 'les élèves élèvent', 'terminaison -nt'],
 		exerciseType: nomOuVerbeType(),
 		etayage: [ETAYAGE_NOM_OU_VERBE],

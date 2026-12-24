@@ -624,16 +624,18 @@ export function phraseAccordCm1(p: PhraseAccord): string {
 /* Correction : dit qui commande l'accord, et pourquoi le leurre ne le commande pas. */
 function explication(p: PhraseAccord, rep: string): string {
 	if (p.sorte === 'qui')
-		return `« qui » remplace « ${p.sujet} », ${nombre(p)} : le verbe s'écrit « ${rep} ».`;
+		return `Le mot « qui » remplace « ${p.sujet} », ${nombre(p)} : le verbe s'écrit « ${rep} ».`;
 	if (p.sorte === 'coordination')
 		return `Le sujet est « ${p.sujet} » : deux noms reliés par « et », donc un sujet au pluriel. Le verbe s'écrit « ${rep} ».`;
-	const leurre = p.leurre ? ` « ${p.leurre} » n'est pas le sujet.` : '';
+	// « Attention : » évite d'ouvrir une phrase sur une minuscule entre guillemets.
+	const leurre = p.leurre ? ` Attention : « ${p.leurre} » n'est pas le sujet.` : '';
 	if (p.sorte === 'avant')
 		return `Le sujet est « ${p.sujet} », ${nombre(p)} : le verbe s'écrit « ${rep} ».${leurre}`;
 	return `Le sujet est « ${p.sujet} ». Son nom noyau, « ${p.noyau} », est ${nombre(p)} : le verbe s'écrit « ${rep} ».${leurre}`;
 }
 
-export const CONSIGNE_ACCORD_CM1 = 'Trouve le sujet, puis choisis la forme du verbe qui va avec.';
+export const CONSIGNE_ACCORD_CM1 =
+	'Trouve le sujet, puis choisis la forme du verbe qui va avec lui.';
 
 /** L'exercice d'une phrase à un temps donné. Exporté pour les tests. */
 export function exercicePhraseAccord(p: PhraseAccord, temps: Temps): Exercise {
@@ -656,35 +658,35 @@ export function exercicePhraseAccord(p: PhraseAccord, temps: Temps): Exercise {
 	};
 }
 
-/* Temps d'un tirage isolé : futur une fois sur cinq, présent et imparfait à parts égales. */
-function tempsAuHasard(): Temps {
-	const r = randFloat();
-	if (r < PART_FUTUR) return 'futur';
-	return r < PART_FUTUR + (1 - PART_FUTUR) / 2 ? 'present' : 'imparfait';
+const presentOuImparfait = (): Temps => (randFloat() < 0.5 ? 'present' : 'imparfait');
+
+/* Temps d'un tirage isolé : futur une fois sur cinq, présent et imparfait à parts égales.
+   JAMAIS de futur pour un sujet « qui » (relecture #755) : la principale de ces phrases est
+   au présent (« … sont mes amis »), et une relative au futur devant elle sonne faux. */
+function tempsAuHasard(p: PhraseAccord): Temps {
+	if (p.sorte !== 'qui' && randFloat() < PART_FUTUR) return 'futur';
+	return presentOuImparfait();
 }
 
 /** Tirage isolé (fiche, révision, sprint, bilan) : un sujet « qui » avec la probabilité
     `PART_QUI`, un futur avec la probabilité `PART_FUTUR`. */
 export function exerciceAccordCm1(): Exercise {
 	const p = randFloat() < PART_QUI ? choice(QUI) : choice(AUTRES);
-	return exercicePhraseAccord(p, tempsAuHasard());
+	return exercicePhraseAccord(p, tempsAuHasard(p));
 }
 
 /** Série entière (critère 7 lu par série) : au plus ⌊count / 5⌋ sujets « qui » (au moins
-    un dès cinq items), environ un futur sur cinq, aucune phrase répétée, ordre mélangé. */
+    un dès cinq items), environ un futur sur cinq porté par les seules phrases SANS « qui »,
+    aucune phrase répétée, ordre mélangé. */
 export function sessionAccordCm1(count: number): Exercise[] {
 	const nbQui = Math.min(Math.floor(count / 5), QUI.length);
-	const phrases = [
-		...sample(QUI, nbQui),
-		...sample(AUTRES, Math.min(count - nbQui, AUTRES.length)),
+	const qui = sample(QUI, nbQui);
+	// `autres` est déjà tiré au hasard : ses premières phrases portent le futur.
+	const autres = sample(AUTRES, Math.min(count - nbQui, AUTRES.length));
+	const nbFutur = Math.min(Math.round((qui.length + autres.length) * PART_FUTUR), autres.length);
+	const exercices = [
+		...qui.map((p) => exercicePhraseAccord(p, presentOuImparfait())),
+		...autres.map((p, i) => exercicePhraseAccord(p, i < nbFutur ? 'futur' : presentOuImparfait())),
 	];
-	const nbFutur = Math.round(phrases.length * PART_FUTUR);
-	const temps: Temps[] = phrases.map((_, i) =>
-		i < nbFutur ? 'futur' : randFloat() < 0.5 ? 'present' : 'imparfait',
-	);
-	const tempsMelanges = sample(temps, temps.length);
-	return sample(
-		phrases.map((p, i) => exercicePhraseAccord(p, tempsMelanges[i])),
-		phrases.length,
-	);
+	return sample(exercices, exercices.length);
 }

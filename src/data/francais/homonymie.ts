@@ -414,7 +414,7 @@ function homonymieType(): ExerciseType {
    méthode qui marche est de faire parler le CONTEXTE. Le panneau ne dit rien d'autre. */
 const ETAYAGE_HOMONYMES = etayageRedige(
 	'Les homonymes',
-	"Un homonyme s'écrit toujours pareil, mais il a plusieurs sens : la phrase choisit lequel.",
+	'Un même mot peut avoir plusieurs sens : la phrase choisit lequel.',
 	[
 		'Ne regarde pas le mot tout seul : lis la phrase autour de lui.',
 		'Cherche les indices : de quoi parle-t-on, où est-on ?',
@@ -426,7 +426,7 @@ export const HOMONYMIE_LESSONS: LessonInput[] = [
 	{
 		id: 'fr-vocab-homonymes-cm1',
 		label: 'Les homonymes',
-		motsCles: ['mots qui se prononcent pareil', 'écriture différente', 'sens différent'],
+		motsCles: ['même mot', 'plusieurs sens', 'sens différent'],
 		exerciseType: homonymieType(),
 		etayage: [ETAYAGE_HOMONYMES],
 	},

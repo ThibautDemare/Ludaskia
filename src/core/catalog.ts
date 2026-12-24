@@ -1108,7 +1108,7 @@ const CLASSES_LESSONS_DEFS: LessonDef[] = toLessonDefs(CLASSES_LESSONS, {
 	levels: (d) => d.exerciseType.levels ?? ['ce2'],
 });
 
-/* ---------- Grammaire — nom ou verbe : -s ou -nt (#755, CM1) ----------
+/* ---------- Grammaire — nom ou verbe (#755, CM1) ----------
    Deux modes (saisie conseillée, QCM des trois formes du mot). CM1 seulement. Exclue du
    sprint : les trois formes se prononcent pareil, la tâche est un raisonnement sur la
    nature du mot (comme le participe passé), pas un automatisme à chronométrer. */

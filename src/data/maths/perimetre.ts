@@ -51,7 +51,12 @@ import type { ConsigneFiche, Exercise, ExerciseType, GenerateOpts } from '../../
 import { etayageRedige, type LessonInput } from '../_shared';
 import { checkNumerique } from '../../core/check-helpers';
 import { calibrated, consigneParNiveau } from '../../core/level-combinators';
-import { renderFigure, boundaryEdges } from '../../core/figures';
+import {
+	renderFigure,
+	boundaryEdges,
+	cotesLisibles,
+	type PolygoneCoteOptions,
+} from '../../core/figures';
 import { choice, rnd } from '../../core/utils';
 
 type Pt = [number, number];
@@ -302,29 +307,47 @@ export function libelleFigureCm1(f: FigureCm1): string {
 	return phrases.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
 }
 
+/* Options de rendu d'une figure CM1 : les mêmes pour le dessin et pour le contrôle de
+   lisibilité, sinon le contrôle ne jugerait pas la figure affichée. */
+function optionsCm1(f: FigureCm1, desc: string): PolygoneCoteOptions {
+	return {
+		...(f.marques ? { marques: f.marques } : {}),
+		...(f.anglesDroits ? { anglesDroits: f.anglesDroits } : {}),
+		desc,
+		libelle: libelleFigureCm1(f),
+	};
+}
+
 function figureCm1(f: FigureCm1, desc: string) {
 	return renderFigure({
 		kind: 'polygoneCote',
 		points: f.points,
 		labels: f.labels,
-		...(f.marques ? { marques: f.marques } : {}),
-		...(f.anglesDroits ? { anglesDroits: f.anglesDroits } : {}),
-		desc,
-		libelle: libelleFigureCm1(f),
+		...optionsCm1(f, desc),
 	});
+}
+
+/* La figure CM1 se lit sans hésiter une fois ses cotes posées comme au rendu : chaque cote
+   plus près du milieu de son côté que de tout autre, aucune cote sur une autre
+   (`cotesLisibles`, #754). Les générateurs retirent une figure qui ne s'y prête pas. */
+function lisible(f: FigureCm1, desc: string): boolean {
+	return cotesLisibles(f.points, f.labels, optionsCm1(f, desc));
 }
 
 /* Côté manquant d'un polygone dont les autres côtés sont cotés (critère 5). */
 function coteManquant(): Exercise {
-	const { points, cotes } = polygoneEntier();
-	const k = rnd(0, cotes.length - 1);
-	const labels = cotes.map((c, i) => (i === k ? '?' : String(c)));
-	return {
-		type: 'text',
-		question: `Le périmètre est de ${somme(cotes)} cm. ${QUESTION_COTE_INCONNU}`,
-		answer: String(cotes[k]),
-		figure: figureCm1({ points, labels }, DESC_INCONNU),
-	};
+	for (;;) {
+		const { points, cotes } = polygoneEntier();
+		const k = rnd(0, cotes.length - 1);
+		const labels = cotes.map((c, i) => (i === k ? '?' : String(c)));
+		if (!lisible({ points, labels }, DESC_INCONNU)) continue; // jamais observé : garde-fou
+		return {
+			type: 'text',
+			question: `Le périmètre est de ${somme(cotes)} cm. ${QUESTION_COTE_INCONNU}`,
+			answer: String(cotes[k]),
+			figure: figureCm1({ points, labels }, DESC_INCONNU),
+		};
+	}
 }
 
 /* Largeur d'un rectangle, périmètre et longueur donnés (critère 5). */
@@ -343,15 +366,63 @@ function largeurRectangle(): Exercise {
 
 /* Figure en L : un côté horizontal et un côté vertical non cotés, à déduire (critère 6).
    Encoche de 3 au moins dans chaque sens ; la figure est parfois retournée, pour que
-   l'encoche ne soit pas toujours en haut à droite. */
+   l'encoche ne soit pas toujours en haut à droite.
+   Lisibilité (#754) : un côté intérieur de 3 ou 4 cm sur une grande figure ne fait qu'une
+   vingtaine de pixels ; sa cote tombe alors plus près du milieu du côté voisin que du sien,
+   ou sur la cote voisine, quelle que soit sa place. Ces figures (environ 5 % des L) sont
+   retirées tant que `lisible` les refuse, au plus ESSAIS_L fois ; au-delà (jamais en
+   pratique), `L_DE_SECOURS`, une figure lisible fixe. */
+const ESSAIS_L = 50;
+const L_DE_SECOURS = { W: 12, H: 10, cw: 6, ch: 5, sx: false, sy: false, cacheH: 4, cacheV: 1 };
+
 function figureEnLCm1(): Exercise {
-	const W = rnd(8, 20);
-	const H = rnd(6, 15);
-	const cw = rnd(3, W - 3);
-	const ch = rnd(3, H - 3);
-	const sx = rnd(0, 1) === 1;
-	const sy = rnd(0, 1) === 1;
-	const pose = ([x, y]: Pt): Pt => [sx ? W - x : x, sy ? H - y : y];
+	for (let essai = 0; essai < ESSAIS_L; essai++) {
+		const W = rnd(8, 20);
+		const H = rnd(6, 15);
+		const cw = rnd(3, W - 3);
+		const ch = rnd(3, H - 3);
+		const l = construireL({
+			W,
+			H,
+			cw,
+			ch,
+			sx: rnd(0, 1) === 1,
+			sy: rnd(0, 1) === 1,
+			cacheH: choice([0, 2, 4]), // côtés horizontaux : 0, 2, 4
+			cacheV: choice([1, 3, 5]), // côtés verticaux : 1, 3, 5
+		});
+		if (lisible(l.figure, DESC_A_DEDUIRE)) return itemL(l);
+	}
+	return figureEnLDeSecours();
+}
+
+/** La figure de secours, exposée pour le gate qui la vérifie lisible : jamais tirée en
+ *  pratique, aucun échantillon ne la verrait changer si le placement des cotes bougeait. */
+export function figureEnLDeSecours(): Exercise {
+	return itemL(construireL(L_DE_SECOURS));
+}
+
+function itemL(l: { figure: FigureCm1; perim: number }): Exercise {
+	return {
+		type: 'text',
+		question: 'Tous les angles de cette figure sont droits. Quel est son périmètre ? @ cm',
+		answer: String(l.perim),
+		figure: figureCm1(l.figure, DESC_A_DEDUIRE),
+	};
+}
+
+function construireL(t: {
+	W: number;
+	H: number;
+	cw: number;
+	ch: number;
+	sx: boolean;
+	sy: boolean;
+	cacheH: number;
+	cacheV: number;
+}): { figure: FigureCm1; perim: number } {
+	const { W, H, cw, ch } = t;
+	const pose = ([x, y]: Pt): Pt => [t.sx ? W - x : x, t.sy ? H - y : y];
 	const points: Pt[] = (
 		[
 			[0, 0],
@@ -363,15 +434,8 @@ function figureEnLCm1(): Exercise {
 		] as Pt[]
 	).map(pose);
 	const cotes = [W, H - ch, cw, ch, W - cw, H];
-	const cacheH = choice([0, 2, 4]); // côtés horizontaux : 0, 2, 4
-	const cacheV = choice([1, 3, 5]); // côtés verticaux : 1, 3, 5
-	const labels = cotes.map((c, i) => (i === cacheH || i === cacheV ? '' : String(c)));
-	return {
-		type: 'text',
-		question: 'Tous les angles de cette figure sont droits. Quel est son périmètre ? @ cm',
-		answer: String(2 * (W + H)),
-		figure: figureCm1({ points, labels, anglesDroits: [0, 1, 2, 3, 4, 5] }, DESC_A_DEDUIRE),
-	};
+	const labels = cotes.map((c, i) => (i === t.cacheH || i === t.cacheV ? '' : String(c)));
+	return { figure: { points, labels, anglesDroits: [0, 1, 2, 3, 4, 5] }, perim: 2 * (W + H) };
 }
 
 /* Figures à côtés égaux codés (critère 6). Chaque gabarit rend ses sommets, la longueur
@@ -523,18 +587,18 @@ function figureCodee(): FigureCodee {
 
 /* Périmètre d'une figure à côtés égaux codés, des côtés non cotés à déduire (critère 6). */
 function cotesEgauxDirect(): Exercise {
-	const f = figureCodee();
-	const labels = f.longueurs.map((c, i) => (f.cotes.includes(i) ? String(c) : ''));
-	const perim = somme(f.longueurs);
-	return {
-		type: 'text',
-		question: `${QUESTION_EGAUX} Quel est le périmètre ? @ cm`,
-		answer: String(perim),
-		figure: figureCm1(
-			{ points: f.points, labels, marques: f.marques, anglesDroits: f.anglesDroits },
-			DESC_A_DEDUIRE,
-		),
-	};
+	for (;;) {
+		const f = figureCodee();
+		const labels = f.longueurs.map((c, i) => (f.cotes.includes(i) ? String(c) : ''));
+		const figure = { points: f.points, labels, marques: f.marques, anglesDroits: f.anglesDroits };
+		if (!lisible(figure, DESC_A_DEDUIRE)) continue; // jamais observé : garde-fou
+		return {
+			type: 'text',
+			question: `${QUESTION_EGAUX} Quel est le périmètre ? @ cm`,
+			answer: String(somme(f.longueurs)),
+			figure: figureCm1(figure, DESC_A_DEDUIRE),
+		};
+	}
 }
 
 /* Même codage, périmètre donné : le côté égal marqué « ? » est à trouver. Seules les
@@ -554,14 +618,13 @@ function cotesEgauxInverse(): Exercise {
 			if (f.marques[i] === famille) return '';
 			return f.cotes.includes(i) || f.marques[i] === 0 ? String(c) : '';
 		});
+		const figure = { points: f.points, labels, marques: f.marques, anglesDroits: f.anglesDroits };
+		if (!lisible(figure, DESC_INCONNU)) continue; // jamais observé : garde-fou
 		return {
 			type: 'text',
 			question: `${QUESTION_EGAUX} Le périmètre est de ${perim} cm. ${QUESTION_COTE_INCONNU}`,
 			answer: String(f.longueurs[f.inconnu]),
-			figure: figureCm1(
-				{ points: f.points, labels, marques: f.marques, anglesDroits: f.anglesDroits },
-				DESC_INCONNU,
-			),
+			figure: figureCm1(figure, DESC_INCONNU),
 		};
 	}
 }

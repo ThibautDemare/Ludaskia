@@ -546,6 +546,9 @@ donc **muets**. Deux conséquences, qui relèvent du jugement (pas de test) :
   l'attribut : « Le pain devient dur » » s'entend « c'est l'attribut le pain devient dur » :
   l'exemple se fond dans la conclusion. Gabarit retenu : « Si …, c'est l'attribut. Exemple :
   « … ». »
+- **Un mot cité seul s'annonce par « le mot ».** « Avec « qui », c'est le nom placé juste
+  avant » s'entend « avec qui, c'est le nom… », qui se lit comme une question. On écrit
+  « Si le verbe suit le mot « qui », … » (relecture #755).
 
 Le versant mécanisable (un exemple ne donne pas la réponse d'une banque) est tenu par
 `tests/clic-mot-etayage-gate.test.ts`, cf. [Tests](tests.md).
@@ -566,6 +569,20 @@ tourne pas à la tautologie (« la nuit devient sombre » : l'attribut redit ce 
 contient déjà). L'enfant qui lit ou écoute une phrase absurde cherche le sens, pas la fonction
 grammaticale demandée. Aucun test n'en juge : c'est un contrôle de **relecture**
 (`redacteur-contenu-francais`), au même titre que la densité lexicale ci-dessus.
+
+Même exigence pour un **groupe nominal fabriqué pour la règle** (#755) : il doit se dire dans
+la vie courante. Ni redondance (« la pomme du pommier »), ni parenté détournée (« le frère de
+mes cousines », qui est mon cousin), ni tournure qui ne se dit pas (« le garçon des
+voisines »). Une banque d'accord en a besoin de beaucoup ; c'est là qu'elles dérapent.
+
+## Une définition convient à chacune des phrases de son sens (#755)
+
+Dans une leçon où l'on choisit le sens d'un mot (polysémie, homonymes), substituer la
+définition au mot, **phrase par phrase** : elle doit convenir à toutes les phrases rangées sous
+ce sens. « Petit circuit caché dans un appareil électronique » ne convient pas à « Ma carte de
+cantine a une puce » (une carte n'est pas un appareil). Le versant mécanisable (une définition
+ne reprend aucun mot plein de ses phrases, sinon le bon sens se repère sans comprendre) est
+tenu par un test (`tests/cm1-755-*`).
 
 ## Un texte lu à voix haute ne cite pas seule une graphie qui se prononce autrement qu'elle ne s'écrit (#799)
 

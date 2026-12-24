@@ -49,12 +49,7 @@ import type { NumerationLessonDef } from './numeration';
 import { etayageRedige } from '../_shared';
 import { calibrated } from '../../core/level-combinators';
 import { rnd, choice, sample, melangerDifferemment } from '../../core/utils';
-import {
-	aUnNombreGroupe,
-	formatNombre,
-	memeSuiteDeNombres,
-	parseNombreFr,
-} from '../../core/nombres';
+import { formatNombre, memeSuiteDeNombres, suiteNumeriqueAttendue } from '../../core/nombres';
 
 /* Plafond de la plage CE2 (cf. en-tête : 10 000 exclu). */
 const MAX_CE2 = 9999;
@@ -297,8 +292,8 @@ function rangerType(tirer: () => number[]): ExerciseType {
 		generate: () => rangerFact(tirer),
 		check(exercise: Exercise, input: string): boolean {
 			if (exercise.type !== 'tuilesOrdre') return false;
-			if (aUnNombreGroupe(exercise.ordre))
-				return memeSuiteDeNombres(input, exercise.ordre.map(parseNombreFr));
+			const attendus = suiteNumeriqueAttendue(exercise.ordre);
+			if (attendus) return memeSuiteDeNombres(input, attendus);
 			const valeurs = (s: string) => (s.match(/\d+/g) ?? []).join(' ');
 			return valeurs(input) === valeurs(exercise.ordre.join(' '));
 		},

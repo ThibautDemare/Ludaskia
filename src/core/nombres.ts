@@ -137,6 +137,15 @@ export function aUnNombreGroupe(textes: readonly string[]): boolean {
 	return textes.some((t) => SEP_MILLIERS_UNIQUE.test(t));
 }
 
+/** Suite d'entiers à lire NOMBRE PAR NOMBRE (`memeSuiteDeNombres`) pour une suite affichée,
+ *  ou `null` si aucun de ses nombres n'est groupé : la correction d'avant (CE2) s'applique
+ *  alors. Source unique des deux chemins de correction d'un rangement (#753) : le `check`
+ *  du moteur (data/maths/ranger-entiers.ts) et le repli texte (`Item.nombresAttendus`,
+ *  core/catalog.ts). */
+export function suiteNumeriqueAttendue(textes: readonly string[]): number[] | null {
+	return aUnNombreGroupe(textes) ? textes.map(parseNombreFr) : null;
+}
+
 /** La saisie énonce-t-elle EXACTEMENT la suite d'entiers attendue, dans l'ORDRE (#753,
  *  critère 9) ? Un nombre peut s'écrire avec ou sans l'espace des milliers : « 12 345 » se
  *  lit comme UN nombre, jamais comme 12 puis 345.
@@ -156,7 +165,8 @@ export function aUnNombreGroupe(textes: readonly string[]): boolean {
  *  Tout autre caractère qu'un chiffre, un espace, une virgule ou un point-virgule rend la
  *  saisie illisible, donc fausse. Pur. */
 export function memeSuiteDeNombres(saisie: string, attendus: readonly number[]): boolean {
-	const texte = saisie.replace(/[\u202F\u00A0]/g, ' ').trim();
+	// `trim` et `\s` couvrent déjà U+202F et U+00A0 : l'espace des milliers copiée telle quelle passe.
+	const texte = saisie.trim();
 	if (!/^[0-9;,\s]*$/.test(texte)) return false;
 	const morceaux: { chiffres: string; dur: boolean }[] = [];
 	let dur = true;

@@ -46,7 +46,9 @@ export function effectiveLevel(lesson: LessonDef, niveau: SchoolLevel): SchoolLe
    Même convention que le reste du niveau (#225) : la résolution se fait à la LECTURE, au
    seam qui connaît le niveau (UI via `niveauLecon`, impression/encadrant via le niveau du
    profil consulté) ; sans niveau, on rend `label`. Un appelant qui affiche `lesson.label`
-   en direct n'est donc pas cassé — il est seulement moins précis. */
+   en direct n'est donc pas cassé — il est seulement moins précis. Exception : les leçons
+   de calcul mental rouvertes au CM1 (#753), dont le `label` est le titre CE2 et peut être
+   faux au CM1 ; les afficher sans niveau serait un contresens (cf. `LessonDef.labelNiveau`). */
 export function labelLecon(lesson: LessonDef, niveau?: SchoolLevel): string {
 	if (!lesson.labelNiveau || niveau === undefined) return lesson.label;
 	return lesson.labelNiveau[effectiveLevel(lesson, niveau)] ?? lesson.label;

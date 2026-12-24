@@ -113,9 +113,16 @@ export function etayagePour(
 /** Leçon à revoir AVANT celle-ci : la précédente de sa catégorie dans l'ordre
     pédagogique du niveau (`ORDRE_LECONS` via `getLessonsByCategory`, déjà trié).
     Entièrement mécanisable, donc affichable même pour une leçon sans contenu rédigé.
-    `undefined` si la leçon ouvre sa catégorie, ou n'y existe pas à ce niveau. */
-export function leconPrerequise(lesson: LessonDef, niveau: SchoolLevel): LessonDef | undefined {
-	const soeurs = getLessonsByCategory(lesson.category, niveau);
+    `undefined` si la leçon ouvre sa catégorie, ou n'y existe pas à ce niveau. Une leçon
+    exclue par l'encadrant (#821) est sautée : on nomme celle d'avant. */
+export function leconPrerequise(
+	lesson: LessonDef,
+	niveau: SchoolLevel,
+	exclues: ReadonlySet<string> = new Set(),
+): LessonDef | undefined {
+	const soeurs = getLessonsByCategory(lesson.category, niveau).filter(
+		(l) => l.id === lesson.id || !exclues.has(l.id),
+	);
 	const i = soeurs.findIndex((l) => l.id === lesson.id);
 	return i > 0 ? soeurs[i - 1] : undefined;
 }
@@ -125,16 +132,21 @@ export function leconPrerequise(lesson: LessonDef, niveau: SchoolLevel): LessonD
     précédente de catégorie : c'est la compétence qui manque, et l'appli ne l'insère jamais
     d'office s'il n'a pas été travaillé — le panneau est l'un des deux endroits où il se
     propose. Sinon, la règle de toujours (`leconPrerequise`). `niveauActif` = niveau suivi
-    dans la matière, qui borne l'écart à une classe ; `niveau` = celui de la leçon jouée. */
+    dans la matière, qui borne l'écart à une classe ; `niveau` = celui de la leçon jouée.
+    `exclues` (#821) : jamais nommées, l'enfant pourrait sinon épingler d'un clic une leçon
+    que l'encadrant a écartée, et l'épingle prime sur l'exclusion. */
 export function leconAvant(
 	lesson: LessonDef,
 	niveau: SchoolLevel,
 	niveauActif: SchoolLevel,
 	cartes: CartesBrutes,
+	exclues: ReadonlySet<string> = new Set(),
 ): { lesson: LessonDef; niveau: SchoolLevel } | undefined {
-	const ouvert = prerequisOuverts(lesson, niveauActif, cartes)[0];
+	const ouvert = prerequisOuverts(lesson, niveauActif, cartes).find(
+		(p) => !exclues.has(p.lesson.id),
+	);
 	if (ouvert) return { lesson: ouvert.lesson, niveau: ouvert.niveau };
-	const avant = leconPrerequise(lesson, niveau);
+	const avant = leconPrerequise(lesson, niveau, exclues);
 	return avant ? { lesson: avant, niveau } : undefined;
 }
 
@@ -148,10 +160,11 @@ export function leconAvantJouee(
 	niveauJoue: SchoolLevel,
 	niveauSuivi: SchoolLevel,
 	cartes: CartesBrutes,
+	exclues: ReadonlySet<string> = new Set(),
 ): { lesson: LessonDef; niveau: SchoolLevel } | undefined {
 	const reference =
 		LEVEL_ORDER.indexOf(niveauJoue) > LEVEL_ORDER.indexOf(niveauSuivi) ? niveauJoue : niveauSuivi;
-	return leconAvant(lesson, niveauJoue, reference, cartes);
+	return leconAvant(lesson, niveauJoue, reference, cartes, exclues);
 }
 
 /** Épisode de blocage dont l'enfant REVIENT, identifié par l'horodatage du report qui

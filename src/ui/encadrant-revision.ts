@@ -27,6 +27,7 @@ import { renderEspace, container } from './encadrant-commun';
 import { segmentHTML } from './segment';
 import { boutonExclureHTML, retourExclusionHTML } from './encadrant-exclusions';
 import { lessonOfKey } from '../core/progress';
+import { chargerLeconsExcluesFor } from '../core/lecons-exclues';
 import { html, type SafeHtml, VIDE, joindre } from '../core/html';
 
 /* ---------- État de la section (module) ---------- */
@@ -193,7 +194,7 @@ export function resumeGroupe(g: GroupeRevision): string {
 function vueCategorieHTML(recap: RecapRevision): SafeHtml {
 	const cats = joindre(
 		recap.groupes.map(
-			(g) => html`<details class="enc-cat-d enc-rev-d">
+			(g) => html`<details class="enc-cat-d enc-rev-d" data-pli="cat:${g.categoryId}">
         <summary class="enc-cat-sum">
           <span class="enc-cat-lab">${g.label}</span>
           <span class="enc-cat-counts">${resumeGroupe(g)}</span>
@@ -227,8 +228,8 @@ function labelsCategories(recap: RecapRevision): Record<string, string> {
    peut faire plusieurs centaines de lignes (profil réel observé à 247), et le <summary>
    est alors hors écran depuis longtemps quand on finit de lire. Il n'existe que déplié
    (il est dans le <details>), donc il ne parasite pas l'état fermé. */
-function repliHTML(cls: string, clsSum: string, texte: string, liste: SafeHtml) {
-	return html`<details class="${cls}">
+function repliHTML(cle: string, cls: string, clsSum: string, texte: string, liste: SafeHtml) {
+	return html`<details class="${cls}" data-pli="${cle}">
         <summary class="${clsSum}">
           <span class="enc-repli-plus">${texte}</span>
           <span class="enc-repli-moins">Voir moins</span>
@@ -265,7 +266,7 @@ function vueUrgenceHTML(recap: RecapRevision): SafeHtml {
 		html`<ul class="enc-rev-list enc-rev-flat">${joindre(es.map(ligne))}</ul>`;
 	const reste = recap.parUrgence.slice(MAX_URGENCE);
 	const repli = reste.length
-		? repliHTML('enc-rev-plus', 'enc-rev-plus-sum', texteRepli(reste), liste(reste))
+		? repliHTML('urgence', 'enc-rev-plus', 'enc-rev-plus-sum', texteRepli(reste), liste(reste))
 		: '';
 	return html`${liste(recap.parUrgence.slice(0, MAX_URGENCE))}${repli}`;
 }
@@ -316,7 +317,13 @@ function etageHTML(p: PalierRevision, labels: Record<string, string>): SafeHtml 
 		)}</ul>`;
 	const reste = p.entrees.slice(MAX_PAR_ETAGE);
 	const repli = reste.length
-		? repliHTML('enc-rev-etage-plus', 'enc-rev-etage-plus-sum', texteRepli(reste), liste(reste))
+		? repliHTML(
+				`etage:${p.palier}`,
+				'enc-rev-etage-plus',
+				'enc-rev-etage-plus-sum',
+				texteRepli(reste),
+				liste(reste),
+			)
 		: '';
 	// L'étage est une région NOMMÉE par son <h3> : les sept « 12 autres » de la vue sont
 	// alors distingués par le titre annoncé à l'entrée dans la région, sans allonger un
@@ -341,11 +348,16 @@ export function revisionHTML(consulte: Profile, now: number): SafeHtml {
 	const titre = html`<h2 class="enc-h2">${icon('clock-clockwise')} Révisions de ${consulte.name}</h2>`;
 
 	if (recap.total === 0) {
+		// Vide parce que tout a été écarté (#821) : promettre « après les premières leçons »
+		// serait faux pour un enfant qui les a déjà faites.
+		const vide = chargerLeconsExcluesFor(consulte.uuid).size
+			? "Aucune révision n'est programmée pour l'instant. Les leçons que vous avez choisi de ne plus proposer sont dans l'onglet Réglages."
+			: "Aucune révision n'est programmée pour l'instant : les révisions apparaîtront après les premières leçons et dictées.";
 		return html`<section class="enc-section enc-rev-section">
       ${titre}
       ${retourExclusionHTML(consulte)}
       <p class="enc-rev-frame">Le mode Révision propose de revoir, à intervalles de plus en plus espacés, ce que ${consulte.name} a déjà travaillé.</p>
-      <p class="enc-hint">Aucune révision n'est programmée pour l'instant : les révisions apparaîtront après les premières leçons et dictées.</p>
+      <p class="enc-hint">${vide}</p>
     </section>`;
 	}
 

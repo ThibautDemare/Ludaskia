@@ -80,6 +80,15 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   `applyActive()` déclenche les migrations idempotentes (`migrateNiveauNamespacing`
   **avant** `migrateRevisions`). ⚠️ Plus d'effet de bord au chargement :
   `initProfiles()` et le branchement du hook sont appelés par `main.ts`.
+- **`lecons-exclues.ts`** (#821) — leçons que l'appli ne propose plus d'elle-même, par profil
+  (ids **nus**). Module **feuille** (n'importe que le stockage) : `progress.ts` le lit, et
+  `profiles.ts`, qui importe `progress.ts`, porte l'écriture (`exclureLeconFor`). Lu par les
+  chemins qui **proposent** (vues de révision et promotion de `progress.ts`,
+  `lecon-du-jour.ts`, `sprint-scope.ts:sansExclues`, `appoint-sprint.ts`,
+  `rewards.ts:weakLessons`, `etayage.ts`, `encadrant-stats.ts`), jamais par ceux d'un choix
+  explicite. **Invariant** : les vues de révision filtrées sont des vues de **lecture** ; les
+  réenregistrer effacerait le palier des leçons exclues. Cf. [Espace
+  encadrant](espace-encadrant.md).
 - **`items.ts`** — item de rendu `{text, answer, answers?, kind?, figure?}` (`@` = champ).
   Fabriques math (`add/sub/mul/dbl/half/comp/facteur`), `renderItem` (champ
   numérique, **texte**, ou **grille posée** selon `kind` ; à l'écran, un QCM **sans
@@ -1020,7 +1029,9 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   déclenche plusieurs lectures indépendantes (leçon du jour, « à revoir », étayage). Négligeable
   aujourd'hui (lecture `localStorage` synchrone, petit volume) ; à reprendre en chargeant une
   fois par rendu d'accueil puis en injectant, si le catalogue grossit au point de le faire sentir.
-  **`tourMatiereFait(subject, stars?, reports?)`** (#276, pure) répond à une question
+  **Leçons exclues (#821)** : hors du fil (classe précédente comprise), mais toujours comptées
+  dans l'avancement qui ordonne les matières — exclure n'est pas un travail de l'enfant.
+  **`tourMatiereFait(subject, stars?, reports?, exclues?)`** (#276, pure) répond à une question
   différente de `leconDuJour` : reste-t-il quelque chose à franchir dans **une seule**
   matière, à **son** niveau actif ? Même barre que le fil (`estFranchie` : étoilée OU
   réussie au seuil), volontairement **plus lâche** que `starsAll` (« Sans faute
@@ -1028,7 +1039,8 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   au score, jamais étoilé, que rien ne fêtait avant #276. Une matière sans aucune leçon
   à son niveau ne compte **pas** comme achevée (sinon un catalogue vide déclencherait le
   diplôme à froid) ; une leçon mise de côté ne compte pas non plus (différée, pas
-  faite). Consommée par `rewards.ts:gSnapshot` pour peupler `toursMatiere` — cf.
+  faite). Une leçon **exclue** (#821), elle, sort du compte ; une matière entièrement exclue
+  n'est pas achevée. Consommée par `rewards.ts:gSnapshot` pour peupler `toursMatiere` — cf.
   [Gamification](gamification.md) et [Niveaux scolaires](niveaux-scolaires.md) pour la
   maille matière × niveau et le calcul en direct.
 - **`prerequis.ts`** (#724, pur) — lit la table **`PREREQUIS`** (`data/ordre-pedagogique.ts`,
@@ -1128,7 +1140,9 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   **adaptatif** (« déjà vues » tant qu'il reste du non-rencontré, sinon « tout »),
   `perimetreChoisissable` dit si le choix a un sens. Consommé par `ui/sprint.ts`
   (sélecteur dans l'écran de config, options vides au périmètre courant désactivées) ;
-  un favori (`lessons`) ignore le périmètre.
+  un favori (`lessons`) ignore le périmètre. **`sansExclues`** (#821) retire les leçons
+  écartées par l'encadrant, sauf d'un favori ; le bouton de sprint d'une catégorie
+  entièrement exclue n'est pas affiché (`ui/sprint.ts:sprintCategorieExclu`).
 - **`appoint-sprint.ts`** (#724, pur) — part **bornée** d'un sprint tirée dans les leçons
   de la classe précédente **commencées sans être franchies** : l'ensemble et le tri de
   `consolidationBasNiveau` (#723), restreints à ce que le sprint sait jouer

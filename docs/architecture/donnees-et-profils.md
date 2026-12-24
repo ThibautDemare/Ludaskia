@@ -54,6 +54,10 @@ rencontre réelle), son contenu légitime est majoré par le nombre de paires le
 déclarables du catalogue, donc fini et indépendant de l'usage — à la différence de
 `promues`, qui croît avec le temps et a donc besoin de ses deux bornes. Voir « Entrée en
 rotation bornée par un budget hebdomadaire » dans [Logique pure](core.md)),
+`ludaskia_leconsExclues` (#821 : `string[]` d'ids de leçon **nus**, toutes classes —
+leçons que l'appli ne propose plus d'elle-même ; écrite **par UUID** par
+`core/profiles.ts:exclureLeconFor`, qui marque le profil modifié ; lecture défensive,
+`core/lecons-exclues.ts`, cf. [Espace encadrant](espace-encadrant.md)),
 `ludaskia_leconReport` (#485 : avancement/report de la **leçon du jour** —
 `Record<'lessonId@niveau', EtatReport>`, namespacée par niveau comme les étoiles et
 les stats — `EtatReport {jours, dernierJour, reporteLe, reprendreLe, meilleurPct}` ;

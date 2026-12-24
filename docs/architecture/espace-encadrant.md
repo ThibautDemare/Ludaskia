@@ -51,7 +51,8 @@ Répartition des blocs par onglet :
   l'enfant se lit dans `#resultat/<code>` et peut être ajouté au suivi d'un profil ; voir
   [Liens partagés](liens-partages.md).
 - **Réglages** — classe scolaire, aménagements dys/attention, longueur d'une
-  séance de révision, leçons déjà vues en classe (#478), code d'accès PIN.
+  séance de révision, leçons déjà vues en classe (#478), leçons non proposées (#821), code
+  d'accès PIN.
 - **Profils** — liste/gestion des profils + sauvegarde.
 
 ## Consultation SANS bascule
@@ -1369,6 +1370,40 @@ nouvelle leçon » côté enfant et le récap « notions maîtrisées récemment
 ci-dessus — restent **aveugles** aux déclarations (l'union des deux cartes ne
 vit que dans `sprint-scope.ts`), pour qu'une déclaration en masse ne
 débloque ni ne gonfle artificiellement ces compteurs.
+
+## Leçons non proposées (#821)
+
+L'adulte écarte une leçon de tout ce que l'appli propose d'elle-même au profil **consulté** :
+révision espacée (dont l'entretien du niveau inférieur et la passe de promotion de la file
+d'attente), sprint, « Ta prochaine leçon » (dont l'appoint de la classe précédente), défi du
+jour, leçon à revoir nommée par l'étayage. Elle ne compte plus pour le diplôme (tour) de sa
+matière. La décision porte sur la leçon dans **toutes les classes** (id nu), n'efface rien et
+se défait (règle : `core/lecons-exclues.ts`, cf. [Logique pure](core.md) ; rendu :
+`ui/encadrant-exclusions.ts`).
+
+**Deux portes, sans confirmation** (le retour porte « Annuler ») :
+- **Réglages**, bloc « Leçons non proposées » : la liste des écartées (« Proposer à nouveau »)
+  et « Choisir une leçon », qui ouvre le sélecteur partagé (sans les dictées) ;
+- **Suivi**, bouton « Ne plus proposer » sur chaque **leçon** du récap de révision (pas sur les
+  mots, qui se retirent de leur banque). Le retour y propose « Voir les leçons non proposées ».
+
+Ailleurs, l'espace encadrant la signale « non proposée » (« Leçons déjà vues en classe »,
+notions par catégorie, classe précédente) et la retire des suggestions « à revoir » et du
+récap de révision.
+
+**Un choix explicite prime** : épingle « À revoir », étape de programme qui la désigne,
+sprint ou bilan favori, ouverture depuis le catalogue la servent toujours. Une leçon écartée
+et épinglée le dit (dans la liste et dans le message du geste).
+
+**Diplôme acquis par exclusion** : si la leçon écartée était la dernière à franchir, le
+trophée est attribué **sans célébration**, au prochain rendu de l'accueil (`ui/render.ts`) ou
+à l'activation du profil (`core/profiles.ts:absorberTropheesDeReparation`). Une matière
+entièrement exclue n'est pas achevée.
+
+**En attente d'une décision du mainteneur** : le **bilan express** n'est pas filtré à ce jour.
+
+**Rejet écrit** : dans le sélecteur, les lignes CE2 et CM1 d'une même leçon portent des
+boutons de même nom. Écarté : les deux ont le même effet (l'exclusion vaut pour la leçon).
 
 ## Impression sans bascule
 

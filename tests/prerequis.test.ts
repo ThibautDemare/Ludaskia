@@ -104,7 +104,8 @@ const TABLE_ATTENDUE: Record<string, readonly ExigencePrerequis[]> = {
 	[ORDRE_GRANDEUR]: [TABLES],
 	'geo-cm1-solides-comptage': ['geo-solides-proprietes'],
 	'mes-aire-perimetre': ['mes-perimetre-quadrillage'],
-	'mes-duree-ecoulee': ['mes-lecture-heure'],
+	// #754 : `mes-duree-ecoulee` → `mes-lecture-heure` retirée, la lecture de l'heure étant
+	// rouverte au CM1 (un prérequis ne peut pas exister au niveau de sa dépendante).
 	[ACCORDS_CM1]: [ACCORDS_REG],
 	'fr-accords-groupe-nominal': [ACCORDS_REG],
 	[AFFIXES_CM1]: [FAMILLES],
@@ -164,7 +165,7 @@ describe('prémisses (vrai catalogue)', () => {
 });
 
 describe('critère 1 : contenu de la table', () => {
-	it('critère 1 : la table porte exactement les dix paires validées', () => {
+	it('critère 1 : la table porte exactement les neuf paires validées', () => {
 		expect(canonique(PREREQUIS)).toEqual(canonique(TABLE_ATTENDUE));
 	});
 

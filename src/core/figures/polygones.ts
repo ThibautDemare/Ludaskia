@@ -27,7 +27,33 @@ import {
 const POLY_SIZE = 200;
 const POLY_PAD = 32; // marge pour loger les cotes hors du contour
 
-export function renderPolygoneCote(points: Array<[number, number]>, labels: string[]): string {
+/** Rendu ENRICHI d'un polygone coté (#754, périmètre au CM1). Tout est optionnel et ABSENT
+    au CE2, dont la figure reste identique octet pour octet (critère 19 de #754).
+    - `marques[i]` : nombre de petits traits d'égalité (1 ou 2) sur le côté `i`, 0 = aucun ;
+      les côtés qui portent le même nombre de traits sont égaux PAR CONSTRUCTION ;
+    - `anglesDroits` : index des sommets qui portent un carré d'angle droit ;
+    - `desc` : description accessible propre à l'item (« le côté marqué ? est à trouver »).
+    Dès que l'une de ces options est donnée, les cotes se placent aussi du côté EXTÉRIEUR
+    calculé par le sens de parcours du polygone (aire signée), et non plus à l'opposé du
+    centre des sommets : sur une figure en L, cette dernière règle pose une cote DANS la
+    figure dès que l'encoche dépasse la moitié de la hauteur. Un côté qui porte des traits
+    d'égalité éloigne aussi sa cote (20 au lieu de 15) pour ne pas la coller aux traits. */
+export interface PolygoneCoteOptions {
+	marques?: number[];
+	anglesDroits?: number[];
+	desc?: string;
+}
+
+const COTE_DECALAGE = 15; // distance de la cote au milieu du côté (viewBox 200)
+const COTE_DECALAGE_MARQUE = 20; // idem quand le côté porte des traits d'égalité
+
+export function renderPolygoneCote(
+	points: Array<[number, number]>,
+	labels: string[],
+	opts: PolygoneCoteOptions = {},
+): string {
+	const enrichi =
+		opts.marques !== undefined || opts.anglesDroits !== undefined || opts.desc !== undefined;
 	const xs = points.map((p) => p[0]);
 	const ys = points.map((p) => p[1]);
 	const minX = Math.min(...xs);
@@ -47,6 +73,14 @@ export function renderPolygoneCote(points: Array<[number, number]>, labels: stri
 	const tp = points.map(T);
 	const cx = tp.reduce((s, p) => s + p[0], 0) / tp.length;
 	const cy = tp.reduce((s, p) => s + p[1], 0) / tp.length;
+	// Aire signée du polygone dans le repère SVG (y vers le bas) : son signe dit de quel
+	// côté de chaque arête se trouve l'extérieur. Lue seulement en rendu enrichi.
+	let aireSignee = 0;
+	for (let i = 0; i < tp.length; i++) {
+		const [x1, y1] = tp[i];
+		const [x2, y2] = tp[(i + 1) % tp.length];
+		aireSignee += x1 * y2 - x2 * y1;
+	}
 
 	const body: string[] = [
 		polygon(tp, {
@@ -63,18 +97,21 @@ export function renderPolygoneCote(points: Array<[number, number]>, labels: stri
 		const b = tp[(i + 1) % tp.length];
 		const mx = (a[0] + b[0]) / 2;
 		const my = (a[1] + b[1]) / 2;
-		// Normale au côté, orientée vers l'EXTÉRIEUR (à l'opposé du centre).
 		let nx = -(b[1] - a[1]);
 		let ny = b[0] - a[0];
 		const len = Math.hypot(nx, ny) || 1;
 		nx /= len;
 		ny /= len;
-		if ((mx - cx) * nx + (my - cy) * ny < 0) {
+		// Normale orientée vers l'EXTÉRIEUR : par le sens de parcours en rendu enrichi,
+		// sinon à l'opposé du centre des sommets (rendu historique, gelé au CE2).
+		const versInterieur = enrichi ? aireSignee > 0 : (mx - cx) * nx + (my - cy) * ny < 0;
+		if (versInterieur) {
 			nx = -nx;
 			ny = -ny;
 		}
+		const dec = enrichi && (opts.marques?.[i] ?? 0) > 0 ? COTE_DECALAGE_MARQUE : COTE_DECALAGE;
 		body.push(
-			text(r2(mx + nx * 15), r2(my + ny * 15), lab, {
+			text(r2(mx + nx * dec), r2(my + ny * dec), lab, {
 				'text-anchor': 'middle',
 				'dominant-baseline': 'central',
 				'font-family': 'var(--ui)',
@@ -84,11 +121,21 @@ export function renderPolygoneCote(points: Array<[number, number]>, labels: stri
 			}),
 		);
 	}
+	// Codage (rendu enrichi seulement) : traits d'égalité, puis carrés d'angle droit. Des
+	// `<line>` et des `<polyline>`, jamais de `<text>` ni de `<polygon>` : la figure garde
+	// un seul polygone, et ses seuls textes sont les cotes.
+	const n = tp.length;
+	(opts.marques ?? []).forEach((tirets, i) => {
+		if (tirets > 0 && i < n) body.push(marqueEgal(tp[i], tp[(i + 1) % n], tirets));
+	});
+	for (const i of opts.anglesDroits ?? []) {
+		if (i >= 0 && i < n) body.push(coinAngleDroit(tp[i], tp[(i - 1 + n) % n], tp[(i + 1) % n]));
+	}
 	return svgCanvas(
 		POLY_SIZE,
 		POLY_SIZE,
 		'Figure cotée',
-		'Figure avec la mesure de chaque côté ; calcule le périmètre (le tour).',
+		opts.desc ?? 'Figure avec la mesure de chaque côté ; calcule le périmètre (le tour).',
 		body.join(''),
 		'figure-polygone',
 		'Figure géométrique cotée',
@@ -681,7 +728,11 @@ export function renderSceneFigures(cells: Array<{ shape: PlaneShape; rotation?: 
    pour une question de vocabulaire). */
 const CERCLE_SIZE = 200; // viewBox carré du cercle coté
 
-export function renderCercle(segment?: 'rayon' | 'diametre', label?: string): string {
+export function renderCercle(
+	segment?: 'rayon' | 'diametre',
+	label?: string,
+	centre?: string,
+): string {
 	const cx = CERCLE_SIZE / 2;
 	const cy = CERCLE_SIZE / 2;
 	const r = 70; // rayon du disque
@@ -720,6 +771,18 @@ export function renderCercle(segment?: 'rayon' | 'diametre', label?: string): st
 			}),
 		);
 	}
+	// Nom du centre (#754, CM1 : « le cercle de centre O ») : posé sous le point, à gauche,
+	// loin du segment et de sa cote. Absent au CE2, dont la figure ne change pas.
+	if (centre)
+		body.push(
+			text(cx - 12, cy + 20, centre, {
+				'text-anchor': 'middle',
+				'font-family': 'var(--ui)',
+				'font-weight': 700,
+				'font-size': 14,
+				fill: 'var(--ink)',
+			}),
+		);
 	return svgCanvas(
 		CERCLE_SIZE,
 		CERCLE_SIZE,

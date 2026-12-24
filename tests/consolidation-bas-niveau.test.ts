@@ -75,7 +75,10 @@ function cartes(c: Partial<CartesBrutes>): CartesBrutes {
 const idsFragiles = (r: ConsolidationBasNiveau | undefined) => r?.fragiles.map((f) => f.lesson.id);
 
 const ADD = 'calc-addition-posee'; // CE2 seul, rang pédagogique CE2 le plus tôt des trois
-const HEURE = 'mes-lecture-heure'; // CE2 seul, juste après ADD
+// #754 : `mes-lecture-heure` est rouverte au CM1 ; la fixture passe sur une leçon CE2 seule
+// qui garde les mêmes propriétés (entre ADD et TABLES dans l'ordre CE2, après TABLES dans
+// l'ordre alphabétique). Le nom de la constante est conservé pour ne pas toucher aux tests.
+const HEURE = 'num-decompose-1000'; // CE2 seul, après ADD
 const TABLES = 'math-tables-multiplication'; // CE2 seul, après HEURE
 const COMPARER = 'num-comparer'; // CE2 + CM1
 const HOMOPHONES = 'fr-homophones-a'; // CE2 seul, français
@@ -92,7 +95,7 @@ describe('prémisses du catalogue (fixtures)', () => {
 		expect(getLessonById(COMPARER)?.levels).toEqual(expect.arrayContaining(['ce2', 'cm1']));
 		expect(getLessonById(MULTIPLES_50)?.levels).toEqual(['cm1']);
 	});
-	it('ordre pédagogique CE2 : addition posée < lecture de l’heure < tables', () => {
+	it('ordre pédagogique CE2 : addition posée < décomposition jusqu’à 1 000 < tables', () => {
 		const ordre = getLessonsBySubject('math', 'ce2').map((l) => l.id);
 		expect(ordre.indexOf(ADD)).toBeGreaterThanOrEqual(0);
 		expect(ordre.indexOf(ADD)).toBeLessThan(ordre.indexOf(HEURE));

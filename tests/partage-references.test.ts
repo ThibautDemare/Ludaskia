@@ -117,6 +117,7 @@ const FIGURES = {
 	symJuger: true,
 	symMiroir: true,
 	symImage: true,
+	symAxes: true,
 	angle: true,
 	anglePair: true,
 	angleNomme: true,
@@ -1430,6 +1431,87 @@ const ENVOIS: Reference<EnvoiJson>[] = [
 			],
 		},
 		code: 'AUVCpJ-gnVJBbtswEPwKMWeqiJ06CHgpkOZSwMiluRU6rOiNQZQiFZJSXRh6QH-SvEMfK0jZjZxT0Bu5M9yd2eERZgeFxlhy1c47V60gYU3D1jIU7jIgdhxFBqdXjpBwlPrA52eQGCgYcimX-NAFjoVlBqYeCrrNPRvrdYT6cYRl7R0UckfmWDUUAsfKmsCQ4AMHbTTP3PS7y10THxIknnuOyZTHX33bGM7SRGOs5SgefSuoSpWx4gskyMVfHKBwC4knsy-Kj_gJdb5JxI51KRqXt7AztA_UtnxXFEEimVSMPvi2Cfw2LPuZOcUQNWyhsJ1eqWzDch-gVutRvoGPvl1gt0voO7Vm-W6zBL-56SUu0auxlugoQm0kWjpAra8kdhw1FO7PFgQ7MUsUSlgW7p2DfHruKYXMfCKX4ieM41iX0e8CStRYpv7_E7JmCJcJ2T5mhc4PXHRdJHbz4cROyu5noZDQ1J3Gb-eZti9lbzMlK0bkLpWhkPA6-fl0VoI6f_-9O7ljl7j864tsM3YtN3Jd1vWPs4w4Uz7Llbypc1zaG7c9BTr9sdPLwPO26_Ev',
+	},
+	{
+		// #754 : axes de symétrie, cercle avec son centre nommé, polygone à côtés codés.
+		nom: 'bilan express CM1 des figures de #754 (axes, centre du cercle, côtés codés)',
+		json: {
+			id: 'bilan-geo754',
+			libelle: 'Bilan des figures',
+			nature: 'bilan',
+			variante: 'express',
+			niveau: 'cm1',
+			blocs: [
+				{
+					lecon: 'geo-symetrie-axiale',
+					exercices: [
+						{
+							type: 'qcm',
+							question: 'Le trait en pointillé est-il un axe de symétrie ?',
+							answer: 'Non',
+							choices: ['Oui', 'Non'],
+							figure: {
+								k: 'figure',
+								spec: { kind: 'symAxes', forme: 'rectangle', rotation: 20, trait: 'diag02' },
+							},
+						},
+						{
+							type: 'qcm',
+							question: "Combien d'axes de symétrie cette figure a-t-elle ?",
+							answer: '3',
+							choices: ['0', '1', '2', '3', '4'],
+							figure: {
+								k: 'figure',
+								spec: { kind: 'symAxes', forme: 'triangleEquilateral', rotation: 0 },
+							},
+						},
+					],
+				},
+				{
+					lecon: 'geom-cercle',
+					exercices: [
+						{
+							type: 'qcm',
+							question:
+								'Le cercle de centre O a un rayon de 12 cm. Le point A est à 9 cm du centre O. Où est le point A ?',
+							answer: "à l'intérieur, sans toucher le cercle",
+							choices: ["à l'intérieur, sans toucher le cercle", 'sur le cercle', "à l'extérieur"],
+							figure: {
+								k: 'figure',
+								spec: { kind: 'cercle', segment: 'rayon', label: '12 cm', centre: 'O' },
+							},
+						},
+					],
+				},
+				{
+					lecon: 'mes-perimetre-cotes',
+					exercices: [
+						{
+							type: 'text',
+							question:
+								'Les côtés marqués de la même façon ont la même longueur. Quel est le périmètre ? @ cm',
+							answer: '22',
+							figure: {
+								k: 'figure',
+								spec: {
+									kind: 'polygoneCote',
+									points: [
+										[0, 100],
+										[120, 100],
+										[60, 0],
+									],
+									labels: ['10 cm', '6 cm', ''],
+									marques: [0, 1, 1],
+									anglesDroits: [],
+									desc: 'Un triangle dont deux côtés sont marqués du même petit trait.',
+								},
+							},
+						},
+					],
+				},
+			],
+		},
+		code: 'AUWcqLYVpZQ9b9swEIb_yuGWLJQhuWmKaknTtFtQo0OnQANNXRSi_LD5kcoI_F-yte7cpbP-WEDKH3HQAik6ibzjkfe-D6l7lC3WOJeKm6Ij--b1KTJUck5KEdb4PiWgJQ83souOPDI0PERHuypkeMed5CakEPULRz6vknfEI9YodIUM58oKj_X1PSoS1mCNHdnCrzQFJ6ngveSKkCH15IQUNK4Nq0XadSk0MlxG8kHm2iuC4LgMQAYWVpoglRo2QD4UUkE0wHuClsCv9LBJB8A5MuTGfyOHNX6yqW1xa7cH4SxKZDncMByVYn2PX7HezRj6BYkclCZZ5lf6os9-3FinU5eOROCmyzKcDXzsdVoyzL1ija3kXTnF9XrN_q7t0uq5JAPtCe_JH6sQFAJtUQAvQpEwHWt7daysRIbJ_ymynDr9H4Uhce4UfVxGqXggx9WR1nK9XjdJ2xPGuhDkxL-xHSuSdEEmOIIZ8ETV8ZVNtxGqKQg9gSsa6cNFQg_DA7wFoaGN-7oJzIbfOakOa4_8Gh5AnUgTho2TFB0Dz42HYKO4JZeq9u0_cfXlRT4ez3Ml9bvKl9M47EidJpOuU7YjPVc-J4U1ZldSo1k81jjD50A0-WJBTqZnR4WwIfP9I5hAfXhOxoMYfoVh40Fzt4xp0BIoDnr4qQlu-PDdGrAmHGLKmi5SdBP4HEntUST9eviRIJ3Du7HvPZNpuq0vs2Vh1aqzhi5tSNmMOMm4LllVlg27rqa70VnJyqbZ2pUxVuV48Nn4STCyrmxEySpWNamrTpH_4KzMGzcMW_ICa_xiYPcgoE2aW4r93iCfIgeX4taOBQUZxp_XZKTTrB8B',
 	},
 ];
 

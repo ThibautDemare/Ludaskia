@@ -73,8 +73,15 @@ describe('Cercle — intégrité QCM et correction (les deux niveaux)', () => {
 		it(`QCM ${level} : 4 choix uniques contenant la bonne réponse`, () => {
 			for (const ex of echantillon('qcm', level)) {
 				if (ex.type !== 'qcm') throw new Error('attendu qcm');
-				expect(ex.choices).toHaveLength(4);
-				expect(new Set(ex.choices).size).toBe(4);
+				// #754 : au CM1, situer un point propose 3 positions et « le centre fait-il
+				// partie… » se répond par Oui/Non ; les questions de calcul gardent 4 choix.
+				const n =
+					level === 'cm1' && !/^Le (rayon|diamètre) mesure/.test(ex.question)
+						? ex.choices.length
+						: 4;
+				expect(n).toBeGreaterThanOrEqual(2);
+				expect(ex.choices).toHaveLength(n);
+				expect(new Set(ex.choices).size).toBe(n);
 				expect(ex.choices).toContain(ex.answer);
 			}
 		});

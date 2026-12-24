@@ -73,6 +73,15 @@ const LABEL_NIVEAU_JUSTIFIE: Record<string, string> = {
 		'au CM1, la leçon ajoute aussi 38 et 39 : la liste du libellé CE2 y est incomplète (#753, critère 3)',
 	'math-soustraire-9-19-29':
 		'au CM1, la leçon retire aussi 8, 18, 28, 38 et plus de « petit nombre » : le libellé CE2 y serait faux (#753, critère 3)',
+	// #754 : quatre leçons CE2 rouvertes au CM1 avec une autre tâche.
+	'mes-perimetre-cotes':
+		'au CM1, la leçon fait aussi trouver un côté à partir du périmètre : « Je calcule le périmètre » y décrit une tâche fausse pour une partie des items (#754)',
+	'geo-symetrie-axiale':
+		"au CM1, plus de reflet à reconnaître : on compte les axes d'une figure ; « Le miroir magique » annonce une tâche que la leçon ne pose plus (#754)",
+	'geom-cercle':
+		'« disque » est du vocabulaire du programme CM1 (cm1-maths.md l.258-259) : un CE2 ne doit pas le lire, et la leçon CM1 porte sur lui (#754)',
+	'mes-lecture-heure':
+		'« à la minute près » est le palier CM1 (critère 16) et serait faux au CE2, qui lit aux 5 minutes (#754)',
 };
 
 describe('labelLecon — nom de la leçon par niveau (#436)', () => {

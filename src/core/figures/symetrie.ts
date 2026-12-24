@@ -9,7 +9,7 @@
      l'enfant désigne le vrai REFLET (format 3, cœur de la leçon).
    Partis pris (avis pedagogue-primaire + gamification-enfant) :
    - symétrie EXACTE par construction : le reflet est calculé par réflexion des
-     points placés (pixel-perfect), jamais dessiné « à la main » ;
+     points places (pixel-perfect), jamais dessiné « à la main » ;
    - distracteurs FORMATEURS au format 3 : une figure « glissée » (translation,
      même sens) et une « tournée » (rotation d'un demi-tour) à distinguer du
      reflet (retourné) → les motifs sont FRANCHEMENT asymétriques (chiraux) ;
@@ -378,5 +378,251 @@ export function renderSymImage(motif: SymMotif, axis: 'v' | 'h', t: SymTransform
 		'figure-symetrie-image',
 		/* ariaLabel */ '',
 		true,
+	);
+}
+
+/* ---------- Axes de symétrie d'un polygone (#754, CM1) ----------
+   Au CM1, la leçon demande COMBIEN d'axes a une figure (0 à 4), et si un trait donné en
+   est un, y compris sur les diagonales du rectangle (non) et du losange (oui). Le format
+   CE2 (`renderSymJuger`) ne convient pas : ses figures sont composées de plusieurs formes,
+   son losange est presque carré et sa « diagonale du rectangle » est celle du carré qui
+   l'encadre. D'où une famille à part, gelée hors du CE2 :
+   - des polygones FRANCS, un seul `<polygon>` chacun (rapport ≥ 1,6 pour le rectangle et
+     le parallélogramme, diagonales dans un rapport 1,6 pour le losange, isocèle bien plus
+     haut qu'un équilatéral) ;
+   - une rotation libre, pour que l'axe ne soit pas toujours vertical ;
+   - un trait défini par la figure elle-même (deux sommets, deux milieux de côtés, ou un
+     sommet et le milieu du côté opposé), donc une VRAIE diagonale.
+   Le nombre d'axes et la réponse « ce trait est-il un axe ? » se CALCULENT sur les sommets
+   (réflexion de la figure sur la droite, comparée à la figure), jamais sur une table : la
+   leçon ne peut pas annoncer un axe que le dessin n'a pas. */
+
+/** Polygones de la question « combien d'axes ? » (aucun cercle, critère 23 de #754). */
+export type FormeAxes =
+	| 'carre'
+	| 'rectangle'
+	| 'losange'
+	| 'triangleEquilateral'
+	| 'triangleIsocele'
+	| 'trapezeIsocele'
+	| 'cerfVolant'
+	| 'parallelogramme'
+	| 'triangleQuelconque'
+	| 'triangleRectangle';
+
+/** Trait proposé : diagonale (sommets 0-2 ou 1-3), droite des milieux de deux côtés
+    opposés (côtés 0-2 ou 1-3, le côté `i` allant du sommet `i` au suivant), ou, pour un
+    triangle, droite d'un sommet au milieu du côté opposé. */
+export type TraitAxes =
+	'diag02' | 'diag13' | 'milieux02' | 'milieux13' | 'sommet0' | 'sommet1' | 'sommet2';
+
+const R3_2 = Math.sqrt(3) / 2;
+
+/* Sommets dans un repère quelconque (y vers le bas), mis à l'échelle au rendu. */
+const FORMES_AXES_POINTS: Record<FormeAxes, SymPt[]> = {
+	carre: [
+		[0, 0],
+		[1, 0],
+		[1, 1],
+		[0, 1],
+	],
+	rectangle: [
+		[0, 0],
+		[1.8, 0],
+		[1.8, 1],
+		[0, 1],
+	],
+	// Sommets haut, droite, bas, gauche : les diagonales 0-2 et 1-3 sont les deux axes.
+	losange: [
+		[0.8, 0],
+		[1.6, 0.5],
+		[0.8, 1],
+		[0, 0.5],
+	],
+	triangleEquilateral: [
+		[0, R3_2],
+		[1, R3_2],
+		[0.5, 0],
+	],
+	// Base 1, hauteur 1,4 : côtés égaux 1,49, nettement plus longs que la base.
+	triangleIsocele: [
+		[0, 1.4],
+		[1, 1.4],
+		[0.5, 0],
+	],
+	trapezeIsocele: [
+		[0, 1],
+		[1.6, 1],
+		[1.2, 0],
+		[0.4, 0],
+	],
+	// Sommets haut, droite, bas, gauche : seule la diagonale 0-2 est un axe.
+	cerfVolant: [
+		[0.6, 0],
+		[1.2, 0.5],
+		[0.6, 1.6],
+		[0, 0.5],
+	],
+	parallelogramme: [
+		[0.5, 0],
+		[2.3, 0],
+		[1.8, 1],
+		[0, 1],
+	],
+	// Côtés 1,6 / 1,12 / 1,49 : aucun égal à un autre.
+	triangleQuelconque: [
+		[0, 1],
+		[1.6, 1],
+		[1.1, 0],
+	],
+	// Angle droit au sommet 0, côtés de l'angle 1,8 et 1,2 : pas isocèle.
+	triangleRectangle: [
+		[0, 1.2],
+		[1.8, 1.2],
+		[0, 0],
+	],
+};
+
+/** Sommets d'une forme (copie : l'appelant ne peut pas altérer la table). */
+export function sommetsFormeAxes(forme: FormeAxes): SymPt[] {
+	return FORMES_AXES_POINTS[forme].map(([x, y]): SymPt => [x, y]);
+}
+
+const centre = (pts: SymPt[]): SymPt => [
+	pts.reduce((s, p) => s + p[0], 0) / pts.length,
+	pts.reduce((s, p) => s + p[1], 0) / pts.length,
+];
+const milieu = (a: SymPt, b: SymPt): SymPt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+/* Réflexion d'un point sur la droite (a, b). */
+function reflet(p: SymPt, a: SymPt, b: SymPt): SymPt {
+	const dx = b[0] - a[0];
+	const dy = b[1] - a[1];
+	const l2 = dx * dx + dy * dy;
+	const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2;
+	const hx = a[0] + t * dx;
+	const hy = a[1] + t * dy;
+	return [2 * hx - p[0], 2 * hy - p[1]];
+}
+
+/** La droite (a, b) est-elle un axe de symétrie du polygone `pts` ? Vrai si le reflet de
+    chaque sommet retombe sur un sommet (à une tolérance relative près). */
+export function estAxeDeSymetrie(pts: SymPt[], a: SymPt, b: SymPt): boolean {
+	const taille = Math.max(...pts.map((p) => Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1])));
+	const eps = 1e-6 * (taille || 1);
+	return pts.every((p) => {
+		const q = reflet(p, a, b);
+		return pts.some((s) => Math.hypot(s[0] - q[0], s[1] - q[1]) < eps);
+	});
+}
+
+/** Nombre d'axes de symétrie d'un polygone. Un axe passe par le centre des sommets et par
+    un sommet ou par le milieu d'un côté : on essaie ces droites, sans doublon de direction. */
+export function nombreAxesDeSymetrie(pts: SymPt[]): number {
+	const c = centre(pts);
+	const reperes = pts.flatMap((p, i) => [p, milieu(p, pts[(i + 1) % pts.length])]);
+	const directions: number[] = [];
+	for (const p of reperes) {
+		if (Math.hypot(p[0] - c[0], p[1] - c[1]) < 1e-9) continue;
+		if (!estAxeDeSymetrie(pts, c, p)) continue;
+		const angle = (Math.atan2(p[1] - c[1], p[0] - c[0]) + Math.PI) % Math.PI;
+		const deja = directions.some((d) => {
+			const e = Math.abs(d - angle);
+			return Math.min(e, Math.PI - e) < 1e-6;
+		});
+		if (!deja) directions.push(angle);
+	}
+	return directions.length;
+}
+
+/** Les deux points qui définissent un trait sur une forme, ou `null` si le trait n'a pas
+    de sens pour elle (une diagonale de triangle, un sommet 3 de triangle…). */
+export function pointsTrait(pts: SymPt[], trait: TraitAxes): [SymPt, SymPt] | null {
+	const n = pts.length;
+	const cote = (i: number): SymPt => milieu(pts[i], pts[(i + 1) % n]);
+	if (n === 4) {
+		if (trait === 'diag02') return [pts[0], pts[2]];
+		if (trait === 'diag13') return [pts[1], pts[3]];
+		if (trait === 'milieux02') return [cote(0), cote(2)];
+		if (trait === 'milieux13') return [cote(1), cote(3)];
+		return null;
+	}
+	if (n === 3) {
+		const k = trait === 'sommet0' ? 0 : trait === 'sommet1' ? 1 : trait === 'sommet2' ? 2 : -1;
+		if (k < 0) return null;
+		return [pts[k], milieu(pts[(k + 1) % 3], pts[(k + 2) % 3])];
+	}
+	return null;
+}
+
+/** Réponses de la leçon, CALCULÉES sur la forme : nombre d'axes de la figure. */
+export function nombreAxesForme(forme: FormeAxes): number {
+	return nombreAxesDeSymetrie(FORMES_AXES_POINTS[forme]);
+}
+
+/** Réponses de la leçon, CALCULÉES sur la forme : ce trait est-il un axe ? */
+export function traitEstAxe(forme: FormeAxes, trait: TraitAxes): boolean {
+	const pts = FORMES_AXES_POINTS[forme];
+	const seg = pointsTrait(pts, trait);
+	return seg !== null && estAxeDeSymetrie(pts, seg[0], seg[1]);
+}
+
+const AXES_SIZE = 200;
+const AXES_PAD = 30;
+const AXES_DEBORD = 12; // le trait dépasse la figure de chaque côté (viewBox 200)
+
+/** Figure de la question « combien d'axes ? » (sans `trait`) ou « ce trait est-il un
+    axe ? » (avec `trait`). La forme tourne de `rotation` degrés autour du centre de ses
+    sommets, puis est ajustée au cadre à échelle UNIFORME (angles et longueurs conservés).
+    Le trait, en pointillé corail sur halo clair comme au CE2, passe par ses deux points
+    de définition et déborde la figure. Description NEUTRE (ne souffle pas la réponse). */
+export function renderSymAxes(forme: FormeAxes, rotation: number, trait?: TraitAxes): string {
+	const sommets = FORMES_AXES_POINTS[forme];
+	const [cx, cy] = centre(sommets);
+	const rad = (rotation * Math.PI) / 180;
+	const tourne = ([x, y]: SymPt): SymPt => [
+		cx + (x - cx) * Math.cos(rad) - (y - cy) * Math.sin(rad),
+		cy + (x - cx) * Math.sin(rad) + (y - cy) * Math.cos(rad),
+	];
+	const pts = sommets.map(tourne);
+	const xs = pts.map((p) => p[0]);
+	const ys = pts.map((p) => p[1]);
+	const minX = Math.min(...xs);
+	const minY = Math.min(...ys);
+	const w = Math.max(...xs) - minX || 1;
+	const h = Math.max(...ys) - minY || 1;
+	const s = (AXES_SIZE - 2 * AXES_PAD) / Math.max(w, h);
+	const offX = (AXES_SIZE - w * s) / 2;
+	const offY = (AXES_SIZE - h * s) / 2;
+	const place = ([x, y]: SymPt): SymPt => [offX + (x - minX) * s, offY + (y - minY) * s];
+	const places = pts.map(place);
+	let body = polygon(places.map(symR), SHAPE_FILL);
+	const seg = trait ? pointsTrait(sommets, trait) : null;
+	if (seg) {
+		const a = place(tourne(seg[0]));
+		const b = place(tourne(seg[1]));
+		const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+		const ux = (b[0] - a[0]) / len;
+		const uy = (b[1] - a[1]) / len;
+		// Étendue de la figure le long du trait, pour le faire déborder des deux côtés.
+		const t = places.map((p) => (p[0] - a[0]) * ux + (p[1] - a[1]) * uy);
+		const t1 = Math.min(...t) - AXES_DEBORD;
+		const t2 = Math.max(...t) + AXES_DEBORD;
+		body += symDashedSeg(
+			symR([a[0] + ux * t1, a[1] + uy * t1]),
+			symR([a[0] + ux * t2, a[1] + uy * t2]),
+		);
+	}
+	const desc = seg
+		? 'Une figure et un trait proposé en pointillé : ce trait est-il un axe de symétrie ?'
+		: "Une figure : combien d'axes de symétrie possède-t-elle ?";
+	return svgCanvas(
+		AXES_SIZE,
+		AXES_SIZE,
+		'Figure',
+		desc,
+		body,
+		'figure-symetrie',
+		'Figure de symétrie',
 	);
 }

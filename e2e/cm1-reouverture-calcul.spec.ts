@@ -104,6 +104,46 @@ test('CM1 ranger : les tuiles portent des grands nombres et le bon ordre est val
 	expect(errors).toEqual([]);
 });
 
+test('critère 4 : au CM1, un rangement raté arrive au journal avec ses nombres entiers', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await page.addInitScript(`localStorage.removeItem('ludaskia_encadrant_lock');`);
+	await gotoHash(page, 'lecon-num-ranger');
+	await page.locator('.lord-tuile').first().waitFor();
+	const tuiles = await page
+		.locator('.lord-tuile')
+		.evaluateAll((els) => els.map((el) => el.getAttribute('data-val') ?? ''));
+	expect(Math.max(...tuiles.map(versNombre))).toBeGreaterThanOrEqual(10_000);
+	const decroissant = /du plus grand au plus petit/.test(await page.locator('#sheets').innerText());
+	const attendue = [...tuiles].sort((a, b) => versNombre(a) - versNombre(b));
+	// Les deux plus petits échangés : la suite est fausse dans les deux sens.
+	const posee = [attendue[1], attendue[0], ...attendue.slice(2)];
+	if (decroissant) attendue.reverse();
+	for (const v of posee) await page.locator(`.lord-tuile[data-val="${v}"]`).click();
+	await page.locator('#lordVerif').click();
+	await page.locator('.lord-cell.wrong').first().waitFor();
+
+	await gotoHash(page, 'encadrant');
+	const carte = page.locator('.enc-err-lecon');
+	await expect(carte).toHaveCount(1);
+	await carte.locator('.enc-err-sum').click();
+	await expect(carte).toContainText('Je range les nombres');
+	await expect(carte.locator('.enc-err-q').first()).toHaveText(/\S/);
+	// Nombres séparés par « ; » (#448 : la virgule est décimale). Chaque morceau doit être
+	// un nombre ENTIER, identique à sa tuile, espace fine des milliers comprise.
+	const suiteLue = async (classe: string) => {
+		const texte = (await carte.locator(classe).first().textContent()) ?? '';
+		return texte
+			.slice(texte.indexOf(':') + 1)
+			.split(';')
+			.map((n) => n.trim());
+	};
+	expect(await suiteLue('.enc-err-donnee')).toEqual(posee);
+	expect(await suiteLue('.enc-err-bonne')).toEqual(attendue);
+	expect(errors).toEqual([]);
+});
+
 const SUITE = ['9402', `12${FINE}345`, `22${FINE}305`, `617${FINE}741`];
 const SAISIES = [
 	{ titre: 'espace ordinaire des milliers', saisie: '9402 ; 12 345 ; 22 305 ; 617 741', ok: true },

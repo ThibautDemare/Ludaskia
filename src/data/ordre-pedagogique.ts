@@ -452,7 +452,7 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'fr-homophones-on',
 			'fr-homophones-son',
 			'fr-homophones-ou',
-			// Grammaire — nom ou verbe : -s ou -nt (#755). Suppose le pluriel du nom (juste
+			// Grammaire — nom ou verbe (#755). Suppose le pluriel du nom (juste
 			// au-dessus) et les terminaisons du présent avec tu et ils (bloc présent).
 			'fr-gram-nom-ou-verbe',
 			// Futur

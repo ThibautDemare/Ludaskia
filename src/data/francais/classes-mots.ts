@@ -291,7 +291,7 @@ const ETAYAGE_ADVERBES_CM1 = etayageRedige(
 	[
 		"Demande-toi si le mot dit comment, quand, où ou combien : c'est peut-être un adverbe.",
 		"S'il décrit un nom, c'est un adjectif, même s'il ressemble à un adverbe.",
-		"Essaie de le mettre au féminin ou au pluriel : s'il ne change pas, c'est un adverbe.",
+		"Mets la phrase au pluriel : l'adverbe, lui, ne prend pas de marque (elles attendent longtemps).",
 	],
 	'cm1',
 );

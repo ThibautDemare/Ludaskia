@@ -128,7 +128,10 @@ inchangée, critère 21). Le sujet n'est plus donné : il faut le **trouver**, s
 du verbe — nom suivi d'un complément du nom (« les enfants de la voisine »), deux noms
 coordonnés, complément en tête de phrase (« Dans les arbres, le merle »), sujet « qui »
 (au plus un item sur cinq, **tenu par série** dans `generateSession`). Temps : présent,
-imparfait, futur (environ un item sur cinq). Trois propositions au même temps : la bonne,
+imparfait, futur (environ un item sur cinq). **Jamais de futur avec « qui »** : la
+principale de ces phrases est au présent (« … sont mes amis »), et une relative au futur
+devant elle sonne faux ; la part de futur est portée par les autres phrases. Trois
+propositions au même temps : la bonne,
 l'autre nombre (accord avec le leurre) et un **homophone** d'une autre personne (« tu »,
 ou « nous » au futur pluriel : la forme juste a toujours un homophone parmi les choix).
 Verbes du présent dont le pluriel ne s'entend pas : 1er groupe régulier, plus voir,
@@ -153,11 +156,19 @@ mot de même forme qu'un adjectif selon la phrase (13 mots : fort, bas, haut, du
 en emploi adverbe et en emploi adjectif) et trouver « le mot qui ne change jamais de
 forme » (un adverbe parmi un nom, un adjectif et un verbe conjugué **variables**). Génération
 CE2 extraite dans `exerciceClassesCe2`, empreinte CE2 inchangée. Étayage CM1 propre.
+**Rejet écrit (relecture pédagogue, décembre 2026)**, à ne pas re-remonter : les mots-clés
+« déterminant » et « le la les » mènent aussi un enfant de CM1 vers cette leçon, qui n'en
+parle plus à ce niveau. `motsCles` est une liste unique par leçon (lue par
+`catalogue-arbre.ts` et `recherche-lecon.ts`) ; des mots-clés par niveau demanderaient un
+mécanisme nouveau pour un seul cas, et la recherche mène quand même à une leçon de natures de
+mots.
 
 #### `francais/nom-ou-verbe.ts` (#755, CM1)
 
-catégorie **Grammaire**, leçon CM1 **« Nom ou verbe : -s ou -nt ? »**
-(`fr-gram-nom-ou-verbe`, programme l.262-263). Un mot de même forme comme nom et comme
+catégorie **Grammaire**, leçon CM1 **« Nom ou verbe ? »**
+(`fr-gram-nom-ou-verbe`, programme l.262-263). Le libellé ne dit pas « -s ou -nt » : il
+laissait croire qu'il faut toujours ajouter une fin, or « tu » prend -es et un item sur cinq
+ne prend rien (même raison pour la consigne, « comme il s'écrit dans cette phrase »). Un mot de même forme comme nom et comme
 verbe au singulier (une élève / il élève) s'écrit avec la marque de sa **nature** : -s au
 nom pluriel, -s avec « tu », -nt avec un sujet pluriel, aucune marque une fois sur cinq
 environ (nom singulier, verbe avec il ou elle). 32 mots fournis par le
@@ -168,7 +179,13 @@ qui précède le trou tranche toujours (déterminant ou pronom, jamais « leur �
 QCM des trois formes du mot, dans un ordre fixe, fins surlignées ; la correction dit
 « nom » ou « verbe ». `generateSession` tire les mots **par couples** (une fois nom, une
 fois verbe, mélangés) : critère 11, tenu par série. **Exclue du sprint** : les trois
-formes se prononcent pareil.
+formes se prononcent pareil. Premier usage de `ExerciseType.consigneAuBilan` : sans
+consigne, un bloc de saisie du bilan imprimé (« Tu ____ (place) les verres. ») ne dit pas
+quoi écrire.
+
+**Écarté (#755, relecture)** : une correction écrite en mode saisie. Le format `text` ne
+porte pas d'`explication`, et l'ajouter toucherait le moteur pour une seule leçon. Le QCM
+dit « nom » ou « verbe » ; la saisie montre la forme attendue.
 
 #### `francais/grammaire-clic-mot*.ts` (#259, #437, #436, découpage #530)
 
@@ -942,7 +959,10 @@ vrais sens). 22 mots, 50 sens, 100 phrases. Le mot n'apparaît qu'une fois dans 
 une définition ne reprend aucun mot plein de la phrase qui pointerait vers un autre sens.
 La consigne demande le **sens**, jamais l'emploi (qu'un QCM ne corrige pas). `parle` lit
 la phrase à plat (sans `**`) puis nomme le mot. `generateSession` tire des mots différents
-et en fait revenir un sur quatre dans un second sens. **Exclue du sprint** (jugement de
+et en fait revenir un sur quatre dans une seconde phrase, jamais juste après la première ;
+les deux phrases sont tirées parmi toutes celles du mot, sens compris, car imposer deux
+sens différents ferait trouver la seconde réponse par élimination (un mot à deux sens n'en
+laisse qu'un). **Exclue du sprint** (jugement de
 sens, comme les homonymes). Placée juste **avant** les homonymes dans l'ordre CM1.
 
 **Écarté (#755)** : les mots de `fr-vocab-homonymes-cm1` (glace, carte, pièce, note,

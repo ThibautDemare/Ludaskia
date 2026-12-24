@@ -24,7 +24,11 @@
    marqueurs ne doivent pas être lus), puis NOMME le mot dont on cherche le sens.
 
    SÉRIE : `generateSession` tire des mots DIFFÉRENTS, et en fait revenir un sur quatre
-   dans un second sens, pour que la série montre le même mot dans deux contextes.
+   dans une seconde phrase, pour que la série montre le même mot dans deux contextes. Les
+   deux phrases ne se suivent jamais (relecture #755 : la seconde se lirait sur la
+   première), et elles sont tirées parmi TOUTES les phrases du mot, sens compris : imposer
+   deux sens différents ferait trouver la seconde réponse par élimination (un mot à deux
+   sens n'en laisse qu'un).
    ============================================================ */
 import type { Exercise, ExerciseType, ModeOption } from '../../core/exercise';
 import { checkAnswer } from '../../core/exercise';
@@ -58,7 +62,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			s(
 				"signe de l'alphabet",
 				'Mon prénom commence par la **lettre** M.',
-				'Il manque une **lettre** à la fin de ce mot.',
+				'Il manque une **lettre** à la fin de ton prénom.',
 			),
 			s(
 				'message écrit envoyé par la poste',
@@ -77,8 +81,8 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			),
 			s(
 				"flèche qui indique l'heure ou les minutes",
-				"Sur l'horloge de la gare, l'**aiguille** est sur le trois.",
-				"Regarde l'**aiguille** de ta montre : il est midi.",
+				"Sur l'horloge de la gare, la grande **aiguille** est sur le trois.",
+				'Regarde les **aiguilles** de ta montre : il est midi.',
 			),
 			s(
 				'feuille fine et pointue de certains arbres',
@@ -96,7 +100,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 				"J'ai perdu la **clé** de mon cadenas.",
 			),
 			s(
-				'outil pour serrer les écrous',
+				'outil pour serrer ou desserrer les écrous',
 				'Le mécanicien démonte la roue avec une **clé**.',
 				'Le plombier répare le tuyau avec une grosse **clé**.',
 			),
@@ -106,7 +110,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 		mot: 'tableau',
 		sens: [
 			s(
-				'grand panneau de la classe pour écrire',
+				"grand panneau mural où l'on note à la craie",
 				'La maîtresse écrit la date au **tableau**.',
 				'Efface le **tableau** avant la récréation.',
 			),
@@ -117,7 +121,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			),
 			s(
 				'grille de lignes et de colonnes',
-				'Dans ce **tableau**, chaque colonne correspond à un mois.',
+				'Dans ce **tableau**, on lit la température de chaque mois.',
 				'Remplis le **tableau** de ton cahier, case par case.',
 			),
 		],
@@ -161,7 +165,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 				'Vérifie ton **opération** avec la calculatrice.',
 			),
 			s(
-				"intervention d'un chirurgien sur un malade",
+				'soin fait par un chirurgien pour réparer le corps',
 				'Après son **opération** du genou, Tom marche avec des béquilles.',
 				"Mamie se repose à l'hôpital après son **opération**.",
 			),
@@ -186,8 +190,8 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 		mot: 'plateau',
 		sens: [
 			s(
-				'plaque plate pour porter la vaisselle',
-				'Le serveur apporte les boissons sur un **plateau**.',
+				'support plat pour transporter un repas ou des boissons',
+				'Le serveur apporte les cafés sur un **plateau**.',
 				'Je porte mon **plateau** à la cantine.',
 			),
 			s(
@@ -198,7 +202,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			s(
 				"planche d'un jeu de société",
 				'Avant de lancer le dé, place ton pion sur le **plateau**.',
-				"Sur le **plateau** d'échecs, il reste deux rois.",
+				"Sur le **plateau** d'échecs, les pions sont bien rangés.",
 			),
 		],
 	},
@@ -208,7 +212,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			s(
 				'arrêt pour monter dans un train ou un bus',
 				'Nous descendons à la prochaine **station** de métro.',
-				"Le tramway s'arrête à chaque **station**.",
+				'Le tramway ouvre ses portes à chaque **station**.',
 			),
 			s(
 				'ville de vacances à la mer ou au ski',
@@ -223,10 +227,10 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			s(
 				'petit insecte qui saute',
 				'Le chien se gratte : il a une **puce**.',
-				'Une **puce** peut sauter très haut.',
+				'Cette **puce** a piqué mon chien.',
 			),
 			s(
-				'petit circuit caché dans un appareil électronique',
+				'minuscule circuit électronique qui contient des informations',
 				'La **puce** du téléphone garde tes contacts en mémoire.',
 				'Ma carte de cantine a une **puce** dorée.',
 			),
@@ -278,7 +282,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			s(
 				"lampe à l'avant d'un véhicule",
 				'Dans le tunnel, le conducteur allume ses **phares**.',
-				'Un **phare** de ma moto est cassé.',
+				'Le **phare** de la moto de papa est cassé.',
 			),
 		],
 	},
@@ -292,8 +296,8 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 			),
 			s(
 				'grande semelle pour marcher sur la neige',
-				'Pour grimper sur la piste enneigée, Paul chausse ses **raquettes**.',
-				"Avec des **raquettes** aux pieds, on marche sans s'enfoncer.",
+				'Pour traverser le champ tout blanc, Paul chausse ses **raquettes**.',
+				"Avec des **raquettes** aux pieds, on avance sans s'enfoncer.",
 			),
 		],
 	},
@@ -301,7 +305,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 		mot: 'prise',
 		sens: [
 			s(
-				'trou dans le mur pour brancher un appareil',
+				'petit boîtier au mur qui donne le courant',
 				'Branche le chargeur sur la **prise** près du lit.',
 				'Ne mets jamais les doigts dans une **prise**.',
 			),
@@ -321,7 +325,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 				'Maman fait tremper les **lentilles** avant de les cuire.',
 			),
 			s(
-				"petit verre posé sur l'œil pour mieux voir",
+				"petit disque transparent posé sur l'œil pour mieux voir",
 				'Ma sœur porte des **lentilles** à la place de ses lunettes.',
 				'Le soir, Inès retire ses **lentilles** avant de dormir.',
 			),
@@ -351,9 +355,9 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 		mot: 'volume',
 		sens: [
 			s(
-				'espace occupé par un objet',
+				'place que prend un objet',
 				'Le **volume** de ce gros carton est énorme.',
-				"Le **volume** de cette boîte est d'un litre.",
+				"Un ballon gonflé a un plus grand **volume** qu'un ballon dégonflé.",
 			),
 			s(
 				'force du son',
@@ -366,13 +370,13 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 		mot: 'touche',
 		sens: [
 			s(
-				"bouton d'un clavier",
+				"ce qu'on enfonce avec le doigt sur un clavier",
 				"Appuie sur la **touche** Entrée de l'ordinateur.",
 				'Une **touche** du piano ne fait plus de son.',
 			),
 			s(
 				'sortie du ballon par le côté du terrain',
-				"Le ballon sort en **touche** : l'arbitre siffle.",
+				"L'arbitre siffle : il y a **touche**.",
 				'Le joueur remet le ballon en jeu après la **touche**.',
 			),
 		],
@@ -386,7 +390,7 @@ export const MOTS_POLYSEMIE: MotPolysemie[] = [
 				'La boulangerie est à **droite** de la pharmacie.',
 			),
 			s(
-				'ligne sans fin tracée à la règle',
+				'ligne sans début ni fin, tracée à la règle',
 				'Trace une **droite** qui passe par les points A et B.',
 				'Ces deux **droites** se coupent en un point.',
 			),
@@ -446,24 +450,49 @@ export function exercicePolysemie(
 const exerciceAuHasard = (mot: MotPolysemie, sens: SensPolysemie = choice(mot.sens)): Exercise =>
 	exercicePolysemie(mot, sens, choice(sens.phrases));
 
-/** Série : des mots tous différents ; ⌊count / 4⌋ d'entre eux reviennent dans un second
-    sens (même mot, deux contextes), le tout mélangé. */
+/** Une phrase tirée, avec son mot et le sens qu'elle retient. */
+interface Tirage {
+	mot: MotPolysemie;
+	sens: SensPolysemie;
+	phrase: string;
+}
+
+const phrasesDuMot = (mot: MotPolysemie): Tirage[] =>
+	mot.sens.flatMap((sens) => sens.phrases.map((phrase) => ({ mot, sens, phrase })));
+
+/* Ordre où deux phrases du même mot ne se suivent jamais. Mélanges successifs (tirage
+   seedé, donc rejouable) ; en dernier recours, chaque phrase qui touche son double est
+   réinsérée à la première place libre de voisin du même mot. */
+function sansVoisinDuMemeMot(tirages: Tirage[]): Tirage[] {
+	const voisin = (l: Tirage[], i: number, t: Tirage): boolean =>
+		l[i - 1]?.mot === t.mot || l[i]?.mot === t.mot;
+	for (let essai = 0; essai < 50; essai++) {
+		const l = sample(tirages, tirages.length);
+		if (l.every((t, i) => i === 0 || t.mot !== l[i - 1].mot)) return l;
+	}
+	const out: Tirage[] = [];
+	for (const t of sample(tirages, tirages.length)) {
+		let i = 0;
+		while (i < out.length && voisin(out, i, t)) i++;
+		out.splice(i, 0, t);
+	}
+	return out;
+}
+
+/** Série : des mots tous différents ; ⌊count / 4⌋ d'entre eux reviennent dans une seconde
+    phrase (même mot, deux contextes), jamais juste après la première. */
 export function sessionPolysemie(count: number): Exercise[] {
 	const nbDoubles = Math.floor(count / 4);
 	const mots = sample(MOTS_POLYSEMIE, Math.min(count - nbDoubles, MOTS_POLYSEMIE.length));
-	const exercices = mots.flatMap((m, i) => {
-		if (i >= nbDoubles) return [exerciceAuHasard(m)];
-		const [a, b] = sample(m.sens, 2);
-		return [exerciceAuHasard(m, a), exerciceAuHasard(m, b)];
-	});
-	return sample(exercices, exercices.length);
+	const tirages = mots.flatMap((m, i) => sample(phrasesDuMot(m), i < nbDoubles ? 2 : 1));
+	return sansVoisinDuMemeMot(tirages).map((t) => exercicePolysemie(t.mot, t.sens, t.phrase));
 }
 
 function polysemieType(): ExerciseType {
 	return {
 		levels: ['cm1'],
 		modes: MODES,
-		consigne: 'Trouve le sens du mot dans chaque phrase.', // #777, critère 4
+		consigne: 'Choisis le sens du mot dans chaque phrase.', // #777, critère 4
 		generate: (): Exercise => exerciceAuHasard(choice(MOTS_POLYSEMIE)),
 		generateSession: (count: number) => sessionPolysemie(count),
 		check: checkAnswer,

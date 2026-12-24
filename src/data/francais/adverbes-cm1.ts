@@ -159,7 +159,7 @@ export const REPERAGES_CM1: ReperageAdverbe[] = [
 		leurres: ['bâtiment', 'ancien', 'tombe'],
 	},
 	{
-		phrase: 'Mon vêtement mouillé sèche rapidement.',
+		phrase: 'Ce vêtement mouillé sèche rapidement.',
 		adverbe: 'rapidement',
 		leurres: ['vêtement', 'mouillé', 'sèche'],
 	},
@@ -219,15 +219,15 @@ export const REPERAGES_CM1: ReperageAdverbe[] = [
 		adjectif: 'cher',
 	},
 	{
-		phrase: 'Un faux billet circule partout.',
+		phrase: 'De faux billets circulent partout.',
 		adverbe: 'partout',
-		leurres: ['faux', 'billet', 'circule'],
+		leurres: ['faux', 'billets', 'circulent'],
 		adjectif: 'faux',
 	},
 	{
-		phrase: 'Le mur bas cache bien le potager.',
+		phrase: 'Le mur bas protège bien le potager.',
 		adverbe: 'bien',
-		leurres: ['mur', 'bas', 'cache'],
+		leurres: ['mur', 'bas', 'protège'],
 		adjectif: 'bas',
 	},
 	{
@@ -281,7 +281,7 @@ export const DOUBLES_EMPLOIS: MotDoubleEmploi[] = [
 	},
 	{
 		mot: 'droit',
-		adverbe: { phrase: 'Marche droit devant toi.', verbe: 'marche' },
+		adverbe: { phrase: 'Le robot marche droit.', verbe: 'marche' },
 		adjectif: { phrase: 'Trace un trait droit.', nom: 'trait' },
 	},
 	{
@@ -311,8 +311,8 @@ export const DOUBLES_EMPLOIS: MotDoubleEmploi[] = [
 	},
 	{
 		mot: 'net',
-		adverbe: { phrase: "Le bus s'arrête net.", verbe: 'arrête' },
-		adjectif: { phrase: 'Ce trait est bien net.', nom: 'trait' },
+		adverbe: { phrase: "Le bus s'arrête net.", verbe: "s'arrête" },
+		adjectif: { phrase: 'Ce trait est net.', nom: 'trait' },
 	},
 	{
 		mot: 'bon',
@@ -408,7 +408,7 @@ export function exerciceNature(m: MotDoubleEmploi, emploi: 'adverbe' | 'adjectif
 			: `Ici, « ${m.mot} » décrit le nom « ${m.adjectif.nom} » : c'est un adjectif, il s'accorde avec ce nom.`;
 	return {
 		type: 'qcm',
-		question: `Dans « ${phrase} », le mot « ${m.mot} » est : @`,
+		question: `Dans « ${phrase.replace(/[.!?]$/, '')} », le mot « ${m.mot} » est un… : @`,
 		answer: emploi,
 		choices: sample(CLASSES, CLASSES.length),
 		explication,

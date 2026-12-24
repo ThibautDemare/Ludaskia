@@ -262,7 +262,10 @@ export function grouperErreursParLecon(liste: ErreurEntry[]): GroupeErreursLecon
 			// Clé sans risque de collision de séparateur. Le marqueur est NORMALISÉ en
 			// booléen : une entrée sans le champ et une entrée `sansTentative: true`
 			// doivent former deux lignes distinctes, mais deux entrées passées la même.
-			const cle = JSON.stringify([e.question, e.donnee, e.sansTentative === true]);
+			// La réponse ATTENDUE en fait partie (#754) : un énoncé constant posé sur des
+			// figures différentes (« Combien d'axes de symétrie… ? ») ne regroupe pas deux
+			// erreurs dont la bonne réponse diffère sous une seule réponse attendue.
+			const cle = JSON.stringify([e.question, e.donnee, e.attendue, e.sansTentative === true]);
 			const existe = parCle.get(cle);
 			if (existe) {
 				existe.occurrences++;

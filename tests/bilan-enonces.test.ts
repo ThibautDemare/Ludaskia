@@ -434,8 +434,8 @@ describe('Critère 2 — non-régression : un « relier » SANS étiquettes gard
 /* Libellés CE2 relevés le 22/10/2026 : c'est l'exigence (« inchangés au CE2 »), donc une
    valeur figée, et pas `lesson.label`, qui changerait avec eux. */
 const LIBELLES_CE2: Record<string, string> = {
-	'num-situer-10000': "Je compare, j'encadre, j'intercale jusqu'à 10 000",
-	'num-decompose-10000': "Je décompose jusqu'à 10 000",
+	'num-situer-10000': "Je compare, j'encadre, j'intercale jusqu'à 10\u202F000",
+	'num-decompose-10000': "Je décompose jusqu'à 10\u202F000",
 };
 
 /** « 10 000 » sous toutes ses graphies (espace, insécable, fine insécable — toutes dans

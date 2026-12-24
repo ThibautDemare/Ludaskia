@@ -316,6 +316,9 @@ export const RANGER_LESSONS: NumerationLessonDef[] = [
 		// Ranger n'est pas une notion de plus : c'est comparer, répété. Les deux premiers pas
 		// reprennent donc mot pour mot ceux de `num-comparer` (l'enfant doit reconnaître qu'il
 		// sait déjà faire) et seul le troisième ajoute la méthode propre au rangement.
+		// Une seule entrée pour le CE2 et le CM1, comme `num-comparer` : la méthode ne change
+		// pas avec la taille des nombres. Les exemples à 2 ou 3 chiffres restent au CM1 (rejet
+		// écrit, #753, cf. contenu-et-lecons.md).
 		etayage: [
 			etayageRedige(
 				'Ranger des nombres',

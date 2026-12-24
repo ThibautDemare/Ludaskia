@@ -974,8 +974,8 @@ couplage qui traite la CHARGE ; la pondération ne règle donc que la FRÉQUENCE
 une charnière dans **95,5 %** des cas, un profil lisible dans **87,5 %**, des chiffres
 permutés dans **62,5 %**. **Plafond effectif 9 999** :
 10 000 est écarté car c'est le seul nombre de la plage que `formatNombre` **groupe**
-(espace fine insécable), ce qui rendrait la saisie du **repli texte** ambiguë — une
-extension CM1 (999 999) devra donc revoir ce repli, pas seulement les plages. La bonne
+(espace fine insécable), ce qui rendrait la saisie du **repli texte** ambiguë (cas traité
+pour le CM1, ci-dessous). La bonne
 suite est **calculée** par tri numérique, jamais figée ; les tuiles sont mélangées avec
 la garantie « jamais déjà rangées » (`melangerDifferemment`, `core/utils.ts`, partagé
 avec #108). **Exclue du sprint** (`isOrderingLesson`) ; **repli texte** en bilan/fiche
@@ -989,13 +989,17 @@ séparateur décimal — et toutes les formes de séparateur acceptées à la co
 **Calibrage CM1 (#753)** : `calibrated({ ce2: tireSerie, cm1: tireSerieCM1 }, rangerType)`,
 mêmes cinq profils sur des nombres jusqu'à **999 999** (même tête à 5-6 chiffres, chiffres
 permutés à 5-6 chiffres, charnières **9 999/10 000** et **99 999/100 000**, longueurs mêlées
-de 4 à 6 chiffres ; pondération 30/15/20/20/15). Le **repli texte** a été revu comme prévu :
-dès qu'un nombre de la suite est groupé, l'item porte `nombresAttendus` (`core/items.ts`)
+de 4 à 6 chiffres ; pondération 30/15/20/20/15). **Repli texte** : dès qu'un nombre de la
+suite est groupé, l'item porte `nombresAttendus` (`core/items.ts`)
 et `checkItemAnswer` lit la saisie avec **`memeSuiteDeNombres`** (`core/nombres.ts`) :
 un nombre se lit avec ou sans espace des milliers, un `;` ou une virgule sépare deux
-nombres, un zéro de tête est refusé. `ExerciseType.check` lit par la même fonction. Au CE2
+nombres, un zéro de tête est refusé, y compris écrit en classes (« 0 617 741 »).
+`ExerciseType.check` lit par la même fonction. Au CE2
 (aucun nombre groupé), réponse et correction sont inchangées. Ordre CM1 : après
-`num-situer-10000`, avant `num-droite-entiers`.
+`num-situer-10000`, avant `num-droite-entiers`. **Étayage** : une seule entrée pour les
+deux niveaux, comme `num-comparer`. Ses exemples à 2 ou 3 chiffres (62 et 340, 238 et 283)
+restent au CM1 : la méthode ne dépend pas de la taille des nombres. Rejet écrit d'une
+remontée de relecture (#753), à ne pas re-proposer sans argument nouveau.
 
 #### `maths/position.ts` (#94, grands nombres CM1 #240)
 

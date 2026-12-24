@@ -1274,7 +1274,7 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
   29, 39… » (« Calcule chaque soustraction. ») diffère de celle de la fiche d'addition ;
   l'écart est conservé, l'harmoniser changerait la fiche CE2 (critère 22 de #753).
 - **`build.ts`** — construction **générique multi-matières** : `genItems`,
-  `buildLessonFiche` (calcul mental → rendu riche via `LESSONS.build()` ; maths
+  `buildLessonFiche` (calcul mental → rendu riche via `ficheCalculMental(…).build()` ; maths
   modernes & autres matières → liste de questions, consigne « Complète. » pour les
   maths, « Écris la forme correcte. » pour le texte ; même discriminant
   `isLegacyMathLesson`), `bilanBlocksForIds` (bilans persos imprimés).

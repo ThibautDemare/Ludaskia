@@ -175,11 +175,15 @@ export function memeSuiteDeNombres(saisie: string, attendus: readonly number[]):
 		// Pas de zéro en tête d'un nombre (« 012 345 ») : la correction resterait celle d'un
 		// TEXTE, comme l'égalité de chaîne qu'elle remplace (`tests/saisie-numerique.test.ts`
 		// tient cet accord). Une classe de milliers, elle, peut commencer par 0 (100 002).
-		if (morceaux[i].chiffres.length > 1 && morceaux[i].chiffres.startsWith('0')) return false;
+		// Un « 0 » isolé ne prend pas de classe derrière lui : « 0 617 741 » est un zéro de
+		// tête écrit en classes, refusé comme « 0617741 ».
+		const teteZero = morceaux[i].chiffres.startsWith('0');
+		if (teteZero && morceaux[i].chiffres.length > 1) return false;
 		let chiffres = '';
 		for (let j = i; j < morceaux.length; j++) {
 			const recolle =
 				j > i &&
+				!teteZero &&
 				!morceaux[j].dur &&
 				morceaux[j].chiffres.length === 3 &&
 				morceaux[i].chiffres.length <= 3;

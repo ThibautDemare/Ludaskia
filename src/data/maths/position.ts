@@ -265,7 +265,7 @@ export const POSITION_LESSONS: PositionLessonDef[] = [
 	},
 	{
 		id: 'num-decompose-1000',
-		label: "Je décompose jusqu'à 1 000",
+		label: "Je décompose jusqu'à 1\u202F000",
 		motsCles: ['décomposer', 'centaines', 'dizaines et unités'],
 		exerciseType: positionType(() => decomposeFact(2), CONSIGNE_DECOMPO),
 		// 305 : le zéro intercalaire, point dur de la décomposition (« il n'y a rien » n'est
@@ -285,7 +285,10 @@ export const POSITION_LESSONS: PositionLessonDef[] = [
 		// ensuite le sien (#436) : le CE2 garde sa borne exacte, « jusqu'à 10 000 » ; le CM1
 		// n'en a pas, qui mentirait au prochain recalibrage (#777, critère 3).
 		label: 'Je décompose les grands nombres',
-		labelNiveau: { ce2: "Je décompose jusqu'à 10 000", cm1: 'Je décompose les grands nombres' },
+		labelNiveau: {
+			ce2: "Je décompose jusqu'à 10\u202F000",
+			cm1: 'Je décompose les grands nombres',
+		},
 		motsCles: ['décomposer', 'milliers', 'centaines'],
 		// CE2 : décomposition « en rangs » jusqu'à 10 000 (4 chiffres). CM1 : six chiffres,
 		// jusqu'à 999 999, borne du programme de CM1 (docs/reference/programmes/cm1-maths.md) ;

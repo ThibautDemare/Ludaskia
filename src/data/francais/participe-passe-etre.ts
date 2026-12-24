@@ -36,7 +36,7 @@ import { calibrated, consigneParNiveau } from '../../core/level-combinators';
 import { choice, sample } from '../../core/utils';
 import { etayageRedige, MODE_QCM_POINT } from '../_shared';
 import type { LessonInput } from '../_shared';
-import { surligner } from '../../core/surlignage';
+import { vueRadicalMarque } from '../../core/surlignage';
 import { exerciceParticipeCm1 } from './participe-passe-etre-cm1';
 
 /** Genre × nombre du participe. */
@@ -168,18 +168,9 @@ const PATRONS: Patron[] = [
 /** Forme complète du participe pour un verbe et un genre/nombre. */
 export const forme = (v: VerbeEtre, f: Forme): string => v.base + v.terminaisons[f];
 
-/* Affichage riche d'une option (#200) : radical + terminaison SURLIGNÉE. `surligner`
-   échappe chaque morceau et garde de quoi redessiner la vue (#734) ; le libellé parlé
-   reste la forme nue (lecteur d'écran). */
-function vue(v: VerbeEtre, f: Forme): ChoiceView {
-	return {
-		html: surligner([
-			[v.base, false],
-			[v.terminaisons[f], true],
-		]),
-		label: forme(v, f),
-	};
-}
+/* Affichage riche d'une option (#200) : radical + terminaison SURLIGNÉE, libellé parlé =
+   la forme nue (lecteur d'écran). */
+const vue = (v: VerbeEtre, f: Forme): ChoiceView => vueRadicalMarque(v.base, v.terminaisons[f]);
 
 /* Explication affichée après la réponse, adaptée au patron (genre / nombre /
    les deux pour le féminin pluriel issu du masculin). */

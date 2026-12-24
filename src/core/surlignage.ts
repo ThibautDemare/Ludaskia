@@ -10,6 +10,7 @@
    ============================================================ */
 import { html, joindre, type SafeHtml } from './html';
 import { marquer } from './recette-fragment';
+import type { ChoiceView } from './exercise';
 
 /** Chaque morceau est échappé ; ceux marqués `true` sont enveloppés d'un `.term`. */
 export function surligner(morceaux: [string, boolean][]): SafeHtml {
@@ -19,4 +20,20 @@ export function surligner(morceaux: [string, boolean][]): SafeHtml {
 		),
 	);
 	return marquer(fragment, { k: 'surlignage', morceaux });
+}
+
+/** Vue d'une option « radical + marque » : la marque surlignée, le libellé parlé = la forme
+    nue (lecteur d'écran). Sans marque (« il élève »), le radical seul, sans `.term` vide. */
+export function vueRadicalMarque(base: string, marque: string): ChoiceView {
+	return {
+		html: surligner(
+			marque
+				? [
+						[base, false],
+						[marque, true],
+					]
+				: [[base, false]],
+		),
+		label: base + marque,
+	};
 }

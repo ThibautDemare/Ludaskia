@@ -39,7 +39,7 @@
    cite ni le sujet ni la forme attendue — même régime que les homophones.
    ============================================================ */
 import type { Exercise } from '../../core/exercise';
-import { choice, randFloat, sample } from '../../core/utils';
+import { choice, majusculeInitiale, randFloat, sample } from '../../core/utils';
 import { getVerb } from './conjugaison';
 
 type Temps = 'present' | 'imparfait' | 'futur';
@@ -611,14 +611,13 @@ export const PART_FUTUR = 0.2;
 const QUI = PHRASES_ACCORD_CM1.filter((p) => p.sorte === 'qui');
 const AUTRES = PHRASES_ACCORD_CM1.filter((p) => p.sorte !== 'qui');
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const nombre = (p: PhraseAccord): string => (p.pluriel ? 'au pluriel' : 'au singulier');
 
 /** La phrase affichée, trou `@` à la place du verbe et infinitif entre parenthèses. */
 export function phraseAccordCm1(p: PhraseAccord): string {
-	const sujet = p.debut ? `${p.debut} ${p.sujet}` : cap(p.sujet);
+	const sujet = p.debut ? `${p.debut} ${p.sujet}` : p.sujet;
 	const relatif = p.sorte === 'qui' ? ' qui' : '';
-	return `${cap(sujet)}${relatif} @ (${p.infinitif}) ${p.suite}`;
+	return `${majusculeInitiale(sujet)}${relatif} @ (${p.infinitif}) ${p.suite}`;
 }
 
 /* Correction : dit qui commande l'accord, et pourquoi le leurre ne le commande pas. */

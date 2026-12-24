@@ -65,6 +65,7 @@ import { bankByLevel, pickFromBank } from '../../core/level-combinators';
 import { formatEuros } from '../../core/nombres';
 import { etayageRedige, MODE_QCM_POINT } from '../_shared';
 import type { LessonInput } from '../_shared';
+import { majusculeInitiale } from '../../core/utils';
 
 const NIVEAUX: SchoolLevel[] = ['cm1'];
 
@@ -93,8 +94,6 @@ function texteOral(texte: string): string {
 			`${chiffre} ${UNITES_ORALES[unite] ?? unite}`,
 	);
 }
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ============================================================
    Leçon A — « Est-ce proportionnel ? » (identifier)
@@ -887,7 +886,7 @@ const CITRONS: Contexte = {
    qui se termine par « : », il garde sa minuscule. */
 function phrase(ctx: Contexte, corps: string): string {
 	const ouvreUnePhrase = ctx.intro === '' || /[.!?]\s*$/.test(ctx.intro);
-	return `${ctx.intro}${ouvreUnePhrase ? cap(corps) : corps}.`;
+	return `${ctx.intro}${ouvreUnePhrase ? majusculeInitiale(corps) : corps}.`;
 }
 
 /* Calcul de linéarité, avec l'unité de chaque opérande quand c'est un montant. */
@@ -946,8 +945,8 @@ function multiplicatif(
 	const reponse = fois ? valeur * k : valeur / k;
 	const e = ctx.feminin ? 'e' : '';
 	const explication = fois
-		? `${cap(ctx.qte(demande))}, c'est ${k} fois plus que ${ctx.qte(quantite)}. ${ctx.grandeur} est donc ${k} fois plus grand${e} : ${ctx.val(valeur)} × ${k} = ${ctx.val(reponse)}.`
-		: `${cap(ctx.qte(demande))}, c'est ${k} fois moins que ${ctx.qte(quantite)}. ${ctx.grandeur} est donc ${k} fois plus petit${e} : ${ctx.val(valeur)} ÷ ${k} = ${ctx.val(reponse)}.`;
+		? `${majusculeInitiale(ctx.qte(demande))}, c'est ${k} fois plus que ${ctx.qte(quantite)}. ${ctx.grandeur} est donc ${k} fois plus grand${e} : ${ctx.val(valeur)} × ${k} = ${ctx.val(reponse)}.`
+		: `${majusculeInitiale(ctx.qte(demande))}, c'est ${k} fois moins que ${ctx.qte(quantite)}. ${ctx.grandeur} est donc ${k} fois plus petit${e} : ${ctx.val(valeur)} ÷ ${k} = ${ctx.val(reponse)}.`;
 	return itemResoudre(
 		ctx,
 		'multiplicative',
@@ -973,8 +972,8 @@ function additif(
 	const demande = somme ? a.quantite + b.quantite : a.quantite - b.quantite;
 	const reponse = somme ? a.valeur + b.valeur : a.valeur - b.valeur;
 	const explication = somme
-		? `${cap(ctx.qte(demande))}, c'est ${ctx.qte(a.quantite)} et ${ctx.qte(b.quantite)} ensemble. ${ctx.grandeur} est donc ${ctx.val(a.valeur)} + ${ctx.val(b.valeur)} = ${ctx.val(reponse)}.`
-		: `${cap(ctx.qte(demande))}, c'est ${ctx.qte(a.quantite)} moins ${ctx.qte(b.quantite)}. ${ctx.grandeur} est donc ${ctx.val(a.valeur)} − ${ctx.val(b.valeur)} = ${ctx.val(reponse)}.`;
+		? `${majusculeInitiale(ctx.qte(demande))}, c'est ${ctx.qte(a.quantite)} et ${ctx.qte(b.quantite)} ensemble. ${ctx.grandeur} est donc ${ctx.val(a.valeur)} + ${ctx.val(b.valeur)} = ${ctx.val(reponse)}.`
+		: `${majusculeInitiale(ctx.qte(demande))}, c'est ${ctx.qte(a.quantite)} moins ${ctx.qte(b.quantite)}. ${ctx.grandeur} est donc ${ctx.val(a.valeur)} − ${ctx.val(b.valeur)} = ${ctx.val(reponse)}.`;
 	return itemResoudre(
 		ctx,
 		'additive',

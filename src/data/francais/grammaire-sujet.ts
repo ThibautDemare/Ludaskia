@@ -14,7 +14,7 @@
 import type { Exercise, ExerciseType, ModeOption } from '../../core/exercise';
 import { avecConsigne, checkAnswer } from '../../core/exercise';
 import { calibrated, consigneParNiveau } from '../../core/level-combinators';
-import { choice, sample } from '../../core/utils';
+import { choice, majusculeInitiale, sample } from '../../core/utils';
 import { getVerb } from './conjugaison';
 import { etayageRedige, MODE_QCM_CHECK } from '../_shared';
 import type { LessonInput } from '../_shared';
@@ -69,8 +69,6 @@ const POOL_PRONOMS = ['il', 'elle', 'ils', 'elles', 'nous', 'vous', 'je', 'tu'];
 const MODE_QCM: ModeOption[] = [MODE_QCM_CHECK];
 
 /* Majuscule initiale (le sujet ouvre la phrase de l'exercice d'accord). */
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
 /* Leçon 1 — pronom personnel sujet. */
 export function pronomSujetType(): ExerciseType {
 	return {
@@ -123,7 +121,7 @@ function exerciceAccordCe2(): Exercise {
 	const choices = sample([correcte, ...distracteursAccord(verbId, correcte)], 4);
 	return {
 		type: 'qcm',
-		question: `${cap(s.texte)} (${verbe.infinitif}) → @`,
+		question: `${majusculeInitiale(s.texte)} (${verbe.infinitif}) → @`,
 		answer: correcte,
 		choices,
 		explication: `Avec « ${s.texte} », « ${verbe.infinitif} » s'écrit « ${correcte} ».`,

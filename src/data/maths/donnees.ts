@@ -18,7 +18,7 @@ import type { Exercise, ExerciseType } from '../../core/exercise';
 import { etayageRedige, type LessonInput } from '../_shared';
 import { renderFigure } from '../../core/figures';
 import { checkNumerique } from '../../core/check-helpers';
-import { choice, rnd, sample, elisionDe } from '../../core/utils';
+import { choice, rnd, sample, elisionDe, majusculeInitiale } from '../../core/utils';
 
 /* Prénoms courts (≤ 5 lettres) : tiennent horizontalement sous une barre étroite et dans un
    en-tête de ligne étroit. Banque large pour éviter les répétitions d'un item à l'autre. */
@@ -42,11 +42,6 @@ const PRENOMS = [
 	'Nour',
 	'Maël',
 ] as const;
-
-/* Majuscule initiale (en-tête de colonne du tableau) — gère l'accent (« étoiles » → « É… »). */
-function cap(mot: string): string {
-	return mot.charAt(0).toUpperCase() + mot.slice(1);
-}
 
 /* ---------- Leçon 1 : diagramme en barres ----------
    Objets possédables/collectionnables (consigne « Combien de {objet} a {prénom} ? »). */
@@ -138,7 +133,7 @@ function genererTableau(): Exercise {
 		figure: renderFigure({
 			kind: 'tableauDonnees',
 			caption: theme.caption,
-			colonnes: objets.map(cap),
+			colonnes: objets.map(majusculeInitiale),
 			lignes,
 			coinLabel: 'Élève',
 		}),

@@ -31,7 +31,7 @@
    puis STOCKÉS (`etapes[].answer` en saisie, chaîne `answer` en QCM), jamais recalculés
    au `check`.
    ============================================================ */
-import { rnd, sample } from '../../core/utils';
+import { majusculeInitiale, rnd, sample } from '../../core/utils';
 import { nombreEnMots } from '../../core/nombres';
 import type { Exercise } from '../../core/exercise';
 import { avecConsigne } from '../../core/exercise';
@@ -114,8 +114,6 @@ function motDuree(h: number, m: number): string {
 	return `${motHeures(h)} ${mots}`;
 }
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
 /* ---------- Explication « pont » (affichée après la réponse) ----------
    Forme A (durée écoulée) : on saute d'abord à l'heure pleine, puis les heures
    entières, puis les minutes restantes. */
@@ -127,7 +125,7 @@ function explicationDuree(t: TirageDuree): string {
 	const heuresEntieres = h2 - heurePleine;
 	if (heuresEntieres > 0) segs.push(`de ${heurePleine} h à ${h2} h : ${heuresEntieres} h`);
 	if (m2 > 0) segs.push(`de ${h2} h à ${fmtInstant(h2, m2)} : ${m2} min`);
-	return `${cap(segs.join(' ; '))}. En tout : ${fmtDureeReponse(t.dh, t.dm)}.`;
+	return `${majusculeInitiale(segs.join(' ; '))}. En tout : ${fmtDureeReponse(t.dh, t.dm)}.`;
 }
 /* Forme B (instant + durée → instant) : on ajoute les heures pleines, puis on
    « ponte » les minutes par l'heure pleine si elles débordent (retenue). */
@@ -152,7 +150,7 @@ function explicationArrivee(t: TirageDuree): string {
 			parts.push(`${courant} + ${dm} min → ${fmtInstant(h2, m2)}`);
 		}
 	}
-	return `${cap(parts.join(' ; '))}.`;
+	return `${majusculeInitiale(parts.join(' ; '))}.`;
 }
 
 /* ---------- Distracteurs QCM (de VRAIES formes ; jamais une faute affichée) ----------
@@ -230,8 +228,8 @@ function enonceArrivee(t: TirageDuree): string {
 	return `Il est ${fmtInstant(t.h1, t.m1)}. ${fmtDureeCourt(t.dh, t.dm)} plus tard, quelle heure sera-t-il ?`;
 }
 function parleArrivee(t: TirageDuree): string {
-	// `cap` : la durée ouvre une nouvelle phrase après le point (« …vingt. Quarante-cinq… »).
-	return `Il est ${motInstant(t.h1, t.m1)}. ${cap(motDuree(t.dh, t.dm))} plus tard, quelle heure sera-t-il ?`;
+	// `majusculeInitiale` : la durée ouvre une nouvelle phrase après le point (« …vingt. Quarante-cinq… »).
+	return `Il est ${motInstant(t.h1, t.m1)}. ${majusculeInitiale(motDuree(t.dh, t.dm))} plus tard, quelle heure sera-t-il ?`;
 }
 function genArriveeProbleme(t: TirageDuree): Exercise {
 	return {

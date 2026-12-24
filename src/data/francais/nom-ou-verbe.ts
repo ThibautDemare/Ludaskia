@@ -36,7 +36,7 @@ import type {
 	ModeOption,
 } from '../../core/exercise';
 import { checkAnswer } from '../../core/exercise';
-import { surligner } from '../../core/surlignage';
+import { vueRadicalMarque } from '../../core/surlignage';
 import { choice, sample } from '../../core/utils';
 import { etayageRedige, MODE_QCM_CHECK } from '../_shared';
 import type { LessonInput } from '../_shared';
@@ -403,17 +403,7 @@ function explication(m: MotNomVerbe, cas: CasNomVerbe, rep: string): string {
 function formes(m: MotNomVerbe): { valeur: string; vue: ChoiceView }[] {
 	return (['', 's', 'nt'] as const).map((marque) => ({
 		valeur: m.base + marque,
-		vue: {
-			html: surligner(
-				marque
-					? [
-							[m.base, false],
-							[marque, true],
-						]
-					: [[m.base, false]],
-			),
-			label: m.base + marque,
-		},
+		vue: vueRadicalMarque(m.base, marque),
 	}));
 }
 

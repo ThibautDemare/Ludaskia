@@ -127,7 +127,9 @@ test('saisie illisible dans une case : seule elle est marquée, contour entier e
 }) => {
 	const errors = watchErrors(page);
 	await ouvrir(page, 820);
-	const champs = page.locator('.decompo input.ans');
+	// Pas les champs `.ans-grand` (sens « composer », 5 chiffres et plus) : leur écho groupé
+	// retire à la frappe tout ce qui n'est pas un chiffre, « 3- » y devient « 3 », lisible.
+	const champs = page.locator('.decompo input.ans:not(.ans-grand)');
 	await champs.first().waitFor();
 	const n = await champs.count();
 	test.skip(n < 2, 'il faut deux cases pour distinguer la case refusée des autres');

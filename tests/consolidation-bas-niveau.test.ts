@@ -81,7 +81,8 @@ const ADD = 'calc-addition-posee'; // CE2 seul, rang pédagogique CE2 le plus t�
 const HEURE = 'num-decompose-1000'; // CE2 seul, après ADD
 const TABLES = 'math-tables-multiplication'; // CE2 seul, après HEURE
 const COMPARER = 'num-comparer'; // CE2 + CM1
-const HOMOPHONES = 'fr-homophones-a'; // CE2 seul, français
+// #755 : les homophones sont ouverts au CM1 ; la règle m/b/p reste CE2 seule.
+const MBP = 'fr-mbp'; // CE2 seul, français
 const MULTIPLES_50 = 'math-multiples-50'; // CM1 seul
 
 /* ---------- Prémisses du catalogue ---------- */
@@ -90,8 +91,8 @@ describe('prémisses du catalogue (fixtures)', () => {
 		expect(getLessonById(ADD)?.levels).toEqual(['ce2']);
 		expect(getLessonById(HEURE)?.levels).toEqual(['ce2']);
 		expect(getLessonById(TABLES)?.levels).toEqual(['ce2']);
-		expect(getLessonById(HOMOPHONES)?.levels).toEqual(['ce2']);
-		expect(getLessonById(HOMOPHONES)?.subject).toBe('francais');
+		expect(getLessonById(MBP)?.levels).toEqual(['ce2']);
+		expect(getLessonById(MBP)?.subject).toBe('francais');
 		expect(getLessonById(COMPARER)?.levels).toEqual(expect.arrayContaining(['ce2', 'cm1']));
 		expect(getLessonById(MULTIPLES_50)?.levels).toEqual(['cm1']);
 	});
@@ -131,13 +132,13 @@ describe('consolidationBasNiveau : ce qui est listé', () => {
 
 	it('critère 1 : chaque matière ne lit que ses propres leçons', () => {
 		const c = cartes({
-			stats: { [`${ADD}@ce2`]: stat([[2, 10]]), [`${HOMOPHONES}@ce2`]: stat([[3, 10]]) },
+			stats: { [`${ADD}@ce2`]: stat([[2, 10]]), [`${MBP}@ce2`]: stat([[3, 10]]) },
 		});
 		const maths = consolidationBasNiveau('math', 'cm1', c);
 		const francais = consolidationBasNiveau('francais', 'cm1', c);
 		expect(idsFragiles(maths)).toEqual([ADD]);
 		expect(maths?.nbTravaillees).toBe(1);
-		expect(idsFragiles(francais)).toEqual([HOMOPHONES]);
+		expect(idsFragiles(francais)).toEqual([MBP]);
 		expect(francais?.nbTravaillees).toBe(1);
 		expect(francais?.niveau).toBe('ce2');
 	});
@@ -316,7 +317,7 @@ describe('consolidationBasNiveau : ce qui n’est jamais listé', () => {
 
 	it('critère 12 : matière à la classe la plus basse (CE2) → undefined, même avec du CE2 faible', () => {
 		const c = cartes({
-			stats: { [`${ADD}@ce2`]: stat([[2, 10]]), [`${HOMOPHONES}@ce2`]: stat([[2, 10]]) },
+			stats: { [`${ADD}@ce2`]: stat([[2, 10]]), [`${MBP}@ce2`]: stat([[2, 10]]) },
 		});
 		expect(consolidationBasNiveau('math', 'ce2', c)).toBeUndefined();
 		expect(consolidationBasNiveau('francais', 'ce2', c)).toBeUndefined();
@@ -394,7 +395,7 @@ describe('progressionProfil : classePrecedente', () => {
 		const p = profilActif('ce2');
 		lsSet(LESSON_STATS_KEY, {
 			[`${ADD}@ce2`]: stat([[2, 10]]),
-			[`${HOMOPHONES}@ce2`]: stat([[2, 10]]),
+			[`${MBP}@ce2`]: stat([[2, 10]]),
 		});
 		expect(progressionProfil(p, NOW).classePrecedente).toEqual([]);
 	});
@@ -403,11 +404,11 @@ describe('progressionProfil : classePrecedente', () => {
 		const p = profilActif('cm1', 'ce2');
 		lsSet(LESSON_STATS_KEY, {
 			[`${ADD}@ce2`]: stat([[2, 10]]),
-			[`${HOMOPHONES}@ce2`]: stat([[2, 10]]),
+			[`${MBP}@ce2`]: stat([[2, 10]]),
 		});
 		const r = progressionProfil(p, NOW).classePrecedente;
 		expect(r.map((e) => e.subject)).toEqual(['francais']);
-		expect(r[0].fragiles.map((n) => n.lessonId)).toEqual([HOMOPHONES]);
+		expect(r[0].fragiles.map((n) => n.lessonId)).toEqual([MBP]);
 	});
 });
 

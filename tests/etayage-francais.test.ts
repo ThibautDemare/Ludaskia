@@ -171,6 +171,13 @@ describe('« clique sur le mot » — chaque classe reçoit la méthode de SA t�
 		// la raison n'est plus la position mais le radical du verbe ; le panneau CM1 le dit,
 		// celui du CE2 n'annonce pas des formes que l'enfant n'y rencontre jamais.
 		'fr-lettre-g',
+		// #755 : trois leçons rouvertes au CM1 sur une banque CM1 distincte. Accord sujet-verbe
+		// (trouver un sujet éloigné du verbe), participe passé avec être (accorder avec le sujet
+		// de la phrase, plus avec un sujet nouveau donné) et classes de mots (les seuls adverbes
+		// au CM1) : la tâche change, donc le panneau aussi.
+		'fr-gram-accord-sujet-verbe',
+		'fr-accords-participe-etre',
+		'fr-gram-classes',
 	];
 
 	it('les deux niveaux reçoivent bien deux contenus DISTINCTS', () => {

@@ -91,6 +91,14 @@ const CLES_PAR_FICHIER: Record<string, Record<string, string>> = {
 		forme:
 			'forme de phrase, union `FormePhrase` (« affirmative » | « negative ») : une valeur de code.',
 	},
+	'accord-sujet-cm1.ts': {
+		sorte:
+			'gabarit de sujet, union `SorteSujet` (« complement » | « coordination » | « avant » | « qui ») : une valeur de code.',
+	},
+	'participe-passe-etre-cm1.ts': {
+		forme:
+			'genre et nombre du sujet, union `Forme` (« fs », « fp », « ms », « mp ») : une valeur de code.',
+	},
 	'grammaire-sujet.ts': {
 		verbes:
 			'liste d’identifiants de verbes (« etre », « avoir »), qui renvoient aux `id` de `VerbDef`.',

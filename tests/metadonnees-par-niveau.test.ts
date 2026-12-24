@@ -82,6 +82,8 @@ const LABEL_NIVEAU_JUSTIFIE: Record<string, string> = {
 		'« disque » est du vocabulaire du programme CM1 (cm1-maths.md l.258-259) : un CE2 ne doit pas le lire, et la leçon CM1 porte sur lui (#754)',
 	'mes-lecture-heure':
 		'« à la minute près » est le palier CM1 (critère 16) et serait faux au CE2, qui lit aux 5 minutes (#754)',
+	'fr-gram-classes':
+		'au CM1, la leçon ne porte que sur les adverbes (#755) : « Classes de mots, articles, adverbes » y annonce des articles et des classes que la banque CM1 ne tire jamais',
 };
 
 describe('labelLecon — nom de la leçon par niveau (#436)', () => {

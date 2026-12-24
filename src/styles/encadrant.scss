@@ -2249,6 +2249,13 @@ $frise-neutre: #7c8494;
 	font-weight: 700;
 	color: var(--ink);
 }
+/* Le geste y porte le focus : sans cette marge, un navigateur qui défile au plus juste
+   (Firefox) le laisserait sous la barre du haut, qui est collante. */
+.enc-exclu-retour p,
+.enc-exclu-retour .enc-btn-sec,
+.enc-rev-item > .enc-btn-sec {
+	scroll-margin: 6rem 0 2rem;
+}
 .enc-exclu-note {
 	font-size: 0.78rem;
 	color: var(--grey);

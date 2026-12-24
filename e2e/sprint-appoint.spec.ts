@@ -19,6 +19,7 @@
    COMPOSITION du pool CM1 : si une ouverture de leçon au CM1 fait échouer ce
    test sur « au moins un appoint tiré », c'est la graine qu'il faut changer, pas
    le code de l'appoint (vérifier d'abord que `tests/appoint-*.test.ts` passent).
+   Depuis #755, la série compte 60 questions pour que ce cas devienne rare.
 
    Piège mesuré en écrivant cette spec (à ne pas réintroduire) : les stats de
    sprint ne sont PAS écrites question par question, seulement à la
@@ -40,8 +41,10 @@ import { watchErrors, gotoHash, seedAideVueScript } from './helpers';
 const UUID = 'e2e-sprint-appoint';
 const FRAGILES = ['math-complements', 'math-doubles', 'math-tables-multiplication', 'fr-mbp'];
 const SEED = 2;
-/* Assez pour couvrir le tirage d'appoint observé (~9ᵉ question) avec de la marge. */
-const NB_QUESTIONS = 25;
+/* Soixante questions, pas vingt-cinq : la part d'appoint vaut k/(n+k) et baisse à chaque
+   leçon ouverte au CM1 (#753, #755). Sur 60 tirages à ~5 %, une graine reste sans appoint
+   environ une fois sur vingt, contre une fois sur quatre sur 25. */
+const NB_QUESTIONS = 60;
 
 function seedProfil(uuid: string, niveauReference: 'ce2' | 'cm1'): string {
 	return `localStorage.setItem('ludaskia_profiles', JSON.stringify({ list: [{ uuid: '${uuid}', name: 'Test', emoji: '🦊', updatedAt: 1, niveauReference: '${niveauReference}' }], active: '${uuid}' }));`;
@@ -124,7 +127,7 @@ async function lancerSprintTout(page: Page): Promise<void> {
 test('Sprint « tout » avec les 4 fragiles semées : aucune fuite « CE2 »/« CM1 », au moins un appoint tiré (#724 crit. 10, 18)', async ({
 	page,
 }) => {
-	test.setTimeout(60_000);
+	test.setTimeout(120_000);
 	const errors = watchErrors(page);
 	await page.addInitScript(seedProfil(UUID, 'cm1'));
 	await page.addInitScript(SEED_STATS);

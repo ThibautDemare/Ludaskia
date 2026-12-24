@@ -199,12 +199,12 @@ test('leçon renommée « Je compare, j’encadre, j’intercale jusqu’à 10 0
 	const errors = watchErrors(page);
 	await gotoHash(page, 'categorie-math-numeration');
 	await expect(page.locator('.lesson-item[data-id="num-situer-10000"]')).toContainText(
-		"Je compare, j'encadre, j'intercale jusqu'à 10 000",
+		"Je compare, j'encadre, j'intercale jusqu'à 10\u202F000",
 	);
 
 	await gotoHash(page, 'mode-num-situer-10000');
 	await expect(page.locator('.mode-choice-lesson')).toContainText(
-		"Je compare, j'encadre, j'intercale jusqu'à 10 000",
+		"Je compare, j'encadre, j'intercale jusqu'à 10\u202F000",
 	);
 
 	await gotoHash(page, 'lecon-num-situer-10000'); // mode saisie par défaut

@@ -2116,6 +2116,11 @@ pas en fiche.
   intercepte Retour arrière / Suppr quand ils tombent sur un séparateur pour effacer le **chiffre
   voisin** (sinon la touche paraît morte). N'agit que sur des entiers (laisse passer une virgule/un
   point). La **correction est inchangée** : `nettoyerSaisieNombre` neutralise déjà les séparateurs.
+- **Taille des grands nombres, à la maille de la liste** (#753) : `.bignum` n'a pas de taille
+  propre. C'est la liste contenant un grand nombre qui grossit en entier (`lessons.scss`,
+  compensée dans `print.scss`), et une liste contenant un `.ans-grand` donne la même largeur à
+  tous ses champs numériques (`sheets.scss`), pour que la ligne ne trahisse pas la taille du
+  résultat. Ne pas redonner de taille à un nombre ou à un champ isolé.
 - **`pave-signes.ts`** (#380) — deux écouteurs **délégués** posés une fois
   (`installPaveSignes()`, appelé dans `wireDOM`, même modèle que `grand-nombre-echo.ts`)
   pour le **pavé de boutons-signes** `< = >` (rendu dans `core/signes.ts`/`core/items.ts`,

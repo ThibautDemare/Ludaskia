@@ -621,7 +621,7 @@ export const NUMERATION_LESSONS: NumerationLessonDef[] = [
 		// Le CE2 est déclaré aussi, comme pour les leçons « clique sur le mot » (#436) : chaque
 		// classe servie lit un libellé écrit pour elle.
 		labelNiveau: {
-			ce2: "Je compare, j'encadre, j'intercale jusqu'à 10 000",
+			ce2: "Je compare, j'encadre, j'intercale jusqu'à 10\u202F000",
 			cm1: "Je compare et j'encadre les grands nombres",
 		},
 		motsCles: ['10000', 'dix mille', 'comparer', 'encadrer', 'intercaler'],

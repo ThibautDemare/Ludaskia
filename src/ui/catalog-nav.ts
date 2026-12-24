@@ -32,6 +32,7 @@ import { listOrthoLecons, motsApercu, type LeconOrthoRef } from '../core/orthogr
 import { escapeHTML } from '../core/utils';
 import { libelleAffiche } from '../core/libelle-affiche';
 import { grouperParRubrique } from '../core/rubriques';
+import { sansExclues } from '../core/sprint-scope';
 import { lessonCardHTML } from './render';
 import { rechercheHTML, brancherRecherche } from './recherche-lecon';
 import { startCategorySprint, sprintCategorieExclu } from './sprint';
@@ -227,6 +228,10 @@ export function renderCategorie(el: HTMLElement, categoryId: string, titleEl: HT
 	}
 
 	const lessonIds = lessonDefs.map((l) => l.id);
+	// Express et complet sont composés par l'APPLI : sans les leçons que l'encadrant a écartées
+	// (#821). Un bilan composé par l'enfant ou l'adulte (« Je choisis mes leçons », favori) les
+	// garde, comme l'impression de la catégorie.
+	const lessonIdsBilan = sansExclues(lessonDefs).map((l) => l.id);
 	// Étoiles et scores de la classe AFFICHÉE : dans une autre classe que celle du profil,
 	// chaque leçon se lit à son niveau joué (la classe choisie), pas à la classe suivie.
 	const { stars, lstats } = progressionDeLaClasse(niveau, profil);
@@ -264,14 +269,17 @@ export function renderCategorie(el: HTMLElement, categoryId: string, titleEl: HT
 		}),
 	);
 
+	const bilansBoutons = lessonIdsBilan.length
+		? html`<button class="cat-action" data-act="express"><span class="cat-action-line">${icon('timer')} Bilan express</span><small>rapide · ~20 questions</small></button>
+      <button class="cat-action" data-act="complet"><span class="cat-action-line">${icon('exam')} Bilan complet</span><small>toutes les questions</small></button>`
+		: VIDE;
 	const sprintBouton = sprintCategorieExclu(categoryId)
 		? VIDE
 		: html`<button class="cat-action" data-act="sprint"><span class="cat-action-line">${icon('run')} Sprint 5 min</span><small>cette catégorie</small></button>`;
 	el.innerHTML = html`${entete}
     <div id="catReprises" class="reprises reprises-cat"></div>
     <div class="cat-actions">
-      <button class="cat-action" data-act="express"><span class="cat-action-line">${icon('timer')} Bilan express</span><small>rapide · ~20 questions</small></button>
-      <button class="cat-action" data-act="complet"><span class="cat-action-line">${icon('exam')} Bilan complet</span><small>toutes les questions</small></button>
+      ${bilansBoutons}
       ${sprintBouton}
       <button class="cat-action cat-action-secondary" data-act="custom"><span class="cat-action-line">${icon('faders')} Je choisis mes leçons</span><small>coche les leçons que tu veux</small></button>
       <button class="cat-action cat-action-secondary" data-act="print"><span class="cat-action-line">${icon('printer')} Imprimer les fiches</span><small>toute la catégorie</small></button>
@@ -301,23 +309,23 @@ export function renderCategorie(el: HTMLElement, categoryId: string, titleEl: HT
 	brancherClasse(el, categoryId, rerendre);
 
 	// Bilans et sprint de la catégorie
-	el.querySelector('[data-act="express"]')!.addEventListener('click', () => {
+	el.querySelector('[data-act="express"]')?.addEventListener('click', () => {
 		// Express borné + échantillonné (cf. #35), avec rotation par catégorie ET par classe :
 		// le tirage CE2 d'une catégorie n'a rien à voir avec son tirage CM1.
 		const rotation = `${categoryId}@${niveau}`;
 		const config = buildExpressConfig(
 			`Bilan express — ${category?.label ?? ''}`,
-			lessonIds,
+			lessonIdsBilan,
 			lastExpressByCat[rotation],
 		);
 		lastExpressByCat[rotation] = config.lessonIds;
 		startBilan(config, categoryBilanCtx('express', categoryId, config));
 	});
-	el.querySelector('[data-act="complet"]')!.addEventListener('click', () => {
+	el.querySelector('[data-act="complet"]')?.addEventListener('click', () => {
 		const config: BilanConfig = {
 			id: '',
 			label: `Bilan complet — ${category?.label ?? ''}`,
-			lessonIds,
+			lessonIds: lessonIdsBilan,
 			questionsPerLesson: 'all',
 		};
 		startBilan(config, categoryBilanCtx('complet', categoryId, config));

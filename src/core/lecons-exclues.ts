@@ -3,7 +3,8 @@
    ------------------------------------------------------------
    L'encadrant écarte une leçon qui a fait son temps (cas d'origine : les chiffres romains,
    travaillés une fois). Elle quitte alors tout ce que l'appli PROPOSE — révision, sprint,
-   « Ta prochaine leçon », défi du jour — et ne compte plus pour le diplôme de sa matière.
+   bilans express et complet, « Ta prochaine leçon », défi du jour — et ne compte plus pour le
+   diplôme de sa matière.
    Un choix EXPLICITE (épingle, programme du jour, bilan ou sprint favori, catalogue) la
    sert toujours : ces chemins ne lisent donc pas ce module.
 

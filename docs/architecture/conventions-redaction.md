@@ -982,3 +982,29 @@ que l'assistant n'y retombe pas.
 travers : « il » est le prompt, « lui » l'assistant. De même, « L'enfant pourra le lire » sous
 un champ ne dit pas ce qu'est « le ». Dès qu'une aide met deux objets en scène, nommer le
 référent (« ce texte », « ce prompt ») plutôt qu'un pronom.
+
+## Une explication assemblée par morceaux se relit dans chacune de ses variantes (#754)
+
+Quand une explication se construit par fragments (un comparatif « plus petite que » /
+« égale à » / « plus grande que », un nom de figure masculin ou féminin, un singulier ou un
+pluriel), chaque assemblage est une phrase à part entière. On relit **chaque variante**, pas
+seulement celle qu'on a sous les yeux en écrivant. Cas d'origine : « situer un point » dans la
+leçon du cercle au CM1, où « OA mesure 7 cm : c'est plus petite que le rayon » accordait le
+comparatif avec « la distance » alors que le sujet était devenu « c'est » (relecture rédacteur,
+décembre 2026). On écrit « elle est plus petite que le rayon ».
+
+## Une lettre de point ou un pronom n'arrive qu'après son référent (#754)
+
+« O », « A », « ses côtés », « les autres » ne se comprennent que si le texte ou la figure a
+déjà présenté ce dont il s'agit. Un énoncé qui s'ouvre sur « Le point O fait-il partie du
+cercle ? » suppose que l'enfant sait déjà que O est le centre : on écrit « O est le centre
+d'un cercle. Le point O fait-il partie de ce cercle ? ». Vaut aussi pour une explication de
+correction, qui se lit sans l'énoncé à côté (bilan, journal d'erreurs).
+
+## Une consigne de leçon se lit aussi en tête d'une fiche de plusieurs questions (#754)
+
+La consigne d'une leçon s'affiche une seule fois, au-dessus d'une série d'items, à l'écran comme
+sur papier. Une consigne écrite pour un item isolé (« Où est le point A ? ») ne chapeaute pas
+dix questions différentes. Quand les items posent eux-mêmes leur question, la consigne reste
+générique (« Réponds aux questions. ») ; elle ne reprend pas le texte d'un item particulier.
+Voir aussi « Une consigne de fiche couvre TOUS les sens des items qu'elle chapeaute ».

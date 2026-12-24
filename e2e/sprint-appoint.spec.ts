@@ -13,9 +13,12 @@
    Déterminisme du tirage (`core/appoint-sprint.ts` → `tirerAppoint`, appelé
    avec `Math.random` par `ui/sprint.ts` → `pickSprintDef`) : `Math.random` est
    remplacé par un mulberry32 à graine fixe, posé AVANT le chargement de l'app
-   (`addInitScript`). Graine retenue : 1 (cf. rapport) — elle produit un tirage
-   d'appoint (`math-complements`) autour de la 9ᵉ question ; 25 questions
-   laissent une marge confortable.
+   (`addInitScript`). Graine retenue : 2. La graine 1 tirait un appoint
+   (`math-complements`) vers la 9ᵉ question, puis plus aucun en 25 questions
+   quand sept leçons CE2 se sont ouvertes au CM1 (#753). Le tirage dépend de la
+   COMPOSITION du pool CM1 : si une ouverture de leçon au CM1 fait échouer ce
+   test sur « au moins un appoint tiré », c'est la graine qu'il faut changer, pas
+   le code de l'appoint (vérifier d'abord que `tests/appoint-*.test.ts` passent).
 
    Piège mesuré en écrivant cette spec (à ne pas réintroduire) : les stats de
    sprint ne sont PAS écrites question par question, seulement à la
@@ -36,7 +39,7 @@ import { watchErrors, gotoHash, seedAideVueScript } from './helpers';
 
 const UUID = 'e2e-sprint-appoint';
 const FRAGILES = ['math-complements', 'math-doubles', 'math-tables-multiplication', 'fr-mbp'];
-const SEED = 1;
+const SEED = 2;
 /* Assez pour couvrir le tirage d'appoint observé (~9ᵉ question) avec de la marge. */
 const NB_QUESTIONS = 25;
 

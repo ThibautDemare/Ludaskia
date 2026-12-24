@@ -38,8 +38,8 @@ Le contenu est organisé en hiérarchie **Matière → Catégorie → Leçon**
 temps, orthographe « Les accords » / « Les dictées »). Chaque leçon porte un
 **`ExerciseType`** (`src/core/exercise.ts`) qui encapsule la **génération** et la
 **vérification** d'un exercice — c'est ce qui rend le moteur agnostique de la matière. Le
-**niveau scolaire** est un réglage de contenu **par matière** (CE2 partout, CM1 amorcé sur
-quelques leçons) — voir [Niveaux scolaires](architecture/niveaux-scolaires.md). Le document
+**niveau scolaire** est un réglage de contenu **par matière** (CE2 et CM1, le CM1
+n'ouvrant qu'une partie des leçons) — voir [Niveaux scolaires](architecture/niveaux-scolaires.md). Le document
 de conception initial est `docs/design-multi-subject.md`.
 
 ## Sommaire

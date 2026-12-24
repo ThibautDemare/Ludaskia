@@ -168,19 +168,29 @@
 }
 /* ---- Grands nombres (#240, numération CM1 « millions ») ----
    Tout nombre groupé par classes de 3 (≥ 10 000, séparateur ` ` U+202F injecté par
-   core/nombres.ts → enveloppé en .bignum par enonceTexte) est rendu ici de façon
-   IDENTIQUE partout (énoncé, comparaison, encadrement, valeur de position,
-   décompositions). `tabular-nums` aligne les chiffres ; `nowrap` empêche un grand
-   nombre de se couper entre deux classes ; `clamp` réduit la taille sur mobile pour
-   éviter tout débordement/scroll horizontal — sans jamais tronquer. */
+   core/nombres.ts → enveloppé en .bignum par enonceTexte) garde la TAILLE DE SON TEXTE.
+   `tabular-nums` aligne les chiffres ; `nowrap` empêche un grand nombre de se couper
+   entre deux classes.
+   Pas de `font-size` propre (#753, avis designer-ux-enfant) : elle faisait grossir
+   « 10 000 » et pas « 9998 ». Dans une série à ranger qui franchit 9 999 / 10 000, la
+   taille donnait l'ordre à la place de l'enfant ; et dans un écran à énoncé déjà grand
+   (`.sprint-q`, `.rev-q`, `.bp-enonce`, `.tuile`), le « grand » nombre devenait PLUS
+   PETIT que son voisin à 4 chiffres. Pas de `font-weight: 700` non plus : le gras était
+   sur-appliqué (valeurs de rang d'une décomposition « 4 × 1 000 000 + … ») ; l'emphase
+   d'un nombre focal, si besoin, passe par `**…**`. */
 .bignum {
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
-	font-size: clamp(1rem, 5vw, var(--num-fs));
-	/* Pas de `font-weight: 700` : le gras était sur-appliqué (tout nombre ≥ 10 000, y
-	   compris les valeurs de rang d'une décomposition « 4 × 1 000 000 + … ») et créait
-	   une emphase incohérente. Les grands nombres ressortent déjà par la taille et les
-	   chiffres tabulaires ; l'emphase d'un nombre focal, si besoin, passe par `**…**`. */
+}
+/* Compensation de lisibilité (#753) : une liste qui contient un grand nombre grossit
+   TOUTE ENTIÈRE, jamais l'item seul. Les nombres d'une même liste restent ainsi d'une
+   seule taille. Conteneurs réels : grille de fiche (`gridHTML`, `.grid > .op`), liste
+   de fiche (`buildLessonFiche`, `.conj-list > .conj-op`), bloc de bilan
+   (`.bloc > .bop`). Pendant imprimé dans print.scss. */
+.grid:has(.bignum) .op,
+.conj-list:has(.bignum) .conj-op,
+.bloc:has(.bignum) .bop {
+	font-size: 1.1rem;
 }
 
 /* ---- Décompositions rendues terme par terme (retour terrain, nov. 2026) ----
@@ -190,8 +200,9 @@
    - le nombre à décomposer sur sa propre ligne, puis les termes ;
    - chaque terme INSÉCABLE, « + » d'ouverture compris : la ligne ne se coupe qu'entre deux
      termes, jamais entre « 6 × » et « 10 000 » ;
-   - UNE seule taille pour tout l'item : `.bignum` grossissait « 10 000 » mais pas « 1000 »
-     ni les chiffres, et le regard sautait d'une taille à l'autre dans la même somme ;
+   - UNE seule taille pour tout l'item : c'est la règle générale depuis que `.bignum` n'a
+     plus de taille propre (#753) ; avant, il grossissait « 10 000 » mais pas « 1000 », et
+     le regard sautait d'une taille à l'autre dans la même somme ;
    - le trou en CASE pleine plutôt qu'en soulignement, focus en anneau (pas de saut de
      taille). Contour `--field-line` sur `--paper` : couple tenu sur les six thèmes par
      tests/contraste-tokens.test.ts. Écran seulement : l'impression garde le soulignement
@@ -203,9 +214,6 @@
 	flex-basis: 100%;
 	line-height: 2.2;
 	font-variant-numeric: tabular-nums;
-}
-.decompo .bignum {
-	font-size: inherit;
 }
 .decompo-cible {
 	display: block;

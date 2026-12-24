@@ -52,6 +52,10 @@ quelle capture, quel défaut, qui corrige). Pas de code.
   ses choix, ou un QCM à trou dont le trou n'est pas visible.
 - **Zone de réponse manquante ou ambiguë** : pas de case ni de ligne, ou une
   question dont on ne voit pas où écrire.
+- **Zone de réponse trop courte ou qui renseigne** : juge la longueur sur la réponse la
+  plus longue possible au niveau servi, pas sur le tirage capturé ; une réponse faite de
+  plusieurs nombres a une ligne sur toute la largeur. Dans une même grille, des lignes
+  de longueurs différentes annoncent la taille du résultat : c'est un indice (#753).
 - **Libellé et nombres qui se contredisent** : un titre « jusqu'à 10 000 » au-dessus
   de nombres à sept chiffres ; une consigne CE2 sur une plage CM1.
 - **Consigne fausse sur ce support** : verbe qui ne décrit pas la tâche papier

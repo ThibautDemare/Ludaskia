@@ -130,6 +130,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'math-multiplier-10-100',
 			'math-diviser-10-100',
 			'math-multiplier-20-30-40',
+			// × 4, × 8 (#753, version CM1) : avec les autres multiplications de tête, juste
+			// après « dizaines et centaines » ; doubler deux ou trois fois sert ensuite à
+			// estimer un produit.
+			'math-multiplier-4-8',
 			// Calcul mental CM1 (#250), groupé avec les autres compétences « de tête » du
 			// début d'année : critères de divisibilité par 2/5/10 (réinvestit la
 			// reconnaissance des multiples), puis ordre de grandeur d'un produit
@@ -146,10 +150,9 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// reprend les critères, et après la division euclidienne, parce que ses preuves
 			// s'écrivent en quotient et reste (« 52 = 3 × 17 + 1. Il reste 1. »).
 			'math-multiples-2-3-5',
-			// × 4, × 8 puis la distributivité (#753, versions CM1) : juste avant la multiplication
-			// posée, dont les deux lignes sont exactement la décomposition 45 × 21 = 45 × 20 +
-			// 45 × 1. La décomposition multiplie par 20 : elle suit « dizaines et centaines ».
-			'math-multiplier-4-8',
+			// La distributivité (#753, version CM1) : juste avant la multiplication posée, dont
+			// les deux lignes sont exactement la décomposition 45 × 21 = 45 × 20 + 45 × 1. La
+			// décomposition multiplie par 20 : elle suit « dizaines et centaines ».
 			'math-decomposer-multiplication',
 			// Multiplication posée « grands nombres » (#800) : renforcement de PÉRIODE 1 au CM1
 			// (repères de progressivité), en sortie du bloc de calcul de début d'année. Après

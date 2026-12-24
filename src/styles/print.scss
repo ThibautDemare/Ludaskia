@@ -165,6 +165,29 @@
 	.grid.c4 {
 		grid-template-columns: repeat(4, 1fr);
 	}
+	/* Liste qui contient un grand nombre (#753) : toute la liste en 12pt, pendant
+	   imprimé de la compensation écran (lessons.scss) ; `.bignum` n'a plus de taille
+	   propre, donc jamais un nombre plus gros que son voisin. */
+	.grid:has(.bignum) .op,
+	.conj-list:has(.bignum) .conj-op,
+	.bloc:has(.bignum) .bop {
+		font-size: 12pt;
+	}
+	/* Grille ou bloc de bilan qui attend un grand nombre (#753) : chaque ligne d'écriture
+	   passe SOUS sa question, sur toute la largeur de la colonne. La largeur commune
+	   (sheets.scss) ne suffisait pas : selon la longueur de la question, la ligne tenait à
+	   côté ou passait dessous, et la grille partait en escalier. */
+	.grid:has(.ans-grand) .op > .ans,
+	.bloc:has(.ans-grand) .bop > .ans {
+		flex: 1 0 100%;
+	}
+	/* Suite de grands nombres à écrire (num-ranger au CM1, `.ans-suite`, #753) : la ligne
+	   a sa propre rangée, donc chaque item en prend deux. Interligne resserré (2 au lieu
+	   de 2,6) pour que les 8 questions tiennent sur une page A4 ; il laisse encore 8 mm
+	   d'écriture au-dessus de chaque ligne. */
+	.conj-list:has(.ans-suite) {
+		line-height: 2;
+	}
 	/* Bilan contenant des réponses texte (conjugaison) : 2 colonnes max, pas la
      grille dense des maths (les formes conjuguées sont longues). */
 	.bilan-grid:has(.ans-text) {

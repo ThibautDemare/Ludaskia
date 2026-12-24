@@ -550,6 +550,15 @@ donc **muets**. Deux conséquences, qui relèvent du jugement (pas de test) :
 Le versant mécanisable (un exemple ne donne pas la réponse d'une banque) est tenu par
 `tests/clic-mot-etayage-gate.test.ts`, cf. [Tests](tests.md).
 
+## Un étayage annonce le calcul d'exemple avant de le transformer (#753)
+
+Un étayage de calcul suit **un seul** exemple, nommé dès la première étape puis déroulé
+jusqu'au bout : « Pour 412 - 18, monte au nombre rond juste au-dessus : 18 devient 20. »,
+puis « 412 - 20 = 392 », puis la compensation. Sans cette annonce, l'enfant lit
+« 396 + 30 = 426 » sans savoir qu'on cherchait 396 + 29, ou découvre au troisième pas
+que l'exemple portait sur 18 alors que le titre parlait de 29. Le nombre transformé est
+le même dans le titre, les étapes et le résultat. Relève du jugement (pas de test).
+
 ## Une phrase de banque reste plausible lue à voix haute (#528)
 
 Une phrase de banque ne contredit pas son propre contenu (« le ciel gris reste noir ») et ne

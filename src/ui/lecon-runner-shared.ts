@@ -46,12 +46,11 @@ import {
 import { retourFinActivite } from './retour-activite';
 import { html, type SafeHtml } from '../core/html';
 import type { SeanceRunner } from './runner-partage';
+import { majusculeInitiale } from '../core/utils';
 
 function sheets(): HTMLElement {
 	return document.getElementById('sheets')!;
 }
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* Barre de progression « Question i / n ». Le libellé est surchargeable
    (« Problème i / n », « Calcul i / n »… pour le runner problème). */
@@ -177,7 +176,7 @@ export function renderLeconResult(opts: LeconResultOpts): void {
 				html`<div class="rb-medal"><span class="rb-medal-ico">⭐</span><span class="rb-medal-txt">${out.starInfo.newStar ? 'Étoile gagnée !' : 'Encore sans faute !'}</span></div>`,
 			);
 		const succes = lexique
-			? `${cap(lexique.nomPluriel)} réussis sans faute`
+			? `${majusculeInitiale(lexique.nomPluriel)} réussis sans faute`
 			: 'Leçon réussie sans faute';
 		const msg =
 			(out.starInfo.perfect

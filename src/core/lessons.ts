@@ -658,11 +658,15 @@ function bilanPrintHTML(scope: PrintScope, ctx: RenderContext): SafeHtml {
 				joindre(b.ops.map((o) => html`<div class="bop">${renderItem(o, ctx)}</div>`)),
 			);
 			// Bloc de QCM imprimé (#289) : consigne d'action « Coche… » sous le thème (le
-			// bilan n'a pas de consigne par leçon, contrairement à la fiche).
+			// bilan n'a pas de consigne par leçon, contrairement à la fiche). Exception
+			// opt-in (#755, `consigneAuBilan`) : la consigne du type, pour une saisie dont
+			// l'énoncé seul ne dit pas quoi écrire.
 			const isQcm = b.ops.some(estItemQcm);
 			const action = isQcm
 				? html`<span class="bloc-consigne">Coche la bonne réponse.</span>`
-				: VIDE;
+				: b.consigne
+					? html`<span class="bloc-consigne">${b.consigne}</span>`
+					: VIDE;
 			// Titre IMPRIMÉ (#777, critère 19) : jamais « Clique sur… » sur papier.
 			return html`<div class="bloc"><span class="btheme">${b.themeImpression}</span>${action}${ops}</div>`;
 		}),

@@ -12,11 +12,13 @@
    présents dans la base.
    ============================================================ */
 import type { Exercise, ExerciseType, ModeOption } from '../../core/exercise';
-import { checkAnswer } from '../../core/exercise';
-import { choice, sample } from '../../core/utils';
+import { avecConsigne, checkAnswer } from '../../core/exercise';
+import { calibrated, consigneParNiveau } from '../../core/level-combinators';
+import { choice, majusculeInitiale, sample } from '../../core/utils';
 import { getVerb } from './conjugaison';
 import { etayageRedige, MODE_QCM_CHECK } from '../_shared';
 import type { LessonInput } from '../_shared';
+import { exerciceAccordCm1, sessionAccordCm1 } from './accord-sujet-cm1';
 
 /** Personne grammaticale : index dans les formes de conjugaison (je…ils). */
 export type Personne = 0 | 1 | 2 | 3 | 4 | 5;
@@ -67,8 +69,6 @@ const POOL_PRONOMS = ['il', 'elle', 'ils', 'elles', 'nous', 'vous', 'je', 'tu'];
 const MODE_QCM: ModeOption[] = [MODE_QCM_CHECK];
 
 /* Majuscule initiale (le sujet ouvre la phrase de l'exercice d'accord). */
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
 /* Leçon 1 — pronom personnel sujet. */
 export function pronomSujetType(): ExerciseType {
 	return {
@@ -112,31 +112,62 @@ function distracteursAccord(verbId: string, correcte: string): string[] {
 	return out.slice(0, 3);
 }
 
-/* Leçon 2 — accord sujet-verbe (présent). La forme est lue depuis la base. */
-export function accordSujetVerbeType(): ExerciseType {
+/* Leçon 2 — accord sujet-verbe, CE2 (présent). La forme est lue depuis la base. */
+function exerciceAccordCe2(): Exercise {
+	const s = choice(SUJETS);
+	const verbId = choice(s.verbes);
+	const verbe = getVerb(verbId)!;
+	const correcte = verbe.forms.present[s.personne];
+	const choices = sample([correcte, ...distracteursAccord(verbId, correcte)], 4);
+	return {
+		type: 'qcm',
+		question: `${majusculeInitiale(s.texte)} (${verbe.infinitif}) → @`,
+		answer: correcte,
+		choices,
+		explication: `Avec « ${s.texte} », « ${verbe.infinitif} » s'écrit « ${correcte} ».`,
+		// Consigne d'action visible (#265) : l'énoncé « … (verbe) → @ » est muet sur la tâche.
+		consigne: 'Choisis la bonne forme du verbe.',
+		// Texte lu (#42) : énoncé symbolique ; on nomme la tâche sans dire la forme.
+		parle: `Conjugue le verbe ${verbe.infinitif} pour aller avec « ${s.texte} ».`,
+	};
+}
+
+/* Générateur d'une classe (paramètre du combinateur `calibrated`, #225). Le CE2 garde son
+   tirage d'origine, octet pour octet (critère 21 de #755) ; le CM1 tire une phrase où le
+   sujet est à trouver (data/francais/accord-sujet-cm1.ts). `session` : la série du CM1
+   tient ses proportions (au plus un « qui » sur cinq, critère 7) ; celle du CE2 rend
+   `null`, et l'appelant retombe sur des tirages indépendants, comme avant #755. */
+interface AccordConfig {
+	gen: () => Exercise;
+	session: (count: number) => Exercise[] | null;
+}
+
+function accordType(config: AccordConfig): ExerciseType {
 	return {
 		modes: MODE_QCM,
-		consigne: "Conjugue le verbe au présent pour l'accorder avec son sujet.", // #777, critère 4
-		generate(): Exercise {
-			const s = choice(SUJETS);
-			const verbId = choice(s.verbes);
-			const verbe = getVerb(verbId)!;
-			const correcte = verbe.forms.present[s.personne];
-			const choices = sample([correcte, ...distracteursAccord(verbId, correcte)], 4);
-			return {
-				type: 'qcm',
-				question: `${cap(s.texte)} (${verbe.infinitif}) → @`,
-				answer: correcte,
-				choices,
-				explication: `Avec « ${s.texte} », « ${verbe.infinitif} » s'écrit « ${correcte} ».`,
-				// Consigne d'action visible (#265) : l'énoncé « … (verbe) → @ » est muet sur la tâche.
-				consigne: 'Choisis la bonne forme du verbe.',
-				// Texte lu (#42) : énoncé symbolique ; on nomme la tâche sans dire la forme.
-				parle: `Conjugue le verbe ${verbe.infinitif} pour aller avec « ${s.texte} ».`,
-			};
-		},
+		generate: () => config.gen(),
+		generateSession: (count: number) => config.session(count),
 		check: (exercise, input) => checkAnswer(exercise, input),
 	};
+}
+
+/* Leçon 2 — accord sujet-verbe, calibrée CE2 + CM1 (#755). Même mode QCM aux deux
+   niveaux ; consigne de fiche par niveau (#777, critère 4) : au CM1, le temps varie
+   (présent, imparfait, futur) et le sujet est à trouver dans la phrase. */
+export function accordSujetVerbeType(): ExerciseType {
+	return avecConsigne(
+		calibrated<AccordConfig>(
+			{
+				ce2: { gen: exerciceAccordCe2, session: () => null },
+				cm1: { gen: exerciceAccordCm1, session: sessionAccordCm1 },
+			},
+			accordType,
+		),
+		consigneParNiveau({
+			ce2: "Conjugue le verbe au présent pour l'accorder avec son sujet.", // #777, critère 4
+			cm1: 'Trouve le sujet de chaque phrase, puis accorde le verbe avec lui.',
+		}),
+	);
 }
 
 /* ---------- Étayage de la notion (#490) ----------
@@ -171,6 +202,24 @@ const ETAYAGE_ACCORD_SUJET_VERBE = etayageRedige(
 	],
 );
 
+/* Au CM1 (#755), la TÂCHE change : le sujet n'est plus affiché, il faut le trouver dans
+   une phrase où d'autres noms font concurrence (complément du nom, nom placé avant,
+   « qui »). Le panneau nomme donc les quatre pièges de la banque : complément du nom,
+   nom placé avant la virgule, deux noms reliés par « et », « qui ». Ses exemples sont
+   pris HORS de la banque (fermée : une cinquantaine de phrases, qui reviennent). Il ne dit
+   pas « qui fait l'action » : la formule tombe à faux sur « les clés restent sur la
+   table ». Un mot cité est annoncé par « le mot » : les guillemets ne s'entendent pas. */
+const ETAYAGE_ACCORD_SUJET_VERBE_CM1 = etayageRedige(
+	'Trouver le sujet pour accorder le verbe',
+	"Le verbe s'accorde avec son sujet, même quand d'autres mots les séparent.",
+	[
+		"Trouve le nom qui commande : dans « les livres de mon frère », c'est le mot « livres », pas le mot « frère ».",
+		"Un nom placé avant la virgule n'est pas le sujet. Deux noms reliés par « et » forment un sujet au pluriel.",
+		'Si le verbe suit le mot « qui », regarde le nom placé juste avant : « qui » le remplace.',
+	],
+	'cm1',
+);
+
 export const GRAMMAIRE_SUJET_LESSONS: LessonInput[] = [
 	{
 		id: 'fr-gram-pronom-sujet',
@@ -184,6 +233,6 @@ export const GRAMMAIRE_SUJET_LESSONS: LessonInput[] = [
 		label: "L'accord du verbe avec le sujet",
 		motsCles: ["qui fait l'action", 'terminaison du verbe', 'conjuguer avec le sujet'],
 		exerciseType: accordSujetVerbeType(),
-		etayage: [ETAYAGE_ACCORD_SUJET_VERBE],
+		etayage: [ETAYAGE_ACCORD_SUJET_VERBE, ETAYAGE_ACCORD_SUJET_VERBE_CM1],
 	},
 ];

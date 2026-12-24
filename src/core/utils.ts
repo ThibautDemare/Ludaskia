@@ -164,6 +164,9 @@ export function enumererFr(items: string[]): string {
 	return `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`;
 }
 
+/** Première lettre en majuscule, le reste inchangé : « les enfants » → « Les enfants ». */
+export const majusculeInitiale = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 /* Normalisation d'une réponse TEXTE pour comparaison (conjugaison, orthographe…) :
    - trim des bords,
    - toute suite d'espaces internes réduite à une seule (une double espace entre

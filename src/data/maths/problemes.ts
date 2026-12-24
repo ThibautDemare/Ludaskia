@@ -24,7 +24,7 @@
    pour la réponse `number` (cf. decimaux.ts). Partage (quotient décimal → CM2) et
    « deux étapes » (hors « à une étape ») restent CE2-only.
    ============================================================ */
-import { choice, rnd, sample } from '../../core/utils';
+import { choice, majusculeInitiale, rnd, sample } from '../../core/utils';
 import { formatEuros } from '../../core/nombres';
 import type { Exercise, ExerciseType, GenerateOpts, ProblemeEtape } from '../../core/exercise';
 import type { SchoolLevel } from '../../core/catalog';
@@ -102,7 +102,6 @@ const ACHATS = [
 	{ s: 'jouet', p: 'jouets' },
 ];
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const il = (g: Genre): string => (g === 'f' ? 'elle' : 'il');
 const prenom = (): Prenom => choice(PRENOMS);
 // Deux prénoms distincts (pour les comparaisons).
@@ -182,7 +181,7 @@ function genTransformationEnt(): Exercise {
 		// 1A — recherche de l'état final (le plus facile). Perte : b ≤ a (jamais négatif).
 		const a = rnd(10, 90),
 			b = gain ? rnd(5, 80) : rnd(5, a);
-		return probleme(`${p.nom} a ${a} ${obj}. ${cap(il(p.genre))} en ${verbe} ${b}.`, [
+		return probleme(`${p.nom} a ${a} ${obj}. ${majusculeInitiale(il(p.genre))} en ${verbe} ${b}.`, [
 			{
 				question: `Combien ${p.nom} a-t-${il(p.genre)} ${deObjet(obj)} maintenant ?`,
 				answer: gain ? a + b : a - b,
@@ -269,7 +268,7 @@ function genPartage(): Exercise {
 	// 5B — groupement : recherche du nombre de groupes.
 	const ct = choice(CONTENANTS);
 	return probleme(
-		`${p.nom} a ${t} ${obj}. ${cap(il(p.genre))} les range par ${d} dans des ${ct.p}.`,
+		`${p.nom} a ${t} ${obj}. ${majusculeInitiale(il(p.genre))} les range par ${d} dans des ${ct.p}.`,
 		[
 			{
 				question: `Combien de ${ct.p} ${p.nom} remplit-${il(p.genre)} ?`,
@@ -478,7 +477,7 @@ function genTransformationDec(): Exercise {
 		const reste = prixCentimes(1, 15);
 		const avoir = prix + reste;
 		return probleme(
-			`${p.nom} a ${euros(avoir)} €. ${cap(il(p.genre))} achète un ${art.s} à ${euros(prix)} €.`,
+			`${p.nom} a ${euros(avoir)} €. ${majusculeInitiale(il(p.genre))} achète un ${art.s} à ${euros(prix)} €.`,
 			// « rester » est impersonnel → toujours « il » (jamais accordé au prénom).
 			[
 				{
@@ -618,7 +617,7 @@ function genDeuxEtapes(): Exercise {
 	const cout = n * m;
 	const billet = choice([10, 20, 50].filter((b) => b > cout)) ?? 50;
 	return probleme(
-		`${p.nom} achète ${n} ${art.p} à ${m} € chacun. ${cap(il(p.genre))} paie avec un billet de ${billet} €.`,
+		`${p.nom} achète ${n} ${art.p} à ${m} € chacun. ${majusculeInitiale(il(p.genre))} paie avec un billet de ${billet} €.`,
 		[
 			{
 				question: `Combien coûtent les ${n} ${art.p} ?`,

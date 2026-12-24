@@ -443,6 +443,18 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// -aux. Travaillé TÔT (compétence cœur du CM1), comme les accords réguliers au CE2.
 			// L'accord de TOUT le groupe (fr-accords-groupe-nominal) viendra plus tard (apex).
 			'fr-accords-cm1',
+			// Orthographe — les homophones grammaticaux, ouverts au CM1 tels qu'au CE2 (#755) :
+			// une REPRISE de début d'année, dans l'ordre du CE2. Après le bloc présent, parce
+			// que a / à, on / ont et son / sont se tranchent en remplaçant par avoir ou être, et
+			// après les accords CM1, qui ouvrent l'orthographe de l'année (compétence cœur).
+			'fr-homophones-a',
+			'fr-homophones-et',
+			'fr-homophones-on',
+			'fr-homophones-son',
+			'fr-homophones-ou',
+			// Grammaire — nom ou verbe (#755). Suppose le pluriel du nom (juste
+			// au-dessus) et les terminaisons du présent avec tu et ils (bloc présent).
+			'fr-gram-nom-ou-verbe',
 			// Futur
 			'fr-conj-etre-futur',
 			'fr-conj-avoir-futur',
@@ -457,6 +469,9 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'fr-conj-vouloir-futur',
 			'fr-conj-prendre-futur',
 			'fr-conj-naitre-futur',
+			// Grammaire — accord sujet-verbe CM1 (#755) : sujets éloignés du verbe, au présent
+			// et, une fois sur cinq, au futur → placé juste après le bloc futur.
+			'fr-gram-accord-sujet-verbe',
 			// Vocabulaire — les mots de sens proche CM1 (#244) : synonymie (relation plus
 			// fine que les contraires) → après les contraires, dans le fil du milieu d'année.
 			'fr-vocab-sens-proche-cm1',
@@ -484,6 +499,9 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// du mot plus exigeante. Familles avant affixes (reconnaître la famille d'abord).
 			'fr-vocab-familles-cm1',
 			'fr-vocab-affixes-cm1',
+			// Les mots à plusieurs sens (#755) : la polysémie AVANT les homonymes, qui en sont
+			// le cas limite (des sens sans lien entre eux sous une même écriture).
+			'fr-vocab-polysemie',
 			// Les homonymes (homographes) CM1 (#254) : clôt le fil vocabulaire (contraires →
 			// sens proche → familles → affixes → homonymes). Choisir le sens d'un mot selon le
 			// contexte suppose un lexique déjà étoffé → placé en fin de progression vocabulaire.
@@ -510,6 +528,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// on ne montre pas de temps non encore vu) plutôt qu'auprès des autres leçons
 			// de grammaire du début d'année.
 			'fr-gram-clic-verbe',
+			// Les adverbes (#755, `fr-gram-classes` au CM1) : une classe de mots invariable,
+			// à repérer et à distinguer de l'adjectif de même forme. En tête du fil des
+			// natures de mots, qui s'appuie sur les classes.
+			'fr-gram-classes',
 			// Natures de mots « clique sur le mot » (#437) : mêmes briques, cible = une classe
 			// grammaticale. Ordre pédagogique (dépendances internes) : le DÉTERMINANT d'abord
 			// (repère le plus concret du GN, s'appuie sur les classes de mots), puis la
@@ -542,6 +564,9 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// SUJET, mot qui ne veut rien dire tant qu'on ne sait pas le trouver). Avant
 			// l'accord du groupe nominal, qui en est le prolongement écrit.
 			'fr-gram-clic-adj',
+			// Orthographe — participe passé avec être, CM1 (#755) : il s'accorde avec le sujet
+			// comme l'attribut juste au-dessus, et suppose le passé composé (plus haut).
+			'fr-accords-participe-etre',
 			// Orthographe — accord de TOUT le groupe nominal (#243) : chaîne d'accord
 			// (déterminant + adjectif + nom), APEX de l'accord au CM1, signalé « plus
 			// difficile ». Placé tard : il suppose l'accord d'un mot isolé (fr-accords-cm1, plus haut).

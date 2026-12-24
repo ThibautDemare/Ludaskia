@@ -12,10 +12,12 @@
    types en items QCM { question, reponse, distracteurs, explication }.
    ============================================================ */
 import type { Exercise, ExerciseType, ModeOption } from '../../core/exercise';
-import { checkAnswer } from '../../core/exercise';
+import { avecConsigne, checkAnswer } from '../../core/exercise';
+import { calibrated, consigneParNiveau } from '../../core/level-combinators';
 import { choice, sample } from '../../core/utils';
 import { etayageRedige, MODE_QCM_CHECK } from '../_shared';
 import type { LessonInput } from '../_shared';
+import { exerciceAdverbeCm1 } from './adverbes-cm1';
 
 type Classe = 'nom' | 'verbe' | 'adjectif';
 type Article = 'le' | 'la' | 'les';
@@ -217,25 +219,48 @@ export const ITEMS_CLASSES: ItemClasseQcm[] = [
 
 const MODE_QCM: ModeOption[] = [MODE_QCM_CHECK];
 
-export function classesMotsType(): ExerciseType {
+/* Tirage CE2 : la banque d'étiquetage (classe, article, adverbe), inchangée par #755. */
+function exerciceClassesCe2(): Exercise {
+	const it = choice(ITEMS_CLASSES);
+	return {
+		type: 'qcm',
+		question: it.question,
+		answer: it.reponse,
+		choices: sample([it.reponse, ...it.distracteurs], 3),
+		explication: it.explication,
+		consigne: it.consigne, // visible si l'énoncé est télégraphique (#265) ; absente pour l'adverbe
+		parle: it.parle,
+	};
+}
+
+/* Générateur d'une classe (paramètre du combinateur `calibrated`, #225). Le CE2 garde son
+   tirage, octet pour octet (critère 21 de #755) ; le CM1 ne travaille que les adverbes
+   (data/francais/adverbes-cm1.ts) : repérage, nature d'un mot à double emploi,
+   invariabilité. */
+interface ClassesConfig {
+	gen: () => Exercise;
+}
+
+function classesTypeDe(config: ClassesConfig): ExerciseType {
 	return {
 		modes: MODE_QCM,
-		// #777, critère 4 : couvre les trois formes de question tirées (classe, article, adverbe).
-		consigne: "Indique la classe du mot, ou trouve l'article ou l'adverbe de la phrase.",
-		generate(): Exercise {
-			const it = choice(ITEMS_CLASSES);
-			return {
-				type: 'qcm',
-				question: it.question,
-				answer: it.reponse,
-				choices: sample([it.reponse, ...it.distracteurs], 3),
-				explication: it.explication,
-				consigne: it.consigne, // visible si l'énoncé est télégraphique (#265) ; absente pour l'adverbe
-				parle: it.parle,
-			};
-		},
+		generate: () => config.gen(),
 		check: (exercise, input) => checkAnswer(exercise, input),
 	};
+}
+
+export function classesMotsType(): ExerciseType {
+	return avecConsigne(
+		calibrated<ClassesConfig>(
+			{ ce2: { gen: exerciceClassesCe2 }, cm1: { gen: exerciceAdverbeCm1 } },
+			classesTypeDe,
+		),
+		// #777, critère 4 : chaque consigne couvre les trois formes de question de sa classe.
+		consigneParNiveau({
+			ce2: "Indique la classe du mot, ou trouve l'article ou l'adverbe de la phrase.",
+			cm1: "Trouve l'adverbe, la classe du mot ou le mot qui ne change jamais de forme.",
+		}),
+	);
 }
 
 /* ---------- Étayage de la notion (#490) ----------
@@ -257,12 +282,29 @@ const ETAYAGE_CLASSES = etayageRedige(
 	],
 );
 
+/* Au CM1 (#755), la leçon ne porte plus que sur les adverbes : les trouver dans une phrase,
+   les distinguer d'un adjectif de même forme (« fort », « bas »), et savoir qu'ils ne
+   changent jamais de forme. Le panneau suit ces trois gestes, sans citer la banque. */
+const ETAYAGE_ADVERBES_CM1 = etayageRedige(
+	'Reconnaître un adverbe',
+	"L'adverbe précise un verbe, un adjectif ou un autre adverbe, et il garde toujours la même forme.",
+	[
+		"Demande-toi si le mot dit comment, quand, où ou combien : c'est peut-être un adverbe.",
+		"S'il décrit un nom, c'est un adjectif, même s'il ressemble à un adverbe.",
+		"Mets la phrase au pluriel : l'adverbe, lui, ne prend pas de marque (elles attendent longtemps).",
+	],
+	'cm1',
+);
+
 export const CLASSES_LESSONS: LessonInput[] = [
 	{
 		id: 'fr-gram-classes',
-		label: 'Classes de mots, articles, adverbes',
-		motsCles: ['nom', 'verbe', 'adjectif', 'déterminant', 'le la les'],
+		// Libellé par niveau (#436) : au CM1, la leçon ne porte que sur les adverbes (#755).
+		// Le `label` de base reste vrai aux deux niveaux (contrat de `LessonDef.labelNiveau`).
+		label: 'Classes de mots et adverbes',
+		labelNiveau: { ce2: 'Classes de mots, articles, adverbes', cm1: 'Les adverbes' },
+		motsCles: ['nom', 'verbe', 'adjectif', 'déterminant', 'le la les', 'invariable'],
 		exerciseType: classesMotsType(),
-		etayage: [ETAYAGE_CLASSES],
+		etayage: [ETAYAGE_CLASSES, ETAYAGE_ADVERBES_CM1],
 	},
 ];

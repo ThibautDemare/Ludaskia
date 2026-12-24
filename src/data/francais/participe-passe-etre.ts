@@ -31,11 +31,13 @@
    La leçon est signalée « plus difficile » dans la navigation (catalogue).
    ============================================================ */
 import type { ChoiceView, Exercise, ExerciseType, ModeOption } from '../../core/exercise';
-import { checkAnswer } from '../../core/exercise';
+import { avecConsigne, checkAnswer } from '../../core/exercise';
+import { calibrated, consigneParNiveau } from '../../core/level-combinators';
 import { choice, sample } from '../../core/utils';
 import { etayageRedige, MODE_QCM_POINT } from '../_shared';
 import type { LessonInput } from '../_shared';
-import { surligner } from '../../core/surlignage';
+import { vueRadicalMarque } from '../../core/surlignage';
+import { exerciceParticipeCm1 } from './participe-passe-etre-cm1';
 
 /** Genre × nombre du participe. */
 export type Forme = 'ms' | 'fs' | 'mp' | 'fp';
@@ -166,18 +168,9 @@ const PATRONS: Patron[] = [
 /** Forme complète du participe pour un verbe et un genre/nombre. */
 export const forme = (v: VerbeEtre, f: Forme): string => v.base + v.terminaisons[f];
 
-/* Affichage riche d'une option (#200) : radical + terminaison SURLIGNÉE. `surligner`
-   échappe chaque morceau et garde de quoi redessiner la vue (#734) ; le libellé parlé
-   reste la forme nue (lecteur d'écran). */
-function vue(v: VerbeEtre, f: Forme): ChoiceView {
-	return {
-		html: surligner([
-			[v.base, false],
-			[v.terminaisons[f], true],
-		]),
-		label: forme(v, f),
-	};
-}
+/* Affichage riche d'une option (#200) : radical + terminaison SURLIGNÉE, libellé parlé =
+   la forme nue (lecteur d'écran). */
+const vue = (v: VerbeEtre, f: Forme): ChoiceView => vueRadicalMarque(v.base, v.terminaisons[f]);
 
 /* Explication affichée après la réponse, adaptée au patron (genre / nombre /
    les deux pour le féminin pluriel issu du masculin). */
@@ -225,13 +218,43 @@ function genItem(): Exercise {
 
 const MODE_QCM: ModeOption[] = [{ ...MODE_QCM_POINT, label: 'Je choisis la bonne forme' }];
 
-function participeType(): ExerciseType {
+/* Générateur d'une classe (paramètre du combinateur `calibrated`, #225) : le CE2 garde
+   sa transformation guidée, octet pour octet (critère 21 de #755) ; le CM1 tire une
+   phrase entière dont le sujet est à trouver (data/francais/participe-passe-etre-cm1.ts). */
+interface ParticipeConfig {
+	gen: () => Exercise;
+}
+
+function participeTypeDe(config: ParticipeConfig): ExerciseType {
 	return {
 		modes: MODE_QCM,
-		consigne: 'Accorde le participe passé avec le nouveau sujet.', // #777, critère 4
-		generate: genItem,
+		generate: () => config.gen(),
 		check: (ex, input) => checkAnswer(ex, input),
 	};
+}
+
+/* Verbes du CM1 : ceux du CE2 qui ne prennent jamais « avoir ». Écartés (lecture de
+   l'issue #755 du 24/12/2026) : monter, descendre, rentrer, entrer, à double auxiliaire ;
+   la banque CE2, elle, ne change pas. */
+const VERBES_DOUBLE_AUXILIAIRE = ['monter', 'descendre', 'rentrer', 'entrer'];
+export const VERBES_CM1: VerbeEtre[] = VERBES.filter(
+	(v) => !VERBES_DOUBLE_AUXILIAIRE.includes(v.infinitif),
+);
+
+function participeType(): ExerciseType {
+	return avecConsigne(
+		calibrated<ParticipeConfig>(
+			{
+				ce2: { gen: genItem },
+				cm1: { gen: () => exerciceParticipeCm1(VERBES_CM1) },
+			},
+			participeTypeDe,
+		),
+		consigneParNiveau({
+			ce2: 'Accorde le participe passé avec le nouveau sujet.', // #777, critère 4
+			cm1: 'Accorde le participe passé avec le sujet de la phrase.',
+		}),
+	);
 }
 
 export interface ParticipeLessonDef extends LessonInput {
@@ -255,6 +278,20 @@ const ETAYAGE_PARTICIPE_ETRE = etayageRedige(
 	],
 );
 
+/* Au CM1 (#755), le sujet n'est plus affiché en gras : il faut le trouver, souvent derrière
+   un complément du nom qui porte un autre genre ou un autre nombre. Le panneau le dit, avec
+   un exemple pris HORS de la banque. */
+const ETAYAGE_PARTICIPE_ETRE_CM1 = etayageRedige(
+	'Accorder le participe passé avec être',
+	"Avec « être », le participe passé s'accorde avec le sujet, comme un adjectif.",
+	[
+		'Trouve le sujet : demande-toi de qui ou de quoi parle la phrase.',
+		"Dans « les livres de mon frère », c'est « livres » qui compte, pas le mot qui le complète. Puis demande-toi : masculin ou féminin ? un seul ou plusieurs ?",
+		'Reporte la marque sur le participe : e pour le féminin, s pour le pluriel, les deux ensemble si besoin.',
+	],
+	'cm1',
+);
+
 export const PARTICIPE_LESSONS: ParticipeLessonDef[] = [
 	{
 		id: 'fr-accords-participe-etre',
@@ -262,6 +299,6 @@ export const PARTICIPE_LESSONS: ParticipeLessonDef[] = [
 		motsCles: ['accorder avec être', 'participe passé', 'il est parti, elle est partie'],
 		rubrique: 'Les accords',
 		exerciseType: participeType(),
-		etayage: [ETAYAGE_PARTICIPE_ETRE],
+		etayage: [ETAYAGE_PARTICIPE_ETRE, ETAYAGE_PARTICIPE_ETRE_CM1],
 	},
 ];

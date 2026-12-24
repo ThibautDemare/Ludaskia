@@ -24,8 +24,12 @@
 
    Autres approximations : le temps (critère 8) se lit au paradigme de la base `VERBS`
    si le verbe y est, sinon du lexique (présent) avec un imparfait dérivé de « nous » et
-   un futur dérivé de « je » (1er groupe) ou de l'infinitif ; un futur non dérivable est
-   reconnu à sa terminaison. Les collectifs (critère 22) sont une liste fermée.
+   un futur dérivé de « je » (1er groupe) ou de l'infinitif (table des futurs
+   irréguliers). Une forme absente de ce paradigme est hors présent/imparfait/futur ;
+   un verbe sans paradigme est signalé, faute de pouvoir trancher. Pas de détection par
+   la terminaison : « courent », « tirent », « préfèrent », « durent » sont des présents
+   qui finissent comme des passés simples, et « tira » (passé simple) finit comme un
+   futur. Les collectifs (critère 22) sont une liste fermée.
 
    LAISSÉ À LA RELECTURE (jugement de langue, non mécanisable honnêtement) :
    - critère 9 : « aucune mauvaise forme n'est juste pour une autre lecture plausible » ;
@@ -233,12 +237,26 @@ function tempsDe(forme: string, p: Paradigme): Temps | null {
 		if (p[t].some((c) => formes(c).includes(forme))) return t;
 	return null;
 }
-/** Temps de la forme attendue ; un futur hors paradigme dérivé est reconnu à sa finale. */
+/** Temps de la forme attendue, lu au paradigme du verbe. La finale ne sert qu'à défaut
+    de paradigme : un verbe connu dont la forme n'est pas dans ses trois temps n'est pas
+    « rattrapé » par elle (« tira », passé simple de tirer, finit comme un futur). */
 async function tempsAttendu(v: Vue): Promise<Temps | null> {
 	if (v.format === 'clicMot') return null;
 	const p = await paradigme(v);
-	const t = p ? tempsDe(v.reponse, p) : null;
-	return t ?? (RE_FUTUR.test(v.reponse) ? 'futur' : null);
+	if (p) return tempsDe(v.reponse.trim(), p);
+	return RE_FUTUR.test(v.reponse) ? 'futur' : null;
+}
+/** Critère 8 : la forme attendue n'est ni composée, ni hors du présent, de l'imparfait
+    ou du futur de SON verbe. Rend la faute, ou null. Un verbe sans paradigme est une
+    faute : rien ne permettrait de dire son temps. */
+async function horsTemps(v: Vue): Promise<string | null> {
+	if (v.format === 'clicMot') return null; // la réponse y est le sujet, pas le verbe
+	const rep = v.reponse.trim();
+	if (/\s/.test(rep)) return `${rep} : forme composée`;
+	if (!(await paradigme(v))) return `${rep} (${phraseBrute(v)}) : verbe introuvable`;
+	return (await tempsAttendu(v))
+		? null
+		: `${rep} (${phraseBrute(v)}) : hors présent/imparfait/futur`;
 }
 /** Oral approché : les finales muettes d'une forme verbale tombent. */
 const oral = (f: string): string => f.replace(/(ent|es|e|s|t|x|d)$/, '');
@@ -333,13 +351,8 @@ describe('#755 critère 8 : présent, imparfait ou futur, et le futur existe', (
 	it('la forme attendue est un présent, un imparfait ou un futur', async () => {
 		const fautes = new Set<string>();
 		for (const v of itemsCm1()) {
-			if (v.format === 'clicMot') continue; // la réponse y est le sujet, pas le verbe
-			const rep = v.reponse.trim();
-			if (/\s/.test(rep)) fautes.add(`${rep} : forme composée`);
-			else if (/(èrent|irent|urent|inrent|âmes|îmes|ûmes|âtes|îtes|ûtes)$/.test(rep))
-				fautes.add(`${rep} : passé simple`);
-			else if ((await paradigme(v)) && !(await tempsAttendu(v)))
-				fautes.add(`${rep} (${phraseBrute(v)}) : hors présent/imparfait/futur`);
+			const f = await horsTemps(v);
+			if (f) fautes.add(f);
 		}
 		expect([...fautes]).toEqual([]);
 	});
@@ -492,6 +505,29 @@ describe('#755 accord — témoins des détecteurs', () => {
 		expect(tempsDe('élèveront', elever)).toBe('futur');
 		expect(await tempsAttendu(fab('Ils @ (jouer) demain.', 'joueront'))).toBe('futur');
 		expect(await tempsAttendu(ok)).toBe('present');
+	});
+	it('critère 8 : le temps se juge au paradigme du verbe, pas à la terminaison', async () => {
+		const item = (brut: string, rep: string): Vue => fab(brut, rep, { format: 'text' });
+		// Présents qui finissent comme des passés simples : ne pas signaler.
+		expect(
+			await horsTemps(item('Les enfants du quartier @ (courir) dans le parc.', 'courent')),
+		).toBeNull();
+		expect(
+			await horsTemps(item('Les pêcheurs du port @ (tirer) les filets.', 'tirent')),
+		).toBeNull();
+		expect(await horsTemps(item('Les amis de Léa @ (courir) demain.', 'courront'))).toBeNull();
+		expect(await horsTemps(item('Les amis de Léa @ (courir) vite.', 'couraient'))).toBeNull();
+		// Vrais passés simples, dont un qui finit comme un futur : signaler.
+		expect(
+			await horsTemps(item('Les enfants du quartier @ (courir) dans le parc.', 'coururent')),
+		).toMatch(/hors présent/);
+		expect(await horsTemps(item('Le pêcheur du port @ (tirer) le filet.', 'tira'))).toMatch(
+			/hors présent/,
+		);
+		expect(await horsTemps(item('Les enfants @ (jouer) dehors.', 'ont joué'))).toMatch(/composée/);
+		expect(await horsTemps(item('Les enfants @ (bliquer) dehors.', 'bliquent'))).toMatch(
+			/introuvable/,
+		);
 	});
 	it('oreille en QCM : un homophone parmi les formes proposées', () => {
 		const qcm = (rep: string, choix: string[]): Vue =>

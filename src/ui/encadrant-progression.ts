@@ -24,6 +24,7 @@
 import { enumererFr } from '../core/utils';
 import { labelLecon, LEVEL_LABEL, LEVEL_ORDER } from '../core/levels';
 import { epingleLecon, lireRevoirLecon } from '../core/revoir-cible';
+import { chargerLeconsExcluesFor } from '../core/lecons-exclues';
 import { icon } from './icon';
 import { listProfiles, activeProfile, type Profile } from '../core/profiles';
 import {
@@ -932,7 +933,11 @@ export function aRevoirHTML(recap: RecapProfil, consulte: Profile): SafeHtml {
 	const pinned = epingleesProfil(consulte, dicteeDisponible());
 	// Suggestions AUTO : leçons « faiblardes » (perf récente < 70 %) non déjà épinglées DANS LA
 	// CLASSE SUIVIE (max 3) — une épingle de la version CE2 n'épingle pas la version CM1 (#573).
-	const suggestions = recap.aRevoir.filter((n) => !n.epingle).slice(0, 3);
+	// Ni les leçons que l'adulte vient d'écarter (#821).
+	const exclues = chargerLeconsExcluesFor(consulte.uuid);
+	const suggestions = recap.aRevoir
+		.filter((n) => !n.epingle && !exclues.has(n.lessonId))
+		.slice(0, 3);
 	// Trace des retraits automatiques (#465) : une épingle ne disparaît pas sans explication,
 	// et se remet d'un clic (« Épingler » → l'entrée est alors conservée, cf. purgeRevoirSolides).
 	const retraits = retraitsAutoProfil(consulte, now);
@@ -976,6 +981,7 @@ export function aRevoirHTML(recap: RecapProfil, consulte: Profile): SafeHtml {
 			origine,
 			infobulle,
 			blocages: n.blocages,
+			meta: exclues.has(n.lessonId) ? 'non proposée' : undefined,
 		});
 	const blocClassePrecedente = joindre(
 		recap.classePrecedente.map((c) => classePrecedenteHTML(c, consulte, ligneClassePrecedente)),

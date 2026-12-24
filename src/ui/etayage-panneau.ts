@@ -39,6 +39,7 @@ import type { PosedSpec } from '../core/items';
 import { loadRevoir, revoirActives, toggleRevoirFor } from '../core/encadrant-stats';
 import { epingleLecon } from '../core/revoir-cible';
 import { labelLecon } from '../core/levels';
+import { chargerLeconsExclues } from '../core/lecons-exclues';
 import { niveauActifMatiere, niveauLecon } from '../core/niveau-actif';
 import { activeProfile, lectureConsigneAuto } from '../core/profiles';
 import { texteParle } from '../core/tts-text';
@@ -500,6 +501,7 @@ function prerequisHTML(d: EtayageDemande): SafeHtml {
 		d.niveau,
 		niveauActifMatiere(d.lesson.subject),
 		loadCartesBrutes(),
+		chargerLeconsExclues(),
 	);
 	if (!trouve) return VIDE;
 	const avant = trouve.lesson;

@@ -1900,12 +1900,6 @@ $frise-neutre: #7c8494;
 .enc-rev-flat {
 	margin-top: 0.2rem;
 }
-.enc-rev-flat .enc-rev-item,
-.enc-rev-etage-l .enc-rev-item {
-	padding: 0.45rem 0.6rem;
-	border: 1px solid var(--line);
-	border-radius: 10px;
-}
 /* Vue « Par palier » (#555) : la distribution sur l'escalier doit se lire SANS interaction
    — d'où des en-têtes d'étage NON repliables, là où la vue par catégorie garde ses
    <details> (le parent y consulte une catégorie à la fois). Chrome délibérément léger :
@@ -2258,6 +2252,17 @@ $frise-neutre: #7c8494;
 .enc-exclu-note {
 	font-size: 0.78rem;
 	color: var(--grey);
+}
+.enc-rev-list .enc-rev-item {
+	padding: 0.45rem 0.6rem;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+}
+/* Bouton d'une ligne du récap : compact (la liste peut être longue), cible de 44 px gardée. */
+.enc-rev-item > .enc-btn-sec {
+	margin-left: auto;
+	padding: 0.25rem 0.6rem;
+	font-size: 0.8rem;
 }
 .enc-exclu-choisir {
 	margin-top: 0.7rem;

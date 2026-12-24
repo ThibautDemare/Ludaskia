@@ -34,7 +34,7 @@ import { libelleAffiche } from '../core/libelle-affiche';
 import { grouperParRubrique } from '../core/rubriques';
 import { lessonCardHTML } from './render';
 import { rechercheHTML, brancherRecherche } from './recherche-lecon';
-import { startCategorySprint } from './sprint';
+import { startCategorySprint, sprintCategorieExclu } from './sprint';
 import { startBilan, categoryBilanCtx, renderFavoris } from './bilan';
 import { renderReprises } from './resume';
 import { printScope } from './session';
@@ -264,12 +264,15 @@ export function renderCategorie(el: HTMLElement, categoryId: string, titleEl: HT
 		}),
 	);
 
+	const sprintBouton = sprintCategorieExclu(categoryId)
+		? VIDE
+		: html`<button class="cat-action" data-act="sprint"><span class="cat-action-line">${icon('run')} Sprint 5 min</span><small>cette catégorie</small></button>`;
 	el.innerHTML = html`${entete}
     <div id="catReprises" class="reprises reprises-cat"></div>
     <div class="cat-actions">
       <button class="cat-action" data-act="express"><span class="cat-action-line">${icon('timer')} Bilan express</span><small>rapide · ~20 questions</small></button>
       <button class="cat-action" data-act="complet"><span class="cat-action-line">${icon('exam')} Bilan complet</span><small>toutes les questions</small></button>
-      <button class="cat-action" data-act="sprint"><span class="cat-action-line">${icon('run')} Sprint 5 min</span><small>cette catégorie</small></button>
+      ${sprintBouton}
       <button class="cat-action cat-action-secondary" data-act="custom"><span class="cat-action-line">${icon('faders')} Je choisis mes leçons</span><small>coche les leçons que tu veux</small></button>
       <button class="cat-action cat-action-secondary" data-act="print"><span class="cat-action-line">${icon('printer')} Imprimer les fiches</span><small>toute la catégorie</small></button>
     </div>
@@ -319,7 +322,7 @@ export function renderCategorie(el: HTMLElement, categoryId: string, titleEl: HT
 		};
 		startBilan(config, categoryBilanCtx('complet', categoryId, config));
 	});
-	el.querySelector('[data-act="sprint"]')!.addEventListener('click', () => {
+	el.querySelector('[data-act="sprint"]')?.addEventListener('click', () => {
 		startCategorySprint(categoryId);
 	});
 	el.querySelector('[data-act="print"]')!.addEventListener('click', () => {

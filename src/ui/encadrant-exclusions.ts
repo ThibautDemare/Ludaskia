@@ -29,6 +29,7 @@ import {
 	selecteurLeconHTML,
 	type ActionLigne,
 } from './selecteur-lecon';
+import { DELAI_ANNONCE } from './annonce';
 import { attribut, html, joindre, type SafeHtml, VIDE } from '../core/html';
 
 const ID_SELECTEUR = 'exclusions';
@@ -74,7 +75,7 @@ function estEpinglee(uuid: string, lessonId: string): boolean {
 	);
 }
 
-const NOTE_EPINGLEE = 'Épinglée : elle reste proposée dans « À revoir ensemble ».';
+const NOTE_EPINGLEE = "Épinglée : elle reste proposée sur l'accueil, dans « À revoir ».";
 
 function boutonHTML(lessonId: string, label: string, exclure: boolean): SafeHtml {
 	const texte = exclure ? NE_PLUS_PROPOSER : PROPOSER_A_NOUVEAU;
@@ -86,16 +87,21 @@ export function boutonExclureHTML(lessonId: string, label: string): SafeHtml {
 	return boutonHTML(lessonId, label, true);
 }
 
-/** Message du dernier geste (vide s'il n'y en a pas). Il reçoit le focus, par son bouton
-    « Annuler » ou lui-même : c'est ce qui l'annonce, la ligne d'origine ayant disparu. */
+/* « La leçon « X » » porte l'accord : le titre cité peut être masculin ou pluriel. */
+function texteRetour(r: Retour, consulte: Profile): string {
+	const lecon = `La leçon « ${nomLecon(r.lessonId, consulte)} »`;
+	if (!r.exclue) return `${lecon} peut de nouveau être proposée.`;
+	return estEpinglee(consulte.uuid, r.lessonId)
+		? `${lecon} est écartée. Comme elle est épinglée, elle reste proposée sur l'accueil, dans « À revoir ».`
+		: `${lecon} ne sera plus proposée.`;
+}
+
+/** Message du dernier geste (vide s'il n'y en a pas). Quand le focus y va (« Annuler », ou le
+    texte lui-même), c'est ce qui l'annonce ; quand il reste ailleurs, la région `status`,
+    créée vide puis remplie (`annoncer`), s'en charge. */
 export function retourExclusionHTML(consulte: Profile): SafeHtml {
 	if (!retour) return VIDE;
-	const { lessonId, exclue, annulable } = retour;
-	const nom = nomLecon(lessonId, consulte);
-	const texte = exclue
-		? `« ${nom} » ne sera plus proposée.`
-		: `« ${nom} » peut de nouveau être proposée.`;
-	const note = exclue && estEpinglee(consulte.uuid, lessonId) ? ` ${NOTE_EPINGLEE}` : '';
+	const { exclue, annulable } = retour;
 	const annuler = annulable
 		? html`<button type="button" class="enc-btn-sec" data-act="exclusion-annuler" aria-describedby="encExcluTexte">Annuler</button>`
 		: VIDE;
@@ -104,9 +110,10 @@ export function retourExclusionHTML(consulte: Profile): SafeHtml {
 			? html`<button type="button" class="enc-link" data-act="enc-tab" data-tab="reglages">Voir les leçons non proposées</button>`
 			: VIDE;
 	return html`<div class="enc-exclu-retour">
-      <p id="encExcluTexte" tabindex="-1">${texte}${note}</p>
+      <p id="encExcluTexte" tabindex="-1">${texteRetour(retour, consulte)}</p>
       ${annuler}${voir}
-    </div>`;
+    </div>
+    <p class="sr-only" id="encExcluStatus" role="status"></p>`;
 }
 
 function selecteurHTML(consulte: Profile, exclues: Set<string>): SafeHtml {
@@ -145,7 +152,7 @@ export function exclusionsHTML(consulte: Profile): SafeHtml {
 		: html`<p class="enc-hint">Toutes les leçons peuvent être proposées.</p>`;
 	return html`<div class="enc-block" id="encExcluBloc">
       <h3 class="enc-h3">Leçons non proposées</h3>
-      <p class="enc-hint">L'application ne propose plus ces leçons d'elle-même à ${consulte.name} (révision, sprint, prochaine leçon, défi du jour), et elles ne comptent plus pour le diplôme de la matière. Elles restent dans le catalogue, et une leçon que vous épinglez ou mettez au programme reste proposée. Rien n'est effacé.</p>
+      <p class="enc-hint">L'application ne propose plus d'elle-même ces leçons à ${consulte.name} (révision, sprint, prochaine leçon, défi du jour). Elles ne comptent plus pour le diplôme de la matière, mais restent dans le catalogue. Une leçon épinglée ou mise au programme reste proposée. Rien n'est effacé.</p>
       ${retourExclusionHTML(consulte)}
       ${liste}
       <button type="button" class="enc-btn-sec enc-exclu-choisir" data-act="exclusion-choisir" aria-expanded="${String(selecteurOuvert)}"${selecteurOuvert ? attribut('aria-controls', 'encExcluSel') : ''}>${selecteurOuvert ? 'Fermer le catalogue' : 'Choisir une leçon'}</button>
@@ -158,10 +165,45 @@ function focus(selecteur: string): void {
 	container()?.querySelector<HTMLElement>(selecteur)?.focus({ preventScroll: true });
 }
 
+/* Écrit, puis re-rend en gardant ouverts les replis du récap de révision (`data-pli`) :
+   refermer la catégorie où l'adulte est en train de trier l'obligerait à la rouvrir à
+   chaque leçon. */
 function appliquer(uuid: string, r: Retour): void {
+	const ouverts = [
+		...(container()?.querySelectorAll<HTMLElement>('details[data-pli][open]') ?? []),
+	].map((d) => d.dataset.pli);
 	exclureLeconFor(uuid, r.lessonId, r.exclue);
 	retour = r;
 	renderEspace();
+	container()
+		?.querySelectorAll<HTMLDetailsElement>('details[data-pli]')
+		.forEach((d) => {
+			if (ouverts.includes(d.dataset.pli)) d.open = true;
+		});
+}
+
+/* Annonce le message sans y porter le focus. */
+let annonceTimer: number | undefined;
+function annoncer(): void {
+	window.clearTimeout(annonceTimer);
+	annonceTimer = window.setTimeout(() => {
+		const status = document.getElementById('encExcluStatus');
+		const texte = document.getElementById('encExcluTexte');
+		if (status && texte) status.textContent = texte.textContent;
+	}, DELAI_ANNONCE);
+}
+
+/* « Annuler » depuis le Suivi : la ligne est revenue, on y ramène l'adulte. */
+function retourALaLigne(lessonId: string): boolean {
+	const bouton = container()?.querySelector<HTMLElement>(
+		`[data-act="exclure"][data-lesson="${CSS.escape(lessonId)}"]`,
+	);
+	if (!bouton) return false;
+	for (let d = bouton.closest('details'); d; d = d.parentElement?.closest('details') ?? null)
+		d.open = true;
+	bouton.focus();
+	annoncer();
+	return true;
 }
 
 export function exclusionsClick(act: string, el: HTMLElement): boolean {
@@ -184,16 +226,28 @@ export function exclusionsClick(act: string, el: HTMLElement): boolean {
 		case 'exclusion-annuler':
 			if (!uuid || !retour) return true;
 			appliquer(uuid, { lessonId: retour.lessonId, exclue: !retour.exclue, annulable: false });
-			focus('#encExcluTexte');
+			if (!retourALaLigne(retour.lessonId)) focus('#encExcluTexte');
 			return true;
 		case 'exclusion-selecteur': {
 			if (!uuid || !lessonId) return true;
 			const exclue = !chargerLeconsExcluesFor(uuid).has(lessonId);
+			// On reste dans l'arbre, sur la même ligne (elle existe une fois par classe), et AU
+			// MÊME ENDROIT de l'écran : le re-rendu remet à zéro le défilement du cadre, et la
+			// liste qui s'allonge au-dessus décale la page.
+			const corps = `#sel-corps-${ID_SELECTEUR}`;
+			const defilement = container()?.querySelector(corps)?.scrollTop ?? 0;
+			const haut = el.getBoundingClientRect().top;
 			appliquer(uuid, { lessonId, exclue, annulable: true });
-			// On reste dans l'arbre, sur la même ligne : elle existe une fois par classe.
-			focus(
+			const cadre = container()?.querySelector(corps);
+			if (cadre) cadre.scrollTop = defilement;
+			const bouton = container()?.querySelector<HTMLElement>(
 				`[data-act="exclusion-selecteur"][data-lesson="${CSS.escape(lessonId)}"][data-niveau="${CSS.escape(el.dataset.niveau ?? '')}"]`,
 			);
+			if (bouton) {
+				bouton.focus({ preventScroll: true });
+				window.scrollBy({ top: bouton.getBoundingClientRect().top - haut, behavior: 'instant' });
+			}
+			annoncer();
 			return true;
 		}
 	}

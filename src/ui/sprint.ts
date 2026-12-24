@@ -130,6 +130,19 @@ function poserFiltreSprint(filtre: SprintFilter, favoriId: string | null): void 
 }
 
 function lessonsForFilter(f: SprintFilter): LessonDef[] {
+	const eligibles = eligiblesDuFiltre(f);
+	// Leçons exclues par l'encadrant (#821) : même exception que le niveau pour un favori.
+	return f.type === 'lessons' ? eligibles : sansExclues(eligibles);
+}
+
+/* Le sprint d'une catégorie n'a-t-il plus rien à tirer PARCE QUE tout y est exclu (#821) ?
+   Son bouton ne doit alors pas s'afficher : le lancement retomberait sur l'accueil. */
+export function sprintCategorieExclu(categoryId: string): boolean {
+	const eligibles = eligiblesDuFiltre({ type: 'category', id: categoryId });
+	return eligibles.length > 0 && sansExclues(eligibles).length === 0;
+}
+
+function eligiblesDuFiltre(f: SprintFilter): LessonDef[] {
 	const base =
 		f.type === 'subject'
 			? getLessonsBySubject(f.id)
@@ -152,9 +165,7 @@ function lessonsForFilter(f: SprintFilter): LessonDef[] {
 	// #392…) ne se jouent pas « une réponse à la fois » : `estEligibleSprintHorsNiveau` les
 	// écarte, avec les leçons explicitement exclues. Le prédicat vit dans le
 	// catalogue depuis #630, pour que le gate du texte parlé interroge le même pool.
-	const eligibles = auNiveau.filter(estEligibleSprintHorsNiveau);
-	// Leçons exclues par l'encadrant (#821) : même exception que le niveau pour un favori.
-	return f.type === 'lessons' ? eligibles : sansExclues(eligibles);
+	return auNiveau.filter(estEligibleSprintHorsNiveau);
 }
 
 function filterLabel(f: SprintFilter): string {

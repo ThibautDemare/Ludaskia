@@ -913,3 +913,36 @@ describe('#467 — un « passé » est une entrée comme les autres (rétention,
 		expect(periodeParDefaut(liste, NOW)).toBe('jour');
 	});
 });
+
+/* ============================================================
+   #754 — Un énoncé CONSTANT posé sur des figures différentes. « Combien d'axes de
+   symétrie a cette figure ? » se lit pareil pour un carré (4 axes) et pour un triangle
+   isocèle (1 axe) : seule la figure change, et elle n'est pas dans l'entrée. Si l'enfant
+   répond « 2 » aux deux, ce sont deux erreurs distinctes pour le parent ; les fusionner
+   en « vu 2 fois » sous une seule réponse attendue lui montrerait une correction fausse
+   pour l'une d'elles. La même réponse attendue, en revanche, reste une seule ligne.
+   ============================================================ */
+describe('#754 — regroupement : la réponse attendue distingue deux erreurs au même énoncé', () => {
+	const AXES = 'Combien d’axes de symétrie a cette figure ?';
+	const axes = (over: Partial<ErreurEntry>) =>
+		err({ lessonId: 'geo-symetrie-axiale', question: AXES, donnee: '2', ...over });
+
+	it('même question, même réponse donnée, attendues « 4 » puis « 1 » : deux lignes, chacune avec SA réponse attendue', () => {
+		const liste: ErreurEntry[] = [axes({ ts: 20, attendue: '1' }), axes({ ts: 10, attendue: '4' })];
+		const g = grouperErreursParLecon(liste);
+		expect(g).toHaveLength(1);
+		expect(g[0].total).toBe(2);
+		expect(g[0].erreurs.map((e) => [e.attendue, e.donnee, e.occurrences, e.ts])).toEqual([
+			['1', '2', 1, 20], // le triangle isocèle, plus récent d'abord
+			['4', '2', 1, 10], // le carré
+		]);
+	});
+
+	it('même question, même réponse donnée, même attendue « 4 » : une seule ligne « vu 2 fois »', () => {
+		const liste: ErreurEntry[] = [axes({ ts: 10, attendue: '4' }), axes({ ts: 30, attendue: '4' })];
+		const g = grouperErreursParLecon(liste);
+		expect(g).toHaveLength(1);
+		expect(g[0].erreurs).toHaveLength(1);
+		expect(g[0].erreurs[0]).toMatchObject({ attendue: '4', donnee: '2', occurrences: 2, ts: 30 });
+	});
+});

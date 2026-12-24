@@ -121,6 +121,21 @@ forme conjuguée est **lue depuis `VERBS`/`getVerb`** (base de conjugaison, pré
 jamais codée en dur. Paires sujet+verbe curées (animaux limités aux verbes
 plausibles), distracteurs d'accord = autres formes réelles du présent.
 
+**CM1 (#755)** : l'accord sujet-verbe est rouvert sur sa propre banque,
+`francais/accord-sujet-cm1.ts` (52 phrases), branchée par `calibrated` (la génération
+CE2 est extraite telle quelle dans `exerciceAccordCe2`, même ordre d'aléa : empreinte CE2
+inchangée, critère 21). Le sujet n'est plus donné : il faut le **trouver**, souvent loin
+du verbe — nom suivi d'un complément du nom (« les enfants de la voisine »), deux noms
+coordonnés, complément en tête de phrase (« Dans les arbres, le merle »), sujet « qui »
+(au plus un item sur cinq, **tenu par série** dans `generateSession`). Temps : présent,
+imparfait, futur (environ un item sur cinq). Trois propositions au même temps : la bonne,
+l'autre nombre (accord avec le leurre) et un **homophone** d'une autre personne (« tu »,
+ou « nous » au futur pluriel : la forme juste a toujours un homophone parmi les choix).
+Verbes du présent dont le pluriel ne s'entend pas : 1er groupe régulier, plus voir,
+courir, rire, ouvrir, cueillir. QCM seul, comme au CE2 : ajouter un mode changerait la
+liste `modes`, qui fait partie de l'empreinte CE2. Pas de lecture de la phrase (`parle` =
+consigne + infinitif). Étayage CM1 propre (`niveau: 'cm1'`).
+
 #### `francais/classes-mots.ts` (#116)
 
 catégorie **Grammaire**, leçon **« Classes de
@@ -128,6 +143,32 @@ mots, articles, adverbes »** (`fr-gram-classes`). QCM d'étiquetage, 3 sous-typ
 (classe nom/verbe/adjectif ; article le/la/les ; repérer l'adverbe dans une phrase),
 sur une **banque interne étiquetée** (jamais les listes du parent). Un builder unifie
 les 3 types en items QCM. Relue par l'agent pédagogue.
+
+**CM1 (#755)** : au CM1, la leçon ne travaille **que les adverbes**
+(`francais/adverbes-cm1.ts`), d'où un `labelNiveau` (« Les adverbes » au CM1 ; le
+libellé CE2 reste « Classes de mots, articles, adverbes »). Trois tâches : repérer
+l'adverbe dans une phrase (63 phrases, adverbes en -ment et sans -ment, noms en -ment en
+leurre, **aucune négation** : « ne … jamais » ferait deux adverbes), dire la classe d'un
+mot de même forme qu'un adjectif selon la phrase (13 mots : fort, bas, haut, dur…, chacun
+en emploi adverbe et en emploi adjectif) et trouver « le mot qui ne change jamais de
+forme » (un adverbe parmi un nom, un adjectif et un verbe conjugué **variables**). Génération
+CE2 extraite dans `exerciceClassesCe2`, empreinte CE2 inchangée. Étayage CM1 propre.
+
+#### `francais/nom-ou-verbe.ts` (#755, CM1)
+
+catégorie **Grammaire**, leçon CM1 **« Nom ou verbe : -s ou -nt ? »**
+(`fr-gram-nom-ou-verbe`, programme l.262-263). Un mot de même forme comme nom et comme
+verbe au singulier (une élève / il élève) s'écrit avec la marque de sa **nature** : -s au
+nom pluriel, -s avec « tu », -nt avec un sujet pluriel, aucune marque une fois sur cinq
+environ (nom singulier, verbe avec il ou elle). 32 mots fournis par le
+`pedagogue-primaire`, vérifiés au lexique (nom ET verbe du 1er groupe de même singulier),
+environ 100 phrases ; la marque est **stockée** par cas (`MARQUE`), jamais déduite. Le mot
+qui précède le trou tranche toujours (déterminant ou pronom, jamais « leur », « de »,
+« sans »). **Deux modes** : saisie conseillée (le mot entier, indice entre parenthèses) et
+QCM des trois formes du mot, dans un ordre fixe, fins surlignées ; la correction dit
+« nom » ou « verbe ». `generateSession` tire les mots **par couples** (une fois nom, une
+fois verbe, mélangés) : critère 11, tenu par série. **Exclue du sprint** : les trois
+formes se prononcent pareil.
 
 #### `francais/grammaire-clic-mot*.ts` (#259, #437, #436, découpage #530)
 
@@ -647,6 +688,15 @@ terminaison** (`<span class="term">`), sujet en gras via `enonceTexte`, **option
 formes homophones). Leçon signalée **« plus dur »** (nouveau `LessonDef.repere`, badge ambre)
 et **exclue du sprint** (charge cognitive, notion vue en avance).
 
+**CM1 (#755)** : banque CM1 distincte, `francais/participe-passe-etre-cm1.ts` (50
+phrases), branchée par `calibrated`. La phrase est entière et le sujet n'est plus mis en
+évidence : il faut le trouver, souvent derrière un complément du nom (« Les filles de la
+classe sont @. »). Sujets au genre **lisible** (jamais de pronom, ni de nom épicène sans
+indice). Verbes : ceux qui ne prennent jamais « avoir » ; **écartés au CM1** les verbes à
+double auxiliaire (monter, descendre, rentrer, entrer, sortir, passer, retourner),
+devenir et mourir. Pièges : accord avec le complément du nom, forme amputée de sa dernière
+marque, infinitif pour les verbes en -er. Auxiliaire au présent seulement.
+
 #### `francais/accord-groupe-nominal.ts` (#243, CM1)
 
 catégorie **Orthographe**, rubrique « Les accords » — leçon **« Accorder tout le
@@ -678,6 +728,10 @@ homophones » — 5 leçons (a/à, et/est, on/ont, son/sont, ou/où), une par pa
 QCM. Données : 2 listes de phrases par paire (`phrasesA`/`phrasesB` → réponse
 implicite, pas de clé erronée possible), ~100 phrases/paire, relues par l'agent
 pédagogue (ambiguïté, niveau CE2, « où » de lieu uniquement).
+
+**CM1 (#755)** : les cinq leçons sont ouvertes au CM1 **telles quelles** (même banque, même
+libellé, `levels: ['ce2', 'cm1']` au catalogue) : le programme CM1 les remet au travail
+sans changer la tâche. Placées en reprise de début d'année, après les accords CM1.
 
 #### `francais/mbp.ts` (#111)
 
@@ -878,6 +932,23 @@ homophones à graphie différente (ver/verre/vert) sont différés hors #254
 sens-figure.ts) : jugement de sens, pas un automatisme à chronométrer. Placée en
 fin de fil vocabulaire CM1 dans l'ordre pédagogique (après
 `fr-vocab-affixes-cm1`).
+
+#### `francais/polysemie.ts` (#755, CM1)
+
+catégorie **Vocabulaire**, leçon CM1 **« Les mots à plusieurs sens »**
+(`fr-vocab-polysemie`, programme l.155-156). Jumelle des homonymes : une phrase citée
+« … », le mot en **gras**, et toutes ses définitions courtes (dix mots au plus, toutes de
+vrais sens). 22 mots, 50 sens, 100 phrases. Le mot n'apparaît qu'une fois dans sa phrase ;
+une définition ne reprend aucun mot plein de la phrase qui pointerait vers un autre sens.
+La consigne demande le **sens**, jamais l'emploi (qu'un QCM ne corrige pas). `parle` lit
+la phrase à plat (sans `**`) puis nomme le mot. `generateSession` tire des mots différents
+et en fait revenir un sur quatre dans un second sens. **Exclue du sprint** (jugement de
+sens, comme les homonymes). Placée juste **avant** les homonymes dans l'ordre CM1.
+
+**Écarté (#755)** : les mots de `fr-vocab-homonymes-cm1` (glace, carte, pièce, note,
+souris, feuille, bureau, règle…) ne sont pas repris, pour que les deux leçons CM1 ne se
+répondent pas item pour item ; « feuille », cité par l'issue, en sort donc. Si l'on veut le
+récupérer, c'est la leçon des homonymes qu'il faut alléger de ses mots polysémiques.
 
 ## Maths
 

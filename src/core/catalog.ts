@@ -27,11 +27,13 @@ import { CONJ_META_LESSONS } from '../data/francais/conjugaison-meta';
 import { VOCAB_LESSONS } from '../data/francais/vocabulaire';
 import { SENS_FIGURE_LESSONS } from '../data/francais/sens-figure';
 import { HOMONYMIE_LESSONS } from '../data/francais/homonymie';
+import { POLYSEMIE_LESSONS } from '../data/francais/polysemie';
 import { SENS_LESSONS } from '../data/francais/synonymes-contraires';
 import { FAMILLES_LESSONS } from '../data/francais/familles';
 import { CHAMPS_LESSONS } from '../data/francais/champs-lexicaux';
 import { GRAMMAIRE_SUJET_LESSONS } from '../data/francais/grammaire-sujet';
 import { CLASSES_LESSONS } from '../data/francais/classes-mots';
+import { NOM_OU_VERBE_LESSONS } from '../data/francais/nom-ou-verbe';
 import {
 	CLIC_MOT_LESSONS,
 	cibleContigue,
@@ -955,6 +957,8 @@ const ACCORD_CM1_LESSONS_DEFS: LessonDef[] = toLessonDefs(ACCORD_CM1_LESSONS, {
 const PARTICIPE_LESSONS_DEFS: LessonDef[] = toLessonDefs(PARTICIPE_LESSONS, {
 	subject: 'francais',
 	category: ORTHO_CATEGORY_ID,
+	// CE2 + CM1 (#755) : niveaux DÉRIVÉS de la fabrique calibrée (banque CM1 distincte).
+	levels: (d) => d.exerciseType.levels ?? ['ce2'],
 	rubrique: (d) => d.rubrique,
 	excludeFromSprint: true,
 	repere: 'plus-difficile',
@@ -976,10 +980,13 @@ const ACCORD_GN_LESSONS_DEFS: LessonDef[] = toLessonDefs(ACCORD_GN_LESSONS, {
 
 /* ---------- Catalogue des leçons « Orthographe » — homophones (#110) ----------
    5 paires (a/à, et/est, on/ont, son/sont, ou/où), une leçon par paire, QCM
-   2 options dans la catégorie Orthographe, rubrique « Les homophones ». */
+   2 options dans la catégorie Orthographe, rubrique « Les homophones ».
+   Ouvertes au CM1 TELLES QUELLES (#755, critère 16) : même banque, même libellé ; le
+   programme CM1 les remet au travail sans changer la tâche. */
 const HOMOPHONE_LESSONS_DEFS: LessonDef[] = toLessonDefs(HOMOPHONE_LESSONS, {
 	subject: 'francais',
 	category: ORTHO_CATEGORY_ID,
+	levels: ['ce2', 'cm1'],
 	rubrique: (d) => d.rubrique,
 });
 
@@ -1038,6 +1045,16 @@ const HOMONYMIE_LESSONS_DEFS: LessonDef[] = toLessonDefs(HOMONYMIE_LESSONS, {
 	excludeFromSprint: true,
 });
 
+/* ---------- Vocabulaire — les mots à plusieurs sens (#755, CM1) ----------
+   Jumelle des homonymes : une phrase, le mot en gras, ses définitions courtes (toutes de
+   vrais sens). CM1 seulement ; exclue du sprint pour la même raison (jugement de sens). */
+const POLYSEMIE_LESSONS_DEFS: LessonDef[] = toLessonDefs(POLYSEMIE_LESSONS, {
+	subject: 'francais',
+	category: 'fr-vocabulaire',
+	levels: ['cm1'],
+	excludeFromSprint: true,
+});
+
 /* ---------- Vocabulaire — familles de mots, préfixes, suffixes (#113, #244) ----------
    QCM de reconnaissance (3 options). Niveaux portés par la donnée (#244) : la leçon
    « familles, préfixes et suffixes » reste CE2 ; deux leçons CM1 séparent familles
@@ -1074,17 +1091,32 @@ const SENS_LESSONS_DEFS: LessonDef[] = toLessonDefs(SENS_LESSONS, {
 });
 
 /* ---------- Grammaire — pronom sujet & accord sujet-verbe (#115) ----------
-   2 leçons QCM ; les formes sont lues depuis la base de conjugaison. */
+   2 leçons QCM ; les formes sont lues depuis la base de conjugaison. L'accord sujet-verbe
+   est rouvert au CM1 (#755) sur sa propre banque : niveaux DÉRIVÉS de la fabrique. */
 const GRAMMAIRE_SUJET_LESSONS_DEFS: LessonDef[] = toLessonDefs(GRAMMAIRE_SUJET_LESSONS, {
 	subject: 'francais',
 	category: 'fr-grammaire',
+	levels: (d) => d.exerciseType.levels ?? ['ce2'],
 });
 
 /* ---------- Grammaire — classes de mots, articles, adverbes (#116) ----------
-   Leçon QCM d'étiquetage (banque interne étiquetée, hors listes du parent). */
+   Leçon QCM d'étiquetage (banque interne étiquetée, hors listes du parent). Rouverte au
+   CM1 (#755) sur les seuls adverbes : niveaux DÉRIVÉS de la fabrique calibrée. */
 const CLASSES_LESSONS_DEFS: LessonDef[] = toLessonDefs(CLASSES_LESSONS, {
 	subject: 'francais',
 	category: 'fr-grammaire',
+	levels: (d) => d.exerciseType.levels ?? ['ce2'],
+});
+
+/* ---------- Grammaire — nom ou verbe : -s ou -nt (#755, CM1) ----------
+   Deux modes (saisie conseillée, QCM des trois formes du mot). CM1 seulement. Exclue du
+   sprint : les trois formes se prononcent pareil, la tâche est un raisonnement sur la
+   nature du mot (comme le participe passé), pas un automatisme à chronométrer. */
+const NOM_OU_VERBE_LESSONS_DEFS: LessonDef[] = toLessonDefs(NOM_OU_VERBE_LESSONS, {
+	subject: 'francais',
+	category: 'fr-grammaire',
+	levels: ['cm1'],
+	excludeFromSprint: true,
 });
 
 /* ---------- Grammaire — « Clique sur le mot » (#259, #437, #436) ----------
@@ -1246,11 +1278,13 @@ const ALL_LESSONS: LessonDef[] = [
 	...VOCAB_LESSONS_DEFS,
 	...SENS_FIGURE_LESSONS_DEFS,
 	...HOMONYMIE_LESSONS_DEFS,
+	...POLYSEMIE_LESSONS_DEFS,
 	...SENS_LESSONS_DEFS,
 	...FAMILLES_LESSONS_DEFS,
 	...CHAMPS_LESSONS_DEFS,
 	...GRAMMAIRE_SUJET_LESSONS_DEFS,
 	...CLASSES_LESSONS_DEFS,
+	...NOM_OU_VERBE_LESSONS_DEFS,
 	...CLIC_MOT_LESSONS_DEFS,
 	...GN_NOMMER_LESSONS_DEFS,
 	...PHRASES_LESSONS_DEFS,

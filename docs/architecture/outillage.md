@@ -64,7 +64,9 @@ couleur d'accent).
 qu'imprime vraiment l'application sans imprimer. Trois PNG pleine page par leçon, en média
 `print`, produits par le chemin réel de l'impression (`printScope` → `beforeprint` →
 `buildPrintableDOM`) : `<id>-<niveau>-fiche`, `-bilan` (3 questions) et `-corrige` (mêmes
-questions que ce bilan, réponses révélées). Serveur Vite à lui sur un port isolé (≥ 4190),
+questions que ce bilan, réponses révélées). La fenêtre a la hauteur d'une page A4 imprimable
+(269 mm à 96 dpi) : une fenêtre basse déclencherait la règle « paysage » des figures
+(`max-height: 44vh`) et les rapetisserait (#754). Serveur Vite à lui sur un port isolé (≥ 4190),
 sortie dans un dossier temporaire du système (un dossier DANS le dépôt est refusé) ; code de
 sortie non nul pour un id inconnu à ce niveau ou une erreur de page. Outil de l'agent
 `relecteur-impression`, cité dans la checklist d'`integrateur-lecon`.

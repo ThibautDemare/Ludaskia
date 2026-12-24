@@ -46,6 +46,10 @@ const NIVEAUX = ['ce2', 'cm1'];
 const NB_QUESTIONS_BILAN = 3;
 /* 182 mm à 96 ppp (cf. `main`). */
 const LARGEUR_A4_IMPRIMABLE = Math.round((182 / 25.4) * 96);
+/* 269 mm à 96 ppp : hauteur imprimable d'une A4 (297 mm − 2 × 14 mm). Une fenêtre moins
+   haute que large déclenche la règle « paysage bas » de figures.scss (`max-height: 44vh`),
+   que le papier ne connaît pas : les figures sortaient alors réduites de moitié (#754). */
+const HAUTEUR_A4_IMPRIMABLE = Math.round((269 / 25.4) * 96);
 
 const USAGE = `Usage : node tools/impression/apercu.mjs <id-leçon> [<id-leçon>…] [--niveau ce2|cm1] [--sortie <dossier>] [--url <url>]`;
 
@@ -258,11 +262,12 @@ async function main() {
 	let code = 0;
 	try {
 		// Largeur = zone imprimable d'une A4 (210 mm − 2 × 14 mm, `@page` de print.scss) à
-		// 96 ppp : les lignes se coupent comme sur le papier. Hauteur minimale : la capture
-		// pleine page suit le document, sans blanc de fenêtre en dessous. La pagination, elle,
-		// n'est pas simulée (un seul long ruban par document).
+		// 96 ppp : les lignes se coupent comme sur le papier. Hauteur = celle d'une page, pour
+		// que la fenêtre soit en PORTRAIT comme la feuille (cf. HAUTEUR_A4_IMPRIMABLE). La
+		// capture pleine page suit le document ; la pagination, elle, n'est pas simulée (un
+		// seul long ruban par document).
 		const page = await navigateur.newPage({
-			viewport: { width: LARGEUR_A4_IMPRIMABLE, height: 200 },
+			viewport: { width: LARGEUR_A4_IMPRIMABLE, height: HAUTEUR_A4_IMPRIMABLE },
 			deviceScaleFactor: 2,
 		});
 		page.on('pageerror', (e) => erreursPage.push(e.message));

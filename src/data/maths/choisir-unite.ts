@@ -11,10 +11,12 @@
    La RÉPONSE est STOCKÉE avec l'objet (une banque par unité), jamais déduite à la volée.
    Les leurres : les autres unités de la même grandeur, moins celles que l'objet rend
    DÉFENDABLES (`exclus` : 1,5 L d'eau se dit aussi 150 cL, d'où cL écarté pour la
-   grande bouteille). Dans environ 40 % des items, un leurre vient d'une autre grandeur
-   (critère 15). Il y en a davantage quand la grandeur n'offre pas assez de leurres
-   (au CE2, le litre est la seule contenance : ses deux leurres sont forcément d'une
-   autre grandeur).
+   grande bouteille). Un leurre d'une autre grandeur n'est ajouté VOLONTAIREMENT que dans
+   une petite part des items (`partIntrus` : 0 % au CE2, 10 % au CM1, avis pédagogique de
+   relecture) : il vient surtout quand la grandeur n'offre pas assez de leurres (au CE2, le
+   litre est la seule contenance et g, kg les seules masses ; au CM1, le centimètre sans
+   millimètre, le litre, le millilitre, le centilitre, l'hectolitre). Le critère 15 est
+   tenu par ces items-là.
 
    Banques : avis du `pedagogue-primaire` du 24/12/2026, objets courants et sans
    ambiguïté. Écartés volontairement (critère 25 et avis) : arbre, stylo, enfant,
@@ -79,7 +81,7 @@ const UNITES: Record<Unite, { nom: string; grandeur: Grandeur; explication: stri
 	mL: {
 		nom: 'millilitre',
 		grandeur: 'contenance',
-		explication: "C'est une toute petite quantité de liquide : on compte en millilitres.",
+		explication: "C'est une très petite contenance : on compte en millilitres.",
 	},
 	cL: {
 		nom: 'centilitre',
@@ -95,7 +97,8 @@ const UNITES: Record<Unite, { nom: string; grandeur: Grandeur; explication: stri
 	hL: {
 		nom: 'hectolitre',
 		grandeur: 'contenance',
-		explication: "C'est une énorme quantité, des centaines de litres : on compte en hectolitres.",
+		explication:
+			"C'est une énorme quantité : on compte en hectolitres (1 hectolitre, c'est 100 litres).",
 	},
 };
 
@@ -170,11 +173,11 @@ const BANQUE_COMMUNE: Partial<Record<Unite, Objet[]>> = {
 		'la longueur du tunnel sous la Manche',
 		'la longueur du Tour de France',
 		'la longueur du tour de la Terre',
-		"la distance d'un voyage en avion de Paris à New York",
-		"la distance d'un long voyage en voiture pour partir en vacances",
+		'la distance parcourue en avion de Paris à New York',
+		"la distance d'un long trajet en voiture pour aller en vacances",
 	]),
 	g: liste([
-		"la masse d'une lettre",
+		"la masse d'une lettre dans son enveloppe",
 		"la masse d'un œuf",
 		"la masse d'une pomme",
 		"la masse d'une banane",
@@ -208,9 +211,12 @@ const BANQUE_COMMUNE: Partial<Record<Unite, Objet[]>> = {
 		"la masse d'un piano",
 		"la masse d'une moto",
 	]),
-	// Au CM1 : ni hL ni mL pour le tonneau et le chauffe-eau (2 hL se défendent), ni cL
+	// Au CM1 : pas de hL pour le tonneau et le chauffe-eau (2 hL se défendent), ni de cL
 	// pour la brique de lait et la grande bouteille (150 cL se défend). Au CE2, ces unités
 	// n'existent pas : l'exclusion n'y change rien.
+	// Rejet écrit (relecture des tests, décembre 2026) : le mL reste un leurre pour la
+	// brique de lait. Son étiquette porte « 1 L » ; 1 000 mL ne se dit pas, le millilitre
+	// n'y est pas défendable.
 	L: [
 		...liste([
 			"la contenance d'un seau",
@@ -226,7 +232,7 @@ const BANQUE_COMMUNE: Partial<Record<Unite, Objet[]>> = {
 			["la contenance d'un grand sac-poubelle", "la contenance d'une grande marmite de cantine"],
 			['hL'],
 		),
-		...liste(["la contenance d'un tonneau", "la contenance d'un chauffe-eau"], ['hL', 'mL']),
+		...liste(["la contenance d'un tonneau", "la contenance d'un chauffe-eau"], ['hL']),
 		...liste(
 			["la contenance d'une brique de lait", "la contenance d'une grande bouteille d'eau"],
 			['cL'],
@@ -244,7 +250,7 @@ const AJOUTS_CM1: Partial<Record<Unite, Objet[]>> = {
 		"la longueur d'un pou",
 		"la longueur d'une puce",
 		"la longueur d'un pépin de pomme",
-		"la largeur d'une lentille",
+		"la largeur d'une lentille verte",
 		"l'épaisseur d'une vitre",
 		"l'épaisseur d'une clé",
 		"l'épaisseur d'une règle en plastique",
@@ -283,7 +289,7 @@ const AJOUTS_CM1: Partial<Record<Unite, Objet[]>> = {
 		[
 			"la contenance d'une cuillère à café",
 			"la contenance d'une cuillère à soupe",
-			"la contenance d'une dose de sirop",
+			"la contenance d'une pipette de sirop",
 			"la contenance d'un flacon de gouttes pour le nez",
 			"la contenance d'un flacon de gouttes pour les yeux",
 			"la contenance d'un petit flacon de parfum",
@@ -323,6 +329,7 @@ interface Config {
 	unites: Unite[]; // unités de la classe (réponses ET leurres)
 	poids: Record<Grandeur, number>; // tirage de la grandeur, en %
 	nbChoix: number; // propositions affichées
+	partIntrus: number; // % d'items à leurre d'une autre grandeur ajouté sans y être forcé
 	banque: Partial<Record<Unite, Objet[]>>;
 }
 
@@ -330,6 +337,7 @@ const CONFIG_CE2: Config = {
 	unites: ['cm', 'm', 'km', 'g', 'kg', 'L'],
 	poids: { longueur: 45, masse: 40, contenance: 15 },
 	nbChoix: 3,
+	partIntrus: 0,
 	banque: BANQUE_COMMUNE,
 };
 
@@ -346,14 +354,11 @@ const CONFIG_CM1: Config = {
 	unites: UNITES_CM1,
 	poids: { longueur: 40, masse: 35, contenance: 25 },
 	nbChoix: 4,
+	partIntrus: 10,
 	banque: banqueCm1(),
 };
 
 const GRANDEURS: Grandeur[] = ['longueur', 'masse', 'contenance'];
-
-/** Part des items qui proposent un leurre d'une autre grandeur quand la grandeur en
- *  offre assez (critère 15). */
-const PART_INTRUS = 40;
 
 /* ---------- Tirage ---------- */
 
@@ -373,7 +378,7 @@ function unitesDe(config: Config, g: Grandeur): Unite[] {
 }
 
 /* Leurres : d'abord la même grandeur (moins la réponse et les unités défendables pour
-   l'objet), puis, s'il en manque ou dans `PART_INTRUS` % des cas, une autre grandeur. */
+   l'objet), puis, s'il en manque ou dans `partIntrus` % des cas, une autre grandeur. */
 function leurres(config: Config, reponse: Unite, objet: Objet): Unite[] {
 	const g = UNITES[reponse].grandeur;
 	const exclus = new Set<Unite>([reponse, ...(objet.exclus ?? [])]);
@@ -381,7 +386,7 @@ function leurres(config: Config, reponse: Unite, objet: Objet): Unite[] {
 	const autres = config.unites.filter((u) => UNITES[u].grandeur !== g);
 	const n = config.nbChoix - 1;
 	const nbMemes =
-		memes.length >= n && rnd(1, 100) > PART_INTRUS ? n : Math.min(memes.length, n - 1);
+		memes.length >= n && rnd(1, 100) > config.partIntrus ? n : Math.min(memes.length, n - 1);
 	return [...sample(memes, nbMemes), ...sample(autres, n - nbMemes)];
 }
 
@@ -412,7 +417,7 @@ function tirerDans(config: Config, g: Grandeur, vus: Set<string>): [Unite, Objet
 function choisirUniteType(config: Config): ExerciseType {
 	return {
 		modes: [MODE_QCM_POINT],
-		consigne: "Choisis l'unité qui convient pour mesurer.",
+		consigne: "Choisis l'unité qui convient.",
 		generate(): Exercise {
 			const [u, ob] = tirerDans(config, tirerGrandeur(config), new Set());
 			return exercice(config, u, ob);
@@ -448,7 +453,7 @@ export const CHOISIR_UNITE_LESSONS: LessonInput[] = [
 		etayage: [
 			etayageRedige(
 				"Choisir l'unité",
-				"Une unité ne mesure qu'une grandeur : la longueur, la masse ou la contenance. Ensuite, sa taille dépend de l'objet.",
+				"Chaque unité mesure une seule grandeur : la longueur, la masse ou la contenance. Ensuite, choisis une unité adaptée à la taille de l'objet.",
 				[
 					"Exemple : la longueur d'un crayon de couleur. Tu mesures une longueur : ce sera le centimètre, le mètre ou le kilomètre.",
 					"Un crayon est petit : il mesure bien moins qu'un mètre.",
@@ -458,7 +463,7 @@ export const CHOISIR_UNITE_LESSONS: LessonInput[] = [
 			),
 			etayageRedige(
 				"Choisir l'unité",
-				"Une unité ne mesure qu'une grandeur : la longueur, la masse ou la contenance. Ensuite, sa taille dépend de l'objet.",
+				"Chaque unité mesure une seule grandeur : la longueur, la masse ou la contenance. Ensuite, choisis une unité adaptée à la taille de l'objet.",
 				[
 					"Exemple : la masse d'un camion de pompiers. Tu mesures une masse : ce sera le milligramme, le gramme, le kilogramme ou la tonne.",
 					'Un camion de pompiers est très lourd : il pèse des milliers de kilogrammes.',

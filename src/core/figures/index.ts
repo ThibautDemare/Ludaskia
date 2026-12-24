@@ -106,7 +106,8 @@ import {
 /** Description d'une figure par données. Étendre l'union + le switch ci-dessous
     pour chaque nouvelle figure. */
 export type FigureSpec =
-	| { kind: 'horloge'; heures: number; minutes: number }
+	// `minutesMarquees` (#754, CM1) : graduations des minutes renforcées ; absent au CE2.
+	| { kind: 'horloge'; heures: number; minutes: number; minutesMarquees?: boolean }
 	// Options de codage (#754, CM1) : absentes au CE2, voir `PolygoneCoteOptions`.
 	| {
 			kind: 'polygoneCote';
@@ -115,6 +116,7 @@ export type FigureSpec =
 			marques?: number[];
 			anglesDroits?: number[];
 			desc?: string;
+			libelle?: string;
 	  }
 	| {
 			kind: 'quadrillage';
@@ -205,12 +207,13 @@ export function renderFigure(spec: FigureSpec): SafeHtml {
 function renderFigureSvg(spec: FigureSpec): string {
 	switch (spec.kind) {
 		case 'horloge':
-			return renderHorloge(spec.heures, spec.minutes);
+			return renderHorloge(spec.heures, spec.minutes, { minutesMarquees: spec.minutesMarquees });
 		case 'polygoneCote':
 			return renderPolygoneCote(spec.points, spec.labels, {
 				marques: spec.marques,
 				anglesDroits: spec.anglesDroits,
 				desc: spec.desc,
+				libelle: spec.libelle,
 			});
 		case 'quadrillage':
 			return renderQuadrillage(spec.cols, spec.rows, spec.cells, spec.mode);

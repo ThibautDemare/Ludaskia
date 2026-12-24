@@ -170,8 +170,10 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
     **réutilisés d'une famille à l'autre** : `SHAPE_FILL` (remplissage des figures
     pleines) et `ANGLE_MARK` (trait de codage d'un angle droit, partagé par
     `angles.ts` et le codage de `polygones.ts`, #326).
-  - **`horloge.ts`** — **`renderHorloge(h, m)`** (cadran, graduations, chiffres,
-    deux aiguilles distinctes — la petite/heures **proportionnelle aux minutes**).
+  - **`horloge.ts`** — **`renderHorloge(h, m, opts?)`** (cadran, graduations, chiffres,
+    deux aiguilles distinctes — la petite/heures **proportionnelle aux minutes**) ;
+    `opts.minutesMarquees` renforce les traits de minute (lecture à la minute près, CM1
+    #754), absent au CE2.
   - **`polygones.ts`** — figures planes cotées, quadrillage, reconnaissance/codage
     et cercle ; **c'est le socle réutilisable** des figures de « Grandeurs et
     mesures » / « Géométrie ». **`renderPolygoneCote(points, labels)`** (#99 —

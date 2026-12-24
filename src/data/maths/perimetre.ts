@@ -26,7 +26,7 @@
    Le CM1 pose cinq familles, toutes en longueurs ENTIÈRES et en cm seulement (critère 7),
    sans quadrillage ni formule nommée (critères 20, 21) :
    - 25 % le côté manquant d'un polygone de 4 ou 5 côtés, les autres cotés, le côté
-     cherché marqué « ? » (problème inverse, critère 5) ;
+     cherché marqué d'un point d'interrogation (problème inverse, critère 5) ;
    - 25 % la largeur d'un rectangle dont on donne le périmètre et la longueur (critère 5),
      sans figure : c'est le raisonnement sur les deux longueurs et les deux largeurs qui
      est en jeu ;
@@ -34,10 +34,15 @@
      angles droits codés et dits (critère 6) ;
    - 15 % une figure à côtés égaux codés par de petits traits, dont des côtés non cotés
      (critère 6) ;
-   - 10 % la même figure codée, périmètre donné, un côté égal marqué « ? » à trouver.
+   - 10 % la même figure codée, périmètre donné, un côté égal marqué d'un point
+     d'interrogation à trouver.
      L'avis proposait ici « le côté d'un carré ou d'un triangle équilatéral dont on donne
-     le périmètre » ; il n'est pas retenu : sans aucune cote numérique sur la figure, la
-     longueur du côté ne se lit plus à l'échelle du dessin, que le critère 21 impose.
+     le périmètre ». Il n'est pas retenu : sans figure, le test du critère 5
+     (tests/cm1-754-perimetre.test.ts) n'admet qu'un rectangle dont la longueur est dans
+     l'énoncé ; avec une figure sans aucune cote numérique, la longueur du côté ne se lit
+     plus à l'échelle du dessin, que le critère 21 impose.
+   La figure CM1 porte une description accessible complète (`libelle`) : mesures dans
+   l'ordre du tour, côté inconnu, côtés sans mesure, petits traits et angles droits.
    Toute figure est DESSINÉE À L'ÉCHELLE (sommets construits depuis les longueurs, côtés
    obliques tirés de triplets pythagoriciens ou de deux triangles), pour qu'aucune cote ne
    contredise le dessin (critère 21).
@@ -256,9 +261,46 @@ function polygoneEntier(): { points: Pt[]; cotes: number[] } {
 	}
 }
 
-const DESC_INCONNU = 'Figure cotée : le côté marqué « ? » est à trouver.';
+const DESC_INCONNU = "Figure cotée : le côté marqué d'un point d'interrogation est à trouver.";
 const DESC_A_DEDUIRE = 'Figure cotée : certains côtés ne portent pas leur mesure.';
-const QUESTION_EGAUX = 'Les côtés marqués de la même façon ont la même longueur.';
+const QUESTION_EGAUX = 'Les côtés qui portent les mêmes petits traits ont la même longueur.';
+const QUESTION_COTE_INCONNU = "Combien mesure le côté marqué d'un point d'interrogation ? @ cm";
+
+const ORDINAUX = ['premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième'];
+
+function ordinal(i: number): string {
+	return ORDINAUX[i] ?? `${i + 1}e`;
+}
+
+/** « le premier et le troisième », « le premier, le deuxième et le quatrième » ;
+ *  avec `article = 'au'` : « au premier, au deuxième et au quatrième ». */
+function enumerer(indices: number[], article: 'le' | 'au' = 'le'): string {
+	const mots = indices.map((i) => `${article} ${ordinal(i)}`);
+	return mots.length < 2 ? (mots[0] ?? '') : `${mots.slice(0, -1).join(', ')} et ${mots.at(-1)}`;
+}
+
+/** Nom accessible d'une figure CM1 (#754, relecture accessibilité B1) : ce que l'enfant
+ *  voyant lit sur le dessin, rien de plus. Les mesures dans l'ordre du tour, le côté
+ *  inconnu (« côté inconnu », jamais « ? », que le lecteur d'écran tait ou lit mal), les
+ *  côtés sans mesure, les côtés qui portent les mêmes petits traits et les angles droits. */
+export function libelleFigureCm1(f: FigureCm1): string {
+	const n = f.labels.length;
+	const cotes = f.labels.map((l) =>
+		l === '?' ? 'côté inconnu' : l === '' ? 'côté sans mesure' : `${l} cm`,
+	);
+	const phrases = [`Figure à ${n} côtés. En faisant le tour : ${cotes.join(', ')}.`];
+	const familles = [...new Set((f.marques ?? []).filter((t) => t > 0))].sort();
+	for (const t of familles) {
+		const idx = (f.marques ?? []).flatMap((m, i) => (m === t ? [i] : []));
+		const traits = t === 1 ? 'un petit trait' : `${t} petits traits`;
+		phrases.push(`${enumerer(idx)} côté portent ${traits}, ils ont la même longueur.`);
+	}
+	const droits = f.anglesDroits ?? [];
+	if (droits.length >= n) phrases.push('Tous les angles sont droits.');
+	else if (droits.length === 1) phrases.push(`Angle droit au ${ordinal(droits[0])} sommet.`);
+	else if (droits.length > 1) phrases.push(`Angles droits ${enumerer(droits, 'au')} sommet.`);
+	return phrases.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+}
 
 function figureCm1(f: FigureCm1, desc: string) {
 	return renderFigure({
@@ -268,6 +310,7 @@ function figureCm1(f: FigureCm1, desc: string) {
 		...(f.marques ? { marques: f.marques } : {}),
 		...(f.anglesDroits ? { anglesDroits: f.anglesDroits } : {}),
 		desc,
+		libelle: libelleFigureCm1(f),
 	});
 }
 
@@ -278,7 +321,7 @@ function coteManquant(): Exercise {
 	const labels = cotes.map((c, i) => (i === k ? '?' : String(c)));
 	return {
 		type: 'text',
-		question: `Le périmètre de cette figure est ${somme(cotes)} cm. Combien mesure le côté marqué « ? » ? @ cm`,
+		question: `Le périmètre est de ${somme(cotes)} cm. ${QUESTION_COTE_INCONNU}`,
 		answer: String(cotes[k]),
 		figure: figureCm1({ points, labels }, DESC_INCONNU),
 	};
@@ -292,7 +335,7 @@ function largeurRectangle(): Exercise {
 		if (2 * (L + l) > 150) continue;
 		return {
 			type: 'text',
-			question: `Un rectangle a un périmètre de ${2 * (L + l)} cm. Sa longueur est ${L} cm. Quelle est sa largeur ? @ cm`,
+			question: `Un rectangle a un périmètre de ${2 * (L + l)} cm. Sa longueur mesure ${L} cm. Quelle est sa largeur ? @ cm`,
 			answer: String(l),
 		};
 	}
@@ -513,7 +556,7 @@ function cotesEgauxInverse(): Exercise {
 		});
 		return {
 			type: 'text',
-			question: `${QUESTION_EGAUX} Le périmètre de cette figure est ${perim} cm. Combien mesure le côté marqué « ? » ? @ cm`,
+			question: `${QUESTION_EGAUX} Le périmètre est de ${perim} cm. ${QUESTION_COTE_INCONNU}`,
 			answer: String(f.longueurs[f.inconnu]),
 			figure: figureCm1(
 				{ points: f.points, labels, marques: f.marques, anglesDroits: f.anglesDroits },
@@ -616,7 +659,7 @@ export const PERIMETRE_LESSONS: LessonInput[] = [
 		label: 'Je calcule avec le périmètre',
 		labelNiveau: {
 			ce2: 'Je calcule le périmètre',
-			cm1: 'Je calcule un périmètre ou un côté',
+			cm1: 'Je calcule un périmètre ou une longueur',
 		},
 		motsCles: ['calculer', "tour d'une figure", 'addition des côtés', 'côté manquant'],
 		exerciseType: calibrated<'ce2' | 'cm1'>({ ce2: 'ce2', cm1: 'cm1' }, (niveau) =>
@@ -644,13 +687,16 @@ export const PERIMETRE_LESSONS: LessonInput[] = [
 			),
 			// CM1 (#754) : la tâche nouvelle est le problème inverse (périmètre donné, un côté
 			// à trouver), que l'entrée CE2 ne montre pas. L'exemple est posé dès le premier pas.
+			// Trois étapes au plus (gate de tests/etayage-redige.test.ts) : le rectangle y prend
+			// la troisième, et l'aide sur les côtés sans mesure (côtés égaux codés, figure en L)
+			// passe dans la règle.
 			etayageRedige(
 				'Le périmètre et le côté qui manque',
-				"Le périmètre, c'est la somme de tous les côtés : quand on le connaît, on retrouve le côté qui manque.",
+				"Le périmètre, c'est la somme de tous les côtés : quand on le connaît, on retrouve le côté qui manque. Un côté sans mesure se retrouve grâce aux côtés marqués pareil ou, avec des angles droits, aux petits côtés d'en face : mis bout à bout, ils sont aussi longs que le grand.",
 				[
-					'Exemple : le périmètre vaut 20 cm, et les autres côtés mesurent 6 cm, 5 cm et 4 cm.',
-					'Additionne les côtés connus : 6 + 5 + 4 = 15 cm.',
-					"Le côté qui manque, c'est ce qu'il reste : 20 - 15 = 5 cm.",
+					'Exemple : une figure a 4 côtés et un périmètre de 20 cm. Trois côtés mesurent 6 cm, 5 cm et 4 cm.',
+					"Additionne les côtés connus : 6 + 5 + 4 = 15 cm. Le côté qui manque, c'est ce qu'il reste : 20 - 15 = 5 cm.",
+					'Pour un rectangle : enlève les deux longueurs du périmètre. Il reste les deux largeurs : partage en deux.',
 				],
 				'cm1',
 			),

@@ -32,20 +32,39 @@ const POLY_PAD = 32; // marge pour loger les cotes hors du contour
     - `marques[i]` : nombre de petits traits d'égalité (1 ou 2) sur le côté `i`, 0 = aucun ;
       les côtés qui portent le même nombre de traits sont égaux PAR CONSTRUCTION ;
     - `anglesDroits` : index des sommets qui portent un carré d'angle droit ;
-    - `desc` : description accessible propre à l'item (« le côté marqué ? est à trouver »).
-    Dès que l'une de ces options est donnée, les cotes se placent aussi du côté EXTÉRIEUR
-    calculé par le sens de parcours du polygone (aire signée), et non plus à l'opposé du
-    centre des sommets : sur une figure en L, cette dernière règle pose une cote DANS la
-    figure dès que l'encoche dépasse la moitié de la hauteur. Un côté qui porte des traits
-    d'égalité éloigne aussi sa cote (20 au lieu de 15) pour ne pas la coller aux traits. */
+    - `desc` : description accessible propre à l'item (« le côté marqué ? est à trouver ») ;
+    - `libelle` : nom accessible (`aria-label`) propre à l'item, quand la figure porte une
+      information que le nom générique tairait (mesures, côté inconnu, codage).
+    Dès que l'une de ces options est donnée, le placement des cotes change (voir
+    `placerCotes`) : côté EXTÉRIEUR calculé par le sens de parcours, distance qui tient
+    compte de l'encombrement du texte et des traits d'égalité, cotes voisines écartées. */
 export interface PolygoneCoteOptions {
 	marques?: number[];
 	anglesDroits?: number[];
 	desc?: string;
+	libelle?: string;
 }
 
 const COTE_DECALAGE = 15; // distance de la cote au milieu du côté (viewBox 200)
 const COTE_DECALAGE_MARQUE = 20; // idem quand le côté porte des traits d'égalité
+const COTE_FONTE = 13; // taille de police des cotes
+/* Rendu enrichi : distances au trait où une cote se lit encore comme celle de SON côté
+   (les deux distances habituelles et leurs voisines), plafond pour un côté oblique marqué,
+   glissement admis le long du côté. Au-delà, la cote « flotte » et se lit mal. */
+const COTE_DECALAGES = [10, 12, 15, 18, 20];
+const COTE_DECALAGE_MAX = 21;
+const COTE_GLISSE_MAX = 2;
+const COTE_JOUR = 3; // jour minimal entre le bord du texte et le trait, ou le bout des tirets
+/* Demi-longueur des traits d'égalité d'une figure cotée (rendu enrichi) : plus courte que
+   sur les figures planes (MARQUE_LEN) pour laisser la cote d'un côté oblique à sa place
+   habituelle sans la coller aux traits (aperçu imprimé, #754). */
+const MARQUE_LEN_COTE = 7;
+
+/** Demi-encombrement approché du texte d'une cote (chiffres en gras à 13 px : ~0,6 em de
+    chasse par chiffre, hauteur de chiffre ~0,72 em, plus une petite réserve). */
+function demiBoite(lab: string): [number, number] {
+	return [0.3 * COTE_FONTE * lab.length + 1, 5.5];
+}
 
 export function renderPolygoneCote(
 	points: Array<[number, number]>,
@@ -53,7 +72,10 @@ export function renderPolygoneCote(
 	opts: PolygoneCoteOptions = {},
 ): string {
 	const enrichi =
-		opts.marques !== undefined || opts.anglesDroits !== undefined || opts.desc !== undefined;
+		opts.marques !== undefined ||
+		opts.anglesDroits !== undefined ||
+		opts.desc !== undefined ||
+		opts.libelle !== undefined;
 	const xs = points.map((p) => p[0]);
 	const ys = points.map((p) => p[1]);
 	const minX = Math.min(...xs);
@@ -71,14 +93,15 @@ export function renderPolygoneCote(
 		r2(offY + (maxY - y) * scale),
 	];
 	const tp = points.map(T);
-	const cx = tp.reduce((s, p) => s + p[0], 0) / tp.length;
-	const cy = tp.reduce((s, p) => s + p[1], 0) / tp.length;
+	const n = tp.length;
+	const cx = tp.reduce((s, p) => s + p[0], 0) / n;
+	const cy = tp.reduce((s, p) => s + p[1], 0) / n;
 	// Aire signée du polygone dans le repère SVG (y vers le bas) : son signe dit de quel
 	// côté de chaque arête se trouve l'extérieur. Lue seulement en rendu enrichi.
 	let aireSignee = 0;
-	for (let i = 0; i < tp.length; i++) {
+	for (let i = 0; i < n; i++) {
 		const [x1, y1] = tp[i];
-		const [x2, y2] = tp[(i + 1) % tp.length];
+		const [x2, y2] = tp[(i + 1) % n];
 		aireSignee += x1 * y2 - x2 * y1;
 	}
 
@@ -90,11 +113,11 @@ export function renderPolygoneCote(
 			'stroke-linejoin': 'round',
 		}),
 	];
-	for (let i = 0; i < tp.length; i++) {
-		const lab = labels[i];
-		if (!lab) continue; // côté non coté
-		const a = tp[i];
-		const b = tp[(i + 1) % tp.length];
+	// Géométrie de chaque côté : milieu, normale vers l'EXTÉRIEUR (par le sens de parcours en
+	// rendu enrichi, sinon à l'opposé du centre des sommets : rendu historique, gelé au CE2)
+	// et tangente (du premier sommet vers le second).
+	const geo: GeoCote[] = tp.map((a, i) => {
+		const b = tp[(i + 1) % n];
 		const mx = (a[0] + b[0]) / 2;
 		const my = (a[1] + b[1]) / 2;
 		let nx = -(b[1] - a[1]);
@@ -102,21 +125,31 @@ export function renderPolygoneCote(
 		const len = Math.hypot(nx, ny) || 1;
 		nx /= len;
 		ny /= len;
-		// Normale orientée vers l'EXTÉRIEUR : par le sens de parcours en rendu enrichi,
-		// sinon à l'opposé du centre des sommets (rendu historique, gelé au CE2).
 		const versInterieur = enrichi ? aireSignee > 0 : (mx - cx) * nx + (my - cy) * ny < 0;
 		if (versInterieur) {
 			nx = -nx;
 			ny = -ny;
 		}
-		const dec = enrichi && (opts.marques?.[i] ?? 0) > 0 ? COTE_DECALAGE_MARQUE : COTE_DECALAGE;
+		return { mx, my, nx, ny, tx: (b[0] - a[0]) / len, ty: (b[1] - a[1]) / len };
+	});
+	const coins = enrichi
+		? (opts.anglesDroits ?? [])
+				.filter((i) => i >= 0 && i < n)
+				.map((i) => ({
+					sommet: tp[i],
+					bras: coinAngleDroitPoints(tp[i], tp[(i - 1 + n) % n], tp[(i + 1) % n]),
+				}))
+		: [];
+	const poses = placerCotes(geo, labels, enrichi, opts.marques ?? [], coins);
+	for (const p of poses) {
+		const g = geo[p.i];
 		body.push(
-			text(r2(mx + nx * dec), r2(my + ny * dec), lab, {
+			text(r2(g.mx + g.nx * p.d + g.tx * p.t), r2(g.my + g.ny * p.d + g.ty * p.t), p.lab, {
 				'text-anchor': 'middle',
 				'dominant-baseline': 'central',
 				'font-family': 'var(--ui)',
 				'font-weight': 700,
-				'font-size': 13,
+				'font-size': COTE_FONTE,
 				fill: 'var(--ink)',
 			}),
 		);
@@ -124,13 +157,10 @@ export function renderPolygoneCote(
 	// Codage (rendu enrichi seulement) : traits d'égalité, puis carrés d'angle droit. Des
 	// `<line>` et des `<polyline>`, jamais de `<text>` ni de `<polygon>` : la figure garde
 	// un seul polygone, et ses seuls textes sont les cotes.
-	const n = tp.length;
 	(opts.marques ?? []).forEach((tirets, i) => {
-		if (tirets > 0 && i < n) body.push(marqueEgal(tp[i], tp[(i + 1) % n], tirets));
+		if (tirets > 0 && i < n) body.push(marqueEgal(tp[i], tp[(i + 1) % n], tirets, MARQUE_LEN_COTE));
 	});
-	for (const i of opts.anglesDroits ?? []) {
-		if (i >= 0 && i < n) body.push(coinAngleDroit(tp[i], tp[(i - 1 + n) % n], tp[(i + 1) % n]));
-	}
+	for (const c of coins) body.push(polyline(c.bras, ANGLE_MARK));
 	return svgCanvas(
 		POLY_SIZE,
 		POLY_SIZE,
@@ -138,8 +168,202 @@ export function renderPolygoneCote(
 		opts.desc ?? 'Figure avec la mesure de chaque côté ; calcule le périmètre (le tour).',
 		body.join(''),
 		'figure-polygone',
-		'Figure géométrique cotée',
+		opts.libelle ?? 'Figure géométrique cotée',
 	);
+}
+
+interface GeoCote {
+	mx: number;
+	my: number;
+	nx: number; // unité normale, vers l'extérieur
+	ny: number;
+	tx: number; // unité tangente
+	ty: number;
+}
+/** Une cote posée : à `d` du milieu de son côté le long de la normale, glissée de `t` le
+    long du côté. */
+interface PoseCote {
+	i: number;
+	lab: string;
+	d: number;
+	t: number;
+}
+interface CoinDroit {
+	sommet: [number, number];
+	bras: Array<[number, number]>;
+}
+
+/** Position des cotes. Au CE2 (rendu historique, gelé) : à COTE_DECALAGE du milieu du côté.
+ *  En rendu enrichi, chaque cote part de sa place habituelle (COTE_DECALAGE, ou
+ *  COTE_DECALAGE_MARQUE sur un côté marqué), reculée si le coin de sa boîte frôle le trait
+ *  ou les traits d'égalité (côté oblique). Puis, quand deux cotes se chevauchent ou qu'une
+ *  cote recouvre un carré d'angle droit (coin rentrant d'une figure en L aux petits côtés),
+ *  on cherche pour elles la place la plus proche de l'habituelle parmi les distances
+ *  COTE_DECALAGES et un glissement d'au plus COTE_GLISSE_MAX, sans jamais qu'une cote se
+ *  lise comme celle d'un autre côté. Si aucune place ne libère tout, on garde celle qui
+ *  chevauche le moins : sur des côtés très courts, les deux places habituelles se
+ *  confondent et l'écart possible ne suffit pas toujours. */
+function placerCotes(
+	geo: GeoCote[],
+	labels: string[],
+	enrichi: boolean,
+	marques: number[],
+	coins: CoinDroit[],
+): PoseCote[] {
+	const poses: PoseCote[] = [];
+	geo.forEach((_, i) => {
+		const lab = labels[i];
+		if (lab) poses.push({ i, lab, d: COTE_DECALAGE, t: 0 }); // côté non coté : aucune cote
+	});
+	if (!enrichi) return poses;
+
+	const centre = (p: PoseCote): [number, number] => {
+		const g = geo[p.i];
+		return [g.mx + g.nx * p.d + g.tx * p.t, g.my + g.ny * p.d + g.ty * p.t];
+	};
+	// Distance minimale au trait : le bord de la boîte (mesuré le long de la normale) garde
+	// COTE_JOUR de jour avec le trait, et avec le bout des tirets sur un côté marqué.
+	const dMin = (p: PoseCote): number => {
+		const g = geo[p.i];
+		const [bw, bh] = demiBoite(p.lab);
+		const portee = bw * Math.abs(g.nx) + bh * Math.abs(g.ny);
+		const tirets = (marques[p.i] ?? 0) > 0 ? MARQUE_LEN_COTE : 0;
+		return Math.min(COTE_DECALAGE_MAX, tirets + COTE_JOUR + portee);
+	};
+	const habituelle = poses.map((p) => {
+		const base = (marques[p.i] ?? 0) > 0 ? COTE_DECALAGE_MARQUE : COTE_DECALAGE;
+		return Math.min(COTE_DECALAGE_MAX, Math.max(base, dMin(p)));
+	});
+	poses.forEach((p, k) => (p.d = habituelle[k]));
+
+	// Aire commune de la boîte d'une cote (centre c, demi-tailles) et d'un rectangle.
+	const recouvre = (
+		c: [number, number],
+		[bw, bh]: [number, number],
+		[x1, y1, x2, y2]: [number, number, number, number],
+	): number =>
+		Math.max(0, Math.min(c[0] + bw, x2) - Math.max(c[0] - bw, x1)) *
+		Math.max(0, Math.min(c[1] + bh, y2) - Math.max(c[1] - bh, y1));
+	// Jour exigé entre deux boîtes de cotes. Plus large à l'horizontale : deux nombres sur la
+	// même ligne et trop proches se lisent comme un seul (« 4 6 » lu « 46 »).
+	const ECART_X = 5;
+	const ECART_Y = 1.5;
+	const boitesCoins = coins.map((coin): [number, number, number, number] => {
+		const pts = [coin.sommet, ...coin.bras];
+		const xs = pts.map((v) => v[0]);
+		const ys = pts.map((v) => v[1]);
+		return [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1];
+	});
+	// Gêne d'une cote face à d'autres cotes, puis face aux carrés d'angle droit (en aire) : un
+	// vrai recouvrement pèse bien plus qu'un simple manque de jour.
+	const RECOUVREMENT = 1000;
+	const chevauche = (p: PoseCote, autres: PoseCote[]): number => {
+		const c = centre(p);
+		const boite = demiBoite(p.lab);
+		let gene = 0;
+		for (const q of autres) {
+			if (q.i === p.i) continue;
+			const [qx, qy] = centre(q);
+			const [qw, qh] = demiBoite(q.lab);
+			gene +=
+				RECOUVREMENT * recouvre(c, boite, [qx - qw, qy - qh, qx + qw, qy + qh]) +
+				recouvre(c, boite, [
+					qx - qw - ECART_X,
+					qy - qh - ECART_Y,
+					qx + qw + ECART_X,
+					qy + qh + ECART_Y,
+				]);
+		}
+		return gene;
+	};
+	const surCoins = (p: PoseCote): number =>
+		boitesCoins.reduce((s, b) => s + RECOUVREMENT * recouvre(centre(p), demiBoite(p.lab), b), 0);
+	// Une cote se lit comme celle de SON côté : elle est plus près d'une place habituelle de
+	// son côté que de la zone habituelle (de part et d'autre du trait) de tout autre côté.
+	const dPremier = COTE_DECALAGES[0];
+	const dDernier = COTE_DECALAGES[COTE_DECALAGES.length - 1];
+	const lisible = (p: PoseCote): boolean => {
+		const propre = Math.min(...COTE_DECALAGES.map((d) => Math.hypot(p.t, p.d - d)));
+		const [x, y] = centre(p);
+		return geo.every(
+			(g, j) =>
+				j === p.i ||
+				[1, -1].every(
+					(s) =>
+						distanceSegment(
+							[x, y],
+							[g.mx + s * g.nx * dPremier, g.my + s * g.ny * dPremier],
+							[g.mx + s * g.nx * dDernier, g.my + s * g.ny * dDernier],
+						) >
+						propre + 0.5,
+				),
+		);
+	};
+	const cout = (c: PoseCote, k: number): number => Math.abs(c.d - habituelle[k]) + Math.abs(c.t);
+	const candidates = (p: PoseCote, k: number): PoseCote[] => {
+		const min = dMin(p);
+		const ds = [...new Set([habituelle[k], ...COTE_DECALAGES])].filter(
+			(d) => d >= min && d <= COTE_DECALAGE_MAX,
+		);
+		const out: PoseCote[] = [];
+		for (const d of ds)
+			for (let t = -COTE_GLISSE_MAX; t <= COTE_GLISSE_MAX; t++) {
+				const c = { ...p, d, t };
+				if (lisible(c)) out.push(c);
+			}
+		return out;
+	};
+
+	poses.forEach((p, k) => {
+		if (chevauche(p, poses) + surCoins(p) === 0) return;
+		// La cote que p chevauche (s'il y en a une) se déplace avec elle ; sinon (carré d'angle
+		// droit seulement) p se déplace seule.
+		const kq = poses.findIndex((q) => q.i !== p.i && chevauche(p, [q]) > 0);
+		const exclus = (garde: PoseCote[]): PoseCote[] => poses.filter((x) => !garde.includes(x));
+		let aireMin = Infinity;
+		let coutMin = Infinity;
+		const retenir = (aire: number, c: number, appliquer: () => void): void => {
+			if (aire < aireMin - 1e-9 || (Math.abs(aire - aireMin) <= 1e-9 && c < coutMin)) {
+				aireMin = aire;
+				coutMin = c;
+				appliquer();
+			}
+		};
+		if (kq < 0) {
+			const autres = exclus([p]);
+			let choix = { d: p.d, t: p.t };
+			for (const cp of [{ ...p }, ...candidates(p, k)])
+				retenir(chevauche(cp, autres) + surCoins(cp), cout(cp, k), () => (choix = cp));
+			p.d = choix.d;
+			p.t = choix.t;
+			return;
+		}
+		const q = poses[kq];
+		const autres = exclus([p, q]);
+		let choix = { p: { d: p.d, t: p.t }, q: { d: q.d, t: q.t } };
+		const candQ = [{ ...q }, ...candidates(q, kq)];
+		for (const cp of [{ ...p }, ...candidates(p, k)])
+			for (const cq of candQ)
+				retenir(
+					chevauche(cp, [...autres, cq]) + surCoins(cp) + chevauche(cq, autres) + surCoins(cq),
+					cout(cp, k) + cout(cq, kq),
+					() => (choix = { p: cp, q: cq }),
+				);
+		p.d = choix.p.d;
+		p.t = choix.p.t;
+		q.d = choix.q.d;
+		q.t = choix.q.t;
+	});
+	return poses;
+}
+
+/** Distance du point p au segment [a, b]. */
+function distanceSegment(p: [number, number], a: [number, number], b: [number, number]): number {
+	const dx = b[0] - a[0];
+	const dy = b[1] - a[1];
+	const l2 = dx * dx + dy * dy;
+	const u = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
+	return Math.hypot(p[0] - (a[0] + u * dx), p[1] - (a[1] + u * dy));
 }
 
 /* ---------- Quadrillage (#99 — périmètre sur grille) ----------
@@ -520,7 +744,14 @@ const MARQUE_LEN = 9; // demi-longueur du tiret de chaque côté du milieu (view
 // QUE le double tiret (le simple est centré, écart nul).
 const MARQUE_ECART = 7;
 
-function marqueEgal(a: [number, number], b: [number, number], tirets = 1): string {
+/** `demi` : demi-longueur de chaque tiret (MARQUE_LEN par défaut ; plus courte sur une
+    figure cotée, voir MARQUE_LEN_COTE). */
+function marqueEgal(
+	a: [number, number],
+	b: [number, number],
+	tirets = 1,
+	demi = MARQUE_LEN,
+): string {
 	const mx = (a[0] + b[0]) / 2;
 	const my = (a[1] + b[1]) / 2;
 	const dx = b[0] - a[0];
@@ -536,10 +767,10 @@ function marqueEgal(a: [number, number], b: [number, number], tirets = 1): strin
 		const ox = mx + tx * d;
 		const oy = my + ty * d;
 		out += line(
-			r2(ox - nx * MARQUE_LEN),
-			r2(oy - ny * MARQUE_LEN),
-			r2(ox + nx * MARQUE_LEN),
-			r2(oy + ny * MARQUE_LEN),
+			r2(ox - nx * demi),
+			r2(oy - ny * demi),
+			r2(ox + nx * demi),
+			r2(oy + ny * demi),
 			MARQUE_EGAL,
 		);
 	}
@@ -601,6 +832,15 @@ const COIN_DROIT_LEN = 13; // côté du carré de codage d'angle droit DANS une 
    Réutilise la convention de l'équerre de `renderAngle` (token partagé `ANGLE_MARK`).
    La taille est bornée à 30 % du plus court côté adjacent (figures/côtés courts). */
 function coinAngleDroit(V: [number, number], P: [number, number], N: [number, number]): string {
+	return polyline(coinAngleDroitPoints(V, P, N), ANGLE_MARK);
+}
+
+/** Les trois points de la ligne brisée du carré d'angle droit (le 4e coin est le sommet). */
+function coinAngleDroitPoints(
+	V: [number, number],
+	P: [number, number],
+	N: [number, number],
+): Array<[number, number]> {
 	const uLen = Math.hypot(P[0] - V[0], P[1] - V[1]) || 1;
 	const wLen = Math.hypot(N[0] - V[0], N[1] - V[1]) || 1;
 	const ux = (P[0] - V[0]) / uLen;
@@ -608,14 +848,11 @@ function coinAngleDroit(V: [number, number], P: [number, number], N: [number, nu
 	const wx = (N[0] - V[0]) / wLen;
 	const wy = (N[1] - V[1]) / wLen;
 	const L = Math.min(COIN_DROIT_LEN, 0.3 * Math.min(uLen, wLen));
-	return polyline(
-		[
-			[r2(V[0] + ux * L), r2(V[1] + uy * L)],
-			[r2(V[0] + (ux + wx) * L), r2(V[1] + (uy + wy) * L)],
-			[r2(V[0] + wx * L), r2(V[1] + wy * L)],
-		],
-		ANGLE_MARK,
-	);
+	return [
+		[r2(V[0] + ux * L), r2(V[1] + uy * L)],
+		[r2(V[0] + (ux + wx) * L), r2(V[1] + (uy + wy) * L)],
+		[r2(V[0] + wx * L), r2(V[1] + wy * L)],
+	];
 }
 
 /* Une forme remplie, ajustée et centrée dans la case [cx±box/2, cy±box/2]. Quand `codage`

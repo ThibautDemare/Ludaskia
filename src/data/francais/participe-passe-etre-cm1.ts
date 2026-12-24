@@ -30,8 +30,8 @@
    Les formes en -é, -i, -u sont homophones : l'oreille ne tranche jamais (critère 22).
    ============================================================ */
 import type { ChoiceView, Exercise } from '../../core/exercise';
-import { choice, sample } from '../../core/utils';
-import { surligner } from '../../core/surlignage';
+import { choice, majusculeInitiale, sample } from '../../core/utils';
+import { vueRadicalMarque } from '../../core/surlignage';
 import type { Forme, VerbeEtre } from './participe-passe-etre';
 
 /** Une phrase de la banque CM1 : le verbe est fixe, le participe se lit au trou `@`. */
@@ -423,8 +423,6 @@ const TEXTE_FORME: Record<Forme, string> = {
 	fp: 'au féminin pluriel : on ajoute un -e et un -s',
 };
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** Auxiliaire de la phrase : « est » au singulier, « sont » au pluriel, sauf mention. */
 const auxiliaireDe = (p: PhraseParticipe): string =>
 	p.auxiliaire ?? (p.forme === 'ms' || p.forme === 'fs' ? 'est' : 'sont');
@@ -432,7 +430,7 @@ const auxiliaireDe = (p: PhraseParticipe): string =>
 /** La phrase affichée, trou `@` à la place du participe. */
 export function phraseParticipeCm1(p: PhraseParticipe): string {
 	const suite = p.suite === '.' ? '.' : ` ${p.suite}`;
-	return `${cap(p.sujet)} ${auxiliaireDe(p)} @${suite}`;
+	return `${majusculeInitiale(p.sujet)} ${auxiliaireDe(p)} @${suite}`;
 }
 
 interface Proposition {
@@ -443,13 +441,7 @@ interface Proposition {
 /* Une proposition : radical + terminaison SURLIGNÉE (#200), comme au CE2. */
 const proposition = (v: VerbeEtre, terminaison: string): Proposition => ({
 	valeur: v.base + terminaison,
-	vue: {
-		html: surligner([
-			[v.base, false],
-			[terminaison, true],
-		]),
-		label: v.base + terminaison,
-	},
+	vue: vueRadicalMarque(v.base, terminaison),
 });
 
 /* Les propositions d'une phrase : la bonne, puis les pièges visés (mauvais mot, marque

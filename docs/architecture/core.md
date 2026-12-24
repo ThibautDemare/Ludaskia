@@ -181,9 +181,9 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
     sien, ou en chevauche une autre ; appelé par les générateurs CM1 de
     `perimetre-cm1.ts`). Seuls `cotesLisibles` et `PolygoneCoteOptions` sont réexportés
     par `index.ts`. Le **placement enrichi** se demande par `enrichi: true` ; sans lui, il
-    se déduit encore de `marques`, `anglesDroits` ou `desc` (contrat tenu par
-    `tests/polygone-cote-options.test.ts`), jamais de `libelle` : un texte d'accessibilité
-    ne déplace pas les cotes.
+    se déduit encore de `marques` ou `anglesDroits` (contrat tenu par
+    `tests/polygone-cote-options.test.ts`), jamais de `desc` ni de `libelle` : un texte
+    d'accessibilité ne déplace pas les cotes.
   - **`horloge.ts`** — **`renderHorloge(h, m, opts?)`** (cadran, graduations, chiffres,
     deux aiguilles distinctes — la petite/heures **proportionnelle aux minutes**) ;
     `opts.minutesMarquees` renforce les traits de minute (lecture à la minute près, CM1

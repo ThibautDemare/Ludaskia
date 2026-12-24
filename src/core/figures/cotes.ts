@@ -17,12 +17,12 @@ const POLY_PAD = 32; // marge pour loger les cotes hors du contour
     - `marques[i]` : nombre de petits traits d'égalité (1 ou 2) sur le côté `i`, 0 = aucun ;
       les côtés qui portent le même nombre de traits sont égaux PAR CONSTRUCTION ;
     - `anglesDroits` : index des sommets qui portent un carré d'angle droit ;
-    - `desc` : description accessible propre à l'item (« le côté marqué ? est à trouver ») ;
+    - `desc` : description accessible propre à l'item (le côté à trouver, les côtés à déduire) ;
     - `libelle` : nom accessible (`aria-label`) propre à l'item, quand la figure porte une
       information que le nom générique tairait (mesures, côté inconnu, codage).
-    Sans `enrichi`, le placement enrichi se déduit encore de `marques`, `anglesDroits` ou
-    `desc` (contrat historique, tenu par tests/polygone-cote-options.test.ts) ; `libelle`
-    n'y entre plus : un texte d'accessibilité ne doit pas déplacer les cotes. */
+    Sans `enrichi`, le placement enrichi se déduit encore de `marques` ou `anglesDroits`
+    (tenu par tests/polygone-cote-options.test.ts) ; ni `desc` ni `libelle` n'y entrent :
+    un texte d'accessibilité ne doit pas déplacer les cotes. */
 export interface PolygoneCoteOptions {
 	enrichi?: boolean;
 	marques?: number[];
@@ -90,13 +90,11 @@ export function centreCote(g: GeoCote, p: PoseCote): Pt {
 	return [g.mx + g.nx * p.d + g.tx * p.t, g.my + g.ny * p.d + g.ty * p.t];
 }
 
-/** Placement enrichi demandé : explicitement, sinon déduit du codage ou de la description
-    (voir `PolygoneCoteOptions`). */
+/** Placement enrichi demandé : explicitement, sinon déduit du codage (traits, angles
+    droits). Jamais d'un texte d'accessibilité (`desc`, `libelle`) : décrire une figure ne
+    doit pas en changer la géométrie (relecture qualité, #754). */
 function estEnrichi(opts: PolygoneCoteOptions): boolean {
-	return (
-		opts.enrichi ??
-		(opts.marques !== undefined || opts.anglesDroits !== undefined || opts.desc !== undefined)
-	);
+	return opts.enrichi ?? (opts.marques !== undefined || opts.anglesDroits !== undefined);
 }
 
 /** Mise en place d'un polygone coté, commune au rendu et au contrôle de lisibilité : sommets

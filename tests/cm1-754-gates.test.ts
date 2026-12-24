@@ -15,9 +15,9 @@
 import { describe, it, expect } from 'vitest';
 import { getLessonById, type LessonDef } from '../src/core/catalog';
 import type { Exercise } from '../src/core/exercise';
-import { renderFigure } from '../src/core/figures';
+import { cotesLisibles, renderFigure } from '../src/core/figures';
 import { withSeed } from '../src/core/utils';
-import { libelleFigureCm1 } from '../src/data/maths/perimetre';
+import { figureEnLDeSecours, libelleFigureCm1 } from '../src/data/maths/perimetre';
 import { signesCites } from './gardes-langue';
 
 type Niveau = 'ce2' | 'cm1';
@@ -417,13 +417,18 @@ describe('Gate 4 : graduations des minutes de l’horloge', () => {
 /* ============================================================
    Gate 5 — Placement des cotes de la figure cotée CM1.
    (a) Une cote se lit comme celle de SON côté : son centre est plus proche du milieu de
-       son côté que du milieu de tout autre côté.
-   (b) Deux cotes ne se chevauchent pas. Boîte d'une cote estimée depuis le SVG : centrée
-       sur (x, y) pour `text-anchor="middle"` et `dominant-baseline="central"`, de largeur
-       0,6 em par caractère (chasse d'un chiffre gras) et de hauteur 0,72 em (hauteur d'un
-       chiffre). Reste connu et accepté : figure en L dont un côté intérieur (adjacent au
-       sommet rentrant) mesure 3 ou 4 cm, chevauchement de moins de 3 px, au plus 3 % des
-       figures.
+       son côté que du milieu de tout autre côté (coté ou non).
+   (b) Deux cotes ne se chevauchent pas. La boîte d'une cote est centrée sur (x, y) pour
+       `text-anchor="middle"` et `dominant-baseline="central"`, et se tient sous DEUX
+       estimations :
+       - d'après la police : 0,6 em par caractère (chasse d'un chiffre gras) sur 0,72 em
+         de haut (hauteur d'un chiffre) ;
+       - avec réserve : au moins la boîte que le placement s'impose (`demiBoite` de
+         polygones.ts : demi-largeur 0,3 em par caractère + 1 px, demi-hauteur 5,5 px à
+         13 px), pour qu'aucune cote ne passe « de justesse » sous la seule estimation serrée.
+   Aucune exception : depuis le correctif 4059868, une figure illisible est retirée par le
+   générateur (`cotesLisibles`), et le L de secours (`figureEnLDeSecours`) doit lui-même
+   tenir les deux règles.
    Le côté que porte chaque cote se lit dans le nom accessible (« En faisant le tour : … »),
    vérifié contre le dessin : même suite de cotes que les `<text>`, et même échelle
    (mesure / longueur dessinée) sur tous les côtés à mesure numérique.
@@ -432,16 +437,28 @@ describe('Gate 4 : graduations des minutes de l’horloge', () => {
 interface CoteLue {
 	cote: number; // index du côté porté
 	contenu: string;
+	taille: number; // taille de police (px)
 	cx: number;
 	cy: number;
-	demiL: number;
-	demiH: number;
 }
 interface FigureLue {
 	sommets: Pt[];
 	cotes: CoteLue[];
+	echelle: number; // cm par px
 	longueursCm: number[]; // longueur réelle de chaque côté, par l'échelle
+	tour: string[]; // cote de chaque côté dans l'ordre du tour, « » = sans cote
 }
+
+/** Demi-largeur et demi-hauteur estimées d'une cote. */
+type Boite = (c: CoteLue) => [number, number];
+const BOITE_POLICE: Boite = (c) => [
+	(0.6 * c.taille * [...c.contenu].length) / 2,
+	(0.72 * c.taille) / 2,
+];
+const BOITE_RESERVE: Boite = (c) => [
+	0.3 * c.taille * [...c.contenu].length + 1,
+	(5.5 * c.taille) / 13,
+];
 
 function lirePolygone(svg: string): Pt[] {
 	const pts = /<polygon points="([^"]+)"/.exec(svg)?.[1] ?? '';
@@ -490,49 +507,65 @@ function lireFigureCotee(svg: string): FigureLue | string {
 	if (echelles.some((e) => Math.abs(e / echelle - 1) > 0.02))
 		return `échelles incohérentes ${echelles.join(',')}`;
 	const cotes = textes.map((t, k): CoteLue => {
-		const demiL = (0.6 * t.taille * [...t.contenu].length) / 2;
-		const demiH = (0.72 * t.taille) / 2;
-		const cx = t.ancre === 'middle' ? t.x : t.ancre === 'end' ? t.x - demiL : t.x + demiL;
+		const c = { cote: portes[k], contenu: t.contenu, taille: t.taille, cx: t.x, cy: t.y };
+		const [demiL, demiH] = BOITE_POLICE(c);
+		if (t.ancre === 'end') c.cx -= demiL;
+		else if (t.ancre !== 'middle') c.cx += demiL;
 		// Sans `central`, y est la ligne de base : le centre du chiffre est une demi-hauteur au-dessus.
-		const cy = t.ligne === 'central' || t.ligne === 'middle' ? t.y : t.y - demiH;
-		return { cote: portes[k], contenu: t.contenu, cx, cy, demiL, demiH };
+		if (t.ligne !== 'central' && t.ligne !== 'middle') c.cy -= demiH;
+		return c;
 	});
-	return { sommets, cotes, longueursCm: px.map((l) => l * echelle) };
-}
-
-/** Figure en L : 6 côtés horizontaux ou verticaux, un seul sommet rentrant ; renvoie les
- *  longueurs (cm) de ses deux côtés intérieurs, ou `null` si ce n'est pas un L. */
-function cotesInterieursL(f: FigureLue): number[] | null {
-	const s = f.sommets;
-	const n = s.length;
-	if (n !== 6) return null;
-	const droits = s.every((a, i) => {
-		const b = s[(i + 1) % n];
-		return Math.abs(a[0] - b[0]) < 0.01 || Math.abs(a[1] - b[1]) < 0.01;
-	});
-	if (!droits) return null;
-	const croix = s.map((b, i) => {
-		const a = s[(i - 1 + n) % n];
-		const c = s[(i + 1) % n];
-		return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
-	});
-	const sens = Math.sign(croix.reduce((x, y) => x + y, 0));
-	const rentrants = croix.flatMap((c, i) => (Math.sign(c) === -sens ? [i] : []));
-	if (rentrants.length !== 1) return null;
-	const v = rentrants[0];
-	return [f.longueursCm[(v - 1 + n) % n], f.longueursCm[v]];
-}
-
-function chevauchement(a: CoteLue, b: CoteLue): number {
-	const ox = Math.min(a.cx + a.demiL, b.cx + b.demiL) - Math.max(a.cx - a.demiL, b.cx - b.demiL);
-	const oy = Math.min(a.cy + a.demiH, b.cy + b.demiH) - Math.max(a.cy - a.demiH, b.cy - b.demiH);
-	return ox > 0 && oy > 0 ? Math.min(ox, oy) : 0;
+	return { sommets, cotes, echelle, longueursCm: px.map((l) => l * echelle), tour };
 }
 
 function milieu(s: Pt[], i: number): Pt {
 	const b = s[(i + 1) % s.length];
 	return [(s[i][0] + b[0]) / 2, (s[i][1] + b[1]) / 2];
 }
+function decrire(f: FigureLue): string {
+	return `côtés ${f.longueursCm.map((l) => l.toFixed(0)).join('/')}`;
+}
+
+/** Règle (a) : les cotes plus près (ou aussi près) du milieu d'un autre côté que du leur. */
+function fautesProximite(f: FigureLue): string[] {
+	const out: string[] = [];
+	for (const c of f.cotes) {
+		const d = f.sommets.map((_, i) => {
+			const [mx, my] = milieu(f.sommets, i);
+			return Math.hypot(c.cx - mx, c.cy - my);
+		});
+		const autre = d.findIndex((x, i) => i !== c.cote && x <= d[c.cote]);
+		if (autre >= 0)
+			out.push(
+				`cote « ${c.contenu} » du côté ${c.cote} à ${d[c.cote].toFixed(1)} px de son milieu, ` +
+					`${d[autre].toFixed(1)} px du milieu du côté ${autre} ; ${decrire(f)}`,
+			);
+	}
+	return out;
+}
+
+/** Règle (b) : les paires de cotes dont les boîtes se recouvrent (profondeur en px). */
+function fautesChevauchement(f: FigureLue, boite: Boite): string[] {
+	const out: string[] = [];
+	for (let i = 0; i < f.cotes.length; i++)
+		for (let j = i + 1; j < f.cotes.length; j++) {
+			const [a, b] = [f.cotes[i], f.cotes[j]];
+			const [aw, ah] = boite(a);
+			const [bw, bh] = boite(b);
+			const ox = Math.min(a.cx + aw, b.cx + bw) - Math.max(a.cx - aw, b.cx - bw);
+			const oy = Math.min(a.cy + ah, b.cy + bh) - Math.max(a.cy - ah, b.cy - bh);
+			if (ox > 0 && oy > 0)
+				out.push(
+					`« ${a.contenu} » et « ${b.contenu} » : ${Math.min(ox, oy).toFixed(2)} px ; ${decrire(f)}`,
+				);
+		}
+	return out;
+}
+
+const BOITES: Array<[string, Boite]> = [
+	['d’après la police', BOITE_POLICE],
+	['avec la réserve du placement', BOITE_RESERVE],
+];
 
 describe('Gate 5 : placement des cotes de la figure cotée CM1', () => {
 	const FIGURES = 2_000;
@@ -550,47 +583,103 @@ describe('Gate 5 : placement des cotes de la figure cotée CM1', () => {
 	it('chaque figure se lit : cotes du dessin = tour du nom accessible, échelle unique', () => {
 		expect(svgs.length).toBe(FIGURES);
 		expect(lues.filter((f): f is string => typeof f === 'string').slice(0, 5)).toEqual([]);
+		// Plancher : l'échantillon contient bien des figures à 6 côtés (les L, cas d'origine).
+		expect(figures.filter((f) => f.sommets.length === 6).length).toBeGreaterThan(300);
 	});
 
 	it('(a) le centre de chaque cote est plus proche du milieu de son côté que de tout autre', () => {
-		const fautes: string[] = [];
-		for (const f of figures)
-			for (const c of f.cotes) {
-				const d = f.sommets.map((_, i) =>
-					Math.hypot(c.cx - milieu(f.sommets, i)[0], c.cy - milieu(f.sommets, i)[1]),
-				);
-				const autre = d.findIndex((x, i) => i !== c.cote && x <= d[c.cote]);
-				if (autre >= 0)
-					fautes.push(
-						`cote « ${c.contenu} » du côté ${c.cote} à ${d[c.cote].toFixed(1)} px de son milieu, ` +
-							`${d[autre].toFixed(1)} px du milieu du côté ${autre} ; côtés ${f.longueursCm.map((l) => l.toFixed(0)).join('/')}`,
-					);
-			}
+		const fautes = figures.flatMap(fautesProximite);
 		expect(fautes.slice(0, 5), `${fautes.length} cotes en défaut`).toEqual([]);
 	});
 
-	it('(b) aucune cote n’en chevauche une autre, hors reste borné des L à côté intérieur de 3 ou 4 cm', () => {
-		const horsReste: string[] = [];
-		let reste = 0;
-		let resteMax = 0;
-		for (const f of figures) {
-			let pire = 0;
-			for (let i = 0; i < f.cotes.length; i++)
-				for (let j = i + 1; j < f.cotes.length; j++)
-					pire = Math.max(pire, chevauchement(f.cotes[i], f.cotes[j]));
-			if (pire === 0) continue;
-			const interieurs = cotesInterieursL(f);
-			if (interieurs?.some((l) => Math.round(l) === 3 || Math.round(l) === 4)) {
-				reste++;
-				resteMax = Math.max(resteMax, pire);
-			} else
-				horsReste.push(
-					`${pire.toFixed(1)} px, côtés ${f.longueursCm.map((l) => l.toFixed(0)).join('/')}, cotes ${f.cotes.map((c) => c.contenu).join('/')}`,
-				);
-		}
-		expect(horsReste.slice(0, 5)).toEqual([]);
-		expect(reste / figures.length, `reste : ${reste} figures`).toBeLessThanOrEqual(0.03);
-		expect(resteMax, `chevauchement maximal du reste`).toBeLessThan(3);
+	it.each(BOITES)('(b) aucune cote n’en chevauche une autre, boîte %s', (_n, boite) => {
+		const fautes = figures.flatMap((f) => fautesChevauchement(f, boite));
+		expect(fautes.slice(0, 5), `${fautes.length} chevauchements`).toEqual([]);
+	});
+
+	it('L de secours : règles (a) et (b), périmètre 2 × (12 + 10) cm, deux côtés sans cote', () => {
+		const ex = figureEnLDeSecours();
+		const svg = figureDe(ex);
+		if (!svg) throw new Error('figure de secours sans figure');
+		const f = lireFigureCotee(svg);
+		if (typeof f === 'string') throw new Error(f);
+		expect(fautesProximite(f)).toEqual([]);
+		for (const [, boite] of BOITES) expect(fautesChevauchement(f, boite)).toEqual([]);
+		// Un L de 12 × 10 cm : le tour d'une figure à angles droits vaut deux fois la somme
+		// de ses dimensions extérieures (les côtés horizontaux font 2 × 12, les verticaux 2 × 10).
+		const xs = f.sommets.map((p) => p[0]);
+		const ys = f.sommets.map((p) => p[1]);
+		expect(f.sommets).toHaveLength(6);
+		expect((Math.max(...xs) - Math.min(...xs)) * f.echelle).toBeCloseTo(12, 1);
+		expect((Math.max(...ys) - Math.min(...ys)) * f.echelle).toBeCloseTo(10, 1);
+		expect(f.longueursCm.reduce((s, l) => s + l, 0)).toBeCloseTo(2 * (12 + 10), 1);
+		expect(ex.type === 'text' ? ex.answer : null).toBe(String(2 * (12 + 10)));
+		// Deux côtés sans cote, l'un horizontal et l'autre vertical : chacun se déduit des
+		// côtés parallèles cotés. Deux côtés cachés dans la même direction ne se déduiraient pas.
+		const caches = f.tour.flatMap((lab, i) => (lab === '' ? [i] : []));
+		expect(caches).toHaveLength(2);
+		const horizontal = (i: number) =>
+			Math.abs(f.sommets[i][1] - f.sommets[(i + 1) % f.sommets.length][1]) < 0.01;
+		expect(caches.map(horizontal).sort()).toEqual([false, true]);
+	});
+});
+
+/* ---------- `cotesLisibles` sur deux figures construites ----------
+   Attendu dérivé de la règle (a)/(b), et confirmé par le gate 5 lui-même sur le rendu :
+   - rectangle 10 × 6, toutes cotes : quatre côtés longs, cotes loin les unes des autres ;
+   - L 20 × 9 à encoche 3 × 3 (côtés 20/6/3/3/17/9, le cas rouge du gate 5 avant le
+     correctif, graine 1501) : au coin rentrant, la cote d'un côté de 3 cm (~20 px) posée
+     à d px dans l'encoche n'est plus près de son milieu que de celui du côté voisin que si
+     d < (a² + b²) / 4b = 10 px ; aucune place de cote n'y descend. */
+
+type FigureConstruite = { points: Pt[]; labels: string[]; anglesDroits: number[] };
+const RECTANGLE: FigureConstruite = {
+	points: [
+		[0, 0],
+		[10, 0],
+		[10, 6],
+		[0, 6],
+	],
+	labels: ['10', '6', '10', '6'],
+	anglesDroits: [0, 1, 2, 3],
+};
+const L_ETROIT: FigureConstruite = {
+	points: [
+		[0, 0],
+		[20, 0],
+		[20, 6],
+		[17, 6],
+		[17, 9],
+		[0, 9],
+	],
+	labels: ['20', '6', '3', '3', '', '9'],
+	anglesDroits: [0, 1, 2, 3, 4, 5],
+};
+function optionsDe(f: FigureConstruite) {
+	return { anglesDroits: f.anglesDroits, desc: 'Figure cotée.', libelle: libelleFigureCm1(f) };
+}
+function lueDe(f: FigureConstruite): FigureLue {
+	const svg = renderFigure({
+		kind: 'polygoneCote',
+		points: f.points,
+		labels: f.labels,
+		...optionsDe(f),
+	}).balisage;
+	const lue = lireFigureCotee(svg);
+	if (typeof lue === 'string') throw new Error(lue);
+	return lue;
+}
+
+describe('cotesLisibles : deux figures construites', () => {
+	it('rectangle 10 × 6, toutes cotes : lisible', () => {
+		expect(cotesLisibles(RECTANGLE.points, RECTANGLE.labels, optionsDe(RECTANGLE))).toBe(true);
+		const f = lueDe(RECTANGLE);
+		expect([...fautesProximite(f), ...fautesChevauchement(f, BOITE_RESERVE)]).toEqual([]);
+	});
+
+	it('L 20/6/3/3/17/9 (encoche 3 × 3) : illisible, et le gate 5 (a) le refuse aussi', () => {
+		expect(cotesLisibles(L_ETROIT.points, L_ETROIT.labels, optionsDe(L_ETROIT))).toBe(false);
+		expect(fautesProximite(lueDe(L_ETROIT))).not.toEqual([]);
 	});
 });
 

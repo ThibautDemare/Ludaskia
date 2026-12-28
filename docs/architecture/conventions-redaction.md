@@ -1050,3 +1050,18 @@ sur papier. Une consigne écrite pour un item isolé (« Où est le point A ? »
 dix questions différentes. Quand les items posent eux-mêmes leur question, la consigne reste
 générique (« Réponds aux questions. ») ; elle ne reprend pas le texte d'un item particulier.
 Voir aussi « Une consigne de fiche couvre TOUS les sens des items qu'elle chapeaute ».
+
+## Ne pas confondre chiffre et valeur (#756)
+
+On n'écrit pas « un dixième, c'est le chiffre… » : un dixième est une **part** (l'unité
+partagée en 10), il **s'écrit** à un rang. On écrit « Un dixième s'écrit avec un 1 au premier
+rang après la virgule ». Même vigilance pour « centième », « dizaine » : la valeur se dit, le
+chiffre s'écrit. Cas d'origine : l'explication de 1/10 = 0,1 dans « Un demi, un quart :
+l'écriture à virgule » (relecture rédacteur, décembre 2026).
+
+## « Écris » reste légitime dans une consigne de leçon à mode QCM (#756)
+
+**Rejet écrit**, pour ne pas le re-remonter : la consigne d'une leçon sert à la fiche et à
+l'impression, où l'enfant écrit. « Écris » y reste donc légitime même quand la leçon a aussi un
+mode QCM (sept leçons sont dans ce cas). Pas de règle générale. `num-dec-arrondi` passe à
+« Donne » parce que sa réponse est un choix autant qu'un nombre, pas pour suivre une règle.

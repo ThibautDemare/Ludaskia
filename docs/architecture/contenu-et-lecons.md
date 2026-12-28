@@ -1306,6 +1306,15 @@ et « 0,70 », ni une écriture égale à la réponse). Le mot « centième » e
 `NOM_DEN` (`core/fraction-text.ts`) pour le rendu empilé et le TTS des fractions n/100.
 Branché via `DECIMAUX_ECRITURES_LESSONS_DEFS` (`core/catalog.ts`).
 
+#### `maths/decimaux-arrondi.ts` (#756, CM1) — rubrique « Nombres décimaux »
+
+« La partie entière et l'arrondi » (`num-dec-arrondi`) : une demande par item, partie entière
+ou arrondi à l'entier le plus proche ; saisie (recommandée) et QCM. En QCM, **seuls les items
+d'arrondi disent le seuil** dans leur explication (« Le chiffre des dixièmes est 3 (moins de
+5) » / « … est 7 (5 ou plus) ») ; une partie entière n'en a pas, les dixièmes n'y comptent
+pas. Un x,5 dit « 5 ou plus » et garde « juste au milieu » en plus (avis pédagogue, décembre
+2026 ; tenu par `tests/cm1-756-arrondi.test.ts`).
+
 #### `maths/decimaux-fractions-usuelles.ts` (#756, CM1) — rubrique « Nombres décimaux »
 
 « Un demi, un quart : l'écriture à virgule » (`num-dec-fractions-usuelles`) : 1/2, 1/4,
@@ -1581,6 +1590,17 @@ Catégorie `math-calcul-mental`. Quatre origines :
   `math-divisibilite-2-5-10` (#250), qui reconnaît un multiple à son écriture, un nombre à la fois.
   **Exclue du sprint** (une liste entière ne se joue pas sous chrono). Tour de 6 questions.
   Hors runner, repli en question oui/non (`repliListe`) ; sur papier, consigne « Entoure… ».
+
+- **`maths/decimaux-10-100.ts` (#756) — « Par 10, par 100 avec les nombres à virgule »**
+  (`math-decimaux-10-100`, CM1, dans `CALCUL_MENTAL_CM1_LESSONS_DEFS`). Leçon distincte de
+  `math-diviser-10-100`, qui ne bouge pas. Après une erreur, la correction montre un tableau
+  de numération avant/après et une phrase (`core/changement-rang.ts`, rendu
+  `ui/changement-rang.ts`).
+
+  **Rejet écrit (relecture langue, décembre 2026)**, à ne pas re-remonter : « 1 unité devient
+  1 dizaine » est gardé **sans article**, en parallèle du pluriel (« les 5 dixièmes deviennent
+  5 unités »). « L'unité devient une dizaine » romprait le parallèle chiffre par chiffre que
+  la phrase suit, colonne après colonne.
 
 ### Grandeurs et mesures
 

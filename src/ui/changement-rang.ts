@@ -8,8 +8,9 @@
    le balisage et le dépliage.
 
    UNE seule fonction de rendu (`correctionRangHTML`), appelée partout où la réponse d'un
-   item est révélée après une erreur : fiche et séance partagée (`poserCorrectionsRang`),
-   révision, fin de partie du bilan guidé, sprint. Ouvert ou replié derrière « Pourquoi ? »
+   item est révélée après une erreur : fiche (`poserCorrectionsRang`), révision, fin de
+   partie du bilan guidé, sprint. Pas la séance partagée, qui fige sa fiche (boutons
+   désactivés) : elle garde « ✗ → 25 ». Ouvert ou replié derrière « Pourquoi ? »
    selon l'écran (avis `designer-ux-enfant` du 28/12/2026) : la révision le montre ouvert,
    la fiche et le bilan ouvrent la première erreur seulement, le sprint le replie pour que
    « Continuer » reste l'action principale.
@@ -58,7 +59,9 @@ function caseHTML(c: CaseRang | null): SafeHtml {
 }
 
 /* La colonne de la virgule, glissée après les unités quand le tableau a des rangs décimaux.
-   Le glyphe ne s'écrit que sur la ligne dont le nombre a une virgule (jamais « 25, »). */
+   Le glyphe ne s'écrit que sur la ligne dont le nombre a une virgule (jamais « 25, »). Il
+   est tu au lecteur d'écran, qui entend « virgule » à la place (une « , » isolée se lit mal
+   ou pas du tout) — relecture a11y. */
 function avecVirgule(
 	lignes: LigneCases[],
 	cellule: (l: LigneCases) => SafeHtml,
@@ -74,10 +77,16 @@ function aDesDecimales(lignes: LigneCases[], cote: 'avant' | 'apres'): boolean {
 	return lignes.some((l) => RANGS_DECIMAUX.includes(l.rang) && l[cote] !== null);
 }
 
+const VIRGULE_DITE = html`<span aria-hidden="true">,</span><span class="sr-only">virgule</span>`;
+
+/* « 2,5 × 10 » : nomme le tableau, sa zone défilante et son bouton « Pourquoi ? ». */
+const libelleOperation = (o: OperationRang): string =>
+	`${ecritureCentiemes(o.centiemes)} ${signeOperation(o)} ${o.par}`;
+
 /** Le tableau avant/après d'une opération (sans le bouton ni la phrase). */
 export function tableauRangHTML(o: OperationRang): SafeHtml {
 	const lignes = casesChangementRang(o);
-	const legende = `${ecritureCentiemes(o.centiemes)} ${signeOperation(o)} ${o.par}, avant et après`;
+	const legende = `${libelleOperation(o)}, avant et après`;
 	const entetes = avecVirgule(
 		lignes,
 		(l) => html`<th scope="col">${NOM_COLONNE[l.rang]}</th>`,
@@ -87,7 +96,7 @@ export function tableauRangHTML(o: OperationRang): SafeHtml {
 		html`<tr><th scope="row">${titre}</th>${avecVirgule(
 			lignes,
 			(l) => caseHTML(l[cote]),
-			html`<td class="rang-virgule">${aDesDecimales(lignes, cote) ? ',' : ''}</td>`,
+			html`<td class="rang-virgule">${aDesDecimales(lignes, cote) ? VIRGULE_DITE : ''}</td>`,
 		)}</tr>`;
 	return html`<table class="rang-table"><caption class="sr-only">${legende}</caption><thead><tr><td></td>${entetes}</tr></thead><tbody>${ligne('avant', 'avant')}${ligne('apres', 'après')}</tbody></table>`;
 }
@@ -103,10 +112,16 @@ export function correctionRangHTML(
 ): SafeHtml {
 	const id = `rang-corr-${++prochainId}`;
 	const sens = sensChangementRang(o);
-	const corps = html`<div class="rang-corr"${attribut('id', id)}${ouvert ? '' : drapeau('hidden')}>${tableauRangHTML(o)}<p class="rang-sens"><span aria-hidden="true">${sens.fleche}</span> ${sens.texte}</p><p class="rang-phrase">${explicationChangementRang(o, reponseDonnee)}</p></div>`;
+	const nom = libelleOperation(o);
+	// Zone défilante atteignable au clavier (à 320 px, un tableau à cinq colonnes défile) : un
+	// groupe nommé, focalisable, qui porte le défilement.
+	const defile = html`<div class="rang-defile" tabindex="0" role="group"${attribut('aria-label', `Tableau : ${nom}`)}>${tableauRangHTML(o)}</div>`;
+	const corps = html`<div class="rang-corr"${attribut('id', id)}${ouvert ? '' : drapeau('hidden')}>${defile}<p class="rang-sens"><span aria-hidden="true">${sens.fleche}</span> ${sens.texte}</p><p class="rang-phrase">${explicationChangementRang(o, reponseDonnee)}</p></div>`;
 	const bouton = ouvert
 		? VIDE
-		: html`<button type="button" class="etay-lien rang-pourquoi" aria-expanded="false"${attribut('aria-controls', id)}>Pourquoi ?</button>`;
+		: // Nom unique par bouton, qui commence par le libellé visible (WCAG 2.5.3) : une fiche
+			// en porte jusqu'à sept, indiscernables sans l'opération.
+			html`<button type="button" class="etay-lien rang-pourquoi" aria-expanded="false"${attribut('aria-controls', id)}${attribut('aria-label', `Pourquoi ? ${nom}`)}>Pourquoi ?</button>`;
 	return html`<div class="rang-bloc">${bouton}${corps}</div>`;
 }
 
@@ -125,10 +140,27 @@ export function brancherPourquoi(racine: ParentNode): void {
 	}
 }
 
-/** Fiche et séance partagée : sous la ligne de chaque item faux qui porte une opération,
- *  le bloc de correction — ouvert pour la première erreur, replié ensuite. Jamais dans la
- *  `.mark` (petite marque reliée au champ par `aria-describedby`) : un bloc à part, sur
- *  toute la largeur de la ligne. Une nouvelle vérification repart de zéro. */
+/* Ligne de fiche d'un champ (`.conj-op`, ou `.bop` d'un bloc de bilan), et sa marque. */
+const ligneDe = (champ: HTMLElement): HTMLElement | null => champ.closest('.conj-op, .bop');
+const markDe = (champ: HTMLElement): HTMLElement | null =>
+	document.querySelector<HTMLElement>(`.mark[data-for="${champ.id}"]`);
+
+/** Retire le bloc de correction posé pour ce champ : l'enfant retouche sa réponse, la
+ *  correction de l'ancienne ne vaut plus (comme la marque ✓/✗, effacée au même moment). */
+export function retirerCorrectionRang(champ: HTMLElement): void {
+	const ligne = ligneDe(champ);
+	if (ligne) {
+		ligne.querySelector(':scope > .rang-bloc')?.remove();
+		return;
+	}
+	const suivant = markDe(champ)?.nextElementSibling;
+	if (suivant?.classList.contains('rang-bloc')) suivant.remove();
+}
+
+/** Fiche : sous la ligne de chaque item faux qui porte une opération, le bloc de
+ *  correction — ouvert pour la première erreur, replié ensuite. Jamais dans la `.mark`
+ *  (petite marque reliée au champ par `aria-describedby`) : un bloc à part, sur toute la
+ *  largeur de la ligne. Une nouvelle vérification repart de zéro. */
 export function poserCorrectionsRang(
 	inputs: Iterable<HTMLInputElement>,
 	statuses: Record<string, ItemStatus>,
@@ -136,20 +168,15 @@ export function poserCorrectionsRang(
 ): void {
 	let premiere = true;
 	for (const inp of inputs) {
-		const ligne = inp.closest<HTMLElement>('.conj-op, .bop');
-		const mark = document.querySelector<HTMLElement>(`.mark[data-for="${inp.id}"]`);
-		const ancien = ligne
-			? ligne.querySelector(':scope > .rang-bloc')
-			: mark?.nextElementSibling?.classList.contains('rang-bloc')
-				? mark.nextElementSibling
-				: null;
-		ancien?.remove();
+		retirerCorrectionRang(inp);
 		const o = sessionItems[inp.id]?.changementRang;
 		if (!o || statuses[inp.id] !== 'wrong') continue;
 		const gabarit = document.createElement('template');
 		gabarit.innerHTML = correctionRangHTML(o, inp.value, premiere).balisage;
 		const bloc = gabarit.content.firstElementChild;
 		if (!bloc) continue;
+		const ligne = ligneDe(inp);
+		const mark = markDe(inp);
 		if (ligne) ligne.append(bloc);
 		else if (mark) mark.after(bloc);
 		else continue;

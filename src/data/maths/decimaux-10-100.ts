@@ -11,7 +11,8 @@
      #753) ;
    - ÷ 10 porte sur un entier ou un décimal à UNE décimale, ÷ 100 sur un entier seulement :
      au-delà, le quotient aurait trois chiffres après la virgule ;
-   - le quotient n'est jamais entier (c'est l'autre leçon) ; jamais de 1 000 ;
+   - le quotient n'est jamais entier (c'est l'autre leçon) ; jamais de 1 000 ; un × 100 a
+     un résultat inférieur à 1 000 (avis pedagogue-primaire) ;
    - au plus trois chiffres significatifs et cinq colonnes de tableau : la correction
      montre chaque chiffre avec sa forme (trois formes, avis `designer-ux-enfant`).
 
@@ -35,6 +36,7 @@ import { randFloat, rnd, sample } from '../../core/utils';
 import {
 	casesChangementRang,
 	depasseLesMilliers,
+	nbFormes,
 	ecritureCentiemes,
 	resultatCentiemes,
 	signeOperation,
@@ -68,10 +70,13 @@ export function estDansLeDomaine(o: OperationRang): boolean {
 		if (r % 100 === 0) return false; // quotient entier : math-diviser-10-100
 	}
 	if (depasseLesMilliers(c) || depasseLesMilliers(r)) return false;
-	const cases = casesChangementRang(o);
-	if (cases.length > 5) return false;
-	const significatifs = cases.filter((l) => l.avant !== null && l.avant.forme !== null).length;
-	return significatifs <= 3;
+	if (casesChangementRang(o).length > 5) return false;
+	// Trois formes seulement (rond, carré, pointillé) : au plus trois chiffres déplacés. Un 0
+	// qui disparaît du résultat (le 0 de 40 dans 40 ÷ 100 = 0,4) n'en porte pas.
+	if (nbFormes(o) > 3) return false;
+	// × 100 : résultat sous 1 000 (avis pedagogue-primaire) — 42,5 × 100 = 4 250 sort du
+	// calcul mental du CM1.
+	return !(o.op === 'x' && o.par === 100 && r >= 100000);
 }
 
 /* ---------- Tirage d'une opération ---------- */
@@ -112,7 +117,8 @@ function brouillon(famille: Famille, par: 10 | 100, zero?: boolean): OperationRa
 	const z = zero ?? randFloat() < 1 / 3;
 	switch (famille) {
 		case 'x-d1': {
-			const ent = z ? 0 : rnd(1, 99);
+			// Par 100, partie entière à un chiffre : le résultat reste sous 1 000 (7,5 × 100).
+			const ent = z ? 0 : par === 100 ? rnd(1, 9) : rnd(1, 99);
 			return { centiemes: ent * 100 + dixiemeNonNul(), decimales: 1, op: 'x', par };
 		}
 		case 'x-d2': {
@@ -257,7 +263,9 @@ function decalageType(): ExerciseType {
 export const DECIMAUX_10_100_LESSONS: LessonInput[] = [
 	{
 		id: 'math-decimaux-10-100',
-		label: 'Multiplier et diviser un décimal par 10, par 100',
+		// « Diviser un décimal par 100 » promettait ce que la leçon ne pose pas : ÷ 100 ne porte
+		// que sur des entiers (avis pedagogue-primaire).
+		label: 'Par 10, par 100 avec les nombres à virgule',
 		motsCles: ['fois 10', 'fois 100', 'divisé par', 'virgule', 'décimaux'],
 		exerciseType: decalageType(),
 		// Le tableau de numération porte la notion : la virgule reste à sa place, ce sont les
@@ -265,11 +273,11 @@ export const DECIMAUX_10_100_LESSONS: LessonInput[] = [
 		etayage: [
 			etayageRedige(
 				'Multiplier ou diviser par 10, par 100',
-				"Multiplier par 10, c'est donner à chaque chiffre une valeur 10 fois plus grande : il passe dans la colonne de gauche.",
+				"Multiplier par 10, c'est donner à chaque chiffre une valeur 10 fois plus grande : il passe dans la colonne de gauche. Diviser par 10, c'est l'inverse : chaque chiffre vaut 10 fois moins et passe dans la colonne de droite.",
 				[
-					'Écris le nombre dans un tableau : dizaines, unités, la virgule, dixièmes, centièmes.',
-					"× 10 : chaque chiffre avance d'une colonne vers la gauche, × 100 de deux colonnes. Pour ÷ 10 et ÷ 100, il recule vers la droite. La virgule reste à sa place.",
-					'3,7 × 10 = 37 : les 3 unités deviennent 3 dizaines, les 7 dixièmes deviennent 7 unités. Et 46 ÷ 100 = 0,46 : il reste 0 unité, on écrit ce 0 pour garder la place.',
+					'Écris le nombre dans un tableau : centaines, dizaines, unités, la virgule, dixièmes, centièmes.',
+					"× 10 : chaque chiffre avance d'une colonne vers la gauche. × 100 : de deux colonnes. ÷ 10 : il recule d'une colonne vers la droite. ÷ 100 : de deux colonnes. La virgule reste à sa place.",
+					"3,7 × 10 = 37 : les 3 unités deviennent 3 dizaines, les 7 dixièmes deviennent 7 unités. Et 46 ÷ 100 = 0,46. Il n'y a pas d'unité : on écrit 0 pour garder la place.",
 				],
 			),
 		],

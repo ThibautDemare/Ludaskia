@@ -27,6 +27,7 @@ import { PONCT_MOTS } from './ponctuation-view';
 import { mathInline } from '../core/fraction-text';
 import type { Item } from '../core/items';
 import { correctionRangHTML } from './changement-rang';
+import { explicationChangementRang } from '../core/changement-rang';
 import {
 	ariaChamp,
 	checkItemAnswer,
@@ -745,6 +746,10 @@ function renderNum(it: Extract<RevItem, { kind: 'num' }>) {
 			extra: it.item.changementRang
 				? correctionRangHTML(it.item.changementRang, inp.value, true)
 				: undefined,
+			// Le tableau est OUVERT : sa phrase est dite avec le verdict (relecture a11y).
+			extraLu: it.item.changementRang
+				? explicationChangementRang(it.item.changementRang, inp.value)
+				: undefined,
 		});
 	});
 	// Passé (#467) : même énoncé et même attendu (bande d'intercalation comprise) que
@@ -1312,9 +1317,12 @@ function renderProbleme(it: Extract<RevItem, { kind: 'probleme' }>) {
 }
 
 /* Explication de stratégie (#252) affichée après la réponse quand la leçon la fournit —
-   qu'on ait répondu, raté, ou demandé à voir (#467 : c'est justement là qu'elle sert). */
+   qu'on ait répondu, raté, ou demandé à voir (#467 : c'est justement là qu'elle sert).
+   `mathInline`, comme le runner QCM (`lecon-qcm.ts`) : une fraction citée (« 1/4 = 25/100 »)
+   s'empile et se lit par son nom au lieu de « 1 barre 4 ». Sans effet sur un texte sans
+   « n/d » (explications de grammaire du clic-mot). */
 function explicationHTML(explication?: string): SafeHtml {
-	return explication ? html`<p class="lqcm-expl">${explication}</p>` : VIDE;
+	return explication ? html`<p class="lqcm-expl">${mathInline(explication)}</p>` : VIDE;
 }
 
 /* « Clique sur le mot » (#259) : le vrai widget de sélection dans la phrase, monté
@@ -1554,9 +1562,10 @@ function annoncerVerdict(
 	reussi: boolean,
 	correct: string,
 	parIntervalle: boolean,
-	lu: { donnee?: string; bonne?: string } = {},
+	lu: { donnee?: string; bonne?: string; complement?: string } = {},
 ): void {
 	const rappel = lu.donnee ? ` ${rappelDonnee(lu.donnee)}` : '';
+	const complement = lu.complement ? ` ${lu.complement}` : '';
 	const bonne = lu.bonne ?? formatReponseRevelee(correct);
 	annoncerStatut({
 		scope: document.querySelector('.revision'),
@@ -1567,7 +1576,7 @@ function annoncerVerdict(
 		seulementRepli: true,
 		message: reussi
 			? "Bravo, c'est juste."
-			: `Ce n'est pas ça.${rappel} ${labelReponse(parIntervalle)} : ${bonne}.`,
+			: `Ce n'est pas ça.${rappel} ${labelReponse(parIntervalle)} : ${bonne}.${complement}`,
 	});
 }
 
@@ -1730,6 +1739,8 @@ function gradeErreur(o: {
 	donnee?: ReponseDonnee;
 	bonneLue?: string;
 	extra?: SafeHtml;
+	/** Phrase lue après le verdict quand `extra` montre une explication ouverte. */
+	extraLu?: string;
 }): void {
 	const parIntervalle = o.parIntervalle ?? false;
 	recordGrade(false);
@@ -1741,7 +1752,11 @@ function gradeErreur(o: {
 		donnee: o.donnee?.vue,
 		extra: o.extra,
 	}).balisage;
-	annoncerVerdict(false, o.correct, parIntervalle, { donnee: o.donnee?.lue, bonne: o.bonneLue });
+	annoncerVerdict(false, o.correct, parIntervalle, {
+		donnee: o.donnee?.lue,
+		bonne: o.bonneLue,
+		complement: o.extraLu,
+	});
 	wireRevNext();
 }
 

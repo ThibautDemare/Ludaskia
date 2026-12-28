@@ -143,23 +143,29 @@ export function tableauChangementRang(o: OperationRang): LigneRang[] {
 }
 
 /** Le même tableau, chaque chiffre DÉPLACÉ portant sa forme sur les deux lignes (la couleur
- *  n'est jamais le seul indice, avis `designer-ux-enfant`). Les chiffres de l'opérande sont
- *  numérotés à partir du premier chiffre non nul ; un zéro de tête (0,34) et un zéro qui ne
- *  fait que garder la place (250, 0,45) restent sans forme. */
+ *  n'est jamais le seul indice, avis `designer-ux-enfant`). Porte une forme tout chiffre de
+ *  l'opérande qui n'est pas un zéro de tête ET dont la case d'arrivée est écrite : un 0 qui
+ *  bouge (4,05 × 10) en a une, le 0 final d'un entier divisé par 100 (40 ÷ 100 = 0,4) n'en a
+ *  pas, puisque l'écriture du résultat laisse sa colonne d'arrivée vide. Un zéro qui ne fait
+ *  que garder la place (250, 0,45) reste sans forme. Formes dans l'ordre, du rang le plus
+ *  fort au plus faible. */
 export function casesChangementRang(o: OperationRang): LigneCases[] {
 	const lignes = tableauChangementRang(o);
+	const d = decalageRang(o);
+	const apresDe = new Map(lignes.map((l) => [l.rang, l.apres]));
 	const formeAvant = new Map<Rang, 0 | 1 | 2>();
 	let k = 0;
 	let significatif = false;
 	for (const l of lignes) {
 		if (l.avant === null) continue;
 		if (l.avant !== 0) significatif = true;
-		if (!significatif) continue;
+		const cible = RANGS[RANGS.indexOf(l.rang) + d];
+		const arriveeEcrite = cible !== undefined && (apresDe.get(cible) ?? null) !== null;
+		if (!significatif || !arriveeEcrite) continue;
 		formeAvant.set(l.rang, FORMES[k % FORMES.length]);
 		k++;
 	}
 	const formeApres = new Map<Rang, 0 | 1 | 2>();
-	const d = decalageRang(o);
 	for (const [rang, forme] of formeAvant) {
 		const cible = RANGS[RANGS.indexOf(rang) + d];
 		if (cible) formeApres.set(cible, forme);
@@ -173,6 +179,10 @@ export function casesChangementRang(o: OperationRang): LigneCases[] {
 	}));
 }
 
+/** Nombre de chiffres qui portent une forme : trois au plus, il n'y a que trois formes. */
+export const nbFormes = (o: OperationRang): number =>
+	casesChangementRang(o).filter((l) => l.avant !== null && l.avant.forme !== null).length;
+
 /* Nom d'un rang, accordé à la quantité (« 1 unité », « 0 unité », « 5 unités »). Les rangs
    entiers viennent de la table partagée (`core/nombres.ts`) ; les rangs décimaux sont ici. */
 function quantite(n: number, rang: Rang): string {
@@ -183,13 +193,29 @@ function quantite(n: number, rang: Rang): string {
 	return `${n} ${nomRang(index, pluriel) ?? ''}`.trim();
 }
 
+/* Nom d'un rang au singulier, pour dire qu'il est vide (« pas d'unité », « ni dixième »). */
+const NOM_SINGULIER: Record<Rang, string> = {
+	milliers: 'millier',
+	centaines: 'centaine',
+	dizaines: 'dizaine',
+	unites: 'unité',
+	dixiemes: 'dixième',
+	centiemes: 'centième',
+};
+
+/* Nom d'un rang au pluriel (« le 0 des dixièmes passe aux unités »). */
+const nomPluriel = (rang: Rang): string => `${NOM_SINGULIER[rang]}s`;
+
 /** La phrase sous le tableau. Elle donne le calcul et son résultat, le facteur (« 10 fois
- *  plus »), et chaque chiffre non nul de l'opérande avec son rang d'avant et d'après. Les
- *  zéros qui gardent la place (250, 0,45, 0,07) sont nommés : sans eux, « 0,45 » se lit mal.
+ *  plus »), et chaque chiffre déplacé avec son rang d'avant et d'après. Un 0 qui change de
+ *  colonne est nommé à part (« le 0 des dixièmes passe aux unités ») : « les 0 dixièmes
+ *  deviennent 0 unités » ne se lit pas. Les zéros qui gardent la place (250, 0,45, 0,07) sont
+ *  dits par le rang VIDE (« Il n'y a pas d'unité : on écrit 0 pour garder la place. ») et
+ *  jamais par « il reste », qui ferait croire qu'il reste quelque chose.
  *
- *  `reponseDonnee` : la réponse de l'enfant. Quand elle a la VALEUR de l'opérande mais une
- *  autre écriture (2,50 pour 2,5 × 10 — l'erreur « des zéros »), une phrase de plus dit que
- *  c'est le même nombre. Une autre erreur, ou pas de réponse : rien de plus. */
+ *  `reponseDonnee` : la réponse de l'enfant. Quand elle a la VALEUR de l'opérande, écrite avec
+ *  un zéro final après la virgule (2,50 pour 2,5 × 10 — l'erreur « des zéros »), une phrase de
+ *  plus dit que c'est le même nombre. Une autre erreur, ou pas de réponse : rien de plus. */
 export function explicationChangementRang(o: OperationRang, reponseDonnee?: string): string {
 	const operande = ecritureCentiemes(o.centiemes);
 	const resultat = resultatCentiemes(o);
@@ -198,41 +224,51 @@ export function explicationChangementRang(o: OperationRang, reponseDonnee?: stri
 	const d = decalageRang(o);
 	const deplacements: string[] = [];
 	for (const l of cases) {
-		if (!l.avant || l.avant.chiffre === 0) continue;
+		if (!l.avant || l.avant.forme === null) continue;
 		const cible = RANGS[RANGS.indexOf(l.rang) + d];
 		if (!cible) continue;
 		const c = l.avant.chiffre;
 		deplacements.push(
-			c === 1
-				? `${quantite(1, l.rang)} devient ${quantite(1, cible)}`
-				: `les ${quantite(c, l.rang)} deviennent ${quantite(c, cible)}`,
+			c === 0
+				? `le 0 des ${nomPluriel(l.rang)} passe aux ${nomPluriel(cible)}`
+				: c === 1
+					? `${quantite(1, l.rang)} devient ${quantite(1, cible)}`
+					: `les ${quantite(c, l.rang)} deviennent ${quantite(c, cible)}`,
 		);
 	}
 	phrases.push(
 		`Chaque chiffre vaut ${o.par} fois ${o.op === 'x' ? 'plus' : 'moins'} : ${deplacements.join(', ')}.`,
 	);
 	const places = cases.filter((l) => l.apres && l.apres.chiffre === 0 && l.apres.forme === null);
-	if (places.length) {
-		const liste = places.map((l) => quantite(0, l.rang)).join(' et ');
-		phrases.push(
-			`Il reste ${liste} : on écrit ${places.length > 1 ? 'ces 0' : 'ce 0'} pour garder la place.`,
-		);
-	}
+	if (places.length) phrases.push(phraseGardePlace(places.map((l) => l.rang)));
 	const meme = phraseMemeNombre(o, reponseDonnee);
 	if (meme) phrases.push(meme);
 	return phrases.join(' ');
 }
 
+/* « Il n'y a pas d'unité : on écrit 0 pour garder la place. » ; à plusieurs rangs vides,
+   « Il n'y a ni unité ni dixième : on écrit des 0 pour garder la place. » */
+function phraseGardePlace(rangs: Rang[]): string {
+	const noms = rangs.map((r) => NOM_SINGULIER[r]);
+	if (noms.length === 1) {
+		const de = /^[aeiouéè]/.test(noms[0]) ? "d'" : 'de ';
+		return `Il n'y a pas ${de}${noms[0]} : on écrit 0 pour garder la place.`;
+	}
+	return `Il n'y a ni ${noms.join(' ni ')} : on écrit des 0 pour garder la place.`;
+}
+
 /* « 2,50, c'est le même nombre que 2,5. » — pour une multiplication seulement : écrire un
-   zéro après le dernier chiffre ne multiplie pas. La réponse est rappelée avec la virgule
-   française, même si l'enfant a tapé un point. */
+   zéro après le dernier chiffre ne multiplie pas. Seulement si la réponse a la valeur de
+   l'opérande ET finit par un zéro après la virgule : « 02,5 » ou « +2,5 » ont bien cette
+   valeur, mais ce n'est pas l'erreur des zéros, et la phrase n'y aurait pas de sens. La
+   réponse est rappelée avec la virgule française, même si l'enfant a tapé un point. */
 function phraseMemeNombre(o: OperationRang, reponseDonnee?: string): string | null {
 	if (o.op !== 'x' || reponseDonnee === undefined) return null;
 	const ecrite = reponseDonnee.trim().replace('.', ',');
+	if (!/,\d*0$/.test(ecrite)) return null;
 	const v = parseNombreFr(reponseDonnee);
 	if (!Number.isFinite(v) || Math.abs(v * 100 - o.centiemes) > 1e-6) return null;
 	const operande = ecritureCentiemes(o.centiemes);
-	if (ecrite === operande) return null;
 	const zeros = /0+$/.exec(ecrite)?.[0].length ?? 0;
 	return `${ecrite}, c'est le même nombre que ${operande}. Écrire ${zeros > 1 ? 'des zéros' : 'un zéro'} ici ne multiplie pas.`;
 }

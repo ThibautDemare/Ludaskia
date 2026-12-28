@@ -51,21 +51,23 @@ export const FRACTIONS_USUELLES: readonly FaitUsuel[] = [
 		num: 1,
 		den: 4,
 		virgule: '0,25',
-		explication: "Un quart, c'est 25 centièmes : 1/4 = 25/100 = 0,25.",
+		explication: "Un quart de 100 centièmes, c'est 25 centièmes : 1/4 = 25/100 = 0,25.",
 	},
 	{
 		fraction: '3/4',
 		num: 3,
 		den: 4,
 		virgule: '0,75',
-		explication: "Trois quarts, c'est 75 centièmes : 3/4 = 75/100 = 0,75.",
+		explication: "Trois quarts, c'est 3 fois 25 centièmes : 75 centièmes. 3/4 = 75/100 = 0,75.",
 	},
 	{
 		fraction: '1/10',
 		num: 1,
 		den: 10,
 		virgule: '0,1',
-		explication: "Un dixième, c'est le premier chiffre après la virgule : 1/10 = 0,1.",
+		// Un dixième est une PART, pas un chiffre : il s'écrit avec un 1 à un rang (avis
+		// redacteur-contenu-francais, checklist de conventions-redaction.md).
+		explication: "Un dixième s'écrit avec un 1 au premier rang après la virgule : 1/10 = 0,1.",
 	},
 ];
 
@@ -154,8 +156,7 @@ export function tirerSerieFractions(n: number): Tirage[] {
 function fractionsUsuellesType(): ExerciseType {
 	return {
 		modes: [MODE_QCM_POINT],
-		consigne:
-			"Trouve l'écriture à virgule d'une fraction, ou la fraction d'une écriture à virgule.",
+		consigne: "Trouve la fraction ou l'écriture à virgule qui dit le même nombre.",
 		generate: () => {
 			const t = sample([...TOUS], 1)[0];
 			return exerciceFractionUsuelle(t.fait, t.sens);
@@ -173,16 +174,17 @@ export const DECIMAUX_FRACTIONS_USUELLES_LESSONS: LessonInput[] = [
 		label: "Un demi, un quart : l'écriture à virgule",
 		motsCles: ['un demi', 'un quart', 'trois quarts', 'un dixième', 'virgule'],
 		exerciseType: fractionsUsuellesType(),
-		// Exemple (3/2 = 1,5) jamais posé par la leçon (#490) : il montre le passage par les
-		// dixièmes sans donner la réponse d'une des huit questions.
+		// Texte du pédagogue (relecture du 28/12/2026). Exemples (7/10 et 7/100) jamais posés
+		// comme question (#490) : ils montrent le passage par les dixièmes et les centièmes sans
+		// donner la réponse d'une des huit questions.
 		etayage: [
 			etayageRedige(
 				'Une fraction, une écriture à virgule',
-				"Une fraction et une écriture à virgule peuvent dire le même nombre : on passe de l'une à l'autre par les dixièmes ou les centièmes.",
+				'Dans 1 unité, il y a 10 dixièmes, ou 100 centièmes. Une fraction et une écriture à virgule peuvent dire le même nombre.',
 				[
-					'Cherche combien de dixièmes, ou de centièmes, vaut la fraction.',
-					'Écris ces dixièmes ou ces centièmes avec une virgule.',
-					"Par exemple, 3/2, c'est 15/10 : 15 dixièmes, ça s'écrit 1,5.",
+					"Partage l'unité en 10 dixièmes ou en 100 centièmes.",
+					'Pour un demi, fais 2 parts égales. Pour des quarts, fais 4 parts égales. Compte les dixièmes ou les centièmes.',
+					"Écris-les avec une virgule. Par exemple, 7/10, c'est 7 dixièmes : 0,7. Et 7/100, c'est 7 centièmes : 0,07.",
 				],
 			),
 		],

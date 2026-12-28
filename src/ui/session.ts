@@ -39,7 +39,7 @@ import { getLessonById } from '../core/catalog';
 import { retourFinActivite, type RetourCible } from './retour-activite';
 import { capterErreur } from './erreur-capture';
 import { poserLiensEtayagePosee } from './etayage-panneau';
-import { poserCorrectionsRang } from './changement-rang';
+import { poserCorrectionsRang, retirerCorrectionRang } from './changement-rang';
 import {
 	analyserResultatPosee,
 	attendueLisibleItem,
@@ -776,6 +776,9 @@ export function initSession() {
 				mark.className = 'mark';
 				mark.textContent = '';
 			}
+			// Le tableau de changement de rang (#756) part avec la marque : il corrigeait
+			// l'ancienne réponse.
+			retirerCorrectionRang(marked);
 		}
 	});
 	// Confort de saisie : Entrée passe au champ suivant ; sur le dernier, on vérifie.

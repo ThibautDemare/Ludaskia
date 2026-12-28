@@ -42,7 +42,7 @@ import {
 	type SchoolLevel,
 } from '../src/core/catalog';
 import type { Exercise } from '../src/core/exercise';
-import { buildLessonFiche } from '../src/core/build';
+import { buildLessonFiche, genItems, QUESTIONS_PAR_FICHE } from '../src/core/build';
 import { buildPrintableDOM } from '../src/core/lessons';
 import { checkItemAnswer, createRenderContext, renderItem, type Item } from '../src/core/items';
 import { withSeed } from '../src/core/utils';
@@ -509,6 +509,92 @@ describe('#757 critère 3, option S — L1 et L2 : fiche et bilan imprimés, cor
 			expect(premieres(fautes)).toEqual([]);
 		});
 	}
+});
+
+/* ============================================================
+   L1 et L2 : une série ne repose pas deux fois la même phrase (relecture impression).
+   ------------------------------------------------------------
+   Une phrase à deux compléments donne deux items, un par cible. Tirés dans la même série,
+   l'un aide à résoudre l'autre : la fiche de la leçon 1 a proposé « Lucas, chaque soir,
+   promène sa chienne. » deux fois, une fois pour chaque groupe. La fiche (8 questions)
+   et le bilan (3) passent tous deux par `genItems`, qui doit rendre le compte demandé.
+   La leçon 3 n'est pas concernée (une seule cible par phrase).
+   ============================================================ */
+
+const GRAINES_SERIE = 1000;
+const SUPPORTS: [string, number][] = [
+	['fiche', QUESTIONS_PAR_FICHE],
+	['bilan', 3],
+];
+
+/** La phrase d'un item, sans sa cible : la citation qui suit « : » dans la question
+    repliée (« Recopie <quoi> : « phrase » »). Lue dans le TEXTE, pas dans `souligner`. */
+function phraseDeLItem(it: Item): string | null {
+	const m = /:\s*«\s*(.+?)\s*»\s*@?\s*$/u.exec(it.text);
+	return m ? m[1].trim() : null;
+}
+
+/** Les phrases qu'une série pose plus d'une fois ; une phrase illisible est une faute. */
+function doublonsDePhrase(items: readonly Item[]): string[] {
+	const vues = new Map<string, { phrase: string; n: number }>();
+	const d: string[] = [];
+	for (const it of items) {
+		const p = phraseDeLItem(it);
+		if (p === null) {
+			d.push(`phrase illisible dans « ${it.text} »`);
+			continue;
+		}
+		const cle = sansEspaces(p);
+		const vue = vues.get(cle);
+		vues.set(cle, { phrase: p, n: (vue?.n ?? 0) + 1 });
+	}
+	for (const { phrase, n } of vues.values()) if (n > 1) d.push(`« ${phrase} » × ${n}`);
+	return d;
+}
+
+describe('#757 relecture impression — L1 et L2 : une série ne repose pas deux fois la même phrase', () => {
+	for (const id of LECONS_SOULIGNER) {
+		for (const [support, n] of SUPPORTS) {
+			it(`${id} : ${support} (${n} questions, ${GRAINES_SERIE} graines) : ${n} items, aucune phrase deux fois`, () => {
+				const l = def(id);
+				const fautes: string[] = [];
+				for (let g = 1; g <= GRAINES_SERIE; g++) {
+					const items = withSeed(g, () => genItems(l, n, 'cm1'));
+					if (items.length !== n) fautes.push(`graine ${g} : ${items.length} items pour ${n}`);
+					for (const f of doublonsDePhrase(items)) fautes.push(`graine ${g} : ${f}`);
+				}
+				expect(premieres(fautes), `${fautes.length} faute(s)`).toEqual([]);
+			});
+		}
+	}
+
+	it('témoins : deux cibles sur la même phrase sont signalées, deux phrases différentes non', () => {
+		const item = (quoi: string, phrase: string): Item => ({
+			text: `Recopie ${quoi} : « ${phrase} » @`,
+			answer: '',
+			kind: 'text',
+		});
+		const lucas = 'Lucas, chaque soir, promène sa chienne.';
+		expect(
+			doublonsDePhrase([
+				item("le complément d'objet", lucas),
+				item('le complément circonstanciel', lucas),
+			]),
+		).toHaveLength(1);
+		expect(
+			doublonsDePhrase([
+				item("le complément d'objet", lucas),
+				item('le complément circonstanciel', 'Les enfants dansent sous la pluie.'),
+			]),
+		).toEqual([]);
+		// Un repère « qui contient le mot « … » » dans la cible ne trompe pas la lecture.
+		expect(phraseDeLItem(item('le groupe nominal qui contient le mot « chienne »', lucas))).toBe(
+			lucas,
+		);
+		expect(doublonsDePhrase([{ text: 'Sans citation @', answer: '', kind: 'text' }])).toEqual([
+			'phrase illisible dans « Sans citation @ »',
+		]);
+	});
 });
 
 /* ============================================================

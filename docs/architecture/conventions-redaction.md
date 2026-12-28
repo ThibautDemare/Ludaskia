@@ -935,6 +935,13 @@ ailleurs ; l'état dit pourquoi la question se pose, ici et maintenant (cas pos�
 - **Guillemets « » sans espace insécable** dans les libellés de `src/ui` : c'est la convention
   de fait du projet (la même que pour les deux-points, cf. #691 plus haut). On ne la change pas
   libellé par libellé : une correction isolée créerait deux typographies côte à côte.
+- **Ponctuation seule en début de ligne dans un énoncé** (#757, 28/12/2026,
+  relecteur-impression) : un « ? » ou un « » » fermant peut tomber seul à la ligne, à l'écran
+  à 360 px comme sur papier (question de « Remplace le complément par un pronom »). C'est la
+  conséquence de la même convention d'espace normale, que suivent tous les énoncés du
+  catalogue : pas de correction leçon par leçon. Une règle posée au rendu pour tout le
+  catalogue (insécable avant « ? », « ! », « : » et à l'intérieur des guillemets) serait un
+  chantier à part, proposé au mainteneur.
 - **« pas en sprint »** (repère d'une leçon qui ne se joue pas en sprint) : compris tel quel,
   puisque le mode s'appelle « Sprint » à l'écran. Pas de périphrase.
 

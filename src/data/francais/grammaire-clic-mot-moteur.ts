@@ -4,8 +4,9 @@
    Module FEUILLE de la famille `grammaire-clic-mot-*` : il n'importe aucune banque, et
    toutes les banques l'importent. Il porte ce qui ne dépend d'AUCUNE nature :
 
-   - le modèle de données (`PhraseClicMot`) et la tokenisation (`tokeniser`,
-     `estPonctuation`, `joindrePhrase`) ;
+   - le modèle de données (`PhraseClicMot`) et la tokenisation (`tokeniser`) ; les
+     utilitaires de phrase (`estPonctuation`, `joindrePhrase`, `separateurAvant`) vivent
+     dans `core/phrase.ts` depuis #757 et sont réexportés ici ;
    - les constructeurs de phrase à GARDE-FOU générique (`phrase` pour une cible
      contiguë, `phraseMots` pour un ensemble de mots isolés) : ce sont eux qui refusent
      à la CONSTRUCTION une cible ambiguë ou introuvable ;
@@ -28,8 +29,13 @@
    ============================================================ */
 import type { Exercise, ExerciseType, GenerateOpts, ModeOption } from '../../core/exercise';
 import type { SchoolLevel } from '../../core/catalog';
-import { choice, enumererFr } from '../../core/utils';
+import { choice, enumererFr, sample } from '../../core/utils';
 import { LEVEL_ORDER, closestSupported } from '../../core/levels';
+import { estPonctuation, joindrePhrase, separateurAvant } from '../../core/phrase';
+
+/* Utilitaires de phrase du cœur (#757), réexportés : les banques, la façade
+   `grammaire-clic-mot.ts` et les tests les importent d'ici depuis #259. */
+export { estPonctuation, joindrePhrase, separateurAvant };
 
 /** Les trois patrons de groupe nominal du programme CM1 (§5.1) : `DN` fait 2 mots
     (Dét + Nom), `DNA` et `DAN` en font 3 (Dét + Nom + Adj ; Dét + Adj + Nom).
@@ -98,34 +104,6 @@ export interface PhraseClicMot {
    d'union internes : « l'oiseau », « grand-mère ») OU un signe de ponctuation
    isolé. L'apostrophe retenue est la DROITE (choix d'accessibilité clavier). */
 const TOKEN_RE = /[\p{L}\p{N}]+(?:['-][\p{L}\p{N}]+)*|[.,;:!?…«»]/gu;
-const PONCT_RE = /^[.,;:!?…«»]+$/u;
-/* Ponctuation « haute » précédée d'une espace en typographie française. */
-const PONCT_ESPACE_AVANT = new Set([';', ':', '!', '?']);
-
-/** Un token est-il de la ponctuation (donc NON cliquable dans le runner) ? */
-export function estPonctuation(token: string): boolean {
-	return PONCT_RE.test(token);
-}
-
-/** Recompose la phrase lisible depuis ses tokens (colle la ponctuation au mot qui
-    précède, espace française avant « ; : ! ? »). Sert au texte LU (TTS) et au repli
-    non interactif (bilan/révision). */
-export function joindrePhrase(tokens: string[]): string {
-	let out = '';
-	for (const t of tokens) out += separateurAvant(t, out === '') + t;
-	return out;
-}
-
-/** Ce que `joindrePhrase` place DEVANT le token `t` : rien en tête de phrase ni devant une
-    ponctuation basse, une espace devant un mot ou devant « ; : ! ? ». Exposé pour qui doit
-    recomposer la phrase en y insérant du balisage (le corrigé imprimé qui souligne un
-    groupe, #757) sans redire la règle : la phrase lue et la phrase imprimée restent la
-    même chaîne. */
-export function separateurAvant(t: string, enTete: boolean): string {
-	if (enTete) return '';
-	if (estPonctuation(t)) return PONCT_ESPACE_AVANT.has(t) ? ' ' : '';
-	return ' ';
-}
 
 export function tokeniser(texte: string): string[] {
 	return texte.match(TOKEN_RE) ?? [];
@@ -407,6 +385,13 @@ export function clicMotType(opts: {
 	    (`tests/couverture-e2e-gate.test.ts`), donc un geste neuf servi sous l'id du geste
 	    historique n'aurait réclamé aucune spec. */
 	modes?: ModeOption[];
+	/** Une SÉRIE (fiche, bilan) ne pose jamais deux fois la même phrase (#757). Pour une
+	    banque où une phrase porte plusieurs cibles (« le complément d'objet » puis « le
+	    complément circonstanciel » de la même phrase) : deux items sur la même phrase,
+	    l'un aiderait à résoudre l'autre. Active `generateSession` (`serieSansPhraseRepetee`) ;
+	    absent, la leçon tire item par item comme avant. Le runner d'écran déduplique déjà
+	    par phrase, la révision et le bilan guidé tirent un seul item à la fois. */
+	seriePhrasesDistinctes?: boolean;
 }): ExerciseType {
 	const {
 		banque,
@@ -416,6 +401,7 @@ export function clicMotType(opts: {
 		ce2,
 		levels = ['cm1'],
 		modes = MODE_CLIC,
+		seriePhrasesDistinctes = false,
 	} = opts;
 	const defaut: VarianteClicMot = { banque, consigne, consigneEcrite, cibleLabel };
 	// Niveaux triés par ordre scolaire (comme `calibrated`) : `niveaux[0]` est le plus bas
@@ -439,8 +425,32 @@ export function clicMotType(opts: {
 			const v = variante(gen?.level);
 			return itemClicMot(choice(v.banque), v.consigne, v.cibleLabel);
 		},
+		...(seriePhrasesDistinctes
+			? {
+					generateSession: (count: number, gen?: GenerateOpts): Exercise[] =>
+						serieSansPhraseRepetee(variante(gen?.level), count),
+				}
+			: {}),
 		check: () => false,
 	};
+}
+
+/** Série de `count` items sur des phrases TOUTES différentes (#757) : les phrases de la
+    banque sont mélangées, et chacune donne UNE de ses cibles, tirée au hasard. Une banque
+    qui a moins de phrases que la série rend une série plus courte plutôt que de reposer
+    une phrase : l'appelant (`genItems`) accepte une série incomplète, et une phrase
+    répétée viderait l'item suivant. Pas de boucle : un seul passage sur la banque. */
+export function serieSansPhraseRepetee(v: VarianteClicMot, count: number): Exercise[] {
+	const parPhrase = new Map<string, PhraseClicMot[]>();
+	for (const p of v.banque) {
+		const cle = p.tokens.join('|');
+		const groupe = parPhrase.get(cle);
+		if (groupe) groupe.push(p);
+		else parPhrase.set(cle, [p]);
+	}
+	return sample([...parPhrase.values()], Math.max(0, count)).map((groupe) =>
+		itemClicMot(choice(groupe), v.consigne, v.cibleLabel),
+	);
 }
 
 /* ============================================================

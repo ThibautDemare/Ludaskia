@@ -19,6 +19,15 @@ doc de conception : `docs/design-orthographe.md` (§ Atelier du mot pour
 
 ## Fondations
 
+**Sens des imports `core` → `data`.** Aucun gate ESLint ne l'interdit : `core` importe
+légitimement des données (le catalogue, les tables d'orthographe, l'ordre pédagogique).
+Mais un **utilitaire générique** dont `core` a besoin n'est pas pris dans une banque : il
+vit dans `core` et la banque l'importe. Cas posé par #757 : les utilitaires de phrase
+(`estPonctuation`, `separateurAvant`, `joindrePhrase`, `PONCT_ESPACE_AVANT`) sont passés
+du moteur « Clique sur le mot » à **`core/phrase.ts`**, qui sert `items.ts` (corrigé
+imprimé qui souligne) et `erreur-representation.ts` (journal d'erreurs) ; le moteur les
+réexporte pour ses banques, sa façade et les tests.
+
 - **`utils.ts`** — aléatoire (`rnd`, `choice`, `sample`, **`melangerDifferemment`** —
   mélange garanti **différent** de la suite d'origine, partagé par les rangements de
   suites #108/#448 : un exercice « déjà rangé » n'aurait aucun intérêt), déduplication

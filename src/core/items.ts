@@ -18,7 +18,7 @@ import { normaliserRomain } from './chiffres-romains';
 import { separateurSuite, type ChoiceView } from './exercise';
 import { REPONSES_OUI_NON } from './qcm-liste';
 import { potencePapierHTML } from './division-papier';
-import { separateurAvant } from '../data/francais/grammaire-clic-mot-moteur';
+import { separateurAvant } from './phrase';
 import {
 	dispositionMultiplicationCm1,
 	lignesMultiplication,

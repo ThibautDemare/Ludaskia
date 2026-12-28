@@ -26,9 +26,11 @@ import { questionDeRevision, type QuestionRevision } from '../core/revision-ques
 import { PONCT_MOTS } from './ponctuation-view';
 import { mathInline } from '../core/fraction-text';
 import type { Item } from '../core/items';
+import { correctionRangHTML } from './changement-rang';
 import {
 	ariaChamp,
 	checkItemAnswer,
+	clavierDecimal,
 	createRenderContext,
 	decompositionHTML,
 	formatChampReponse,
@@ -696,7 +698,7 @@ function renderNum(it: Extract<RevItem, { kind: 'num' }>) {
 	const nom = ariaChamp(it.item, formatChampReponse(it.item));
 	const champ = texte
 		? html`<input id="revInput" class="rev-input rev-input-text"${nom} ${TEXT_ANSWER_INPUT_ATTRS}>`
-		: html`<input id="revInput" class="rev-input${saisieGroupee(it.item) ? ' saisie-groupee' : ''}" inputmode="numeric" autocomplete="off"${nom}>`;
+		: html`<input id="revInput" class="rev-input${saisieGroupee(it.item) ? ' saisie-groupee' : ''}" inputmode="${clavierDecimal(it.item) ? 'decimal' : 'numeric'}" autocomplete="off"${nom}>`;
 	// Décomposition : rendue terme par terme, `.rev-q` étant un flex-wrap qui couperait
 	// sinon un terme en deux (cf. `decompositionHTML`).
 	const q =
@@ -738,6 +740,11 @@ function renderNum(it: Extract<RevItem, { kind: 'num' }>) {
 			correct: String(it.item.answer),
 			parIntervalle,
 			donnee: saisieDonnee(inp.value),
+			// × ÷ 10 100 avec des décimaux (#756, crit. 14) : le tableau avant/après, OUVERT,
+			// entre la bonne réponse et « Continuer » (avis designer-ux-enfant).
+			extra: it.item.changementRang
+				? correctionRangHTML(it.item.changementRang, inp.value, true)
+				: undefined,
 		});
 	});
 	// Passé (#467) : même énoncé et même attendu (bande d'intercalation comprise) que
@@ -1722,6 +1729,7 @@ function gradeErreur(o: {
 	parIntervalle?: boolean;
 	donnee?: ReponseDonnee;
 	bonneLue?: string;
+	extra?: SafeHtml;
 }): void {
 	const parIntervalle = o.parIntervalle ?? false;
 	recordGrade(false);
@@ -1731,6 +1739,7 @@ function gradeErreur(o: {
 		correct: o.correct,
 		parIntervalle,
 		donnee: o.donnee?.vue,
+		extra: o.extra,
 	}).balisage;
 	annoncerVerdict(false, o.correct, parIntervalle, { donnee: o.donnee?.lue, bonne: o.bonneLue });
 	wireRevNext();

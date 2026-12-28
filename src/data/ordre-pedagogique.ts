@@ -228,6 +228,9 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// dixièmes puis sur un dixième gradué en centièmes. Placé juste après la découverte
 			// des décimaux (#246), avant les écritures équivalentes (#247).
 			'num-droite-decimaux',
+			// Partie entière et arrondi à l'entier (#756) : juste après la droite graduée, qui
+			// vient de montrer le décimal ENTRE deux entiers (avis pedagogue-primaire).
+			'num-dec-arrondi',
 			// Écritures équivalentes (#247) : APRÈS la découverte des décimaux (#246, la
 			// numération de position décimale et la comparaison sont supposées acquises).
 			// Fraction décimale ↔ écriture à virgule (grille 10×10) → fractions décimales
@@ -252,6 +255,13 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'num-frac-superieure',
 			'num-frac-decomposer',
 			'num-frac-encadrer',
+			// Fractions usuelles ↔ écriture à virgule (#756) : suppose le sens de 1/2, 1/4, 3/4
+			// (bloc fractions, juste au-dessus) et les fractions décimales (num-dec-grille).
+			'num-dec-fractions-usuelles',
+			// × 10, × 100, ÷ 10, ÷ 100 avec des décimaux (#756, leçon de calcul mental) : les
+			// rangs décimaux sont acquis ; placé avant les conversions de mesures, qui en
+			// réinvestissent le changement de rang (456 cm = 4,56 m). Avis pedagogue-primaire.
+			'math-decimaux-10-100',
 			// Grandeurs & mesures — conversions (#89) au CM1 avec résultats DÉCIMAUX (#248).
 			// Placées APRÈS le bloc des décimaux (position validée par le pédagogue) : les
 			// conversions décimales (« 456 cm = 4,56 m ») réinvestissent l'écriture à virgule et

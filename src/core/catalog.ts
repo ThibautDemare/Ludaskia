@@ -68,6 +68,9 @@ import { CHIFFRES_ROMAINS_LESSONS } from '../data/maths/chiffres-romains';
 import { DONNEES_LESSONS } from '../data/maths/donnees';
 import { renderFigure } from './figures';
 import { DECIMAUX_ECRITURES_LESSONS } from '../data/maths/decimaux-ecritures';
+import { DECIMAUX_ARRONDI_LESSONS } from '../data/maths/decimaux-arrondi';
+import { DECIMAUX_FRACTIONS_USUELLES_LESSONS } from '../data/maths/decimaux-fractions-usuelles';
+import { DECIMAUX_10_100_LESSONS } from '../data/maths/decimaux-10-100';
 import { FRACTIONS_LESSONS } from '../data/maths/fractions';
 import { POSEE_LESSONS } from '../data/maths/posee';
 import { DIVISION_POSEE_LESSONS } from '../data/maths/division-posee';
@@ -776,6 +779,19 @@ const DECIMAUX_ECRITURES_LESSONS_DEFS: LessonDef[] = toLessonDefs(DECIMAUX_ECRIT
 	rubrique: 'Nombres décimaux',
 });
 
+/* ---------- Numération — Nombres décimaux : arrondi et fractions usuelles (#756, CM1) ----------
+   Partie entière et arrondi à l'entier le plus proche (saisie + QCM) ; fractions usuelles
+   (1/2, 1/4, 3/4, 1/10) ↔ écriture à virgule (QCM, deux sens). CM1-only, même rubrique. */
+const DECIMAUX_CM1_SUITE_LESSONS_DEFS: LessonDef[] = toLessonDefs(
+	[...DECIMAUX_ARRONDI_LESSONS, ...DECIMAUX_FRACTIONS_USUELLES_LESSONS],
+	{
+		subject: 'math',
+		category: 'math-numeration',
+		levels: ['cm1'],
+		rubrique: 'Nombres décimaux',
+	},
+);
+
 /* ---------- Numération — Droite graduée (#256 CM1, #447 CE2) ----------
    Placer un nombre sur une portion de droite graduée (brique interactive, runner dédié
    ui/lecon-droite-graduee.ts). Deux leçons : ENTIERS à plat, ouverte au CE2 (#447 —
@@ -888,6 +904,9 @@ const CALCUL_MENTAL_CM1_INPUTS: (LessonInput & { excludeFromSprint?: boolean })[
 	...MULTIPLES_LESSONS,
 	...ORDRE_GRANDEUR_LESSONS,
 	...DIVISION_EUCLIDIENNE_LESSONS,
+	// × 10, × 100, ÷ 10, ÷ 100 avec des décimaux (#756) : nouvelle leçon, à côté des deux
+	// leçons sur les entiers (programme §1.4) ; `math-diviser-10-100` n'est pas touchée.
+	...DECIMAUX_10_100_LESSONS,
 ];
 const CALCUL_MENTAL_CM1_LESSONS_DEFS: LessonDef[] = toLessonDefs(CALCUL_MENTAL_CM1_INPUTS, {
 	subject: 'math',
@@ -1266,6 +1285,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...NUMERATION_LESSONS_DEFS,
 	...DECIMAUX_LESSONS_DEFS,
 	...DECIMAUX_ECRITURES_LESSONS_DEFS,
+	...DECIMAUX_CM1_SUITE_LESSONS_DEFS,
 	...DROITE_GRADUEE_LESSONS_DEFS,
 	...CHIFFRES_ROMAINS_LESSONS_DEFS,
 	...DONNEES_LESSONS_DEFS,
@@ -1841,6 +1861,12 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 	// les DEUX retours. La perdre ne casserait rien de visible en test, l'énoncé
 	// retomberait juste dans le rendu d'un bloc qui coupait les termes en fin de ligne.
 	const decomposition = ex.type === 'text' ? ex.decomposition : undefined;
+	// Clavier à virgule et opération de changement de rang (#756) : même règle de
+	// propagation dans les DEUX retours. Les perdre ne casserait rien en test de
+	// correction : le clavier soufflerait juste « résultat entier », et la correction
+	// retomberait sur « ✗ → 25 » sans le tableau avant/après.
+	const saisieDecimale = ex.type === 'text' ? ex.champDecimal : undefined;
+	const changementRang = ex.type === 'text' ? ex.changementRang : undefined;
 	if (lesson.subject === 'math') {
 		// Saisie de l'heure en 2 champs (#88) ; sinon numérique (calcul) ou texte (signe).
 		const kind =
@@ -1864,6 +1890,8 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			intervalle,
 			saisieRomaine,
 			decomposition,
+			saisieDecimale,
+			changementRang,
 			_lesson: lesson.id,
 		};
 	}
@@ -1879,6 +1907,8 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 		intervalle,
 		saisieRomaine,
 		decomposition,
+		saisieDecimale,
+		changementRang,
 		_lesson: lesson.id,
 	};
 }

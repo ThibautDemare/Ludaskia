@@ -36,6 +36,8 @@ import type { IconName } from '../core/icon-names';
 import { goHome } from './navigation';
 import { announceRewards } from './effects';
 import { icon } from './icon';
+import { brancherPourquoi, correctionRangHTML } from './changement-rang';
+import type { OperationRang } from '../core/changement-rang';
 
 const sheets = (): HTMLElement => document.getElementById('sheets')!;
 
@@ -52,9 +54,12 @@ export interface EcranFinPartie {
 export function afficherFinPartie(ecran: EcranFinPartie): void {
 	const reussites = ecran.corrections.filter(({ c }) => c.reussi).length;
 	const erreurs = ecran.corrections.flatMap(({ q, c }) => c.erreurs.map((err) => ({ q, err })));
+	// Tableau des changements de rang (#756) : même règle que la fiche, la première erreur
+	// qui en porte un l'affiche ouvert, les suivantes derrière « Pourquoi ? ».
+	const premiereRang = erreurs.findIndex(({ q }) => operationDe(q) !== undefined);
 	const liste = erreurs.length
 		? html`<h3 class="bp-revoir-titre">${TEXTES_PARCOURS.aRevoir}</h3>
-      <ul class="bp-erreurs" role="list">${joindre(erreurs.map(({ q, err }, n) => erreurHTML(q, err, n)))}</ul>`
+      <ul class="bp-erreurs" role="list">${joindre(erreurs.map(({ q, err }, n) => erreurHTML(q, err, n, n === premiereRang)))}</ul>`
 		: html`<p class="bp-aucune-erreur">${TEXTES_PARCOURS.aucuneErreur}</p>`;
 	const suite = ecran.derniere
 		? html`<button type="button" class="bp-valider" id="bpVoirBilan">Voir mon bilan</button>`
@@ -73,23 +78,39 @@ export function afficherFinPartie(ecran: EcranFinPartie): void {
 		ecran.continuer();
 		window.scrollTo({ top: 0, behavior: 'smooth' });
 	});
+	brancherPourquoi(sheets());
 	sheets().querySelector<HTMLElement>('.bp-fin-partie')?.focus({ preventScroll: true });
 	window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+/* L'opération × / ÷ par 10 ou 100 d'une question saisie (#756), s'il y en a une. */
+const operationDe = (q: QuestionRevision): OperationRang | undefined =>
+	q.kind === 'num' ? q.item.changementRang : undefined;
+
 /* Une erreur : la question (avec son dessin), puis la réponse donnée — « Pas de réponse »
    pour une question passée —, puis la bonne réponse, toujours dans cet ordre. Ce sont les
    mots qui portent le sens ; la couleur ne fait que le doubler. */
-function erreurHTML(q: QuestionRevision, err: ErreurCorrigee, n: number): SafeHtml {
+function erreurHTML(
+	q: QuestionRevision,
+	err: ErreurCorrigee,
+	n: number,
+	rangOuvert: boolean,
+): SafeHtml {
 	const donnee =
 		err.sansTentative && err.donnee === ''
 			? html`<p class="bp-erreur-donnee">${TEXTES_PARCOURS.pasDeReponse}</p>`
 			: html`<p class="bp-erreur-donnee">${TEXTES_PARCOURS.taReponse} <strong>${err.donnee}</strong></p>`;
+	// Après la bonne réponse : le tableau avant/après des chiffres qui changent de rang (#756).
+	const o = operationDe(q);
+	const rang = o
+		? correctionRangHTML(o, err.sansTentative ? undefined : err.donnee, rangOuvert)
+		: VIDE;
 	return html`<li class="bp-erreur" style="--bp-rang:${Math.min(n, 6)}">
       ${figureBlock(figureDeQuestion(q))}
       <p class="bp-erreur-enonce">${err.enonce}</p>
       ${donnee}
       <p class="bp-erreur-attendue">${TEXTES_PARCOURS.bonneReponse} <strong>${err.attendue}</strong></p>
+      ${rang}
     </li>`;
 }
 

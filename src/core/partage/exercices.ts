@@ -37,6 +37,7 @@ import {
 } from './schema';
 import { fragment } from './fragments';
 import { MOTIF_MOT } from './textes';
+import type { OperationRang } from '../changement-rang';
 
 export type SchemasExercice = { [K in Exercise['type']]: Schema<Extract<Exercise, { type: K }>> };
 
@@ -57,6 +58,15 @@ const consigne = texte(300);
 
 const valeur = nombre(-1e12, 1e12);
 const intervalle = tuple<[number, number]>(valeur, valeur);
+
+/** Opération × / ÷ par 10 ou 100 (#756) : l'opérande en centièmes, borné aux milliers que
+ *  le tableau de correction sait montrer (`core/changement-rang.ts`). */
+const changementRang = objet<OperationRang>({
+	centiemes: entier(1, 999999),
+	decimales: parmi(0, 1, 2),
+	op: parmi('x', ':'),
+	par: parmi(10, 100),
+});
 
 const vueChoix = objet<ChoiceView>({ html: fragment, label: nonVide(200) });
 
@@ -135,7 +145,9 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			figure: facultatif(fragment),
 			champHeure: facultatif(booleen),
 			champRomain: facultatif(booleen),
+			champDecimal: facultatif(booleen),
 			decomposition: facultatif(booleen),
+			changementRang: facultatif(changementRang),
 			parle: facultatif(parle),
 			intervalle: facultatif(intervalle),
 		},

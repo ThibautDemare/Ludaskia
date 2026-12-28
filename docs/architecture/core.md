@@ -99,6 +99,10 @@ réexporte pour ses banques, sa façade et les tests.
   réenregistrer effacerait le palier des leçons exclues. Cf. [Espace
   encadrant](espace-encadrant.md).
 - **`items.ts`** — item de rendu `{text, answer, answers?, kind?, figure?}` (`@` = champ).
+  **`clavierDecimal(item)`** (#756) est la seule source du choix du clavier à virgule
+  (fiche, bilan guidé, révision, sprint) : réponse à virgule, ou `saisieDecimale` (posé par
+  `champDecimal` de l'exercice) quand la réponse est entière mais que le clavier ne doit pas
+  le souffler.
   Fabriques math (`add/sub/mul/dbl/half/comp/facteur`), `renderItem` (champ
   numérique, **texte**, ou **grille posée** selon `kind` ; à l'écran, un QCM **sans
   trou** passe par **`qcmChoixHTML`** : boutons radio dans un `fieldset.fiche-choix` qui
@@ -1993,6 +1997,13 @@ niveau, sans DOM ni stockage :
 - **`division-papier.ts`** (#801) — `potencePapierHTML(D, v, corrige)` : la potence imprimée
   (fiche, bilan, corrigé). Fiche vide à **nombre FIXE de rangées** (`ETAPES_PAPIER` = 4),
   identique pour toutes les divisions, pour ne pas trahir le nombre d'étapes.
+- **`changement-rang.ts`** (#756) — la correction d'un × / ÷ par 10 ou 100 : la DONNÉE
+  **`OperationRang`** (opérande en centièmes entiers, facteur) et ce qui s'en dérive :
+  tableau de numération avant/après (`casesChangementRang`, une forme par chiffre déplacé)
+  et phrase par la valeur des chiffres (`explicationChangementRang`), jamais « on ajoute un
+  zéro » ni « on déplace la virgule ». L'opération voyage par `Exercise` `text`
+  (`changementRang`) puis `Item.changementRang` ; la correction juste/faux n'en dépend pas.
+  Rendu : [Rendu & interactions](ui.md).
 - **`etayage-conversion.ts`** — le tableau de conversion, frère du calcul posé : des
   RANGS, un chiffre par case, et un zéro qui tient une place. Un pas = **une colonne**.
   **`lireDansUnite(colonnes, i)`** porte la notion entière en une fonction (le même

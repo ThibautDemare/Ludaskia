@@ -18,6 +18,7 @@ import { normaliserRomain } from './chiffres-romains';
 import { separateurSuite, type ChoiceView } from './exercise';
 import { REPONSES_OUI_NON } from './qcm-liste';
 import { potencePapierHTML } from './division-papier';
+import { separateurAvant } from '../data/francais/grammaire-clic-mot-moteur';
 import {
 	dispositionMultiplicationCm1,
 	lignesMultiplication,
@@ -39,6 +40,19 @@ export interface PosedSpec {
 	a: number;
 	b: number;
 	variante?: 'cm1';
+}
+
+/* Phrase « à souligner » (#757) : ce que le PAPIER imprime d'un « clique sur le mot » dont
+   l'exercice porte `papier: 'souligner'`. Voir `Item.souligner`. */
+export interface ItemSouligner {
+	/** Ce qu'il faut souligner, tel que la question le nomme (« le COD »). Le même texte
+	    que le repli d'écran (« Recopie le COD : … ») : les deux faces demandent la même
+	    chose. */
+	quoi: string;
+	/** La phrase, découpée comme dans l'exercice. */
+	tokens: string[];
+	/** Les mots à souligner : le corrigé les souligne, la feuille non. */
+	cibleIndices: number[];
 }
 
 /* Liste à cocher (#802) repliée en item : ce que le PAPIER en imprime. Voir `Item.liste`. */
@@ -108,6 +122,13 @@ export interface Item {
 	// (#289, gate `impression-gate`), et le papier imprime les nombres. `renderItem` les
 	// ajoute à l'écran seulement.
 	liste?: ItemListe;
+	// Phrase à souligner (#757, critère 3) : même parti pris que `liste`, DEUX faces. À
+	// l'écran (bilan guidé, révision, séance partagée), le repli « Recopie <quoi> : « … » »
+	// et son champ (`text`, `answer`), inchangé. Sur papier, « Souligne <quoi> : » puis la
+	// phrase, sans champ ; le corrigé souligne les mots attendus par la FORME (`<u>`, un
+	// trait qui reste sans feuille de style ni couleur). Posé par le catalogue depuis
+	// l'exercice (`papier: 'souligner'`), jamais deviné.
+	souligner?: ItemSouligner;
 	_lesson?: string;
 	// Journal d'erreurs (#391) : posé sur les cellules-CHIFFRES du RÉSULTAT d'une
 	// opération posée. Permet à session.verify d'agréger les cellules d'une même grille
@@ -644,6 +665,33 @@ function listePapierHTML(l: ItemListe, ctx: RenderContext): SafeHtml {
 	return html`<p class="liste-print-consigne">${l.consigne}</p><ul class="qcm-print-choices liste-print-nombres">${nombres}</ul>${corrige}`;
 }
 
+/* Phrase à souligner sur PAPIER (#757, critère 3) : « Souligne <quoi> : » puis la phrase
+   entre guillemets (citée : un mot de la phrase n'est pas une consigne), sans champ. Au
+   corrigé, chaque suite de mots attendus passe sous un `<u>`, et rien d'autre : ni la
+   ponctuation voisine, ni l'espace qui précède le groupe. La phrase est recomposée par la
+   règle de `joindrePhrase` (`separateurAvant`), si bien que feuille, corrigé et phrase lue
+   restent la même chaîne. */
+function soulignerPapierHTML(s: ItemSouligner, corrige: boolean): SafeHtml {
+	const cible = new Set(corrige ? s.cibleIndices : []);
+	const morceaux: SafeHtml[] = [];
+	for (let i = 0; i < s.tokens.length;) {
+		const sep = separateurAvant(s.tokens[i], i === 0);
+		if (!cible.has(i)) {
+			morceaux.push(html`${sep}${s.tokens[i]}`);
+			i++;
+			continue;
+		}
+		// Un `<u>` par suite contiguë de mots attendus : l'espace entre deux mots soulignés
+		// l'est aussi, le trait reste continu sous le groupe.
+		let suite = s.tokens[i];
+		for (i++; cible.has(i); i++) suite += separateurAvant(s.tokens[i], false) + s.tokens[i];
+		morceaux.push(html`${sep}<u>${suite}</u>`);
+	}
+	// Espaces insécables avant « : » et dans les guillemets : ni deux-points ni guillemet
+	// seul en début de ligne dans une colonne étroite de bilan.
+	return html`<span class="souligner-demande">Souligne ${s.quoi}\u00a0:</span> <span class="souligner-phrase">«\u00a0${joindre(morceaux)}\u00a0»</span>`;
+}
+
 export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 	// Division posée (#801) sur papier : la potence, vide ou complète au corrigé. À l'écran,
 	// elle est montée par son hôte (cf. `Item.division`).
@@ -657,6 +705,8 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 		if (ctx.printMode) return listePapierHTML(it.liste, ctx);
 		return qcmChoixHTML({ ...it, choices: [...REPONSES_OUI_NON] }, ctx);
 	}
+	// Phrase à souligner (#757) sur papier ; à l'écran, le repli « Recopie » ci-dessous.
+	if (it.souligner && ctx.printMode) return soulignerPapierHTML(it.souligner, ctx.corrigeMode);
 	// QCM imprimable (#289) : un item porteur de `choices` est rendu en cases à cocher,
 	// à trou ou non, en impression.
 	if (ctx.printMode && estItemQcm(it)) return qcmCheckboxHTML(it, ctx);

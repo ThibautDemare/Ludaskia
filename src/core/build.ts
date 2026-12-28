@@ -131,14 +131,19 @@ export function buildLessonFiche(
 	// (« Coche…, puis valide »), fausse ici. Sur papier on entoure, à l'écran on répond par
 	// oui ou par non : deux consignes que la leçon déclare (`RepliListe`).
 	const repli = items.some((it) => it.liste) ? lesson.exerciseType.repliListe : undefined;
+	// Phrases à souligner (#757) : la feuille n'a pas de champ, la consigne de recopie de
+	// l'écran y serait impossible.
+	const souligner = ctx.printMode && items.some((it) => it.souligner);
 	const consigne = repli
 		? ctx.printMode
 			? repli.consigneFicheImprimee
 			: repli.consigneEcran
-		: ctx.printMode && isQcm
-			? 'Coche la bonne réponse.'
-			: (consignePourNiveau(lesson.exerciseType, lvl) ??
-				(lesson.subject === 'math' ? 'Complète.' : 'Écris la forme correcte.'));
+		: souligner
+			? (lesson.exerciseType.consigneSouligner ?? 'Souligne ce qui est demandé dans chaque phrase.')
+			: ctx.printMode && isQcm
+				? 'Coche la bonne réponse.'
+				: (consignePourNiveau(lesson.exerciseType, lvl) ??
+					(lesson.subject === 'math' ? 'Complète.' : 'Écris la forme correcte.'));
 	// Titre : sur papier, le libellé IMPRIMÉ (#777, critère 19), sans geste d'écran
 	// (« Trouve le verbe » et non « Clique sur le verbe »).
 	const titre = ctx.printMode ? labelImpressionLecon(lesson, lvl) : labelLecon(lesson, lvl);

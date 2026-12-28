@@ -245,6 +245,9 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			// Repère de la cible (#777, critère 27) : le repli écrit de la séance partagée le
 			// cite, comme la fiche ordinaire.
 			ancre: facultatif(nonVide(60)),
+			// Face papier (#757) : sans effet à l'écran, mais l'exercice la porte, donc le
+			// lien aussi (un schéma fermé refuserait sinon tout exercice des compléments).
+			papier: facultatif(parmi('souligner')),
 		},
 		(e, chemin) => {
 			if (e.cibleIndices.some((i) => i >= e.tokens.length))

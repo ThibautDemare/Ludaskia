@@ -28,6 +28,7 @@ import { VOCAB_LESSONS } from '../data/francais/vocabulaire';
 import { SENS_FIGURE_LESSONS } from '../data/francais/sens-figure';
 import { HOMONYMIE_LESSONS } from '../data/francais/homonymie';
 import { POLYSEMIE_LESSONS } from '../data/francais/polysemie';
+import { COMPLEMENTS_LESSONS } from '../data/francais/complements';
 import { SENS_LESSONS } from '../data/francais/synonymes-contraires';
 import { FAMILLES_LESSONS } from '../data/francais/familles';
 import { CHAMPS_LESSONS } from '../data/francais/champs-lexicaux';
@@ -1135,6 +1136,18 @@ const CLIC_MOT_LESSONS_DEFS: LessonDef[] = toLessonDefs(CLIC_MOT_LESSONS, {
 	// Recopié par `toLessonDefs`, comme le libellé imprimé (#777).
 });
 
+/* ---------- Grammaire — compléments du verbe (#757, CM1) ----------
+   « Complément d'objet ou circonstanciel » et « COD ou COI » sont des « clique sur le
+   mot » au geste segment (runner ui/lecon-clic-mot.ts, déjà hors sprint par leur format) ;
+   « Remplace le complément par un pronom » est un QCM de quatre phrases longues, exclu du
+   sprint (arbitrage A6 : lire quatre phrases sous le chrono). */
+const COMPLEMENTS_LESSONS_DEFS: LessonDef[] = toLessonDefs(COMPLEMENTS_LESSONS, {
+	subject: 'francais',
+	category: 'fr-grammaire',
+	levels: ['cm1'],
+	excludeFromSprint: true,
+});
+
 /* ---------- Grammaire — « Nomme les mots du groupe » (#731, CM1) ----------
    Seconde leçon du groupe nominal : #716 fait DÉLIMITER le groupe, celle-ci fait NOMMER
    chacun de ses mots (déterminant / nom / adjectif). Format APPARIEMENT, donc un autre
@@ -1286,6 +1299,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...CLASSES_LESSONS_DEFS,
 	...NOM_OU_VERBE_LESSONS_DEFS,
 	...CLIC_MOT_LESSONS_DEFS,
+	...COMPLEMENTS_LESSONS_DEFS,
 	...GN_NOMMER_LESSONS_DEFS,
 	...PHRASES_LESSONS_DEFS,
 ];
@@ -1720,6 +1734,11 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 		// une forme qui n'existe pas. D'où le même prédicat que la jointure (`cibleContigue`).
 		if (ex.cibleIndices.length > 1 && !cibleContigue(ex.cibleIndices)) {
 			item.motsAttendus = ex.cibleIndices.map((i) => ex.tokens[i]);
+		}
+		// Face papier « à souligner » (#757, critère 3), si l'exercice la demande : même `quoi`
+		// que le repli d'écran, la feuille et l'écran nomment la même cible.
+		if (ex.papier === 'souligner') {
+			item.souligner = { quoi, tokens: [...ex.tokens], cibleIndices: [...ex.cibleIndices] };
 		}
 		return item;
 	}

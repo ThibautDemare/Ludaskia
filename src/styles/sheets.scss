@@ -488,6 +488,25 @@ html.anim-reduced .mark.correct {
 	margin: 2px 0 4px;
 }
 
+/* Phrase à souligner sur papier (#757) : la demande « Souligne … : » sur sa ligne, puis la
+   phrase sur la suivante, toujours (dans la rangée flex de `.conj-op` / `.bop`, deux
+   éléments côte à côte passaient à la ligne selon la longueur de la phrase). Interligne
+   large : on y trace un trait au crayon. Le soulignement du corrigé est la balise `<u>`,
+   lisible sans cette feuille ; l'épaisseur n'est qu'un confort. */
+.souligner-demande {
+	flex: 0 0 100%;
+	margin: 0 0 4px;
+	font-weight: 600;
+}
+.souligner-phrase {
+	flex: 0 0 100%;
+	line-height: 1.9;
+}
+.souligner-phrase u {
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
+}
+
 /* Liste à cocher sur papier (#802) : la consigne « Entoure… », puis TOUS les nombres sur
    une rangée (qui passe à la ligne si besoin), assez espacés pour qu'on les entoure au
    crayon sans toucher le voisin. Pas de case : on entoure, on ne coche pas. Le séparateur

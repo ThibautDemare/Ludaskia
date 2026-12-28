@@ -109,6 +109,19 @@ const CLES_PAR_FICHIER: Record<string, Record<string, string>> = {
 		tense: 'identifiant du temps d’une leçon de conjugaison (« present »), union `Tense`.',
 		temps: 'identifiant du temps dans la spec d’étayage (« present »), union `TempsConjugaison`.',
 	},
+	// #757 : champs d'analyse des phrases balisées, jamais affichés.
+	'complements-banques.ts': {
+		lecon:
+			'leçon de l’entrée, union `Lecon` (« objet-cc » | « cod-coi » | « pronom ») : une valeur de code.',
+		fonction:
+			'fonction d’un groupe, union `Fonction` (« cod » | « coi » | « cc ») : une valeur de code.',
+		position:
+			'place d’un groupe, union `Position` (« debut » | « milieu » | « fin ») : une valeur de code.',
+	},
+	'complements-moteur.ts': {
+		construction:
+			'construction d’un verbe, union `Construction` (« cod », « coi-a-personne », « coi-de »…) : une valeur de code.',
+	},
 };
 
 /** Règles de forme (hors noms de clé). Le libellé sert au garde-fou « règle qui ne sert

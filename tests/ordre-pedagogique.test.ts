@@ -70,8 +70,10 @@ describe('core/ordre — helpers', () => {
 		// FONCTION, épithète ou attribut, qui est demandée)
 		// + 1 leçon « La lettre g : g, gu ou ge » (#799, partagée CE2/CM1)
 		// + 10 leçons de #755 (accord sujet-verbe, participe passé avec être, adverbes, les
-		// 5 homophones, nom ou verbe, polysémie) = 85.
-		expect(ordreLecons('francais', 'cm1')).toHaveLength(85);
+		// 5 homophones, nom ou verbe, polysémie)
+		// + 3 leçons de #757 (compléments du verbe : objet ou circonstanciel, COD ou COI,
+		// pronom objet) = 88.
+		expect(ordreLecons('francais', 'cm1')).toHaveLength(88);
 		// Niveau sans ordre défini → liste vide (fallback ordre de déclaration).
 		expect(ordreLecons('math', 'cp')).toEqual([]);
 		expect(ordreLecons('inconnue' as SubjectId, 'ce2')).toEqual([]);

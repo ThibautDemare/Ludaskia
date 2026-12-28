@@ -366,6 +366,12 @@ export type Exercise =
 			    l'exercice, comme la consigne, et pas reconstruit en relisant son texte.
 			    Absent ⇒ la phrase n'a qu'une cible possible. */
 			ancre?: string;
+			/** Face PAPIER de l'exercice (#757, critère 3), opt-in. `'souligner'` ⇒ la fiche
+			    et le bilan IMPRIMÉS demandent « Souligne <cible> : » puis la phrase, sans
+			    champ, et le corrigé souligne le groupe attendu (`Item.souligner`) ; l'écran
+			    (bilan guidé, séance partagée) garde le repli « Recopie ». Absent ⇒ repli
+			    « Recopie » partout, y compris sur papier (comportement d'avant #757). */
+			papier?: 'souligner';
 	  }
 	// Droite graduée (#256) — l'enfant PLACE un repère sur la graduation qui correspond
 	// à la valeur cible (numération grands nombres, nombres décimaux). Interaction : une
@@ -564,6 +570,11 @@ export interface ExerciseType {
 	 *  l'énoncé seul ne dit pas quoi écrire (« Tu ____ (place) les verres. »), on l'active.
 	 *  Sans effet sur un bloc de QCM, qui garde sa consigne d'action. */
 	consigneAuBilan?: boolean;
+	/** Consigne de la fiche IMPRIMÉE quand ses items se soulignent (#757, exercice portant
+	 *  `papier: 'souligner'`) : la feuille n'a pas de champ, la consigne d'écran (« Recopie… »)
+	 *  y serait impossible. Nomme la tâche papier et la notion (« Souligne le COD ou le COI
+	 *  demandé dans chaque phrase. »). Sans effet à l'écran ni sur une autre forme d'item. */
+	consigneSouligner?: string;
 	/** Lexique d'affichage du runner « problème » (#95) — voir `ProbLexique`. */
 	probLexique?: ProbLexique;
 	/** Question du REPLI d'un « relier » À MOTS hors de son widget (#777, critères 2 et 20) :

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { creerDecompte } from '../src/core/sprint-decompte';
 import type { CauseGel } from '../src/core/sprint-decompte';
 
@@ -247,8 +247,8 @@ describe('Décompte du sprint — C12 : réécouter n’achète aucun temps', ()
 		expect(d.tic(now)).toBe(DUREE - 30 * ECOUTES);
 	});
 
-	it('critère 12 : longue série gel/dégel quelconque — le restant vaut la somme du temps joué', () => {
-		fc.assert(
+	it('critère 12 : longue série gel/dégel quelconque — le restant vaut la somme du temps joué', async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(
 					fc.record({

@@ -18,7 +18,7 @@
    `report-lecon.test.ts` (machine à états et persistance du report).
    ============================================================ */
 import { beforeEach, describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ordreLecons } from '../src/core/ordre';
 import { leconDuJour, leconSuivante, sequenceLeconDuJour } from '../src/core/lecon-du-jour';
 import type { EtatReport } from '../src/core/report-lecon';
@@ -282,7 +282,7 @@ describe('fil — le report ne verrouille rien', () => {
 });
 
 describe('fil — invariants sous états de report quelconques (échantillon large)', () => {
-	it('jamais vide tant qu’il reste à franchir, ordre conservé, au plus 2 masquées par matière', () => {
+	it('jamais vide tant qu’il reste à franchir, ordre conservé, au plus 2 masquées par matière', async () => {
 		const entree = fc.record({
 			idx: fc.nat({ max: TOUT.length - 1 }),
 			depuisJ: fc.integer({ min: -20, max: 0 }), // écartée il y a n jours
@@ -290,7 +290,7 @@ describe('fil — invariants sous états de report quelconques (échantillon lar
 			meilleurPct: fc.integer({ min: 0, max: 100 }),
 			jours: fc.integer({ min: 0, max: 9 }),
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.subarray(TOUT, { maxLength: 12 }),
 				fc.array(entree, { maxLength: 12 }),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { getAllLessons, genLessonItem } from '../src/core/catalog';
 import type { LessonDef } from '../src/core/catalog';
 import { checkItemAnswer } from '../src/core/items';
@@ -250,8 +250,8 @@ describe('Invariants génériques du catalogue (#410)', () => {
 		expect(LESSONS.length).toBeGreaterThan(50);
 	});
 
-	it.each(LESSONS)('invariants structurels — $id', (lesson) => {
-		fc.assert(
+	it.each(LESSONS)('invariants structurels — $id', async (lesson) => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 1, max: 0x7fffffff }), (seed) => {
 				withSeed(seed, () => assertInvariants(lesson));
 			}),

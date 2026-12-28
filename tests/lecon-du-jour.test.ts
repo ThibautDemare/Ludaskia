@@ -23,7 +23,7 @@
    niveau rend exactement ces listes.
    ============================================================ */
 import { beforeEach, describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ordreLecons } from '../src/core/ordre';
 import { SUBJECTS, getLessonById } from '../src/core/catalog';
 import { leconDuJour, leconSuivante, sequenceLeconDuJour } from '../src/core/lecon-du-jour';
@@ -245,9 +245,9 @@ describe('leçon du jour — niveau PAR MATIÈRE (#225)', () => {
 });
 
 describe('leçon du jour — invariants du fil (échantillon large)', () => {
-	it('permutation exacte des non acquises, alternance 1:1, tête = leçon du jour', () => {
+	it('permutation exacte des non acquises, alternance 1:1, tête = leçon du jour', async () => {
 		setNiveauReference('ce2');
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.subarray(M_CE2), fc.subarray(F_CE2), (mAcquises, fAcquises) => {
 				const stars = etoilesDe([...mAcquises, ...fAcquises]);
 				const acquises = new Set([...mAcquises, ...fAcquises]);

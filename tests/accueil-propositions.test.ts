@@ -21,7 +21,7 @@
    catalogue réel — le contrat testé ne dépend d'aucune leçon existante.
    ============================================================ */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { choisirARevoir, choisirProchaineLecon } from '../src/core/accueil-propositions';
 import type { LessonDef } from '../src/core/catalog';
 import type { ExerciseType } from '../src/core/exercise';
@@ -288,8 +288,8 @@ describe('accueil — invariants sur échantillon large', () => {
 	// Un fil réel est sans doublon (permutation des leçons restantes).
 	const arbFil = fc.uniqueArray(fc.constantFrom(...ids), { maxLength: 4 }).map((v) => fil(...v));
 
-	it('les deux cartes ne se répètent QUE dans le cas dégénéré (épingle unique = dernière leçon restante)', () => {
-		fc.assert(
+	it('les deux cartes ne se répètent QUE dans le cas dégénéré (épingle unique = dernière leçon restante)', async () => {
+		await fc.assert(
 			fc.property(arbEntrees, arbFil, (entrees, sequence) => {
 				const { revoir, prochaine } = accueil(entrees, sequence);
 				const jour = sequence.length > 0 ? sequence[0].id : null;
@@ -319,8 +319,8 @@ describe('accueil — invariants sur échantillon large', () => {
 		);
 	});
 
-	it('une cible explicite rend TOUJOURS l’entrée demandée quand elle est dans la file', () => {
-		fc.assert(
+	it('une cible explicite rend TOUJOURS l’entrée demandée quand elle est dans la file', async () => {
+		await fc.assert(
 			fc.property(
 				arbEntrees,
 				fc.option(fc.constantFrom(...ids), { nil: null }),

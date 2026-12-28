@@ -109,6 +109,9 @@ meilleur gabarit. Étapes typiques :
   rentable qu'un autre).
 - **TypeScript strict** sans `any`/`as` de contournement ; code, UI et
   commentaires **en français**.
+- **Une fonction insérée ne sépare jamais un commentaire de la fonction qu'il
+  documente** (#756 : `clavierDecimal` glissé entre le commentaire
+  d'`itemEstNumerique` et sa fonction).
 
 # Vérifie avant de rendre
 

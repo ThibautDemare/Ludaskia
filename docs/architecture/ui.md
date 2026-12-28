@@ -1509,7 +1509,9 @@ pas en fiche.
   fois », **feedback immédiat**, barre de progression, **sans chrono** ; enregistre
   via `recordLessonRun` (parité avec la saisie). Réutilise les composants `.sprint-*`.
   Affiche le champ optionnel **`explication`** de l'exercice QCM après la réponse
-  (#110 : critère de substitution des homophones). Plusieurs **variantes de
+  (#110 : critère de substitution des homophones). La révision la montre aussi, après une
+  erreur ou un « Je ne sais pas » (#756 : elle ne l'affichait jamais, `QuestionRevision`
+  ne la portait pas) ; elle n'entre pas dans l'annonce, comme ici (#505). Plusieurs **variantes de
   présentation** : consigne renforcée (#203, `consigne-renforcee.ts`), boutons-symboles
   de ponctuation (#204, `ponctuation-view.ts`), choix riches cliquables (#200,
   `choicesView`).
@@ -1896,8 +1898,11 @@ pas en fiche.
   par 10 ou 100 : tableau avant/après, sens du déplacement, phrase (donnée et texte dans
   `core/changement-rang.ts`). Une seule fonction, **`correctionRangHTML`** : ouvert en
   révision, ouvert pour la première erreur seulement en fiche et en fin de partie du bilan
-  guidé, replié derrière « Pourquoi ? » au sprint (`brancherPourquoi`). La séance partagée
-  ne le montre pas, et il est masqué à l'impression. Une feuille concernée prend sa marge
+  guidé, replié derrière « Pourquoi ? » au sprint (`brancherPourquoi`). En révision, « Je
+  ne sais pas » le montre aussi, ouvert. La séance partagée ne le montre pas, et garde
+  « ✗ → 25 » : sa fiche est figée après vérification et tous ses boutons sont désactivés,
+  donc un « Pourquoi ? » n'y serait pas cliquable, et un tableau ouvert sous chaque erreur
+  ferait le mur de tableaux que le designer a écarté. Il est masqué à l'impression. Une feuille concernée prend sa marge
   étroite dès le rendu (`reserverPlaceRang`, classe `rang-place`), pour ne pas sauter à la
   vérification.
 - **`session.ts`** (#349) — session d'exercice grille : vérification, saisie clavier,

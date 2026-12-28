@@ -24,6 +24,7 @@ import {
 	casesChangementRang,
 	ecritureCentiemes,
 	explicationChangementRang,
+	nomPluriel,
 	sensChangementRang,
 	signeOperation,
 	type CaseRang,
@@ -34,16 +35,6 @@ import {
 import { attribut, drapeau, html, joindre, VIDE, type SafeHtml } from '../core/html';
 import type { Item } from '../core/items';
 import type { ItemStatus } from '../core/scoring';
-
-/** En-têtes de colonnes, en mots entiers (jamais « U », « d »). */
-const NOM_COLONNE: Record<Rang, string> = {
-	milliers: 'milliers',
-	centaines: 'centaines',
-	dizaines: 'dizaines',
-	unites: 'unités',
-	dixiemes: 'dixièmes',
-	centiemes: 'centièmes',
-};
 
 const RANGS_DECIMAUX: readonly Rang[] = ['dixiemes', 'centiemes'];
 
@@ -89,7 +80,7 @@ export function tableauRangHTML(o: OperationRang): SafeHtml {
 	const legende = `${libelleOperation(o)}, avant et après`;
 	const entetes = avecVirgule(
 		lignes,
-		(l) => html`<th scope="col">${NOM_COLONNE[l.rang]}</th>`,
+		(l) => html`<th scope="col">${nomPluriel(l.rang)}</th>`,
 		html`<th scope="col" class="rang-virgule"><span class="sr-only">virgule</span></th>`,
 	);
 	const ligne = (cote: 'avant' | 'apres', titre: string): SafeHtml =>

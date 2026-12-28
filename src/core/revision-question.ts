@@ -46,6 +46,9 @@ export type QuestionRevision = { lessonId: string } & (
 			// Mot complet d'un mot à trou, lu à la demande par un haut-parleur sur l'énoncé
 			// (#799), comme dans le runner leçon. Absent = pas de haut-parleur.
 			ecoute?: string;
+			// Justification de la leçon (#110), montrée après une erreur ou un « Je ne sais
+			// pas », comme dans le runner leçon (#756 : la révision ne l'affichait jamais).
+			explication?: string;
 	  }
 	// Interactions « tuiles » rejouées telles quelles en révision (#186), sans clavier. Les
 	// champs venant de l'exercice sont pris en bloc via `TuilesSpec` (énoncé, bonne tuile,
@@ -155,6 +158,7 @@ export function questionDeRevision(lesson: LessonDef, level: SchoolLevel): Quest
 				consigneRenforcee: ex.consigne,
 				picto: ex.picto,
 				ecoute: ex.ecoute,
+				explication: ex.explication,
 			};
 		return null;
 	}

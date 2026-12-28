@@ -340,6 +340,16 @@ Le vocabulaire INTERNE, lui, garde « contrôle » (`REVISION_CONTROLE_ACQUIS`,
 `estDuControle`, `enControle`) : c'est le mot de l'issue et du domaine, il ne s'affiche
 nulle part, et le renommer éloignerait le code de son cadrage.
 
+## Énoncé imprimé terminé par « … : @ » : espace insécable avant le deux-points (#756)
+
+Dans un **énoncé** terminé par « … : @ », l'espace avant le deux-points est **insécable**
+(U+00A0, écrit `\u00a0` dans la donnée). La règle vaut pour les énoncés **imprimés** : la
+saisie, mode de référence de la fiche. Sur papier, une espace ordinaire laisse le « : »
+partir seul en tête de ligne, devant le champ. Les questions de QCM, qui ne s'impriment
+pas, ne sont pas visées, et les libellés d'interface gardent la règle de #691 ci-dessus.
+Cas d'origine : `num-dec-arrondi` (relecture impression, décembre 2026), tenu par
+`tests/impression-libelles.test.ts`, section 9.
+
 ## Un libellé qui distingue deux éléments jumeaux le fait avec un mot, pas avec de la ponctuation (#702)
 
 Un `aria-label` (et son `title`) est **entendu** avant d'être lu : un lecteur d'écran

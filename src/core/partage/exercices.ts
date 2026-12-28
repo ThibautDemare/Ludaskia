@@ -37,7 +37,12 @@ import {
 } from './schema';
 import { fragment } from './fragments';
 import { MOTIF_MOT } from './textes';
-import type { OperationRang } from '../changement-rang';
+import {
+	decimalesDe,
+	depasseLesMilliers,
+	resultatCentiemes,
+	type OperationRang,
+} from '../changement-rang';
 
 export type SchemasExercice = { [K in Exercise['type']]: Schema<Extract<Exercise, { type: K }>> };
 
@@ -59,14 +64,26 @@ const consigne = texte(300);
 const valeur = nombre(-1e12, 1e12);
 const intervalle = tuple<[number, number]>(valeur, valeur);
 
-/** Opération × / ÷ par 10 ou 100 (#756) : l'opérande en centièmes, borné aux milliers que
- *  le tableau de correction sait montrer (`core/changement-rang.ts`). */
-const changementRang = objet<OperationRang>({
-	centiemes: entier(1, 999999),
-	decimales: parmi(0, 1, 2),
-	op: parmi('x', ':'),
-	par: parmi(10, 100),
-});
+/** Opération × / ÷ par 10 ou 100 (#756), telle que le tableau de correction sait la montrer
+ *  (`core/changement-rang.ts`) : une case par rang, des milliers aux centièmes. L'opérande et
+ *  le résultat restent sous 10 000 (1 000 000 centièmes), et le résultat tombe sur un nombre
+ *  ENTIER de centièmes (3,25 ÷ 100 = 0,0325 n'a pas de case). `decimales`, qui se déduit de
+ *  l'opérande, sert de contrôle de cohérence du lien. */
+const changementRang = objet<OperationRang>(
+	{
+		centiemes: entier(1, 999999),
+		decimales: parmi(0, 1, 2),
+		op: parmi('x', ':'),
+		par: parmi(10, 100),
+	},
+	(o, chemin) => {
+		const r = resultatCentiemes(o);
+		if (!Number.isInteger(r) || depasseLesMilliers(r))
+			refuser(chemin, 'résultat hors du tableau de correction');
+		if (o.decimales !== decimalesDe(o.centiemes))
+			refuser(chemin, "décimales qui ne disent pas l'écriture de l'opérande");
+	},
+);
 
 const vueChoix = objet<ChoiceView>({ html: fragment, label: nonVide(200) });
 

@@ -2003,7 +2003,10 @@ niveau, sans DOM ni stockage :
   et phrase par la valeur des chiffres (`explicationChangementRang`), jamais « on ajoute un
   zéro » ni « on déplace la virgule ». L'opération voyage par `Exercise` `text`
   (`changementRang`) puis `Item.changementRang` ; la correction juste/faux n'en dépend pas.
-  Rendu : [Rendu & interactions](ui.md).
+  Le schéma de partage la refuse si le tableau ne sait pas la montrer (résultat non entier
+  en centièmes, opérande ou résultat dès 10 000). Rendu : [Rendu & interactions](ui.md).
+  Rejet écrit (relecture qualité) : `decimales` se déduit de `centiemes` (`decimalesDe`) ;
+  gardé comme contrôle de cohérence du lien de partage.
 - **`etayage-conversion.ts`** — le tableau de conversion, frère du calcul posé : des
   RANGS, un chiffre par case, et un zéro qui tient une place. Un pas = **une colonne**.
   **`lireDansUnite(colonnes, i)`** porte la notion entière en une fonction (le même

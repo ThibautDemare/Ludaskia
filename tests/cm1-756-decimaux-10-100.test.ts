@@ -30,13 +30,13 @@ import { consignePourNiveau, type Exercise } from '../src/core/exercise';
 import { checkItemAnswer, clavierDecimal, type Item } from '../src/core/items';
 import { withSeed } from '../src/core/utils';
 import { ORDRE_LECONS } from '../src/data/ordre-pedagogique';
+import { estDansLeDomaine } from '../src/data/maths/decimaux-10-100';
 import {
-	estDansLeDomaine,
 	explicationChangementRang,
 	tableauChangementRang,
 	type OperationRang,
 	type Rang,
-} from '../src/data/maths/decimaux-10-100';
+} from '../src/core/changement-rang';
 
 const ID = 'math-decimaux-10-100';
 const graines = (n: number): number[] => Array.from({ length: n }, (_, i) => i * 7919 + 1);

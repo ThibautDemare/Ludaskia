@@ -200,13 +200,14 @@ dit « nom » ou « verbe » ; la saisie montre la forme attendue.
 
 catégorie **Grammaire**, brique d'interaction **« clique sur le mot »** : une phrase
 est rendue **mot par mot** et l'enfant sélectionne le(s) mot(s) répondant à la
-consigne — sauf pour une 8ᵉ leçon (#716) où il **délimite un segment** par ses deux
-bornes plutôt que de cocher des mots. **8 leçons** partagent la mécanique (runner
-`ui/lecon-clic-mot.ts`, désormais **agnostique de la notation grammaticale ciblée**,
-cf. [Rendu & interactions](ui.md)) et le format d'`Exercise` `type: 'clicMot'` ; seul
-le GESTE diffère pour la 8ᵉ, porté par le champ `segment?: boolean` de l'`Exercise`
-et par un mode d'id propre (`segment`, cf. `MODE_SEGMENT`) plutôt que le mode
-mono-leçon partagé par les sept autres (`MODE_CLIC`, id `clic`).
+consigne — sauf dans trois leçons (groupe nominal #716, deux leçons de compléments
+#757) où il **délimite un segment** par ses deux bornes plutôt que de cocher des mots.
+**10 leçons** partagent la mécanique (runner `ui/lecon-clic-mot.ts`, désormais
+**agnostique de la notation grammaticale ciblée**, cf. [Rendu & interactions](ui.md)) et
+le format d'`Exercise` `type: 'clicMot'` ; seul le GESTE diffère pour ces trois-là, porté
+par le champ `segment?: boolean` de l'`Exercise` et par un mode d'id propre (`segment`,
+cf. `MODE_SEGMENT`) plutôt que le mode partagé par les sept autres (`MODE_CLIC`, id
+`clic`).
 
 **Famille de cinq modules + une entrée** depuis #530 (le fichier unique atteignait
 1 964 lignes, le plus gros de `src/data/`) :
@@ -268,7 +269,7 @@ mono-leçon partagé par les sept autres (`MODE_CLIC`, id `clic`).
   INTERNE : catalogue, UI et tests importent toujours d'ici. Aucune banque n'importe
   une autre banque (elles ne dépendent que du moteur).
 
-Les 8 leçons :
+Les 10 leçons (suivies de la leçon QCM des pronoms, qui complète la série #757) :
 
 - **« Clique sur le verbe »** (`fr-gram-clic-verbe`, #259) — **CE2 + CM1**.
   `generate({level})` tire dans **`PHRASES_CE2`** (~47 phrases, temps simples → cible
@@ -354,13 +355,25 @@ Les 8 leçons :
   de moment (« visitent le château »). La garde de `entree` refuse tout verbe à objet
   indirect en leçon 1. Alternative signalée au mainteneur : une « preuve par la
   tournure » (« obéir à quelqu'un »), qui garderait des objets indirects en leçon 1.
+- **« COD ou COI »** (`fr-gram-cod-coi`, #757, CM1) — même geste segment, mêmes moteur et
+  banques ; la correction passe par la tournure du verbe avec « quelqu'un » ou « quelque
+  chose ».
+- **« Remplace le complément par un pronom »** (`fr-gram-pronom-objet`, #757, CM1) — **pas un
+  `clicMot`** : QCM de quatre phrases (choix empilés), groupe à remplacer en gras ; les trois
+  distracteurs portent chacun une erreur typée (`choixPronom` : pronom sujet, genre, nombre,
+  position, COD pour COI).
+
+Les trois leçons de compléments sont déclarées dans `complements.ts`
+(`COMPLEMENTS_LESSONS`) et **exclues du sprint**. Sur papier, les deux premières font
+**souligner** le groupe (`papier: 'souligner'`), la troisième se coche.
 
 **Niveaux** : conjonction, groupe nominal et sujet restent `['cm1']` (câblées après
 `fr-gram-clic-verbe` dans `ORDRE_LECONS.francais.cm1`, ordre : déterminant →
 conjonction → pronom → **groupe nominal** → **nommer ses mots** (#731,
 `fr-gram-gn-nommer`, cf. plus bas) → nom noyau → sujet — le groupe nominal
 avant son noyau : l'étayage du nom noyau suppose déjà une frontière de groupe tracée,
-que rien n'apprenait avant #716) ;
+que rien n'apprenait avant #716). Les trois leçons de compléments (#757) suivent le sujet :
+objet ou circonstanciel → COD ou COI → pronom ;
 déterminant, pronom et nom sont `['ce2', 'cm1']` et l'adjectif `['ce2']`. Au CE2
 (`ORDRE_LECONS.francais.ce2`), l'ordre est **déterminant → nom → adjectif →
 `fr-gram-clic-verbe` → pronom sujet** : le déterminant sert de repère pour trouver le
@@ -418,11 +431,14 @@ d'adjectifs de la banque et aucun mot de même radical (adverbe en `-ment`) ; po
 pronom, un seul pronom sujet et **aucun** pronom complément ni `il` impersonnel.
 
 **Fabriques d'`ExerciseType`** : `clicVerbeType()` (verbe, CE2+CM1) et la fabrique
-**générique** `clicMotType({banque, consigne, cibleLabel?, levels?, ce2?, modes?})`
-(#437, #436) — paramétrise les leçons de natures sans dupliquer la mécanique (`levels`
-par défaut `['cm1']`). **`modes`** (#716) vaut `MODE_CLIC` par défaut (id `clic`,
-partagé par les sept natures au geste historique) ; le groupe nominal, seul, le
-surcharge par `MODE_SEGMENT` (id `segment`) — l'id de mode étant la maille de la
+**générique** `clicMotType({banque, consigne, consigneEcrite?, cibleLabel?, levels?, ce2?,
+modes?, seriePhrasesDistinctes?})` (#437, #436) — paramétrise les leçons sans dupliquer la
+mécanique (`levels` par défaut `['cm1']`). **`seriePhrasesDistinctes`** (#757) ajoute un
+`generateSession` (`serieSansPhraseRepetee`) : une série (fiche, bilan) ne pose jamais deux
+fois la même phrase, quitte à être plus courte. Sert aux banques où une phrase porte
+plusieurs cibles. **`modes`** (#716) vaut `MODE_CLIC` par défaut (id `clic`,
+partagé par les sept natures au geste historique) ; le groupe nominal et les compléments
+du verbe le surchargent par `MODE_SEGMENT` (id `segment`, consigne commune `GESTE_SEGMENT`) — l'id de mode étant la maille de la
 couverture e2e (cf. [Tests](tests.md)), un geste neuf servi sous l'id du geste
 historique n'aurait réclamé aucune spec. **`ce2`** (`VarianteClicMot` : banque + consigne + `cibleLabel`)
 porte la variante CE2 d'une leçon servie aux deux niveaux ; `generate` choisit la variante
@@ -452,7 +468,8 @@ attendus séparés par des espaces, des virgules ou « et », et **à la casse p
 « chien gamelle » au lieu de « chien et gamelle », ou « le et sa » là où la phrase ouvrait
 sur « Le », n'est pas une erreur de grammaire.
 
-Garde-fous pédagogiques communs aux 8 leçons (une seule réponse indiscutable par
+Garde-fous pédagogiques communs aux 8 leçons hors compléments du verbe, qui portent les
+leurs dans `complements-analyse.ts` (une seule réponse indiscutable par
 phrase — l'**ensemble** des mots quand la cible est plurielle, lexique/longueur du
 niveau, interdits d'ambiguïté propres à chaque nature — homographes/homophones exclus,
 documentés en tête de chaque section de banque dans le fichier) : arrêtés en 2025 pour

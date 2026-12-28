@@ -26,7 +26,7 @@ exercices adaptés.
   **Géométrie** (figures planes, cercle, solides, angles, symétrie) et
   **Résolution de problèmes**.
 - **Français** — **Grammaire** (pronom sujet, accord sujet-verbe, classes de
-  mots, types de phrases), **Conjugaison** (verbes fréquents au **présent**,
+  mots, compléments du verbe, types de phrases), **Conjugaison** (verbes fréquents au **présent**,
   **futur**, **imparfait** et **passé composé**), **Orthographe** (dictées de
   mots, accords, homophones, règles) et **Vocabulaire** (ordre alphabétique, sens
   propre/figuré, familles de mots, champs lexicaux, synonymes et contraires,

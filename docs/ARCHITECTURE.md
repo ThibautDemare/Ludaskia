@@ -21,7 +21,8 @@ sous un profil CE2). Côté
 **français**, le catalogue suit les 4 catégories du manuel CE2 dans l'ordre
 canonique — **grammaire**, **conjugaison**, **orthographe**, **vocabulaire**
 (#107) ; **grammaire** porte le **pronom sujet et l'accord sujet-verbe** (#115)
-et les **classes de mots / articles / adverbes** (#116) et **les phrases**
+et les **classes de mots / articles / adverbes** (#116), les **compléments du verbe**
+(#757, CM1) et **les phrases**
 (ponctuation, types, #204), **vocabulaire** accueille
 l'ordre alphabétique (#108), le **sens propre / figuré** (#112), les
 **familles de mots / préfixes / suffixes** (#113) et les **champs lexicaux**

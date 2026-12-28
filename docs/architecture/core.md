@@ -113,7 +113,10 @@ réexporte pour ses banques, sa façade et les tests.
   vide ; à l'écran, `trouAnnonceHTML` annonce le trou « (trou) » aux lecteurs d'écran),
   `checkItemAnswer`
   (correction numérique **ou** texte via `normalizeText`), `gridHTML`,
-  `ficheHTML`/`ficheHTMLGeneric`, `lessonAttr(ctx)`.
+  `ficheHTML`/`ficheHTMLGeneric`, `lessonAttr(ctx)`. **`Item.souligner`** (#757) : en
+  impression seulement, « Souligne le … : » puis la phrase, mots-cibles soulignés au corrigé ;
+  la consigne de la fiche vient alors d'`ExerciseType.consigneSouligner`
+  (`build.ts:consigneFiche`).
   **`itemEstNumerique(it)`** — source UNIQUE de « cet item se corrige-t-il
   numériquement ? » (`!!it.intervalle` ou `kind` hors `'text'`/`'heure'`) —
   partagée par `checkItemAnswer` (quelle branche de comparaison) et par les
@@ -414,9 +417,10 @@ réexporte pour ses banques, sa façade et les tests.
   `explicationNommeCible?` (#436) — l'`explication` énonce DÉJÀ les mots-cibles, la région
   live de correction n'y ajoute donc pas son « La bonne réponse : … » ; drapeau porté par la
   **donnée** (jamais deviné en comparant des textes), absent ⇒ la réponse **est** annoncée
-  (aucun repli silencieux)`}` ;
+  (aucun repli silencieux), `papier?: 'souligner'` (#757) — la forme écrite reste « Recopie »
+  à l'écran, la fiche imprimée fait **souligner** (`Item.souligner`, cf. `items.ts`)`}` ;
   corrigé par son runner `lecon-clic-mot.ts` par égalité d'ensembles, `checkAnswer`
-  renvoie `false`, runner **agnostique de la notation grammaticale ciblée** — voir 7
+  renvoie `false`, runner **agnostique de la notation grammaticale ciblée** — voir les
   leçons dans [Contenu & leçons](contenu-et-lecons.md))
   | `droiteGraduee` (droite graduée #256 : `{min, max, pas, graduations[]` — toutes les
   graduations sélectionnables `{valeur, label}` —, `bornes[]` — sous-ensemble numéroté —,

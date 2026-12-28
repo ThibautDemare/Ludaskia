@@ -1770,10 +1770,9 @@ pas en fiche.
   phrase à la fois, **agnostique de la notation grammaticale ciblée** : il consomme
   `consigne`, `explication`, `cibleIndices` et le `cibleLabel?` optionnel de
   l'`Exercise` `type: 'clicMot'` (`data/francais/grammaire-clic-mot.ts`), sans rien
-  savoir du verbe/déterminant/pronom/etc. visé — 8 leçons le partagent (verbe #259 +
-  natures CM1 #437 : déterminant, conjonction, pronom, nom noyau, sujet + natures CE2
-  #436 : déterminant, nom, adjectif, pronom sujet + groupe nominal CM1 #716, seule à
-  cibler un SEGMENT plutôt qu'un ensemble de mots, cf. [Contenu &
+  savoir du verbe/déterminant/pronom/etc. visé — 10 leçons le partagent (verbe, natures
+  CE2 et CM1, groupe nominal #716 et compléments du verbe #757 ; les trois dernières ciblent
+  un SEGMENT plutôt qu'un ensemble de mots, cf. [Contenu &
   leçons](contenu-et-lecons.md)). L'`Exercise`
   porte `tokens[]` (la phrase mot à mot), `cibleIndices[]` (l'ensemble EXACT des
   indices-cibles, **stocké** à la génération, **adjacents ou non**), `consigne`,
@@ -1797,7 +1796,8 @@ pas en fiche.
   Consigne **persistante** + **TTS** (`bindConsigneTts`) sur la consigne ET la phrase
   entière, journal via `capterErreur`. **Exclu du sprint** (`isClicMotLesson`), **repli
   texte** en bilan/fiche (`genLessonItem` : phrase → « Recopie ${cibleLabel} : … »,
-  consigne neutre valable pour les 8 leçons) — **en révision**, c'est désormais le **vrai
+  consigne neutre valable pour toutes ces leçons ; sur papier, les compléments du verbe
+  s'impriment « à souligner », cf. [Logique pure](core.md)) — **en révision**, c'est désormais le **vrai
   widget** de sélection qui est monté, via `clic-mot-interaction.ts` (#466, extrait de ce
   runner pour être partagé) ou, depuis #716, son homologue `segment-mot-interaction.ts`
   selon `Exercise.segment` (cf. bullet ci-dessus). Structure calquée sur
@@ -1810,8 +1810,8 @@ pas en fiche.
   consigne porte `tabindex="-1"` et reçoit le focus en `preventScroll` à chaque rendu
   **sauf le premier**, où `demarrerRunner` focalise `#sheets` juste après (à l'ouverture
   de l'écran, c'est tout le contexte qu'il faut annoncer). C'est la **consigne** et non
-  `#sheets` parce que trois des huit leçons font varier la TÂCHE d'un item à l'autre
-  (déterminant, pronom, adjectif CM1) : sans ce rattrapage, un enfant au lecteur d'écran
+  `#sheets` parce que plusieurs leçons font varier la TÂCHE d'un item à l'autre
+  (déterminant, pronom, adjectif CM1, compléments du verbe) : sans ce rattrapage, un enfant au lecteur d'écran
   répondait à la consigne précédente.
   **Rejet écrit (#757, relecteur-accessibilite)** : les explications de correction des
   leçons de compléments du verbe font 250 à 300 caractères (jusqu'à ~340 avec deux groupes),
@@ -2521,7 +2521,8 @@ un attribut `data-tts` ; le texte parlé est normalisé par `core/tts-text.ts`
 (`texteParle`/`ttsAttr` : retire le `@`, traduit `+ − × ÷ =` en mots, strip HTML, et **recolle
 les grands nombres** groupés via `sansSeparateurMilliers`, #501, `core/nombres.ts` — sans quoi
 le moteur vocal épelle les groupes au lieu de lire un entier ; même règle appliquée aux
-régions live d'un verdict, cf. [Logique pure](core.md)).
+régions live d'un verdict, cf. [Logique pure](core.md)). Les sigles **COD** et **COI** sont
+épelés (« C O D »), sans quoi la voix lit « code » et « coi » (#757).
 Lecture via `dicterConsigne` (`ui/tts.ts`, débit 0,92). **À la demande** ; **aucun bouton
 si pas de voix FR** (`dicteeDisponible`) ; lecture **auto** opt-in (`lectureConsigneAuto`,
 1re consigne seulement, **sauf en sprint** — cf. #630 ci-dessous). Branché dans **tous**

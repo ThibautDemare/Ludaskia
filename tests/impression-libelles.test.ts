@@ -375,6 +375,11 @@ describe('Fiche et bilan imprimés : titre sans geste, dans la langue du niveau'
    consigne de fiche n'y demande aucun geste, et nomme la tâche écrite et ce qu'il faut
    trouver. Dans le runner, on touche des mots : la consigne de l'exercice dit le geste, et
    jamais d'écrire.
+   Décision #757 (28/12/2026, critère 3, arbitrage A1 = option S) : quand l'exercice porte
+   le drapeau `papier: 'souligner'`, la fiche IMPRIMÉE n'a plus de champ ; sa consigne
+   nomme la tâche papier (souligner, entourer) et la notion, et ne demande pas d'écrire.
+   La fiche à l'écran garde la recopie. Le drapeau est lu sur l'exercice, pas sur une
+   liste de leçons.
    ============================================================ */
 
 /* Ce que chaque leçon fait trouver, dérivé de la NOTION de la leçon (son titre), pas des
@@ -389,6 +394,9 @@ const NOTION: Record<string, RegExp> = {
 	'fr-gram-clic-noyau': /(?<!\p{L})noms?(?!\p{L})/iu,
 	'fr-gram-groupe-nominal': /groupe nominal/iu,
 	'fr-gram-clic-sujet': /sujet/iu,
+	// #757 : le complément d'objet et le circonstanciel ; le COD et le COI.
+	'fr-gram-complement-objet-cc': /complément/iu,
+	'fr-gram-cod-coi': /(?<!\p{L})CO[DI](?!\p{L})/u,
 };
 
 /** Les leçons dont l'exercice généré est un « clique sur le mot », à au moins un niveau. */
@@ -403,6 +411,31 @@ function fauteConsigneEcrite(consigne: string, notion: RegExp): string | null {
 	if (!notion.test(consigne))
 		return `ne nomme pas ce qu'il faut trouver (${notion}) : « ${consigne} »`;
 	return null;
+}
+
+/** Tâche de papier sans champ (#757, option S) : souligner, entourer. */
+const TACHE_PAPIER = /(?<!\p{L})(?:soulign|entour)(?:e|es|ez|er)(?!\p{L})/iu;
+
+/** Consigne d'une fiche imprimée SANS champ : ni geste, ni écriture, la tâche papier et
+    la notion. */
+function fauteConsigneSoulignee(consigne: string, notion: RegExp): string | null {
+	const geste = premierGeste(consigne);
+	if (geste) return `demande un geste d'écran (« ${geste} ») : « ${consigne} »`;
+	const ecrire = TACHE_ECRITE.exec(consigne);
+	if (ecrire)
+		return `demande d'écrire (« ${ecrire[0]} ») sur une feuille sans champ : « ${consigne} »`;
+	if (!TACHE_PAPIER.test(consigne)) {
+		return `ne nomme pas la tâche papier (souligner, entourer) : « ${consigne} »`;
+	}
+	if (!notion.test(consigne))
+		return `ne nomme pas ce qu'il faut trouver (${notion}) : « ${consigne} »`;
+	return null;
+}
+
+/** L'exercice de la leçon s'imprime-t-il « à souligner » à ce niveau (drapeau #757) ? */
+function imprimeEnSouligne(l: LessonDef, n: SchoolLevel): boolean {
+	const ex = withSeed(1, () => l.exerciseType.generate({ level: n }));
+	return ex.type === 'clicMot' && ex.papier === 'souligner';
 }
 
 function fauteConsigneGeste(consigne: string): string | null {
@@ -435,14 +468,17 @@ describe('« Clique sur le mot » : consigne de fiche écrite, consigne de runne
 		expect(LECONS_CLIC_MOT.map((l) => l.id).sort()).toEqual(Object.keys(NOTION).sort());
 	});
 
-	it('à chaque niveau, la consigne de fiche ne demande aucun geste et nomme la recopie et la notion', () => {
+	it('à chaque niveau, la consigne de fiche ne demande aucun geste et nomme la notion, et la recopie (ou, sur papier « à souligner », la tâche papier sans écriture)', () => {
 		const fautes: string[] = [];
 		for (const l of LECONS_CLIC_MOT) {
 			for (const n of l.levels) {
-				for (const c of consignesFiche(l.id, n)) {
-					const f = fauteConsigneEcrite(c, NOTION[l.id]);
-					if (f) fautes.push(`${l.id}@${n} : ${f}`);
-				}
+				const [ecran, papier] = consignesFiche(l.id, n);
+				const fEcran = fauteConsigneEcrite(ecran, NOTION[l.id]);
+				if (fEcran) fautes.push(`${l.id}@${n} écran : ${fEcran}`);
+				const fPapier = imprimeEnSouligne(l, n)
+					? fauteConsigneSoulignee(papier, NOTION[l.id])
+					: fauteConsigneEcrite(papier, NOTION[l.id]);
+				if (fPapier) fautes.push(`${l.id}@${n} papier : ${fPapier}`);
 			}
 		}
 		expect(fautes).toEqual([]);
@@ -478,6 +514,41 @@ describe('« Clique sur le mot » : consigne de fiche écrite, consigne de runne
 			// Une consigne de recopie qui ne nomme pas la notion est signalée.
 			expect(fauteConsigneEcrite('Recopie le mot demandé.', NOTION[l.id]), l.id).not.toBeNull();
 		}
+	});
+
+	it('témoins #757 : la consigne d’une feuille « à souligner » refuse l’écriture, le geste, l’absence de tâche papier ou de notion', () => {
+		const notion = /complément/iu;
+		expect(
+			fauteConsigneSoulignee('Souligne le complément demandé dans chaque phrase.', notion),
+		).toBeNull();
+		expect(fauteConsigneSoulignee('Entoure le complément demandé.', notion)).toBeNull();
+		// La consigne de la fiche à l'écran (recopie) sur une feuille sans champ.
+		expect(
+			fauteConsigneSoulignee('Recopie le complément demandé dans chaque phrase.', notion),
+		).toMatch(/écrire/u);
+		expect(fauteConsigneSoulignee('Souligne puis écris le complément.', notion)).toMatch(/écrire/u);
+		// La consigne du runner sur papier.
+		expect(
+			fauteConsigneSoulignee(
+				'Montre le complément : touche son premier mot, puis son dernier mot.',
+				notion,
+			),
+		).toMatch(/geste/u);
+		expect(fauteConsigneSoulignee('Trouve le complément demandé.', notion)).toMatch(
+			/tâche papier/u,
+		);
+		expect(fauteConsigneSoulignee('Souligne le mot demandé.', notion)).toMatch(
+			/ce qu'il faut trouver/u,
+		);
+		// Le COD et le COI : « CODE » ou « coi » minuscule ne nomment pas la notion.
+		const codCoi = NOTION['fr-gram-cod-coi'];
+		expect(codCoi.test('Souligne le COD ou le COI demandé.')).toBe(true);
+		expect(codCoi.test('Souligne le CODE secret.')).toBe(false);
+		// Le drapeau est lu sur l'exercice : une leçon « clique sur le mot » d'aujourd'hui,
+		// sans drapeau, garde la règle de la recopie sur papier.
+		const gn = getLessonById('fr-gram-groupe-nominal');
+		expect(gn).toBeDefined();
+		expect(imprimeEnSouligne(gn!, gn!.levels[0])).toBe(false);
 	});
 });
 

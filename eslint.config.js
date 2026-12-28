@@ -188,4 +188,23 @@ export default tseslint.config(
 			],
 		},
 	},
+
+	// Depuis fast-check 5, `fc.assert` (comme `sample` et `statistics`) rend une PROMESSE,
+	// même sur un prédicat synchrone. Sans `await`, le test se termine avant le premier
+	// tirage et passe au vert sans rien vérifier : ni le typechecker ni la relecture ne le
+	// voient. `return fc.assert(…)` reste permis, Vitest attend la promesse rendue.
+	{
+		files: ['tests/**/*.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"ExpressionStatement > CallExpression[callee.object.name='fc'][callee.property.name=/^(assert|sample|statistics)$/]",
+					message:
+						'`fc.assert` / `fc.sample` / `fc.statistics` rendent une promesse : écrire `await fc.assert(…)` dans un test `async`, sinon la propriété n’est jamais vérifiée.',
+				},
+			],
+		},
+	},
 );

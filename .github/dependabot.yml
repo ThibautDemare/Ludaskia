@@ -19,6 +19,12 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
+      # Vite 8.4 déclare sa peer dependency sass en ^1.70.0 : la montée vers sass 2
+      # casse `npm ci` (ERESOLVE). Vite 8.5 (en bêta au 28/12/2026) accepte ^2.0.0 :
+      # à lever quand la 8.5 stable sera installée.
+      - dependency-name: sass
+        update-types:
+          - version-update:semver-major
     groups:
       # Regroupe les montées mineures/patch en une seule PR pour limiter le bruit.
       # Les montées majeures restent des PR individuelles (relecture au cas par cas).

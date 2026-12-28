@@ -36,6 +36,23 @@
    guillemets — et elle a le mérite de se vérifier, là où « est-ce un exemple ? » serait
    du jugement.
 
+   DÉCISION ÉCRITE (#757, arbitrage A7 du 28/12/2026) — sur une banque À SEGMENT, seuls les
+   MOTS PLEINS sont des mots-réponses. Là où l'enfant délimite un GROUPE (« Repère le groupe
+   nominal », les compléments du verbe), la réponse n'est pas un mot mais deux BORNES. Un
+   déterminant ou une préposition logés dans un groupe-réponse (« dans », « la », « le »)
+   reviennent dans des dizaines d'items et dans n'importe quelle phrase d'exemple : les
+   citer ne désigne aucun item, et les compter rendait impossible l'exemple qu'exige le
+   critère 7 de #757 (déplacer puis supprimer un circonstanciel, sur une phrase du type
+   « Dans la cuisine, le chat mange sa pâtée »), puisque toute phrase française en contient.
+   Un mot plein (« cuisine », « lapin ») désigne en revanche un item précis : il reste
+   compté, variante d'accord comprise. La frontière est portée par la DONNÉE — le drapeau
+   `segment` que pose `phraseSegment`, recopié dans l'exercice —, jamais devinée en
+   constatant qu'une cible fait plusieurs mots : sur une banque de mots isolés (« Clique
+   sur le déterminant », « … sur le pronom »), le mot-outil EST la réponse et il reste
+   compté, comme avant. La liste des mots-outils (`MOTS_OUTILS`) est écrite à la main,
+   fermée comme les classes qu'elle énumère ; une forme élidée (« l'école », « d'un ») est
+   lue sans son article ou sa préposition. Témoins en fin de fichier.
+
    Indépendance auteur ≠ code : les deux attendus viennent de l'issue #528 (critère 8 et
    son commentaire du 2026-10-08) et de la règle de #490, pas d'une ligne de `src/`. Les
    détecteurs sont éprouvés ci-dessous sur un panneau FABRIQUÉ et une banque FABRIQUÉE
@@ -50,8 +67,11 @@ import type { EtayageContenu } from '../src/core/etayage';
 import { withSeed } from '../src/core/utils';
 import {
 	PHRASES_ADJ_CM1,
+	PHRASES_GN,
 	estPonctuation,
 	joindrePhrase,
+	phraseMots,
+	phraseSegment,
 	type PhraseClicMot,
 } from '../src/data/francais/grammaire-clic-mot';
 /* `tokeniser` est le SEUL symbole de ce fichier qui n'a pas de chemin par la façade : elle
@@ -138,14 +158,43 @@ export function motsCites(c: EtayageContenu): string[] {
 export interface ReponsesBanque {
 	mots: Set<string>;
 	phrases: Set<string>;
+	/** Banque À SEGMENT (tous ses items) : seuls les mots pleins comptent, des deux côtés
+	    (décision #757 A7, en tête de fichier). */
+	pleinsSeulement: boolean;
+}
+
+/* Mots-outils (déterminants, prépositions, pronoms, conjonctions, négation), écrits à la
+   main. Ils n'interviennent QUE sur une banque à segment (cf. en-tête, décision #757). */
+export const MOTS_OUTILS = new Set(
+	(
+		'le la les un une des du au aux mon ton son ma ta sa mes tes ses notre votre nos vos ' +
+		'leur leurs ce cet cette ces chaque quelques quelque plusieurs tout toute tous toutes ' +
+		'aucun aucune à de dans sur sous avec sans pour par en chez vers devant derrière près ' +
+		'entre pendant après avant depuis contre parmi selon malgré dès jusque ' +
+		"je tu il elle on nous vous ils elles me te se lui eux moi toi soi y qui que quoi dont où quelqu'un " +
+		'et ou mais donc or ni car comme quand si ne pas plus'
+	).split(' '),
+);
+
+/* Préfixe élidé : « l'école » se lit « école », « d'un » se lit « un ». */
+const ELISION = /^(?:l|d|j|m|t|s|n|c|qu|jusqu|lorsqu|puisqu)'/u;
+
+/** Le mot PLEIN porté par un token, en minuscules, ou `undefined` pour un mot-outil. */
+export function motPlein(token: string): string | undefined {
+	const b = token.toLowerCase().replace(ELISION, '');
+	if (!b || estPonctuation(b) || MOTS_OUTILS.has(b)) return undefined;
+	return b;
 }
 
 export function reponsesDe(banque: PhraseClicMot[]): ReponsesBanque {
 	const mots = new Set<string>();
 	const phrases = new Set<string>();
+	const pleinsSeulement = banque.length > 0 && banque.every((p) => p.segment === true);
 	for (const p of banque) {
 		for (const i of p.cibleIndices) {
-			const t = p.tokens[i];
+			const brut = p.tokens[i];
+			if (!brut) continue;
+			const t = pleinsSeulement ? motPlein(brut) : brut;
 			if (!t) continue;
 			mots.add(t.toLowerCase());
 			// Le radical rattrape la VARIANTE D'ACCORD : illustrer par « les grandes fleurs »
@@ -158,7 +207,7 @@ export function reponsesDe(banque: PhraseClicMot[]): ReponsesBanque {
 		}
 		phrases.add(joindrePhrase(p.tokens).toLowerCase());
 	}
-	return { mots, phrases };
+	return { mots, phrases, pleinsSeulement };
 }
 
 /* Radical GROSSIER, écrit ici plutôt qu'importé de `src/` : c'est l'attendu du test, pas
@@ -177,7 +226,8 @@ function radical(mot: string): string {
 export function exemplesQuiDonnentLaReponse(c: EtayageContenu, r: ReponsesBanque): string[] {
 	const out = new Set<string>();
 	for (const m of motsCites(c)) {
-		const b = m.toLowerCase();
+		const b = r.pleinsSeulement ? motPlein(m) : m.toLowerCase();
+		if (!b) continue;
 		const rad = radical(b);
 		if (r.mots.has(b) || (rad.length >= 3 && r.mots.has(rad))) out.add(b);
 	}
@@ -226,6 +276,8 @@ function banqueServie(def: LessonDef, niveau: SchoolLevel): PhraseClicMot[] {
 				explication: ex.explication,
 				consigne: ex.consigne,
 				cibleLabel: ex.cibleLabel,
+				// Le drapeau décide de la lecture « mots pleins » (décision #757, en tête).
+				...(ex.segment ? { segment: true } : {}),
 			});
 		}
 	});
@@ -428,6 +480,78 @@ describe('Étayage « clique sur le mot » — aucun exemple ne donne la répons
 			'le',
 			'chat',
 			'noir',
+		]);
+	});
+});
+
+/* ============================================================
+   GATE B, banques À SEGMENT — décision #757 (A7) : seuls les mots pleins comptent.
+   ------------------------------------------------------------
+   Banques FABRIQUÉES par les constructeurs publics (`phraseSegment` pose le drapeau,
+   `phraseMots` ne le pose pas) : la même phrase, la même cible, seul le drapeau change —
+   c'est lui, et lui seul, qui décide de la lecture.
+   ============================================================ */
+describe('Étayage — banques à segment : mots pleins seulement (décision #757)', () => {
+	const seg = (texte: string, groupe: string): PhraseClicMot =>
+		phraseSegment(texte, groupe, { explication: `Le groupe est « ${groupe} ».` });
+	const exemple = (phrase: string): EtayageContenu => ({
+		titre: 'Déplace, puis supprime',
+		etapes: [`Exemple : « ${phrase} ».`],
+	});
+	const CRITERE_7 = exemple('Dans la cuisine, le chat mange sa pâtée');
+
+	it('l’exemple du critère 7 de #757 passe : il ne partage que des mots-outils avec la banque', () => {
+		const banque = [
+			seg('Dans la cour, Léa caresse son lapin.', 'Dans la cour'),
+			seg('Le jardinier taille les rosiers avec soin.', 'avec soin'),
+			seg('Le chien obéit à son maître.', 'à son maître'),
+		];
+		expect(exemplesQuiDonnentLaReponse(CRITERE_7, reponsesDe(banque))).toEqual([]);
+	});
+
+	it('la même banque SANS le drapeau segment garde l’ancienne lecture : les mots-outils comptent', () => {
+		// « Dans la cour » ciblé mot par mot : le drapeau absent, « dans » et « la » sont des
+		// réponses, comme sur « Clique sur le déterminant ».
+		const banque = [
+			phraseMots('Dans la cour, Léa caresse son lapin.', ['Dans', 'la', 'cour'], {
+				explication: 'x',
+			}),
+		];
+		expect(exemplesQuiDonnentLaReponse(CRITERE_7, reponsesDe(banque))).toEqual(['dans', 'la']);
+	});
+
+	it('le gate MORD encore sur un mot plein d’un groupe-réponse (« cuisine »)', () => {
+		const banque = [seg('Dans la cuisine, Tom prépare un gâteau.', 'Dans la cuisine')];
+		expect(exemplesQuiDonnentLaReponse(CRITERE_7, reponsesDe(banque))).toEqual(['cuisine']);
+	});
+
+	it('le gate MORD sur une forme élidée et sur une variante d’accord', () => {
+		const banque = [
+			seg("Inès attend son frère devant l'école.", "devant l'école"),
+			seg('Le jardinier taille les rosiers avec soin.', 'les rosiers'),
+		];
+		const r = reponsesDe(banque);
+		expect(exemplesQuiDonnentLaReponse(exemple("Il court vers l'école"), r)).toEqual(['école']);
+		expect(exemplesQuiDonnentLaReponse(exemple('Le rosier fleurit'), r)).toEqual(['rosier']);
+	});
+
+	it('le gate MORD toujours sur la vraie banque du groupe nominal', () => {
+		const r = reponsesDe(PHRASES_GN);
+		expect(r.pleinsSeulement).toBe(true);
+		expect(exemplesQuiDonnentLaReponse(exemple('Une lune ronde éclaire le jardin'), r)).toEqual([
+			'lune',
+		]);
+	});
+
+	it('mots pleins : article, préposition et pronom écartés, élision lue sans son article', () => {
+		expect(['Dans', 'la', 'le', 'à', 'du', "d'un", 'il', "quelqu'un"].map(motPlein)).toEqual(
+			Array(8).fill(undefined),
+		);
+		expect(['cuisine', "l'école", "d'oiseaux", 'Mange'].map(motPlein)).toEqual([
+			'cuisine',
+			'école',
+			'oiseaux',
+			'mange',
 		]);
 	});
 });

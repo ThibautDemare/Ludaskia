@@ -89,6 +89,9 @@ export interface PhraseClicMot {
 	    Le RETENIR ne change rien au comportement de #716, qui ne le lit pas. Absent ⇒ la
 	    cible n'est pas un groupe nominal (toutes les autres banques de la famille). */
 	patron?: PatronGN;
+	/** Face papier de l'exercice (#757) : recopiée telle quelle dans l'`Exercise` (champ
+	    `papier`, cf. sa doc). Absent ⇒ l'exercice n'a pas le champ, forme d'avant #757. */
+	papier?: 'souligner';
 }
 
 /* Découpage : une suite de lettres/chiffres (avec apostrophe droite ou trait
@@ -109,12 +112,19 @@ export function estPonctuation(token: string): boolean {
     non interactif (bilan/révision). */
 export function joindrePhrase(tokens: string[]): string {
 	let out = '';
-	for (const t of tokens) {
-		if (out === '') out = t;
-		else if (estPonctuation(t)) out += (PONCT_ESPACE_AVANT.has(t) ? ' ' : '') + t;
-		else out += ' ' + t;
-	}
+	for (const t of tokens) out += separateurAvant(t, out === '') + t;
 	return out;
+}
+
+/** Ce que `joindrePhrase` place DEVANT le token `t` : rien en tête de phrase ni devant une
+    ponctuation basse, une espace devant un mot ou devant « ; : ! ? ». Exposé pour qui doit
+    recomposer la phrase en y insérant du balisage (le corrigé imprimé qui souligne un
+    groupe, #757) sans redire la règle : la phrase lue et la phrase imprimée restent la
+    même chaîne. */
+export function separateurAvant(t: string, enTete: boolean): string {
+	if (enTete) return '';
+	if (estPonctuation(t)) return PONCT_ESPACE_AVANT.has(t) ? ' ' : '';
+	return ' ';
 }
 
 export function tokeniser(texte: string): string[] {
@@ -313,6 +323,8 @@ export function itemClicMot(
 		segment: p.segment,
 		// Posé seulement s'il existe : un exercice sans repère garde sa forme d'avant #777.
 		...(p.ancre !== undefined ? { ancre: p.ancre } : {}),
+		// Même règle : la face papier n'apparaît que sur les banques qui la demandent.
+		...(p.papier !== undefined ? { papier: p.papier } : {}),
 	};
 }
 
@@ -331,6 +343,15 @@ export const MODE_CLIC: ModeOption[] = [
 export const MODE_SEGMENT: ModeOption[] = [
 	{ id: 'segment', label: 'Montre le groupe', recommended: true },
 ];
+
+/* Le GESTE du mode segment, que la consigne de chaque item énonce, et pas seulement la
+   tâche. C'est une exigence d'accessibilité, pas un confort : un `<button aria-pressed>`
+   promet implicitement qu'on décoche un mot en le retouchant, alors qu'ici retoucher
+   repart d'une borne. L'ARIA ne peut pas porter cette règle ; la consigne, affichée et lue
+   par la synthèse vocale, le peut (cf. `ui/segment-mot-interaction.ts`,
+   docs/architecture/ui.md). Partagé par toutes les banques à segment (groupe nominal,
+   compléments du verbe #757) : un même geste, une même phrase pour le dire. */
+export const GESTE_SEGMENT = 'touche son premier mot, puis son dernier mot';
 
 /** Ce qu'un niveau apporte à une leçon « clique sur le mot » : sa banque, sa consigne et
     le nom de sa cible. Une leçon mono-niveau n'en a qu'une.

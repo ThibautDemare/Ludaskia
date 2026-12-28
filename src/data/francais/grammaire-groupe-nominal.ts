@@ -39,6 +39,7 @@
    ============================================================ */
 import {
 	DET_TOUS,
+	GESTE_SEGMENT as GESTE,
 	libelleCible,
 	phraseSegment,
 	type PatronGN,
@@ -108,12 +109,8 @@ function nombreDeTetes(tokens: readonly string[]): number {
 
 export const CIBLE_GN = 'le groupe nominal';
 
-/* La consigne énonce le GESTE, et pas seulement la tâche. C'est une exigence
-   d'accessibilité, pas un confort : un `<button aria-pressed>` promet implicitement
-   qu'on décoche un mot en le retouchant, alors qu'ici retoucher repart d'une borne.
-   L'ARIA ne peut pas porter cette règle — la consigne, affichée et lue par la synthèse
-   vocale, le peut (cf. `ui/segment-mot-interaction.ts`, docs/architecture/ui.md). */
-const GESTE = 'touche son premier mot, puis son dernier mot';
+/* La consigne énonce le GESTE (`GESTE_SEGMENT`, partagé avec les compléments du verbe,
+   #757), et pas seulement la tâche : cf. sa doc dans le moteur. */
 
 export const CONSIGNE_GN = `Montre le groupe nominal de la phrase : ${GESTE}.`;
 

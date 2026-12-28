@@ -557,9 +557,17 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'fr-gram-gn-nommer',
 			'fr-gram-clic-noyau',
 			'fr-gram-clic-sujet',
+			// Les compléments du verbe (#757, arbitrage A5) : après le verbe et le sujet, les
+			// autres constituants de la phrase simple, comme dans « Analyser une phrase
+			// simple ». Complément d'objet ou circonstanciel d'abord (déplacer, supprimer),
+			// puis COD ou COI, puis le pronom qui remplace l'objet (après « Clique sur le
+			// pronom », plus haut, qui fait repérer le pronom complément).
+			'fr-gram-complement-objet-cc',
+			'fr-gram-cod-coi',
+			'fr-gram-pronom-objet',
 			// L'adjectif, non plus comme NATURE (c'est la leçon CE2) mais comme FONCTION —
 			// épithète ou attribut (#528). Placée en clôture du fil « clique sur le mot » parce
-			// qu'elle suppose les deux leçons juste au-dessus : le nom noyau (l'épithète se
+			// qu'elle suppose deux leçons placées plus haut : le nom noyau (l'épithète se
 			// définit par le groupe qu'elle complète) et le sujet (l'attribut est attribut DU
 			// SUJET, mot qui ne veut rien dire tant qu'on ne sait pas le trouver). Avant
 			// l'accord du groupe nominal, qui en est le prolongement écrit.

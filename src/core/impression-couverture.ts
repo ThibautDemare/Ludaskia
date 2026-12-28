@@ -56,7 +56,8 @@ export const FORMES_IMPRIMEES: Record<Exercise['type'], FormeImprimee> = {
 			"Une paire de la manche devient une question à choix en cases à cocher : la nature d'un mot désigné de son groupe (étiquettes en choix), ou le mot de la même famille (colonne de droite en choix).",
 	},
 	clicMot: {
-		forme: 'La phrase citée entre guillemets, puis une ligne où recopier le ou les mots demandés.',
+		forme:
+			"La phrase citée entre guillemets, puis une ligne où recopier le ou les mots demandés ; quand l'exercice le demande (compléments du verbe, #757), « Souligne … : » suivi de la phrase, sans ligne, et le corrigé souligne le groupe attendu.",
 	},
 	droiteGraduee: {
 		forme: 'La droite graduée avec le repère déjà posé, puis une ligne où écrire le nombre repéré.',

@@ -413,10 +413,12 @@ const CAS_8: Cas8[] = [
 			cc: { deplacee: ['Sous la pluie, les enfants dansent.'], supprimee: 'Les enfants dansent.' },
 		},
 	},
+	// Plus d'objet indirect en leçon 1 (lecture du 28/12/2026, A2 annulé) : un objet de
+	// lieu à la place, celui que le critère 9 demande (« Il visite la ville »).
 	{
-		balisee: '[S Le chien] [V obéit] [COI à son maître].',
-		opts: { infinitif: 'obéir' },
-		attendus: { coi: { deplacee: ['À son maître le chien obéit.'], supprimee: null } },
+		balisee: '[S Tom] [V visite] [COD la vieille ville].',
+		opts: { infinitif: 'visiter', sujetNomPropre: true, objetLieuOuMoment: true },
+		attendus: { cod: { deplacee: ['La vieille ville Tom visite.'], supprimee: null } },
 	},
 	{
 		balisee: '[CC Ce matin], [S Hugo] [V a réparé] [COD son vélo].',
@@ -498,6 +500,29 @@ describe('#757 critère 8 : la correction montre la phrase transformée qui tran
 				expect(d, `${ou} : la suppression avant le déplacement`).toBeLessThan(s);
 			}
 		}
+	});
+
+	/* Nuance du pédagogue (commentaire daté du 28/12/2026) : « Le printemps ma petite sœur
+	   adore » s'entend à l'oral familier. La preuve du COD ne dit donc pas que la phrase
+	   est impossible, elle dit qu'on ne la dit pas « d'habitude » : la formule précède la
+	   phrase ratée. */
+	it('critère 8, lecture du 28/12 : la preuve de l’objet dit « on ne dit pas d’habitude » avant la phrase ratée', () => {
+		const D_HABITUDE = /on ne dit pas d['’]habitude/giu;
+		let vus = 0;
+		for (const { e, f, p } of itemsDe('objet-cc')) {
+			for (const g of e.groupes.filter(estObjet)) {
+				vus++;
+				const ratee = variantesDeplacee(e, g)
+					.map((s) => indexCitation(p.explication, s))
+					.find((i) => i >= 0);
+				const formules = [...p.explication.matchAll(D_HABITUDE)].map((m) => m.index);
+				expect(
+					ratee !== undefined && formules.some((i) => i < ratee),
+					`${e.texte} [${f}] : « ${p.explication} »`,
+				).toBe(true);
+			}
+		}
+		expect(vus, 'aucun objet dans les items de la leçon 1').toBeGreaterThan(0);
 	});
 
 	it('critère 8 : pour l’objet, la suppression n’est jamais montrée comme une preuve', () => {

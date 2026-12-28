@@ -583,3 +583,33 @@ describe('#756 arrondi : déterminisme du tirage (corrigé imprimable)', () => {
 		expect(new Set(graines(5).map(q)).size).toBeGreaterThan(1);
 	});
 });
+
+/* Gate issu de la relecture du pédagogue (28/12/2026), écrit AVANT la correction. Portée
+   retenue : les items qui demandent l'ARRONDI. Une explication de partie entière n'a pas de
+   seuil à dire (les dixièmes n'y comptent pas) ; elle n'est donc pas visée. */
+describe('#756 arrondi, pédagogue : en QCM, l’explication d’un arrondi dit le seuil des dixièmes', () => {
+	it('« moins de 5 » si le chiffre des dixièmes est inférieur à 5, « 5 ou plus » sinon, et jamais l’autre (300 séries + 600 tirages)', () => {
+		const exs = [...graines(300).flatMap((g) => serie(8, 'qcm', g)), ...unAUn(600, 'qcm', 756)];
+		const fautes: string[] = [];
+		const vus = { moins: 0, plus: 0, milieu: 0 };
+		for (const ex of exs) {
+			if (ex.type !== 'qcm') {
+				fautes.push(`format ${ex.type} en mode QCM`);
+				continue;
+			}
+			const f = lireFait(ex.question);
+			if (f.demande !== 'arrondi') continue;
+			const plus = auMoins5(f);
+			vus[estMilieu(f) ? 'milieu' : plus ? 'plus' : 'moins']++;
+			const t = (ex.explication ?? '').replace(/[\u00a0\u202f]/g, ' ');
+			const [bon, autre] = plus ? ['5 ou plus', 'moins de 5'] : ['moins de 5', '5 ou plus'];
+			if (!t.includes(bon) || t.includes(autre))
+				fautes.push(`${f.ecrit} (dixièmes ${dixiemes(f)}, attendu « ${bon} ») → « ${t} »`);
+		}
+		for (const [cas, n] of Object.entries(vus)) expect([cas, n > 0]).toEqual([cas, true]);
+		expect({ total: fautes.length, exemples: fautes.slice(0, 5) }).toEqual({
+			total: 0,
+			exemples: [],
+		});
+	});
+});

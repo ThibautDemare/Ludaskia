@@ -238,7 +238,9 @@ const interditsDans = (t: string): string[] =>
 describe('#756 × ÷ 10 100, crit. 1 et arbitrage 7 : catalogue CM1', () => {
 	it('crit. 1 : la leçon est au catalogue CM1 du Calcul mental, CM1 seulement', () => {
 		const l = lecon();
-		expect(l.label).toBe('Multiplier et diviser un décimal par 10, par 100');
+		// Libellé revu par le pédagogue (28/12/2026) : ÷ 100 ne porte que sur des entiers,
+		// « diviser un décimal par 100 » promettait ce que la leçon ne pose pas.
+		expect(l.label).toBe('Par 10, par 100 avec les nombres à virgule');
 		expect(l.subject).toBe('math');
 		expect(l.category).toBe('math-calcul-mental');
 		expect(l.levels).toEqual(['cm1']);
@@ -553,7 +555,12 @@ describe('#756 × ÷ 10 100, crit. 14 : refus de « l’ajout de zéros », corr
 					fautes.push(`${c} ${NOM_RANG[rang]} non suivi : ${ou}`);
 			}
 			// `\b` ne sert à rien après « é » (hors `u`, ce n'est pas un caractère de mot).
-			if (Math.floor(r / 100) === 0 && !/(?<![\d,])0 unités?(?![a-zé])|zéro unités?/.test(t))
+			// L'exigence : l'unité vide est DITE. « 0 unité » n'est qu'une façon de le dire ; la
+			// phrase du pédagogue (28/12/2026) dit « Il n'y a pas d'unité » / « ni unité ».
+			if (
+				Math.floor(r / 100) === 0 &&
+				!/(?<![\d,])0 unités?(?![a-zé])|zéro unités?|pas d['’]unité|\bni unité/.test(t)
+			)
 				fautes.push(`le 0 des unités n'est pas dit : ${ou}`);
 		}
 		expect(fautes.slice(0, 5)).toEqual([]);
@@ -587,7 +594,7 @@ describe('#756 × ÷ 10 100, arbitrage 5 : formulations interdites', () => {
 			expect(interditsDans(t).length, t).toBeGreaterThan(0);
 		for (const t of [
 			'2,5 × 10 = 25. Chaque chiffre vaut 10 fois plus : les 2 unités deviennent 2 dizaines, les 5 dixièmes deviennent 5 unités.',
-			'45 ÷ 100 = 0,45. Chaque chiffre vaut 100 fois moins : les 4 dizaines deviennent 4 dixièmes, les 5 unités deviennent 5 centièmes. Il reste 0 unité.',
+			"45 ÷ 100 = 0,45. Chaque chiffre vaut 100 fois moins : les 4 dizaines deviennent 4 dixièmes, les 5 unités deviennent 5 centièmes. Il n'y a pas d'unité : on écrit 0 pour garder la place.",
 			"2,50, c'est le même nombre que 2,5. Écrire un zéro ici ne multiplie pas.",
 		])
 			expect(interditsDans(t)).toEqual([]);

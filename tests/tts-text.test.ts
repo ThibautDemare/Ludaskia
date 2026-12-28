@@ -175,3 +175,23 @@ describe('ttsAttr', () => {
 		expect(span.getAttribute('data-tts')).toBe('Dis " onmouseover=alert(1) et \' oups');
 	});
 });
+
+/* #757 (relecture accessibilité du 28/12/2026, C1) : « COD » et « COI » s'affichent en
+   sigles ; lus tels quels, le moteur vocal prononce « code » et « coi » (le mot « coi »,
+   « muet »). Ils s'épellent. Sensible à la casse et en mot entier : l'adjectif « coi »
+   (« il reste coi ») et des mots qui commencent par ces lettres ne bougent pas. */
+describe('texteParle : les sigles COD et COI s’épellent (#757)', () => {
+	it('épelle « COD » en « C O D » et « COI » en « C O I », ponctuation comprise', () => {
+		expect(texteParle('Montre le COD.')).toBe('Montre le C O D.');
+		expect(texteParle('Montre le COI.')).toBe('Montre le C O I.');
+		expect(texteParle('le COD, puis le COI : « à sa mère » est un COI.')).toBe(
+			'le C O D, puis le C O I : « à sa mère » est un C O I.',
+		);
+	});
+
+	it('laisse « coi » en minuscule et les mots plus longs intacts', () => {
+		expect(texteParle('Il reste coi.')).toBe('Il reste coi.');
+		expect(texteParle('Le CODE du COIN.')).toBe('Le CODE du COIN.');
+		expect(texteParle('Un cod et un Coi.')).toBe('Un cod et un Coi.');
+	});
+});

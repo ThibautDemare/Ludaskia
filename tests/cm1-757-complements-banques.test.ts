@@ -214,10 +214,13 @@ const TOUS_EXCLUS = [
 	...EXCLUS_APPARENTES_19,
 ];
 
-/* Constructions admises par leçon (contrat §2, arbitrage A2 : la leçon 1 accueille une
-   minorité d'objets indirects, en « à » de personne et en « de »). */
+/* Constructions admises par leçon (contrat §2). Leçon 1 : COD et verbes sans objet
+   seulement. L'arbitrage A2 (une minorité d'objets indirects en leçon 1) est ANNULÉ par
+   le commentaire daté du 28/12/2026 sur l'issue : un COI déplacé en tête reste du
+   français correct (« À son maître le chien obéit »), la preuve « on ne dit pas » y
+   serait fausse. */
 const ADMISES: Record<Lecon, Construction[]> = {
-	'objet-cc': ['cod', 'sans-objet', 'coi-a-personne', 'coi-de'],
+	'objet-cc': ['cod', 'sans-objet'],
 	'cod-coi': ['cod', 'coi-a-personne', 'coi-a', 'coi-de', 'deux-objets'],
 	pronom: ['cod', 'coi-a-personne'],
 };
@@ -417,19 +420,18 @@ describe('#757 — banque de la leçon 1 (critères 5 et 9)', () => {
 		for (const e of lieuMoment) expect(objets(e).length, `${e.texte} : sans objet`).toBe(1);
 	});
 
-	/* Arbitrage A2 : sans objets indirects, tout groupe prépositionnel serait un
-	   circonstanciel et la préposition donnerait la réponse. */
-	it('critère 9, arbitrage A2 : la préposition se trouve dans les deux fonctions (objet et CC)', () => {
-		const coi = E.filter((e) => e.groupes.some((g) => g.fonction === 'coi'));
-		const ccPrep = E.filter((e) => ccs(e).some((g) => ouvreParPreposition(premierMot(e, g))));
-		expect(coi.length, 'aucun objet introduit par une préposition').toBeGreaterThan(0);
-		expect(ccPrep.length).toBeGreaterThan(0);
-		const constructions = new Set(coi.map(construction));
-		expect(constructions.has('coi-a-personne'), 'aucun objet en « à » (obéir à)').toBe(true);
-		expect(constructions.has('coi-de'), 'aucun objet en « de » (s’occuper de)').toBe(true);
-		// « Une minorité » : les objets directs restent majoritaires parmi les objets.
-		const direct = E.filter((e) => e.groupes.some((g) => g.fonction === 'cod'));
-		expect(coi.length, part(coi.length, direct.length)).toBeLessThan(direct.length);
+	/* Lecture du 28/12/2026 (commentaire daté, A2 annulé) : les compléments d'objet de la
+	   leçon 1 sont des COD. Le critère 9 y tient par les deux moyens qu'il nomme, testés
+	   ci-dessus : des circonstanciels sans préposition, des objets de lieu ou de moment.
+	   Un groupe introduit par une préposition y est donc toujours un circonstanciel :
+	   limite assumée sur l'issue, pour que la preuve par le déplacement reste juste. */
+	it('critère 9, lecture du 28/12 : aucun objet indirect en leçon 1, ses objets sont des COD', () => {
+		for (const e of E) {
+			const indirects = e.groupes.filter((g) => g.fonction === 'coi').map((g) => g.texte);
+			expect(indirects, `${e.texte} : objet indirect en leçon 1`).toEqual([]);
+			expect(construction(e) ?? '', `${e.texte} : verbe à objet indirect`).not.toMatch(/^coi-/u);
+		}
+		expect(E.filter((e) => objets(e).length > 0).length, 'aucun COD en leçon 1').toBeGreaterThan(0);
 	});
 
 	it('critère 9 (sens), matériau §3 : aucun objet de moment lisible comme circonstanciel', () => {
@@ -819,13 +821,39 @@ const GARDES: CasGarde[] = [
 		opts: OFFRIR,
 		fautive: '[S Léa] [V offre] [COD des fleurs].',
 	},
+	// Leçon 1 sans objet indirect (lecture du 28/12/2026, A2 annulé) : la même phrase,
+	// valide en leçon 2, est refusée en leçon 1 pour chaque construction indirecte.
 	{
-		garde: 'leçon 1 : COI non « de personne » (participer) refusé',
+		garde: 'leçon 1 : objet indirect en « à » de chose (participer) refusé',
 		lecon: 'cod-coi',
 		leconFautive: 'objet-cc',
 		valide: '[S Les élèves] [V participent] [COI au spectacle].',
 		opts: { infinitif: 'participer' },
 		fautive: '[S Les élèves] [V participent] [COI au spectacle].',
+	},
+	{
+		garde: 'leçon 1 : objet indirect en « à » de personne (obéir) refusé',
+		lecon: 'cod-coi',
+		leconFautive: 'objet-cc',
+		valide: V4,
+		opts: OBEIR,
+		fautive: V4,
+	},
+	{
+		garde: 'leçon 1 : objet indirect en « de » (profiter) refusé',
+		lecon: 'cod-coi',
+		leconFautive: 'objet-cc',
+		valide: '[S Les enfants] [V profitent] [COI du soleil].',
+		opts: { infinitif: 'profiter' },
+		fautive: '[S Les enfants] [V profitent] [COI du soleil].',
+	},
+	{
+		garde: 'leçon 1 : objet indirect balisé comme un COD refusé',
+		lecon: 'cod-coi',
+		leconFautive: 'objet-cc',
+		valide: V4,
+		opts: OBEIR,
+		fautive: '[S Le chien] [V obéit] [COD à son maître].',
 	},
 	{
 		garde: 'leçon 2 : verbe sans objet refusé',

@@ -158,13 +158,13 @@ export const VERBES_COMPLEMENTS: Readonly<Record<string, VerbeComplement>> = {
 	résister: aPersonne("résister à quelqu'un"),
 	appartenir: aPersonne("appartenir à quelqu'un"),
 	nuire: aPersonne("nuire à quelqu'un ou à quelque chose"),
-	survivre: aPersonne('survivre à quelque chose'),
+	survivre: aPersonne("survivre à quelqu'un"),
 	échapper: aPersonne("échapper à quelqu'un"),
 	// COI en « à », leçon 2 seulement (« à lui », « y » : pas de « lui » possible).
 	participer: coiA('participer à quelque chose'),
 	assister: coiA('assister à quelque chose'),
 	renoncer: coiA('renoncer à quelque chose'),
-	// COI en « de » (leçon 2 ; en minorité dans la leçon 1, arbitrage A2).
+	// COI en « de » (leçon 2 seulement).
 	'se moquer': coiDe("se moquer de quelqu'un ou de quelque chose"),
 	"s'occuper": coiDe("s'occuper de quelqu'un"),
 	'se méfier': coiDe("se méfier de quelqu'un"),
@@ -248,9 +248,12 @@ export const VERBES_EXCLUS: ReadonlySet<string> = new Set([
 	"s'approcher",
 ]);
 
-/** Constructions admises par leçon (contrat §2, arbitrage A2). */
+/** Constructions admises par leçon (contrat §2). Leçon 1 : COD et verbes sans objet
+    seulement (commentaire daté du 28/12/2026 sur l'issue, qui annule l'arbitrage A2) ;
+    un objet indirect déplacé en tête reste correct, la preuve par le déplacement y serait
+    fausse. */
 const ADMISES: Record<Lecon, readonly Construction[]> = {
-	'objet-cc': ['cod', 'sans-objet', 'coi-a-personne', 'coi-de'],
+	'objet-cc': ['cod', 'sans-objet'],
 	'cod-coi': ['cod', 'coi-a-personne', 'coi-a', 'coi-de', 'deux-objets'],
 	pronom: ['cod', 'coi-a-personne'],
 };
@@ -643,19 +646,24 @@ const groupeDe = (e: EntreeComplement, f: Fonction): Groupe => {
 	return g[0];
 };
 
-/* Les explications s'écrivent en phrases complètes, chacune avec sa ponctuation : une
-   citation de phrase entière porte la sienne (« Léa caresse son lapin. »), sans point
-   ajouté derrière le guillemet. Elles ne commencent jamais sur un guillemet : une phrase
-   qui s'ouvre sur « son lapin » s'ouvrirait sur une minuscule. */
+/* Les explications s'écrivent en phrases complètes, chacune avec sa ponctuation. Une
+   citation de phrase entière garde la sienne quand elle finit la phrase (« Léa caresse
+   son lapin. »), la perd quand la phrase continue derrière (« Léa caresse son lapin
+   chaque soir », et même…). Aucune phrase ne s'ouvre sur un guillemet : elle
+   s'ouvrirait sur un groupe en minuscule, ou sur une majuscule fabriquée. */
+
+/** Une phrase citée au milieu d'une phrase : sans sa ponctuation finale. */
+const sansFinale = (phrase: string): string => phrase.replace(/\s*[.!?…]$/u, '');
 
 /** Preuve d'un groupe en leçon 1 : CC déplacé PUIS supprimé, la phrase tient ; objet
-    déplacé, la phrase ne se dit pas. `demande` : le groupe que l'item fait désigner. */
+    déplacé, la phrase ne se dit pas « d'habitude » (« Le printemps ma petite sœur adore »
+    s'entend à l'oral familier). `demande` : le groupe que l'item fait désigner. */
 function preuveL1(e: EntreeComplement, g: Groupe, demande: boolean): string {
 	const nom = estObjet(g) ? "complément d'objet" : 'complément circonstanciel';
 	const tete = demande ? `Le ${nom} est ${cite(e, g)}` : `Le groupe ${cite(e, g)} est un ${nom}`;
-	if (estObjet(g)) return `${tete} : on ne dit pas « ${phraseDeplacee(e, g)} »`;
+	if (estObjet(g)) return `${tete}. On ne dit pas d'habitude : « ${phraseDeplacee(e, g)} »`;
 	return (
-		`${tete} : on peut le déplacer, « ${phraseDeplacee(e, g)} », ` +
+		`${tete} : on peut le déplacer, « ${sansFinale(phraseDeplacee(e, g))} », ` +
 		`et même le supprimer, « ${phraseSupprimee(e, g)} »`
 	);
 }
@@ -669,34 +677,36 @@ function explicationL1(e: EntreeComplement, cible: Groupe): string {
 }
 
 /** Explication d'un item de leçon 2 : la tournure du verbe avec « quelqu'un » ou
-    « quelque chose » tranche (matériau §5) ; l'autre objet de la phrase est nommé aussi.
-    Avec un verbe à deux objets, la tournure porte les deux : on dit lequel des deux le
-    groupe occupe. */
+    « quelque chose » tranche (matériau §5), puis la fonction est nommée. Avec un verbe à
+    deux objets, la tournure porte les deux : chaque groupe est rattaché à sa place dans
+    la tournure, le demandé d'abord. Jamais « répond à « à quelqu'un » » (lu « à à »). */
 function explicationL2(e: EntreeComplement, cible: Groupe): string {
 	const tournure = VERBES_COMPLEMENTS[e.infinitif]?.tournure ?? '';
 	const deuxObjets = VERBES_COMPLEMENTS[e.infinitif]?.construction === 'deux-objets';
 	const nom = (g: Groupe): string => (g.fonction === 'cod' ? 'COD' : 'COI');
-	const role = (g: Groupe): string =>
-		g.fonction === 'cod'
-			? 'répond à « quelque chose », sans « à » devant'
-			: "répond à « à quelqu'un »";
 	// Le petit mot qui relie le COI au verbe, tel qu'il s'écrit : « à », « au », « aux »,
 	// « de », « du », « des », ou « d' » élidé (« d'un pinceau » : le lien est « d' »).
 	const intro = (g: Groupe): string => {
 		const mot = e.tokens[g.indices[0]].toLowerCase();
 		return mot.startsWith("d'") ? "d'" : mot;
 	};
-	const lien = (g: Groupe): string =>
-		g.fonction === 'cod'
-			? 'sans « à » ni « de » entre le verbe et le complément'
-			: `le complément est relié au verbe par « ${intro(g)} »`;
-	const tete = `Le ${nom(cible)} est ${cite(e, cible)} : on dit « ${tournure} »`;
-	const corps = deuxObjets
-		? `${tete} ; ${cite(e, cible)} ${role(cible)}.`
-		: `${tete}, ${lien(cible)}.`;
-	const autre = e.groupes.find((g) => estObjet(g) && g !== cible);
-	if (!autre) return corps;
-	return `${corps} Le groupe ${cite(e, autre)} est le ${nom(autre)} : il ${role(autre)}.`;
+	const tete = `Ici, ${cite(e, cible)} complète le verbe : on dit « ${tournure} »`;
+	if (deuxObjets) {
+		// Le groupe demandé vient d'être cité : « Ce groupe » le reprend sans le répéter.
+		const place = (g: Groupe): string => {
+			const qui = g === cible ? 'Ce groupe' : `Le groupe ${cite(e, g)}`;
+			return g.fonction === 'cod'
+				? `${qui} prend la place de « quelque chose » : c'est le COD.`
+				: `${qui} prend la place de « à quelqu'un » : c'est le COI.`;
+		};
+		const autres = e.groupes.filter((g) => estObjet(g) && g !== cible);
+		return [`${tete}.`, place(cible), ...autres.map(place)].join(' ');
+	}
+	const lien =
+		cible.fonction === 'cod'
+			? `${tete}, sans « à » ni « de ».`
+			: `${tete}. Le complément est relié au verbe par « ${intro(cible)} ».`;
+	return `${lien} C'est le ${nom(cible)}.`;
 }
 
 /** L'item d'une phrase, pour la fonction `f` à désigner (leçons 1 et 2). */
@@ -806,16 +816,20 @@ export function choixPronom(e: EntreeComplement): { phrase: string; erreur: Erre
 	return out;
 }
 
-export const CONSIGNE_PRONOM = 'Remplace le groupe en gras par un pronom.';
+/** Les quatre phrases proposées remplacent toutes le groupe par un pronom : la consigne
+    demande celle où le BON pronom est à la BONNE place. */
+export const CONSIGNE_PRONOM =
+	'Choisis la phrase où le bon pronom remplace le groupe en gras, à la bonne place.';
 
 /** Explication d'un item de leçon 3 : la fonction du groupe, le pronom et sa place, et,
-    quand un pronom sujet est proposé, pourquoi il ne convient pas (critère 14, A3). */
+    quand un pronom sujet est proposé, pourquoi il ne convient pas ICI (critère 14, A3) :
+    jamais de règle absolue, « Je pense à elle » la contredirait. */
 function explicationPronom(e: EntreeComplement): string {
 	const g = objetRemplace(e);
 	const bon = pronomDe(e);
 	const choix = choixPronom(e);
 	const elide = (bon === 'le' || bon === 'la') && VOYELLE_INITIALE.test(formeDuVerbe(e));
-	const forme = elide ? `« l' » (« ${bon} » devant une voyelle)` : `« ${bon} »`;
+	const forme = elide ? `« l' » (c'est « ${bon} » devant une voyelle)` : `« ${bon} »`;
 	const parts = [
 		`Le groupe ${cite(e, g)} est un ${g.fonction === 'cod' ? 'COD' : 'COI'}.`,
 		`On le remplace par ${forme}, placé devant le verbe : « ${phrasePronom(e)} »`,
@@ -824,7 +838,7 @@ function explicationPronom(e: EntreeComplement): string {
 		parts.push('Le pronom « lui » sert au féminin comme au masculin.');
 	if (choix.some((c) => c.erreur === 'sujet'))
 		parts.push(
-			`Le mot « ${pronomSujet(e)} » est un pronom sujet : il ne remplace pas un complément.`,
+			`Ici, « ${pronomSujet(e)} » est un pronom sujet : ce pronom ne peut pas remplacer le complément.`,
 		);
 	return parts.join(' ');
 }
@@ -836,7 +850,7 @@ export function exercicePronom(e: EntreeComplement): Exercise {
 	const avant = e.tokens.slice(0, g.indices[0]);
 	const apres = e.tokens.slice(fin(g.indices) + 1);
 	const phraseGras = joindrePhrase([...avant, `**${g.texte}**`, ...apres]);
-	const demande = `Quelle phrase remplace « ${g.texte} » par un pronom ?`;
+	const demande = `Quelle phrase remplace correctement « ${g.texte} » par un pronom ?`;
 	const choix = choixPronom(e).map((c) => c.phrase);
 	return {
 		type: 'qcm',

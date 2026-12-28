@@ -19,7 +19,7 @@ import { MODE_QCM_CHECK, etayageRedige, type LessonInput } from '../_shared';
 import { checkAnswer } from '../../core/exercise';
 import type { ExerciseType } from '../../core/exercise';
 import { choice } from '../../core/utils';
-import { exercicePronom } from './complements-moteur';
+import { CONSIGNE_PRONOM, exercicePronom } from './complements-moteur';
 import { itemsBanque, PHRASES_PRONOM_OBJET } from './complements-banques';
 import { clicMotType, GESTE_SEGMENT, MODE_SEGMENT } from './grammaire-clic-mot-moteur';
 
@@ -29,11 +29,11 @@ import { clicMotType, GESTE_SEGMENT, MODE_SEGMENT } from './grammaire-clic-mot-m
    le complément d'objet ne se déplace pas. Déclaré sans mode : la leçon n'en a qu'un. */
 const ETAYAGE_OBJET_CC = etayageRedige(
 	"Complément d'objet ou complément circonstanciel ?",
-	"Le complément circonstanciel peut changer de place, et on peut même le supprimer. Le complément d'objet, lui, ne se déplace pas.",
+	"Le complément circonstanciel peut souvent changer de place, et on peut même le supprimer. Le complément d'objet, lui, ne se déplace pas.",
 	[
 		'Déplace le groupe : « Dans la cuisine, le chat mange sa pâtée. » devient « Le chat mange sa pâtée dans la cuisine. » La phrase tient.',
 		'Supprime-le : « Le chat mange sa pâtée. » La phrase tient encore : « dans la cuisine » est un complément circonstanciel.',
-		"Essaie avec « sa pâtée » : on ne dit pas « Sa pâtée le chat mange. » « Sa pâtée » est le complément d'objet.",
+		"Essaie avec « sa pâtée » : on ne dit pas d'habitude « Sa pâtée le chat mange. » Ici, « sa pâtée » est le complément d'objet. Parfois, on peut aussi l'enlever. C'est le déplacement qui tranche.",
 	],
 	'cm1',
 );
@@ -43,8 +43,8 @@ const ETAYAGE_COD_COI = etayageRedige(
 	"Remplace le complément par « quelqu'un » ou « quelque chose ». S'il faut « à » ou « de » devant, c'est un COI. Sinon, c'est un COD.",
 	[
 		'Trouve le verbe, puis le complément qui le suit.',
-		'« Le pêcheur répare son filet » : on dit « réparer quelque chose », sans petit mot entre les deux. « son filet » est un COD.',
-		"« Le poussin obéit à la poule » : on dit « obéir à quelqu'un ». « à la poule » est un COI. Avec « de », c'est aussi un COI : « se souvenir de quelque chose ».",
+		'« Le pêcheur répare son filet » : on dit « réparer quelque chose », sans petit mot entre les deux. Ici, « son filet » est un COD.',
+		"« Le poussin obéit à la poule » : on dit « obéir à quelqu'un ». Ici, « à la poule » est un COI. Avec « de », c'est aussi un COI : « se souvenir de quelque chose ».",
 	],
 	'cm1',
 );
@@ -54,8 +54,8 @@ const ETAYAGE_PRONOM = etayageRedige(
 	'Le pronom se place devant le verbe.',
 	[
 		"Un COD devient « le », « la » ou « les », et « l' » devant une voyelle : « Le pêcheur répare son filet » devient « Le pêcheur le répare ».",
-		'Un COI de personne devient « lui » (une personne, garçon ou fille) ou « leur » (plusieurs) : « Le poussin obéit à la poule » devient « Le poussin lui obéit ».',
-		'« il », « elle », « ils » et « elles » sont des pronoms sujets : ils ne remplacent jamais un complément.',
+		'Un COI de personne devient « lui » (une seule personne ou un seul animal, garçon ou fille) ou « leur » (plusieurs) : « Le poussin obéit à la poule » devient « Le poussin lui obéit ».',
+		'Les pronoms « il », « elle », « ils » et « elles » ne remplacent pas un COD : on ne dit pas « Le pêcheur répare il ».',
 	],
 	'cm1',
 );
@@ -68,7 +68,7 @@ function pronomObjetType(): ExerciseType {
 	return {
 		modes: MODES_PRONOM,
 		levels: ['cm1'],
-		consigne: 'Choisis la phrase où le groupe en gras est remplacé par un pronom.',
+		consigne: CONSIGNE_PRONOM,
 		generate: () => exercicePronom(choice([...PHRASES_PRONOM_OBJET])),
 		check: checkAnswer,
 	};

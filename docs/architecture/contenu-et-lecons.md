@@ -339,6 +339,18 @@ Les 8 leçons :
 - **« Clique sur le sujet »** (`fr-gram-clic-sujet`, #437, CM1) — noyau du groupe
   sujet, **sujet composé de deux noms propres compris** (« Paul et Léa » → cible
   double, en **sautant** « et », donc non adjacente).
+- **« Complément d'objet ou circonstanciel »** (`fr-gram-complement-objet-cc`, #757,
+  **CM1 seule**) — même geste segment que le groupe nominal, banque
+  `complements-banques.ts` (64 phrases). **Ses compléments d'objet sont des COD
+  seulement** (commentaire daté du 28/12/2026 sur l'issue, qui annule l'arbitrage A2 du
+  cadrage) : la correction prouve par le déplacement (« Son lapin Léa caresse » ne se dit
+  pas d'habitude), et un objet indirect déplacé en tête reste du français correct (« À son
+  maître le chien obéit ») : la preuve y serait fausse. Conséquence assumée : en leçon 1,
+  un groupe introduit par une préposition est toujours un circonstanciel ; le critère 9
+  tient par des circonstanciels sans préposition (« chaque soir ») et des objets de lieu ou
+  de moment (« visitent le château »). La garde de `entree` refuse tout verbe à objet
+  indirect en leçon 1. Alternative signalée au mainteneur : une « preuve par la
+  tournure » (« obéir à quelqu'un »), qui garderait des objets indirects en leçon 1.
 
 **Niveaux** : conjonction, groupe nominal et sujet restent `['cm1']` (câblées après
 `fr-gram-clic-verbe` dans `ORDRE_LECONS.francais.cm1`, ordre : déterminant →

@@ -21,9 +21,8 @@ import type { Item } from '../core/items';
 import {
 	checkItemAnswer,
 	choiceButtonHTML,
-	enonceTexte,
+	enonceEcranHTML,
 	figureBlock,
-	poserAuTrou,
 	trouAnnonceHTML,
 } from '../core/items';
 import { commKey } from '../core/utils';
@@ -228,7 +227,9 @@ function renderQuestion(): void {
 	decision = null;
 	const q = questions[idx];
 	const ponct = q.variante === 'ponctuation';
-	// `enonceTexte` : échappe + GRAS « **…** » (mot-cible #203) + fractions empilées (#200).
+	// `enonceEcranHTML` (via `enonceTexte`) : échappe + GRAS « **…** » (mot-cible #203) +
+	// fractions empilées (#200) ; un énoncé à gras est tenu d'un seul bloc dans le flex de
+	// `.sprint-q` (#757).
 	// Ponctuation (#204) : le trou final est un cadre vide pointillé (PAS un « ? », qui se
 	// confondrait avec la réponse) ; sinon le repère « ? » standard du QCM.
 	// Le repère visuel est caché au lecteur d'écran, qui entend « (trou) » à la place (#799) :
@@ -238,7 +239,7 @@ function renderQuestion(): void {
 			? html`<span class="lqcm-ponct-trou" id="lqcmTrou" aria-hidden="true"></span>`
 			: html`<span class="sprint-blank" aria-hidden="true">?</span>`,
 	);
-	const question = poserAuTrou(enonceTexte(q.item.text), '@', trou);
+	const question = enonceEcranHTML(q.item.text, trou);
 	const ttsText = q.item.parle ?? q.item.text;
 	// Consigne renforcée optionnelle (#203) : ligne en gras précédée d'un picto
 	// décoratif (« ↔ » / « = », aria-hidden — le sens est porté par le texte). Elle

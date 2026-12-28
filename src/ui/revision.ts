@@ -33,11 +33,10 @@ import {
 	decompositionHTML,
 	formatChampReponse,
 	saisieGroupee,
-	enonceTexte,
+	enonceEcranHTML,
 	figureBlock,
 	renderItem,
 	TEXT_ANSWER_INPUT_ATTRS,
-	poserAuTrou,
 	trouAnnonceHTML,
 } from '../core/items';
 import { loadOrtho, saveOrtho, avancerMotRevision, motsDeListe } from '../core/orthographe/store';
@@ -702,7 +701,7 @@ function renderNum(it: Extract<RevItem, { kind: 'num' }>) {
 	// sinon un terme en deux (cf. `decompositionHTML`).
 	const q =
 		(it.item.decomposition ? decompositionHTML(it.item.text, champ) : null) ??
-		poserAuTrou(enonceTexte(it.item.text), '@', champ);
+		enonceEcranHTML(it.item.text, champ);
 	// Consigne d'action (#265) : si le type en fournit une, elle s'affiche au-dessus de
 	// l'énoncé et porte la lecture vocale GLOBALE, consigne PUIS énoncé (contrat de
 	// `consigneRenforceeHTML`) ; l'énoncé garde la sienne sinon. Depuis que toute leçon déclare
@@ -773,9 +772,10 @@ function renderQcm(it: Extract<RevItem, { kind: 'qcm' }>) {
 			? html`<span class="lqcm-ponct-trou" aria-hidden="true"></span>`
 			: html`<span class="rev-blank" aria-hidden="true">?</span>`,
 	);
-	// `enonceTexte` : échappe + GRAS « **…** » (#199/#203) + fractions empilées (#200),
-	// comme les runners leçon et sprint — le chemin QCM de la révision l'avait oublié (#264).
-	const q = poserAuTrou(enonceTexte(it.item.text), '@', blank);
+	// `enonceEcranHTML` (via `enonceTexte`) : échappe + GRAS « **…** » (#199/#203) + fractions
+	// empilées (#200), comme le runner leçon — le chemin QCM de la révision l'avait oublié
+	// (#264). Un énoncé à gras y est tenu d'un seul bloc dans le flex de `.rev-q` (#757).
+	const q = enonceEcranHTML(it.item.text, blank);
 	const ttsText = it.item.parle ?? it.item.text;
 	// Consigne renforcée (#203) propagée en révision (#265) : ligne en gras + picto au-dessus
 	// de l'énoncé (« Quel mot veut dire le contraire ? »), pour donner l'ACTION et pas

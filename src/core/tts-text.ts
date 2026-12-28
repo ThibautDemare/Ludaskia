@@ -34,6 +34,14 @@ const UNITES: [RegExp, string][] = [
 	[/ min\b/g, ' minutes'],
 ];
 
+// Sigles de grammaire épelés (#757) : lus tels quels, « COD » devient « code » et « COI »
+// le mot « coi » (muet). Majuscules exigées et mot entier : l'adjectif « coi », « CODE »
+// ou « COIN » ne bougent pas.
+const SIGLES: [RegExp, string][] = [
+	[/(?<!\p{L})COD(?!\p{L})/gu, 'C O D'],
+	[/(?<!\p{L})COI(?!\p{L})/gu, 'C O I'],
+];
+
 // Chiffres épelés pour la lecture des décimales (#246, nombres décimaux CM1).
 const CHIFFRE_MOT = [
 	'zéro',
@@ -97,6 +105,7 @@ export function texteParle(raw: string): string {
 	t = epelerDecimales(t); // épelle la partie décimale (après avoir collé les milliers)
 	for (const [re, mot] of OPERATEURS) t = t.replace(re, mot);
 	for (const [re, mot] of UNITES) t = t.replace(re, mot);
+	for (const [re, mot] of SIGLES) t = t.replace(re, mot);
 	return t.replace(/\s+/g, ' ').trim();
 }
 

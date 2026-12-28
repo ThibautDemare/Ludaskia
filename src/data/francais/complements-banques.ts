@@ -9,10 +9,12 @@
    Ce que la banque tient en plus, et que les gardes ne voient pas (le sens) :
    - leçon 1 (critère 9) : autant de phrases qui FINISSENT par un complément d'objet que
      par un circonstanciel ; des circonstanciels en tête, au milieu, en fin, avec et sans
-     préposition ; des objets de lieu ou de moment (« visitent le château ») ; une
-     minorité d'objets introduits par « à » ou « de » (arbitrage A2), pour que la
-     préposition ne donne jamais la réponse. Après un objet, seul un circonstanciel de
-     temps ou de manière vient en fin (un lieu y serait lu comme complément du nom) ;
+     préposition ; des objets de lieu ou de moment (« visitent le château »). Les
+     compléments d'objet sont des COD seulement (commentaire daté du 28/12/2026 sur
+     l'issue) : un objet indirect déplacé en tête reste correct (« À son maître le chien
+     obéit »), la preuve « on ne dit pas » y serait fausse. Après un objet, seul un
+     circonstanciel de temps ou de manière vient en fin (un lieu y serait lu comme
+     complément du nom) ;
    - leçon 2 (critère 10) : une partie des phrases à COD ET COI (verbes à deux objets), le
      reste à COD seul ou COI seul ; aucun COD en « du » / « des » hors des verbes à deux
      objets (il ressemblerait à un COI en « de ») ;
@@ -57,7 +59,7 @@ const LIGNES_OBJET_CC: readonly Ligne[] = [
 	['[CC Le mercredi], [S mon grand-père] [V promène] [COD son chien].', 'promener'],
 	['[CC Au bord de la rivière], [S les enfants] [V aperçoivent] [COD un héron].', 'apercevoir'],
 	["[CC D'un geste rapide], [S le gardien] [V attrape] [COD le ballon].", 'attraper'],
-	["[CC Tous les jours], [S Noé] [V s'occupe] [COI du potager].", "s'occuper", NP],
+	['[CC Tous les jours], [S Noé] [V prépare] [COD son cartable].', 'préparer', NP],
 	// « S, CC, V O » : finit par l'objet.
 	['[S Le chat], [CC sans bruit], [V attrape] [COD la souris].', 'attraper'],
 	['[S Tom], [CC ce matin], [V répare] [COD sa trottinette].', 'réparer', NP],
@@ -65,7 +67,7 @@ const LIGNES_OBJET_CC: readonly Ligne[] = [
 	['[S Mon oncle], [CC chaque été], [V taille] [COD la haie].', 'tailler'],
 	['[S Le jardinier], [CC avec patience], [V soulève] [COD la grosse pierre].', 'soulever'],
 	['[S Zoé], [CC le samedi], [V rencontre] [COD ses cousins].', 'rencontrer', NP],
-	['[S Lucas], [CC chaque soir], [V se souvient] [COI de ses vacances].', 'se souvenir', NP],
+	['[S Lucas], [CC chaque soir], [V promène] [COD sa chienne].', 'promener', NP],
 	// « S V O » : finit par l'objet.
 	['[S Ma petite sœur] [V adore] [COD le printemps].', 'adorer', LM],
 	['[S Les touristes] [V visitent] [COD le château].', 'visiter', LM],
@@ -75,12 +77,12 @@ const LIGNES_OBJET_CC: readonly Ligne[] = [
 	['[S Papi] [V fabrique] [COD une cabane].', 'fabriquer', NP],
 	['[S La maîtresse] [V salue] [COD les parents].', 'saluer'],
 	['[S Les écureuils] [V ramassent] [COD des noisettes].', 'ramasser'],
-	['[S Le chien] [V obéit] [COI à son maître].', 'obéir'],
-	['[S Tom] [V ressemble] [COI à sa grand-mère].', 'ressembler', NP],
-	['[S Ce vélo] [V appartient] [COI à mon cousin].', 'appartenir'],
-	["[S Les voisins] [V s'occupent] [COI de notre lapin].", "s'occuper"],
-	['[S Mon frère] [V se moque] [COI de mes dessins].', 'se moquer'],
-	['[S Les enfants] [V profitent] [COI du soleil].', 'profiter'],
+	['[S Mon oncle] [V cueille] [COD des champignons].', 'cueillir'],
+	['[S Nina] [V fabrique] [COD un bracelet].', 'fabriquer', NP],
+	['[S Ma cousine] [V oublie] [COD son écharpe].', 'oublier'],
+	['[S Les voisins] [V quittent] [COD leur maison].', 'quitter', LM],
+	['[S Mes cousins] [V explorent] [COD le grenier].', 'explorer', LM],
+	['[S Les élèves] [V regardent] [COD un film].', 'regarder'],
 	// « S V O CC » : finit par le circonstanciel (temps ou manière après un objet).
 	['[S Les élèves] [V découvrent] [COD le musée] [CC avec curiosité].', 'découvrir', LM],
 	['[S Le jardinier] [V taille] [COD les rosiers] [CC avec soin].', 'tailler'],
@@ -89,12 +91,12 @@ const LIGNES_OBJET_CC: readonly Ligne[] = [
 	['[S Mon père] [V secoue] [COD la nappe] [CC après le repas].', 'secouer'],
 	['[S Le chiot] [V attrape] [COD la balle] [CC à toute vitesse].', 'attraper'],
 	['[S Julie] [V enfile] [COD son manteau] [CC en silence].', 'enfiler', NP],
-	['[S Léo] [V sourit] [COI à sa voisine] [CC chaque matin].', 'sourire', NP],
+	['[S Léo] [V salue] [COD sa voisine] [CC chaque matin].', 'saluer', NP],
 	['[S Les oiseaux] [V cherchent] [COD des graines] [CC tous les jours].', 'chercher'],
 	['[S Le boulanger] [V prépare] [COD le pain] [CC chaque nuit].', 'préparer'],
 	['[S Ma sœur] [V promène] [COD le chien] [CC le dimanche].', 'promener'],
 	['[S Les pompiers] [V saluent] [COD la foule] [CC avec un grand sourire].', 'saluer'],
-	['[S Mathis] [V se sert] [COI de ses ciseaux] [CC avec prudence].', 'se servir', NP],
+	['[S Mathis] [V soulève] [COD la valise] [CC avec prudence].', 'soulever', NP],
 	// « S V CC » : finit par le circonstanciel (verbe sans objet).
 	['[S Les enfants] [V dansent] [CC sous la pluie].', 'danser'],
 	['[S Le bébé] [V dort] [CC dans la chambre].', 'dormir'],
@@ -103,7 +105,7 @@ const LIGNES_OBJET_CC: readonly Ligne[] = [
 	['[S Mes cousins] [V jouent] [CC derrière la maison].', 'jouer'],
 	['[S La chorale] [V chante] [CC à la bibliothèque].', 'chanter'],
 	['[S Papa] [V travaille] [CC chaque samedi].', 'travailler', NP],
-	['[S Le public] [V rit] [CC à chaque blague].', 'rire'],
+	['[S Le public] [V rit] [CC à la fin du spectacle].', 'rire'],
 	['[S Nina] [V marche] [CC sur le trottoir].', 'marcher', NP],
 	['[S Les canards] [V nagent] [CC au bord de la rivière].', 'nager'],
 	['[S Mon chien] [V dort] [CC près du portail].', 'dormir'],
@@ -169,7 +171,7 @@ const LIGNES_COD_COI: readonly Ligne[] = [
 	['[S La chèvre] [V résiste] [COI au loup] [CC toute la nuit].', 'résister'],
 	['[S Ce cartable] [V appartient] [COI à ma voisine].', 'appartenir'],
 	['[S Le lapin] [V échappe] [COI au renard].', 'échapper'],
-	['[S Le froid] [V nuit] [COI aux jeunes plantes].', 'nuire'],
+	['[S La fumée] [V nuit] [COI aux abeilles].', 'nuire'],
 	['[S Les élèves] [V participent] [COI au spectacle].', 'participer'],
 	['[S Les parents] [V assistent] [COI à la kermesse].', 'assister'],
 	['[S Le champion] [V renonce] [COI à la course].', 'renoncer'],

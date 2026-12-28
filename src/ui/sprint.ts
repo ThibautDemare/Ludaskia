@@ -676,6 +676,9 @@ function sprintNext() {
 	sprintCurrentDef = def;
 	const stage = document.getElementById('sprintStage');
 	if (!stage) return;
+	// × ÷ 10 100 avec des décimaux (#756) : la place du tableau de correction est prise dès
+	// la question, la carte ne s'élargit pas d'un coup à l'erreur (designer).
+	stage.classList.toggle('rang-place', !!q.changementRang);
 	if (choices) renderSprintQcm(stage, def, q, choices, choicesView, sym);
 	else renderSprintTyped(stage, def, q);
 }
@@ -1048,6 +1051,7 @@ function renderSprintResults(medalInfo: RunResult, streakDays: number, recap: Sa
 		);
 	}
 	const stage = document.getElementById('sprintStage');
+	stage?.classList.remove('rang-place'); // marges du tableau #756 : plus de question ici
 	if (stage)
 		stage.innerHTML = html`
     <div class="sprint-done">

@@ -2955,6 +2955,18 @@ lecture automatique — le toggle encadrant (`ui/encadrant-reglages.ts`) et la l
 lecture seule des préférences enfant (`ui/preferences.ts`) — nomment désormais le
 sprint explicitement plutôt que de laisser deviner pourquoi il fait exception.
 
+### Sprint : Entrée et le tableau de correction (#756, rejet écrit)
+
+Au sprint, **Entrée vaut « Continuer » partout sauf sur « Pourquoi ? »** (`onSprintEnter`,
+`ui/sprint.ts`) : sur ce bouton, elle déplie ou replie le tableau, et une Entrée maintenue
+ne le fait pas clignoter (`e.repeat`). La **zone défilante du tableau** (`.rang-defile`,
+focalisable pour qu'on puisse la faire défiler au clavier à 320 px) **n'a pas d'action
+propre** : ses flèches la font défiler, et Entrée y garde le sens de tout l'écran de
+correction, « Continuer ». La question est venue en relecture d'accessibilité : Entrée
+sur cette zone focalisée enchaîne sur la question suivante. **Écartée** : il n'y a rien à activer dans
+cette zone, et lui donner une exception de plus ferait d'Entrée une touche dont l'effet
+change selon un focus que l'enfant ne voit pas forcément.
+
 ### Mode « la virgule est à placer » : trois rejets écrits (#711 lot 4)
 
 Le troisième mode du tableau de conversion a fait remonter trois inquiétudes en relecture

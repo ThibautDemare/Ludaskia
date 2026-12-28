@@ -157,6 +157,20 @@ export function retirerCorrectionRang(champ: HTMLElement): void {
 	if (suivant?.classList.contains('rang-bloc')) suivant.remove();
 }
 
+/** Fiche : la feuille qui porte au moins une opération × ÷ 10 100 prend sa marge étroite
+ *  DÈS LE RENDU (classe `rang-place`, styles dans `changement-rang.scss`), et non quand le
+ *  premier tableau apparaît : sinon elle s'élargirait d'un coup à la vérification, puis se
+ *  resserrerait pendant la saisie quand l'enfant retouche sa seule réponse fausse (avis
+ *  `designer-ux-enfant`). Une reprise restaure la classe avec le balisage de la feuille. */
+export function reserverPlaceRang(
+	inputs: Iterable<HTMLInputElement>,
+	sessionItems: Record<string, Item>,
+): void {
+	for (const inp of inputs) {
+		if (sessionItems[inp.id]?.changementRang) inp.closest('.page')?.classList.add('rang-place');
+	}
+}
+
 /** Fiche : sous la ligne de chaque item faux qui porte une opération, le bloc de
  *  correction — ouvert pour la première erreur, replié ensuite. Jamais dans la `.mark`
  *  (petite marque reliée au champ par `aria-describedby`) : un bloc à part, sur toute la

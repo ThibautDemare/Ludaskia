@@ -39,6 +39,7 @@ import { getLessonById } from '../core/catalog';
 import { retourFinActivite, type RetourCible } from './retour-activite';
 import { capterErreur } from './erreur-capture';
 import { poserLiensEtayagePosee } from './etayage-panneau';
+import { poserCorrectionsRang } from './changement-rang';
 import {
 	analyserResultatPosee,
 	attendueLisibleItem,
@@ -319,6 +320,11 @@ export function verify() {
 	// Calcul du score (logique pure, testée sans DOM — cf. core/scoring.ts).
 	const { ok, total, vides, errors, perLesson, statuses } = scoreItems(scored);
 	marquerChamps(inputs, statuses, sessionItems);
+	// × ÷ 10 100 avec des décimaux (#756, crit. 14) : sous chaque erreur, le tableau
+	// avant/après des chiffres qui changent de rang — la première ouverte, les suivantes
+	// derrière « Pourquoi ? ». Hors de `marquerChamps` : la séance partagée, qui la partage,
+	// fige sa fiche (boutons désactivés) et n'aurait pas de « Pourquoi ? » utilisable.
+	poserCorrectionsRang(inputs, statuses, sessionItems);
 	setLastErrors(errors);
 	// Étayage de la notion (#490) : à côté de chaque grille posée ratée, l'offre d'expliquer
 	// LE calcul qui vient d'être raté. Proposé, jamais imposé ni automatique — un affichage

@@ -1,0 +1,136 @@
+/* ============================================================
+   Correction « changement de rang » (#756, crit. 14) — `ui/changement-rang.ts`.
+   Mini-tableau de numération avant/après, sens du déplacement, phrase. Avis
+   `designer-ux-enfant` du 28/12/2026, repris tel quel :
+   - un vrai tableau, centré ; défilement horizontal du conteneur plutôt qu'un tableau
+     tassé sur un petit écran (320 px). Écart assumé à l'avis (`table-layout: fixed`) :
+     des colonnes ÉGALES se calent sur la plus large (« centièmes ») et faisaient se
+     chevaucher les en-têtes dans la fiche à 360 px (204 px utiles). En disposition
+     automatique, chaque colonne prend la largeur de son mot : un tableau de trois
+     colonnes tient sans défiler, un tableau de cinq défile ;
+   - chaque chiffre déplacé garde sa FORME d'une ligne à l'autre (rond, carré,
+     pointillé) : la couleur n'est jamais le seul indice ;
+   - le zéro qui garde la place, sans forme, en gris ;
+   - la virgule dans sa propre colonne étroite, trait vertical continu ;
+   - aucune animation.
+   Jetons (couples déjà mesurés, `tests/contraste-tokens.test.ts`) : chiffres et phrase
+   `--ink` sur `--paper` ; en-têtes, zéro de place et sens `--grey` sur `--paper` ;
+   intérieur des formes `--ink` sur `--accent-soft`, bord `--accent` sur `--paper` ;
+   grille et trait de virgule `--control-line` sur `--paper`. Jamais `--ok`/`--ko`
+   (réservés au verdict), ni `--line` pour la grille (filet décoratif, sous 3:1).
+   Masqué à l'impression (`print.scss`).
+   ============================================================ */
+
+.rang-bloc {
+	/* Dans une ligne de fiche (`.conj-op`, flex-wrap) : toute la largeur, sous l'item. */
+	flex-basis: 100%;
+	margin: 6px 0 4px;
+}
+
+.rang-corr {
+	overflow-x: auto;
+	padding: 10px 4px;
+	background: var(--paper);
+	color: var(--ink);
+	border-radius: 12px;
+}
+.rang-corr[hidden] {
+	display: none;
+}
+
+.rang-table {
+	table-layout: auto;
+	width: 100%;
+	max-width: 24rem;
+	margin-inline: auto;
+	border-collapse: collapse;
+	background: var(--paper);
+
+	th {
+		font: 700 clamp(0.68rem, 3.2vw, 0.85rem) var(--ui);
+		color: var(--grey);
+		hyphens: none;
+		overflow-wrap: normal;
+		white-space: nowrap;
+		padding: 4px 2px;
+		text-align: center;
+	}
+	thead th {
+		border-bottom: 1px solid var(--control-line);
+	}
+	tbody th {
+		text-align: left;
+		padding-right: 6px;
+	}
+	td {
+		height: 2.4rem;
+		padding: 2px;
+		text-align: center;
+		font: 800 1.4rem var(--ui);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink);
+	}
+	tbody tr + tr td,
+	tbody tr + tr th {
+		border-top: 1px solid var(--control-line);
+	}
+	.rang-virgule {
+		width: 1.1rem;
+		padding: 0;
+		border-left: 2px solid var(--control-line);
+		border-right: 2px solid var(--control-line);
+	}
+}
+
+/* Chiffre déplacé : une forme qui le suit d'une ligne à l'autre. */
+.rang-chiffre {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.9rem;
+	height: 1.9rem;
+	padding: 0 2px;
+	color: var(--ink);
+	background: var(--accent-soft);
+	border: 2px solid var(--accent);
+}
+.rang-chiffre--a {
+	border-radius: 999px;
+}
+.rang-chiffre--b {
+	border-radius: 3px;
+}
+.rang-chiffre--c {
+	border-radius: 8px;
+	border-style: dotted;
+}
+
+/* Zéro qui garde la place (250, 0,45) : aucun chiffre ne vient de là. */
+.rang-zero {
+	color: var(--grey);
+}
+
+.rang-sens {
+	margin: 8px 0 2px;
+	font: 600 0.95rem var(--ui);
+	color: var(--grey);
+	text-align: center;
+}
+
+.rang-phrase {
+	margin: 4px 0 0;
+	font-size: 1rem;
+	line-height: 1.45;
+	color: var(--ink);
+}
+
+@media (min-width: 600px) {
+	.rang-table {
+		th {
+			font-size: 0.9rem;
+		}
+		td {
+			font-size: 1.6rem;
+		}
+	}
+}

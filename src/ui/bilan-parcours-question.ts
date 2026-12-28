@@ -24,6 +24,7 @@ import {
 } from '../core/bilan-parcours';
 import {
 	ariaChamp,
+	clavierDecimal,
 	createRenderContext,
 	decompositionHTML,
 	enonceEcranHTML,
@@ -404,9 +405,8 @@ function monterSaisie(
 	const texte = it.kind === 'text' || it.kind === 'heure';
 	const attendue = attribut('data-answer', valeurTapee(it.answer));
 	const nom = ariaChamp(it, formatChampReponse(it));
-	const decimal =
-		String(it.answer).includes(',') ||
-		(typeof it.answer === 'number' && !Number.isInteger(it.answer));
+	// Clavier à virgule (#756) : même règle partagée que la fiche, la révision et le sprint.
+	const decimal = clavierDecimal(it);
 	const champ = texte
 		? html`<input id="bpInput" class="bp-input bp-input-text"${nom}${attendue} ${TEXT_ANSWER_INPUT_ATTRS}>`
 		: html`<input id="bpInput" class="bp-input${saisieGroupee(it) ? ' saisie-groupee' : ''}" inputmode="${decimal ? 'decimal' : 'numeric'}" autocomplete="off"${nom}${attendue}>`;

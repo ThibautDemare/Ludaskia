@@ -6,6 +6,7 @@ import { normalizeText } from './utils';
 import type { IconName } from './icon-names';
 import type { SchoolLevel } from './catalog';
 import { type SafeHtml } from './html';
+import type { OperationRang } from './changement-rang';
 
 /** Affichage riche d'un choix de QCM (#200) : un fragment HTML/SVG DE CONFIANCE
     (généré par l'app, jamais une saisie utilisateur) et son libellé parlé pour
@@ -187,6 +188,13 @@ export type Exercise =
 	// dépendent). L'énoncé est une somme « N = t1 + t2 + … » (ou « t1 + … = @ »), que la
 	// fiche rend terme par terme sans jamais couper un terme en fin de ligne
 	// (`decompositionHTML`, core/items.ts). Absent ⇒ énoncé rendu d'un bloc, comme avant.
+	// `champDecimal` (#756) : le champ ouvre le clavier À VIRGULE même quand la réponse est
+	// un entier (2,5 × 10 = 25). Sans lui, le clavier se choisit sur la forme de la réponse
+	// et la soufflerait : clavier sans virgule ⇒ « le résultat est entier ». Propagé jusqu'à
+	// l'`Item` (`saisieDecimale`), lu par `clavierDecimal` sur tous les écrans de saisie.
+	// `changementRang` (#756, crit. 14) : l'opération × / ÷ par 10 ou 100 de l'item, en
+	// DONNÉE. Après une erreur, l'écran en tire le tableau avant/après et la phrase
+	// (`core/changement-rang.ts`) ; la correction, elle, n'en dépend pas.
 	| {
 			type: 'text';
 			question: string;
@@ -195,7 +203,9 @@ export type Exercise =
 			figure?: SafeHtml;
 			champHeure?: boolean;
 			champRomain?: boolean;
+			champDecimal?: boolean;
 			decomposition?: boolean;
+			changementRang?: OperationRang;
 			parle?: string;
 			intervalle?: [number, number];
 	  }

@@ -102,6 +102,14 @@
 	.mark {
 		display: none !important;
 	}
+	/* Correction « changement de rang » (#756) : un tableau d'écran, posé sous une erreur
+	   après « Vérifier », avec un bouton « Pourquoi ? ». Ni l'un ni l'autre n'a de sens sur
+	   une fiche à remplir au crayon (comme la `.mark` juste au-dessus). */
+	.rang-bloc,
+	.rang-corr,
+	.rang-pourquoi {
+		display: none !important;
+	}
 	/* Opération posée (#290). Trois corrections d'impression :
 	   1. le TRAIT de l'opération est un fond `var(--ink)` qui ne s'imprime pas →
 	      on le matérialise en bordure ;

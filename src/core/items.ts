@@ -15,6 +15,7 @@ import {
 import { estSigneComparaison, paveSignesHTML } from './signes';
 import { attendueItem, corrigeIntercalation, libelleChoix } from './erreur-representation';
 import { normaliserRomain } from './chiffres-romains';
+import type { OperationRang } from './changement-rang';
 import { separateurSuite, type ChoiceView } from './exercise';
 import { REPONSES_OUI_NON } from './qcm-liste';
 import { potencePapierHTML } from './division-papier';
@@ -106,6 +107,12 @@ export interface Item {
 	// Énoncé de DÉCOMPOSITION (« N = t1 + t2 + … »), propagé depuis `decomposition` de
 	// l'exercice : `renderItem` le rend en termes insécables (`decompositionHTML`).
 	decomposition?: boolean;
+	// Clavier À VIRGULE exigé (#756), propagé depuis `champDecimal` de l'exercice : la
+	// réponse peut être entière (25) sans que le clavier le souffle. Lu par `clavierDecimal`.
+	saisieDecimale?: boolean;
+	// Opération × / ÷ par 10 ou 100 (#756, crit. 14), propagée depuis l'exercice : après une
+	// erreur, l'écran montre le tableau avant/après (`ui/changement-rang.ts`).
+	changementRang?: OperationRang;
 	// QCM (#289) : choix proposés. Sur PAPIER, des cases à cocher ; à l'ÉCRAN, hors runner
 	// (fiche, bilan, séance partagée, révision d'erreurs), des boutons radio — sous la
 	// question pour un QCM sans trou (#734), sous la phrase dont le trou affiche le choix
@@ -234,6 +241,16 @@ export function intervalleAPlusieursReponses([min, max]: [number, number]): bool
    stockée groupée (« 1 002 050 ») produit un item `text`, corrigé par égalité de chaîne.
    Inerte sur le contenu actuel, mais à ne pas oublier avant d'ajouter une leçon dont la
    réponse est mise en forme (constat de l'auteur des tests, cf. tests/saisie-numerique). */
+/* Le champ de cet item ouvre-t-il le clavier À VIRGULE (#756, arbitrage 6) ? Oui quand la
+   réponse s'écrit avec une virgule, et quand l'item le demande (`saisieDecimale`) alors
+   que sa réponse est entière : le clavier ne doit pas souffler « le résultat est entier ».
+   Seule source du choix pour la fiche, le bilan guidé, la révision et le sprint. */
+export function clavierDecimal(it: Item): boolean {
+	if (it.saisieDecimale) return true;
+	if (typeof it.answer === 'number') return !Number.isInteger(it.answer);
+	return it.answer.includes(',');
+}
+
 export function itemEstNumerique(it: Item): boolean {
 	return !!it.intervalle || (it.kind !== 'text' && it.kind !== 'heure');
 }
@@ -804,7 +821,7 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 	// clavier `decimal` (qui propose la virgule/point) plutôt que `numeric` (chiffres seuls,
 	// pas de virgule sur mobile). N'affecte que les champs numériques dont la réponse a une
 	// virgule ; les entiers gardent `numeric`.
-	const inputMode = String(it.answer).includes(',') ? 'decimal' : 'numeric';
+	const inputMode = clavierDecimal(it) ? 'decimal' : 'numeric';
 	// Écriture romaine (#717) : champ texte à part (`.ans-romain`, capitales tabulaires,
 	// plus étroit qu'un champ de conjugaison). La mise en MAJUSCULES de la valeur saisie
 	// est faite en JS (`ui/session.ts`) : un `text-transform` CSS ne change que l'affiché,

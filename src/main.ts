@@ -35,6 +35,7 @@ import './styles/decor-saison.scss'; // flocons de décembre (#785)
 import './styles/accessibility.scss';
 import './styles/aide-exercice.scss';
 import './styles/etayage.scss';
+import './styles/changement-rang.scss'; // tableau avant/après (#756)
 import './styles/encadrant.scss';
 import './styles/encadrant-seance.scss';
 import './styles/encadrant-selecteur.scss';

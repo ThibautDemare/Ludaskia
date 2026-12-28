@@ -443,12 +443,12 @@ const PAIRES_NON_TEXTE: Paire[] = [
 	{
 		avant: '--control-line',
 		arriere: '--paper',
-		ou: 'sprint.scss .sprint-choice, pave-signes.scss .pave-signe, lecon-mode.scss .etude-btn, .lqcm-multi-choice et .mode-btn[data-epuise="1"] (bordure au repos) ; bilan-parcours.scss .bp-choice (#777)',
+		ou: 'sprint.scss .sprint-choice, pave-signes.scss .pave-signe, lecon-mode.scss .etude-btn, .lqcm-multi-choice et .mode-btn[data-epuise="1"] (bordure au repos) ; bilan-parcours.scss .bp-choice (#777) ; changement-rang.scss .rang-table (grille et trait de la virgule, #756)',
 	},
 	{
 		avant: '--accent',
 		arriere: '--paper',
-		ou: 'bordure des mêmes boutons une fois survolés/pressés, remplissage de jauge ; partage.scss, choix de QCM sélectionné en séance partagée (#734) ; bilan-parcours.scss .bp-choice survolé ou choisi, .bp-trou (#777) ; lessons.scss .posee-input (cases de la potence, .div-case) et .div-chiffre.est-pris (chiffre du dividende pris), division posée #801',
+		ou: 'bordure des mêmes boutons une fois survolés/pressés, remplissage de jauge ; partage.scss, choix de QCM sélectionné en séance partagée (#734) ; bilan-parcours.scss .bp-choice survolé ou choisi, .bp-trou (#777) ; lessons.scss .posee-input (cases de la potence, .div-case) et .div-chiffre.est-pris (chiffre du dividende pris), division posée #801 ; changement-rang.scss .rang-chiffre (bord de la forme d’un chiffre déplacé, #756)',
 	},
 	// Potence de la division posée (#801, relecture a11y du 21/12/2026) : un chiffre du
 	// dividende encore À TOUCHER se signale par sa seule bordure pointillée grise — c'est

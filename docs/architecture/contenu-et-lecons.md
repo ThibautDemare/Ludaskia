@@ -1306,6 +1306,18 @@ et « 0,70 », ni une écriture égale à la réponse). Le mot « centième » e
 `NOM_DEN` (`core/fraction-text.ts`) pour le rendu empilé et le TTS des fractions n/100.
 Branché via `DECIMAUX_ECRITURES_LESSONS_DEFS` (`core/catalog.ts`).
 
+#### `maths/decimaux-fractions-usuelles.ts` (#756, CM1) — rubrique « Nombres décimaux »
+
+« Un demi, un quart : l'écriture à virgule » (`num-dec-fractions-usuelles`) : 1/2, 1/4,
+3/4 et 1/10 ↔ 0,5 ; 0,25 ; 0,75 ; 0,1. **QCM seul**, dans les deux sens, à quatre choix
+dont trois mauvaises réponses **figées** par fraction et par sens (`CONFUSIONS_FRACTION`).
+
+**Rejet écrit (arbitrage du 28/12/2026, après avis pédagogue)**, à ne pas re-remonter : une
+**saisie** du sens « fraction → écriture à virgule » est écartée. Ce sens n'a que **quatre
+faits** : une série de 8 (fiche, QCM) les poserait chacun deux fois, et l'enfant recopierait
+de mémoire la réponse de trois lignes plus haut au lieu de convertir. Le QCM des deux sens
+donne huit faits distincts, une fois chacun.
+
 #### `maths/fractions.ts` (#200, #249 CM1) — rubrique « Fractions »
 
 9 leçons. Les **6 leçons de base** restent fractions **toujours < 1** (numérateur

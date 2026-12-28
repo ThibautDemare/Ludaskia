@@ -42,6 +42,7 @@ import { icon, type IconName } from './icon';
 import {
 	checkItemAnswer,
 	choiceButtonHTML,
+	clavierDecimal,
 	figureBlock,
 	itemEstNumerique,
 	TEXT_ANSWER_INPUT_ATTRS,
@@ -89,6 +90,7 @@ import {
 import { bindConsigneTts } from './consigne-tts';
 import { stopTts } from './tts';
 import { capterErreur } from './erreur-capture';
+import { brancherPourquoi, correctionRangHTML } from './changement-rang';
 import { attendueItem } from '../core/erreur-representation';
 import { attribut, html, VIDE, type SafeHtml, joindre, drapeau } from '../core/html';
 
@@ -686,6 +688,9 @@ function sprintNext() {
 // déduplique, pas d'accumulation de listeners.
 function onSprintEnter(e: KeyboardEvent) {
 	if (e.key !== 'Enter') return;
+	// « Pourquoi ? » de la correction (#756) : Entrée y déplie le tableau, comme un clic. Sans
+	// cette sortie, elle enchaînerait sur la question suivante et le tableau resterait fermé.
+	if (e.target instanceof Element && e.target.closest('.rang-pourquoi')) return;
 	e.preventDefault();
 	// Auto-répétition du clavier (touche MAINTENUE) avalée, après le preventDefault : depuis
 	// #467, une validation à vide compte une question et révèle la réponse. Sans ce filtre,
@@ -799,7 +804,7 @@ export function sprintQuestionBody(q: Item) {
 	const main =
 		q.kind === 'text'
 			? html`<input id="sprintInput" class="sprint-input sprint-input-text" enterkeyhint="done" ${TEXT_ANSWER_INPUT_ATTRS}>`
-			: html`<input id="sprintInput" class="sprint-input" inputmode="numeric" enterkeyhint="done" autocomplete="off">`;
+			: html`<input id="sprintInput" class="sprint-input" inputmode="${clavierDecimal(q) ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off">`;
 	if (q._lesson !== 'math-decomposer-multiplication')
 		return poserAuTrou(html`${q.text}`, '@', main);
 	const m = q.text.match(/(\d+)\s*×\s*(\d+)/)!;
@@ -943,6 +948,12 @@ function sprintShowCorrection(
 	const rappelHTML = sansTentative
 		? RAPPEL_SANS_REPONSE
 		: html`Tu as répondu <strong>${donneeLue}</strong>.`;
+	// × ÷ 10 100 avec des décimaux (#756, crit. 14) : le tableau avant/après, REPLIÉ derrière
+	// « Pourquoi ? » — « Continuer » reste l'action principale (avis designer-ux-enfant).
+	const operation = sprintCurrent!.changementRang;
+	const rangHTML = operation
+		? correctionRangHTML(operation, sansTentative ? undefined : donnee, false)
+		: VIDE;
 	stage.innerHTML = html`
     ${sprintThemeHTML(sprintCurrentDef, sprintCurrent)}
     <div class="sprint-q">${poserAuTrou(html`${sprintCurrent!.text}`, '@', solBrute)}</div>
@@ -950,8 +961,10 @@ function sprintShowCorrection(
       <span class="sprint-donnee">${rappelHTML}</span>
       <span>${amorce} <strong>${solLue}</strong>. Prends le temps de la lire.</span>
     </div>
+    ${rangHTML}
     <div class="sprint-actions"><button class="sprint-btn" id="sprintContinue">Continuer ▶</button></div>`.balisage;
 	sprintBindTts(stage);
+	brancherPourquoi(stage);
 	// Le focus part sur « Continuer » (ci-dessous) : un lecteur d'écran n'annonce que
 	// l'élément focalisé, donc sans cette ligne la correction ne serait jamais lue.
 	const rappelLu = sansTentative ? RAPPEL_SANS_REPONSE : `Tu as répondu ${donneeLue}.`;

@@ -5,7 +5,8 @@
    - le repli d'une manche « relier » hors de son widget (critères 2 et 20) ;
    - le corrigé imprimé de « Décomposer pour calculer une multiplication » (critère 22) ;
    - la plage CM1 de « Je décompose » (critère 26) ;
-   - le repli de « Repère le groupe nominal » quand la phrase a deux groupes (critère 27).
+   - le repli de « Repère le groupe nominal » quand la phrase a deux groupes (critère 27) ;
+   - l'espace insécable avant le deux-points des énoncés de l'arrondi (#756, section 9).
    ------------------------------------------------------------
    Sections 1 à 4 et 6 : écrites APRÈS l'implémentation de la tranche 1, par un auteur
    distinct de celui du code ; vertes à l'arrivée. Section 5 (formes décidées le 22/10/2026)
@@ -28,6 +29,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	genLessonItem,
+	genLessonSession,
 	getAllLessons,
 	getLessonById,
 	isPairingLesson,
@@ -40,7 +42,7 @@ import { buildLessonFiche } from '../src/core/build';
 import { buildPrintableDOM } from '../src/core/lessons';
 import { checkItemAnswer, createRenderContext, type Item } from '../src/core/items';
 import { choice, normalizeText, withSeed } from '../src/core/utils';
-import type { Exercise } from '../src/core/exercise';
+import { modesPourNiveau, type Exercise } from '../src/core/exercise';
 import { etayagePour } from '../src/core/etayage';
 import { deroulePosition } from '../src/core/etayage-position';
 import { FAMILLES, type ItemFamille } from '../src/data/francais/familles';
@@ -1450,5 +1452,82 @@ describe('Critère 27 : « Repère le groupe nominal » replié désigne sans am
 				deuxLe,
 			),
 		).not.toBeNull();
+	});
+});
+
+/* ============================================================
+   9. #756 (relecture impression) — « La partie entière et l'arrondi » : le deux-points
+   d'un énoncé ne passe jamais seul en tête de ligne.
+   ------------------------------------------------------------
+   En typographie française, le « : » est précédé d'une espace, et cette espace est
+   INSÉCABLE : une espace ordinaire autorise le retour à la ligne juste avant lui, et la
+   fiche imprimée montre alors un « : » orphelin en tête de ligne, devant le champ. Sur un
+   échantillon de séries (chaque niveau et chaque mode de la leçon, plus les tirages à
+   l'unité du sprint et de la révision), tout « : » d'un énoncé suit une espace insécable
+   (U+00A0, ou la fine U+202F, qui empêche aussi la coupure), jamais une espace ordinaire ni
+   un caractère collé. Écrit AVANT la correction : rouge à l'arrivée.
+   ============================================================ */
+const ARRONDI = 'num-dec-arrondi';
+const GRAINES_ARRONDI = Array.from({ length: 120 }, (_, k) => k + 1);
+const INSECABLES = new Set(['\u00a0', '\u202f']);
+
+/** Un « : » d'un texte qui ne suit pas une espace insécable, avec ce qui le précède. */
+function deuxPointsSecables(texte: string): string[] {
+	const fautes: string[] = [];
+	for (let i = texte.indexOf(':'); i >= 0; i = texte.indexOf(':', i + 1)) {
+		const avant = texte.charAt(i - 1);
+		if (INSECABLES.has(avant)) continue;
+		const code = avant
+			? `U+${avant.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
+			: 'rien';
+		fautes.push(`« ${texte} » : « : » précédé de ${code}`);
+	}
+	return fautes;
+}
+
+/** Les énoncés de la leçon : séries de 8 (fiche, bilan) et tirage seul, par niveau et mode. */
+function enoncesArrondi(): string[] {
+	const lecon = getLessonById(ARRONDI);
+	if (!lecon) throw new Error(`leçon ${ARRONDI} absente du catalogue`);
+	const textes: string[] = [];
+	for (const niveau of lecon.levels) {
+		const modes = [undefined, ...modesPourNiveau(lecon.exerciseType, niveau).map((m) => m.id)];
+		for (const mode of modes) {
+			for (const seed of GRAINES_ARRONDI) {
+				const serie = withSeed(seed, () => genLessonSession(lecon, 8, niveau, mode)) ?? [];
+				const seul = withSeed(seed, () => genLessonItem(lecon, niveau, mode));
+				textes.push(...[...serie, seul].map((it) => it.text));
+			}
+		}
+	}
+	return textes;
+}
+
+describe('#756 impression : « La partie entière et l’arrondi », pas de deux-points orphelin', () => {
+	it('tout « : » d’un énoncé de la leçon suit une espace insécable, jamais une espace ordinaire', () => {
+		const enonces = enoncesArrondi();
+		const fautes = [...new Set(enonces.flatMap(deuxPointsSecables))];
+		expect({ total: fautes.length, exemples: fautes.slice(0, 5) }).toEqual({
+			total: 0,
+			exemples: [],
+		});
+	});
+
+	it('garde : l’échantillon porte les deux demandes (partie entière, arrondi) et des séries', () => {
+		const enonces = enoncesArrondi();
+		expect(enonces.length).toBeGreaterThan(GRAINES_ARRONDI.length * 2);
+		expect(enonces.some((t) => /partie entière/iu.test(t))).toBe(true);
+		expect(enonces.some((t) => /arrondi/iu.test(t))).toBe(true);
+	});
+
+	it('témoins : le détecteur lit l’espace ordinaire, le collé et l’insécable comme il faut', () => {
+		expect(deuxPointsSecables('La partie entière de 12,08 : @')).toHaveLength(1);
+		expect(deuxPointsSecables('12,08: @')).toHaveLength(1);
+		expect(deuxPointsSecables(': @')).toHaveLength(1);
+		expect(deuxPointsSecables('La partie entière de 12,08\u00a0: @')).toEqual([]);
+		expect(deuxPointsSecables('12,08 arrondi à l’entier le plus proche\u202f: @')).toEqual([]);
+		expect(deuxPointsSecables('Quelle est la partie entière de 12,08 ?')).toEqual([]);
+		// Deux « : », un seul fautif : chacun est lu.
+		expect(deuxPointsSecables('a\u00a0: b : @')).toHaveLength(1);
 	});
 });

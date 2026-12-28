@@ -54,9 +54,14 @@ const USUELLES: [string, string][] = [
 	['un dixième', '0,1'],
 ];
 
-async function indiceFraction(page: Page): Promise<number> {
-	const enonce = page.locator('.sprint-q-qcm');
-	const choix = page.locator('#lqcmChoices .sprint-choice');
+/* Sélecteurs par défaut : le runner QCM de leçon ; la révision passe les siens. */
+async function indiceFraction(
+	page: Page,
+	selEnonce = '.sprint-q-qcm',
+	selChoix = '#lqcmChoices .sprint-choice',
+): Promise<number> {
+	const enonce = page.locator(selEnonce);
+	const choix = page.locator(selChoix);
 	await choix.first().waitFor();
 	const frac = enonce.locator('.frac');
 	if (await frac.count()) {
@@ -278,8 +283,8 @@ test('#756 crit. 14 : « Réviser mes erreurs », clavier décimal et tableau ou
 	expect(errors).toEqual([]);
 });
 
-test('#756 crit. 14 : révision espacée, clavier décimal et tableau ouvert', async ({ page }) => {
-	const errors = watchErrors(page);
+/* Rend UNE leçon CM1 due en révision espacée, puis ouvre la séance. */
+async function ouvrirRevisionDue(page: Page, lecon: string): Promise<void> {
 	await page.addInitScript((id) => {
 		const now = Date.now();
 		const jour = 86400000;
@@ -294,14 +299,56 @@ test('#756 crit. 14 : révision espacée, clavier décimal et tableau ouvert', a
 				},
 			}),
 		);
-	}, DECALAGE);
+	}, lecon);
 	await gotoHash(page, 'revision-espacee');
+}
+
+test('#756 crit. 14 : révision espacée, clavier décimal et tableau ouvert', async ({ page }) => {
+	const errors = watchErrors(page);
+	await ouvrirRevisionDue(page, DECALAGE);
 	const input = page.locator('#revInput');
 	await expect(input).toHaveAttribute('inputmode', 'decimal');
 	await input.fill('9999');
 	await page.locator('#revValidate').click();
 	await expect(page.locator('#revStage .rang-table')).toBeVisible();
 	await expect(page.locator('#revStage .rang-pourquoi')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('#756 crit. 14 : en révision, « Je ne sais pas » montre aussi le tableau', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrirRevisionDue(page, DECALAGE);
+	await page.locator('#revGiveUp').click();
+	// L'explication de la notion (#490) peut s'ouvrir avant le verdict : on la referme.
+	const etayage = page.locator('#etayageOverlay');
+	if (await etayage.count()) await page.keyboard.press('Escape');
+	await expect(etayage).toHaveCount(0);
+	await expect(page.locator('#revStage .rev-feedback.reveal')).toBeVisible();
+	const bloc = page.locator('#revStage .rang-bloc');
+	await expect(bloc).toHaveCount(1);
+	// Ouvert d'emblée ou derrière « Pourquoi ? » : les deux tiennent l'exigence.
+	const replie = bloc.locator('.rang-pourquoi[aria-expanded="false"]');
+	if (await replie.count()) await replie.click();
+	await expect(bloc.locator('.rang-table')).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('#756 : en révision, l’explication d’une fraction ratée empile ses fractions', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrirRevisionDue(page, FRACTIONS);
+	const bonne = await indiceFraction(page, '.rev-q-qcm', '.rev-choice');
+	expect(bonne).toBeGreaterThanOrEqual(0);
+	await page
+		.locator('#revStage .rev-choice')
+		.nth(bonne === 0 ? 1 : 0)
+		.click();
+	const explication = page.locator('#revStage .lqcm-expl');
+	await expect(explication.locator('.frac[aria-label]').first()).toBeVisible();
+	await expect(explication).not.toContainText(/\d\s*\/\s*\d/);
 	expect(errors).toEqual([]);
 });
 

@@ -176,10 +176,26 @@ export function enonceTexte(text: string): SafeHtml {
 	return wrapGrandsNombres(stackFractions(gras(html`${text}`)));
 }
 
+/* Énoncé d'ÉCRAN posé dans un conteneur flex (`.sprint-q` du runner QCM, `.rev-q` de la
+   révision et `.bp-enonce` du bilan guidé, en QCM comme en saisie), `champ` posé à son `@`
+   (#757). Dès que le texte porte du gras (`**…**`, que `gras` rend en `<strong>`), le tout
+   est enveloppé dans UN `<span class="enonce-bloc">`. Sans enveloppe, le flex fait du texte
+   avant le gras, du gras et de la suite trois blocs qui passent à la ligne chacun de leur
+   côté ; avec, le champ suit le texte. Sans gras, le HTML est exactement celui de
+   `poserAuTrou(enonceTexte(…))`.
+   Le test lit le TEXTE avec le motif même de `gras` (`MOTIF_GRAS`) : un champ qui
+   contiendrait du gras ne déclenche rien. Écran seulement : le papier garde `enonceTexte`
+   nu, son rendu ne bouge pas. */
+export function enonceEcranHTML(text: string, champ: SafeHtml): SafeHtml {
+	const pose = poserAuTrou(enonceTexte(text), '@', champ);
+	return text.search(MOTIF_GRAS) >= 0 ? html`<span class="enonce-bloc">${pose}</span>` : pose;
+}
+
 /* GRAS léger `**…**` posé APRÈS échappement : les `**` de l'énoncé sont intacts (ils
    n'ont rien à échapper), et le `<strong>` injecté encadre du contenu déjà sûr. */
+const MOTIF_GRAS = /\*\*(.+?)\*\*/g;
 const gras = (fragment: SafeHtml): SafeHtml =>
-	brut(fragment.balisage.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'));
+	brut(fragment.balisage.replace(MOTIF_GRAS, '<strong>$1</strong>'));
 
 /* Un bouton-choix de QCM (#200), partagé par le runner leçon et le sprint.
    `value` est la VALEUR comparée (rendue échappée par défaut) ; si une `view` riche

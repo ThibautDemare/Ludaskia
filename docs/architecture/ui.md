@@ -1513,6 +1513,18 @@ pas en fiche.
   présentation** : consigne renforcée (#203, `consigne-renforcee.ts`), boutons-symboles
   de ponctuation (#204, `ponctuation-view.ts`), choix riches cliquables (#200,
   `choicesView`).
+  **Énoncé à gras d'un seul bloc (#757)** : `.sprint-q` (`.rev-q` en révision, `.bp-enonce` au
+  bilan guidé) est un flex ;
+  un énoncé à `**gras**` y devenait trois blocs (le texte avant le `<strong>`, le gras, la
+  suite), chacun passant à la ligne de son côté à 360 px. `enonceEcranHTML` (`core/items.ts`)
+  pose le champ à son `@` et, dès que `enonceTexte` a produit un `<strong>`, enveloppe le
+  tout dans un seul `<span class="enonce-bloc">`. Automatique, sans drapeau dans la donnée ;
+  un énoncé sans gras garde exactement son HTML. Appelé par le runner QCM, par la révision
+  (QCM et saisie) et par le bilan guidé (`.bp-enonce`, QCM et saisie). Écran seulement : le papier garde `enonceTexte` nu.
+  **Rejet écrit (#757, relecteur-accessibilite)** : la leçon « Remplace le complément par un
+  pronom » n'a pas d'écoute choix par choix (`ttsItems`). À l'oreille, certains distracteurs
+  s'éliminent seuls (« la obéit »), ce qui viderait la tâche ; la consigne et l'énoncé
+  restent lus.
   **Point mort, non actif (#501)** : le feedback (« La bonne réponse était … ») construit
   `String(q.item.answer)` puis `mathInline(...)` **sans** passer par `formatReponseRevelee`
   (`core/nombres.ts`) — un contournement réel de la règle de #501, mais qu'aucune leçon QCM
@@ -1801,6 +1813,11 @@ pas en fiche.
   `#sheets` parce que trois des huit leçons font varier la TÂCHE d'un item à l'autre
   (déterminant, pronom, adjectif CM1) : sans ce rattrapage, un enfant au lecteur d'écran
   répondait à la consigne précédente.
+  **Rejet écrit (#757, relecteur-accessibilite)** : les explications de correction des
+  leçons de compléments du verbe font 250 à 300 caractères (jusqu'à ~340 avec deux groupes),
+  lus d'un trait dans la région live. On ne les tronque pas : le texte reste affiché sous la
+  phrase et se relit à volonté, et c'est la preuve entière (phrase déplacée, puis supprimée)
+  qui tranche.
 - **`lecon-droite-graduee.ts`** (#256) — runner **« Droite graduée »** (placer un
   nombre), une droite à la fois. Consomme l'`Exercise` `type: 'droiteGraduee'`
   (`data/maths/droite-graduee.ts`) : la droite est une **coquille SVG

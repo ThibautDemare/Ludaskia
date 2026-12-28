@@ -423,6 +423,24 @@ mécanisable — deux cartes de même forme ont des noms accessibles distincts �
 un test.
 
 
+## Toutes les options font le geste demandé : la question dit « correctement » (#757)
+
+Si toutes les réponses proposées font le geste demandé (remplacer, choisir…), la question
+dit « correctement » ou « bien ». Cas posé par #757 : les quatre phrases de « Remplace le
+complément par un pronom » remplacent toutes le groupe par un pronom ; « Quelle phrase
+remplace « … » par un pronom ? » admettait donc quatre réponses. Le versant mécanisable
+de cette leçon est tenu par `tests/cm1-757-relecture.test.ts` (B3) ; la règle générale
+relève du jugement (checklist #585).
+
+## Pas de règle absolue affichée à l'enfant sans contre-exemple vérifié (#757)
+
+Pas de règle absolue affichée à l'enfant (« jamais », « toujours ») sans contre-exemple
+vérifié par le pédagogue. Cas posé par #757 : « il, elle, ils, elles ne remplacent jamais
+un complément » est faux (« Je pense à elle »). Retenu : la règle restreinte (« ne
+remplacent pas un COD ») dans l'étayage, et une correction ancrée dans la phrase jouée
+(« Ici, « il » est un pronom sujet »). Checklist #585 ; le cas de #757 est tenu par
+`tests/cm1-757-relecture.test.ts` (B1).
+
 ## Un refus réversible dit COMMENT réussir, pas seulement pourquoi il refuse (#657)
 
 Quand une action est refusée mais que le geste reste possible et sans perte (l'état se

@@ -26,12 +26,11 @@ import {
 	ariaChamp,
 	createRenderContext,
 	decompositionHTML,
-	enonceTexte,
+	enonceEcranHTML,
 	figureBlock,
 	formatChampReponse,
 	legendeQcmTrou,
 	MARQUE_TROU,
-	poserAuTrou,
 	renderItem,
 	saisieGroupee,
 	TEXT_ANSWER_INPUT_ATTRS,
@@ -417,8 +416,8 @@ function monterSaisie(
 	const enonce =
 		(it.decomposition ? decompositionHTML(it.text, champ) : null) ??
 		(it.text.includes('@')
-			? poserAuTrou(enonceTexte(it.text), '@', champ)
-			: html`${enonceTexte(it.text)} ${champ}`);
+			? enonceEcranHTML(it.text, champ)
+			: html`${enonceEcranHTML(it.text, VIDE)} ${champ}`);
 	stage.innerHTML =
 		html`${consigneHTML(q, it.parle ?? it.text)}${figureBlock(it.figure)}<div class="bp-enonce">${enonce}</div>`.balisage;
 	const inp = stage.querySelector<HTMLInputElement>('#bpInput')!;
@@ -505,7 +504,7 @@ function monterQcm(
 	// choix coché, sinon le premier), flèches et Home/End qui déplacent ET sélectionnent.
 	stage.innerHTML =
 		html`${consigneHTML(q, q.item.parle ?? q.item.text)}${figureBlock(q.item.figure)}
-    <div class="bp-enonce">${poserAuTrou(enonceTexte(q.item.text), '@', trou)}</div>
+    <div class="bp-enonce">${enonceEcranHTML(q.item.text, trou)}</div>
     <div class="bp-choix" role="radiogroup"${attribut('aria-label', nomGroupe)}>${joindre(
 			q.choices.map((c, i) => {
 				const aria = label(c) === c ? VIDE : attribut('aria-label', label(c));

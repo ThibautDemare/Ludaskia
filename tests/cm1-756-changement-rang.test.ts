@@ -26,14 +26,17 @@
 import { describe, it, expect } from 'vitest';
 import {
 	casesChangementRang,
+	explicationChangementRang,
 	sensChangementRang,
 	type LigneCases,
 	type OperationRang,
 	type Rang,
 } from '../src/core/changement-rang';
+import { getLessonById } from '../src/core/catalog';
 import { clavierDecimal } from '../src/core/items';
 import { withSeed } from '../src/core/utils';
 import { tirerSerieDecalage } from '../src/data/maths/decimaux-10-100';
+import { tableauRangHTML } from '../src/ui/changement-rang';
 
 /* ---------- Tableau de numération, recalculé ---------- */
 
@@ -441,5 +444,280 @@ describe('#756 clavierDecimal : réponse NUMÉRIQUE non entière', () => {
 
 	it('un nombre entier, zéro compris, garde le clavier sans virgule', () => {
 		expect(clavierDecimal({ text: '5 − 5 = @', answer: 0, kind: 'num' })).toBe(false);
+	});
+});
+
+/* ============================================================
+   Gates issus des relectures de #756 (28/12/2026), écrits AVANT la correction : rouges à
+   l'arrivée, sauf les volets négatifs (dits plus bas avec ce qui les ferait rougir).
+   ============================================================ */
+
+/** Nom d'un rang au singulier, pour les phrases attendues. */
+const NOM: Record<Rang, string> = {
+	milliers: 'millier',
+	centaines: 'centaine',
+	dizaines: 'dizaine',
+	unites: 'unité',
+	dixiemes: 'dixième',
+	centiemes: 'centième',
+};
+
+/** Espaces insécables ramenés à l'espace simple : la typographie n'est pas l'objet ici. */
+const espaces = (t: string): string => t.replace(/[\u00a0\u202f]/g, ' ');
+
+/* ---------- G1 : la virgule dite au lecteur d'écran ---------- */
+
+function cloner(el: Element): Element {
+	const c = el.cloneNode(true);
+	if (!(c instanceof Element)) throw new Error('clone inattendu');
+	return c;
+}
+/** Ce que DIT un lecteur d'écran : tout, sauf ce qui est `aria-hidden`. */
+function texteDit(el: Element): string {
+	const c = cloner(el);
+	for (const h of c.querySelectorAll('[aria-hidden="true"]')) h.remove();
+	return (c.textContent ?? '').trim();
+}
+/** Ce que l'enfant VOIT : tout, sauf ce qui est réservé au lecteur d'écran (`.sr-only`). */
+function texteVu(el: Element): string {
+	const c = cloner(el);
+	for (const h of c.querySelectorAll('.sr-only')) h.remove();
+	return (c.textContent ?? '').trim();
+}
+
+/** Case de la virgule sur chaque ligne : la colonne qui suit celle des unités. */
+function casesVirgule(o: OperationRang): Record<'avant' | 'apres', Element> {
+	const hote = document.createElement('div');
+	hote.innerHTML = tableauRangHTML(o).balisage;
+	const entetes = [...(hote.querySelector('thead tr')?.children ?? [])];
+	const iUnites = entetes.findIndex((c) => texteVu(c) === 'unités');
+	const lignes = [...hote.querySelectorAll('tbody tr')];
+	const caseDe = (titre: string): Element => {
+		const tr = lignes.find((r) => r.children[0] && texteVu(r.children[0]) === titre);
+		const td = iUnites < 0 ? undefined : tr?.children[iUnites + 1];
+		if (!td) throw new Error(`${libelle(o)} : pas de case après les unités, ligne ${titre}`);
+		return td;
+	};
+	return { avant: caseDe('avant'), apres: caseDe('après') };
+}
+
+/** Écarts à l'exigence : virgule vue « , » et dite « virgule » là où le nombre en a une ;
+ *  rien, ni vu ni dit, là où il n'en a pas. */
+function ecartsVirgule(o: OperationRang): string[] {
+	const cases = casesVirgule(o);
+	const e: string[] = [];
+	const cotes: ['avant' | 'apres', number][] = [
+		['avant', o.centiemes],
+		['apres', resultat(o)],
+	];
+	for (const [cote, c] of cotes) {
+		const vu = texteVu(cases[cote]);
+		const dit = texteDit(cases[cote]);
+		const ou = `${libelle(o)}, ligne ${cote}`;
+		if (c % 100 !== 0) {
+			if (vu !== ',') e.push(`${ou} : vu « ${vu} », attendu « , »`);
+			if (dit !== 'virgule') e.push(`${ou} : dit « ${dit} », attendu « virgule »`);
+		} else if (vu !== '' || dit !== '')
+			e.push(`${ou} (sans virgule) : vu « ${vu} », dit « ${dit} »`);
+	}
+	return e;
+}
+
+describe('#756 relecture a11y 1 : la virgule du tableau est dite « virgule » au lecteur d’écran', () => {
+	it('témoin : le lecteur des cases distingue le vu (sans .sr-only) et le dit (sans aria-hidden)', () => {
+		const td = document.createElement('td');
+		td.innerHTML = '<span aria-hidden="true">,</span><span class="sr-only">virgule</span>';
+		expect([texteVu(td), texteDit(td)]).toEqual([',', 'virgule']);
+		td.textContent = ',';
+		expect([texteVu(td), texteDit(td)]).toEqual([',', ',']);
+	});
+
+	it('2,5 × 10 (virgule avant), 45 ÷ 100 (virgule après), 0,34 × 10 (des deux côtés)', () => {
+		for (const o of [op(250, 1, 'x', 10), op(4500, 0, ':', 100), op(34, 2, 'x', 10)])
+			expect([libelle(o), ecartsVirgule(o)]).toEqual([libelle(o), []]);
+	});
+
+	it('sur 400 opérations tirées, chaque ligne à virgule la dit, chaque ligne sans virgule n’a rien', () => {
+		const fautes = operations()
+			.slice(0, 400)
+			.flatMap((o) => ecartsVirgule(o));
+		expect({ total: fautes.length, exemples: fautes.slice(0, 5) }).toEqual({
+			total: 0,
+			exemples: [],
+		});
+	});
+});
+
+/* ---------- G2 : la phrase « même nombre » ---------- */
+
+describe('#756 rédacteur 6 : « même nombre » seulement pour la valeur de l’opérande écrite avec un zéro final après la virgule', () => {
+	const MEME = 'même nombre';
+	const dit = (o: OperationRang, rep: string): boolean =>
+		explicationChangementRang(o, rep).includes(MEME);
+
+	it('2,5 × 10 : oui pour « 2,50 » ; non pour « 02,5 », « +2,5 », « 2,5 », « 2.5 »', () => {
+		const o = op(250, 1, 'x', 10);
+		expect(dit(o, '2,50')).toBe(true);
+		for (const rep of ['02,5', '+2,5', '2,5', '2.5'])
+			expect([rep, dit(o, rep)]).toEqual([rep, false]);
+	});
+
+	it('0,34 × 10 : oui pour « 0,340 » ; non pour « 00,34 », « ,34 », « 0,34 »', () => {
+		const o = op(34, 2, 'x', 10);
+		expect(dit(o, '0,340')).toBe(true);
+		for (const rep of ['00,34', ',34', '0,34']) expect([rep, dit(o, rep)]).toEqual([rep, false]);
+	});
+});
+
+/* ---------- G3 : les zéros de l'explication ---------- */
+
+/** « 0 dixièmes », « les 0 unités » : un 0 suivi d'un rang au pluriel. */
+const ZERO_PLURIEL =
+	/(?<![\d,])0 (milliers|centaines|dizaines|unités|dixièmes|centièmes)(?![a-zé])/;
+const rangDit = (r: Rang): RegExp => new RegExp(`${NOM[r]}s?(?![a-zé])`);
+
+/** Une proposition de la phrase nomme un 0 isolé, son rang de départ, puis son rang
+ *  d'arrivée (« le 0 des dixièmes passe aux unités »). */
+const nommeLeZero = (t: string, depart: Rang, arrivee: Rang): boolean =>
+	espaces(t)
+		.split(/[.;:]\s|,\s/)
+		.some((p) => {
+			if (!/(?<![\d,])0(?![\d,])/.test(p)) return false;
+			const i = p.search(rangDit(depart));
+			return i >= 0 && p.slice(i + NOM[depart].length).search(rangDit(arrivee)) >= 0;
+		});
+
+/** Zéros de l'opérande qui changent de colonne : ni de tête, et écrits à l'arrivée. */
+function zerosQuiBougent(o: OperationRang): [Rang, Rang][] {
+	const av = chiffresEcrits(o.centiemes);
+	const ap = chiffresEcrits(resultat(o));
+	const premier = av.findIndex((c) => c !== null && c !== 0);
+	const out: [Rang, Rang][] = [];
+	av.forEach((c, i) => {
+		const cible = RANGS_ECRITS[i + decalage(o)];
+		if (c === 0 && i > premier && cible && ap[i + decalage(o)] !== null)
+			out.push([RANGS_ECRITS[i], cible]);
+	});
+	return out;
+}
+
+/** Rangs où le résultat écrit un 0 qui ne vient d'aucun chiffre déplacé (0 de tête exclus). */
+function rangsGardePlace(o: OperationRang): Rang[] {
+	const av = chiffresEcrits(o.centiemes);
+	const ap = chiffresEcrits(resultat(o));
+	const premier = av.findIndex((c) => c !== null && c !== 0);
+	return RANGS_ECRITS.filter((_, j) => {
+		const i = j - decalage(o);
+		const vient = i >= 0 && i < av.length && av[i] !== null && i >= premier;
+		return ap[j] === 0 && !vient;
+	});
+}
+
+/** La phrase attendue du pédagogue (« Il n'y a pas d'unité : on écrit 0 pour garder la
+ *  place. » ; « Il n'y a ni unité ni dixième : on écrit des 0 pour garder la place. »). */
+function phraseGardePlace(rangs: Rang[]): string | null {
+	if (rangs.length === 0) return null;
+	const noms = rangs.map((r) => NOM[r]);
+	const debut =
+		noms.length === 1
+			? `Il n'y a pas ${/^[aeiouéè]/.test(noms[0]) ? "d'" : 'de '}${noms[0]}`
+			: `Il n'y a ni ${noms.join(' ni ')}`;
+	return `${debut} : on écrit ${noms.length === 1 ? '0' : 'des 0'} pour garder la place.`;
+}
+
+describe('#756 pédagogue : le zéro qui change de colonne est expliqué, celui qui garde la place n’est plus « il reste »', () => {
+	it('témoin : nommeLeZero et ZERO_PLURIEL sur des phrases écrites à la main', () => {
+		expect(
+			nommeLeZero(
+				'Chaque chiffre vaut 10 fois plus : le 0 des dixièmes passe aux unités.',
+				'dixiemes',
+				'unites',
+			),
+		).toBe(true);
+		// La phrase d'aujourd'hui pour 7,09 × 10 : le 0 n'y est pas.
+		const actuelle =
+			'7,09 × 10 = 70,9. Chaque chiffre vaut 10 fois plus : les 7 unités deviennent 7 dizaines, les 9 centièmes deviennent 9 dixièmes.';
+		expect(nommeLeZero(actuelle, 'dixiemes', 'unites')).toBe(false);
+		expect(nommeLeZero('le 0 des unités passe aux dixièmes', 'dixiemes', 'unites')).toBe(false);
+		expect(ZERO_PLURIEL.test('les 0 dixièmes deviennent 0 unités')).toBe(true);
+		expect(
+			ZERO_PLURIEL.test('le 0 des dixièmes passe aux unités ; 70,9 dixièmes ; 10 unités'),
+		).toBe(false);
+	});
+
+	it('repères recalculés : zéros qui bougent et zéros qui gardent la place, sur des cas faits à la main', () => {
+		expect(zerosQuiBougent(op(709, 2, 'x', 10))).toEqual([['dixiemes', 'unites']]);
+		expect(zerosQuiBougent(op(105, 2, 'x', 100))).toEqual([['dixiemes', 'dizaines']]);
+		expect(zerosQuiBougent(op(4000, 0, ':', 100))).toEqual([]); // 40 ÷ 100 : le 0 disparaît
+		expect(rangsGardePlace(op(250, 1, 'x', 100))).toEqual(['unites']);
+		expect(rangsGardePlace(op(700, 0, ':', 100))).toEqual(['unites', 'dixiemes']);
+		expect(rangsGardePlace(op(80, 1, ':', 10))).toEqual(['unites', 'dixiemes']);
+		expect(rangsGardePlace(op(709, 2, 'x', 10))).toEqual([]);
+		expect(phraseGardePlace(['dixiemes'])).toBe(
+			"Il n'y a pas de dixième : on écrit 0 pour garder la place.",
+		);
+	});
+
+	it('7,09 × 10 : la phrase dit que le 0 des dixièmes passe aux unités ; 1,05 × 100 : aux dizaines', () => {
+		const t1 = explicationChangementRang(op(709, 2, 'x', 10));
+		expect([t1, nommeLeZero(t1, 'dixiemes', 'unites')]).toEqual([t1, true]);
+		const t2 = explicationChangementRang(op(105, 2, 'x', 100));
+		expect([t2, nommeLeZero(t2, 'dixiemes', 'dizaines')]).toEqual([t2, true]);
+		for (const t of [t1, t2]) expect(espaces(t)).not.toMatch(ZERO_PLURIEL);
+	});
+
+	it('2,5 × 100 : « Il n’y a pas d’unité : on écrit 0 pour garder la place. » ; 7 ÷ 100 : « Il n’y a ni unité ni dixième : on écrit des 0 pour garder la place. »', () => {
+		expect(espaces(explicationChangementRang(op(250, 1, 'x', 100)))).toContain(
+			"Il n'y a pas d'unité : on écrit 0 pour garder la place.",
+		);
+		expect(espaces(explicationChangementRang(op(700, 0, ':', 100)))).toContain(
+			"Il n'y a ni unité ni dixième : on écrit des 0 pour garder la place.",
+		);
+	});
+
+	it('toutes les explications générées : chaque 0 qui bouge est nommé, la phrase de la place est la bonne, ni « Il reste » ni « 0 » suivi d’un pluriel', () => {
+		const fautes: string[] = [];
+		for (const o of operations()) {
+			const sep = o.centiemes % 100 === 0 ? ',' : '';
+			const operande = String(o.centiemes / 100).replace('.', ',');
+			for (const rep of [undefined, `${operande}${sep}0`, String(resultat(o) + 1)]) {
+				const t = espaces(explicationChangementRang(o, rep));
+				const ou = `${libelle(o)} → « ${t} »`;
+				if (/\bIl reste\b/i.test(t)) fautes.push(`« Il reste » : ${ou}`);
+				if (ZERO_PLURIEL.test(t)) fautes.push(`0 suivi d'un pluriel : ${ou}`);
+				for (const [depart, arrivee] of zerosQuiBougent(o))
+					if (!nommeLeZero(t, depart, arrivee))
+						fautes.push(`0 des ${NOM[depart]}s non suivi vers les ${NOM[arrivee]}s : ${ou}`);
+				const place = phraseGardePlace(rangsGardePlace(o));
+				if (place && !t.includes(place)) fautes.push(`attendu « ${place} » : ${ou}`);
+				if (!place && /garder la place/.test(t))
+					fautes.push(`place gardée sans 0 à garder : ${ou}`);
+			}
+		}
+		expect({ total: fautes.length, exemples: fautes.slice(0, 5) }).toEqual({
+			total: 0,
+			exemples: [],
+		});
+	});
+});
+
+/* ---------- G4 : × 100, résultat inférieur à 1 000 ---------- */
+
+describe('#756 pédagogue : tout × 100 tiré a un résultat inférieur à 1 000 (plus de 42,5 × 100 = 4 250)', () => {
+	it('séries de tirerSerieDecalage (300 graines) et tirages à l’unité (sprint, révision)', () => {
+		const lecon = getLessonById('math-decimaux-10-100');
+		if (!lecon) throw new Error('leçon math-decimaux-10-100 absente');
+		const seuls = withSeed(756, () =>
+			Array.from({ length: 1500 }, () => lecon.exerciseType.generate({ level: 'cm1' })),
+		).flatMap((ex) => (ex.type === 'text' && ex.changementRang ? [ex.changementRang] : []));
+		const x100 = [...operations(), ...seuls].filter((o) => o.op === 'x' && o.par === 100);
+		expect(x100.length).toBeGreaterThan(300);
+		const trop = x100
+			.filter((o) => resultat(o) >= 100000)
+			.map((o) => `${libelle(o)} = ${resultat(o) / 100}`);
+		expect({ total: trop.length, exemples: [...new Set(trop)].slice(0, 5) }).toEqual({
+			total: 0,
+			exemples: [],
+		});
 	});
 });

@@ -25,6 +25,13 @@
    - critère 22 : le corrigé reprend les mêmes questions, dans le même ordre, chacune
      avec sa réponse révélée.
 
+   Ajout #757 (28/12/2026, critère 3, arbitrage A1 = option S) : une question
+   « Souligne <quoi> : » suivie de sa phrase n'a pas de champ, sa zone de réponse est la
+   phrase même ; au corrigé, sa réponse révélée est le soulignement par la forme (`<u>`),
+   et une telle question qui arrive déjà soulignée sur la FEUILLE donne la réponse. Un
+   `<u>` hors d'une question « Souligne » n'est PAS une réponse révélée (« la nature du mot
+   souligné » est un exercice classique, où le soulignement fait partie de l'énoncé).
+
    Les attendus viennent des critères, pas du code : zone de réponse, réponse révélée et
    « nombre lu » sont définis ici sur ce qu'un enfant ou un parent voit sur la feuille.
    Chaque détecteur a ses témoins, joués sur un rendu FABRIQUÉ (aucune mutation du code
@@ -353,18 +360,30 @@ const estZone = (e: Element): boolean =>
 	(balise(e) === 'input' && !estChampCache(e)) ||
 	aClasse('cloze-box', 'posee', 'heure-input')(e) ||
 	estChoixImprime(e);
-const aZoneReponse = (q: Element): boolean => existe(q, estZone);
+
+/** Question « Souligne » (#757, option S) : « Souligne <quoi> : » suivi d'un texte, la
+    phrase où l'on trace la réponse. Lue sur ce que l'enfant voit, pas sur une classe. */
+const DEMANDE_SOULIGNER = /(?<!\p{L})Souligne(?!\p{L})[^:]*:\s*\S/u;
+const demandeDeSouligner = (q: Element): boolean => DEMANDE_SOULIGNER.test(texteVisible(q));
+/** Mots soulignés par la forme (balise `u` : un trait qui reste sans feuille de style). */
+const aSoulignement = (q: Element): boolean =>
+	chercher(q, (e) => balise(e) === 'u').some((e) => texteVisible(e) !== '');
+
+const aZoneReponse = (q: Element): boolean => existe(q, estZone) || demandeDeSouligner(q);
 
 /** Réponse révélée au corrigé : un texte non vide à la place du champ, une cellule de
-    grille révélée, ou la case du bon choix cochée. */
+    grille révélée, la case du bon choix cochée, ou les mots soulignés d'une question
+    « Souligne ». */
 const aReponseRevelee = (q: Element): boolean =>
 	chercher(q, aClasse('ans-corrige', 'posee-corrige')).some((e) => texteVisible(e) !== '') ||
-	existe(q, aClasse('qcm-print-box--checked'));
+	existe(q, aClasse('qcm-print-box--checked')) ||
+	(demandeDeSouligner(q) && aSoulignement(q));
 
 type Partie = 'feuille' | 'corrigé';
 
 /** Défauts de « répondabilité » d'une partie : unité titrée sans aucune question,
-    question sans zone de réponse (feuille) ou sans réponse révélée (corrigé). */
+    question sans zone de réponse (feuille) ou sans réponse révélée (corrigé), question
+    « Souligne » déjà soulignée sur la feuille. */
 function defautsRepondable(racine: HTMLElement, partie: Partie): Faute[] {
 	const d: Faute[] = [];
 	for (const u of chercher(racine, estUnite)) {
@@ -377,6 +396,12 @@ function defautsRepondable(racine: HTMLElement, partie: Partie): Faute[] {
 		if (!ok) {
 			const quoi = partie === 'feuille' ? 'aucune zone de réponse' : 'aucune réponse révélée';
 			d.push({ cle: `${partie}|zone`, texte: `${quoi} pour « ${extrait(texteVisible(q))} »` });
+		}
+		if (partie === 'feuille' && demandeDeSouligner(q) && aSoulignement(q)) {
+			d.push({
+				cle: 'feuille|révélée',
+				texte: `réponse déjà soulignée sur la feuille : « ${extrait(texteVisible(q))} »`,
+			});
 		}
 	}
 	return d;
@@ -969,6 +994,38 @@ describe('Critère 20 : chaque question imprimée a de quoi répondre', () => {
 			expect(cles(feuille(q), 'corrigé'), q).toEqual([]);
 		}
 
+		// Question « Souligne » (#757, option S) : la phrase est la zone, le soulignement la
+		// réponse révélée. Sans phrase, ou en repli « Recopie » sans champ : pas de zone.
+		const souligne = '<div class="bop">Souligne le COD : Léa caresse son lapin.</div>';
+		const souligneCorrige =
+			'<div class="bop">Souligne le COD : Léa caresse <u>son lapin</u>.</div>';
+		expect(cles(feuille(souligne), 'feuille')).toEqual([]);
+		expect(cles(feuille(souligneCorrige), 'corrigé')).toEqual([]);
+		expect(cles(feuille('<div class="bop">Souligne le COD :</div>'), 'feuille')).toEqual([
+			'feuille|zone',
+		]);
+		expect(
+			cles(
+				feuille('<div class="bop">Recopie le COD : « Léa caresse son lapin. »</div>'),
+				'feuille',
+			),
+		).toEqual(['feuille|zone']);
+		// Soulignée d'avance sur la feuille : la réponse est donnée.
+		expect(cles(feuille(souligneCorrige), 'feuille')).toEqual(['feuille|révélée']);
+		// Au corrigé, rien de souligné, ou un soulignement vide : pas de réponse révélée.
+		expect(cles(feuille(souligne), 'corrigé')).toEqual(['corrigé|zone']);
+		expect(
+			cles(
+				feuille('<div class="bop">Souligne le COD : Léa caresse <u> </u>son lapin.</div>'),
+				'corrigé',
+			),
+		).toEqual(['corrigé|zone']);
+		// Un <u> hors d'une question « Souligne » fait partie de l'énoncé : ni réponse révélée
+		// au corrigé, ni faute sur la feuille.
+		const motSouligne = '<div class="bop">Quelle est la nature du mot <u>lapin</u> ?</div>';
+		expect(cles(feuille(motSouligne), 'corrigé')).toEqual(['corrigé|zone']);
+		expect(cles(feuille(motSouligne), 'feuille')).toEqual(['feuille|zone']);
+
 		// Niveau item. Un QCM rendu SANS sa liste imprimée (rendu écran) est signalé.
 		const qcm: Item = {
 			text: 'Il @ beau.',
@@ -1102,6 +1159,13 @@ describe('Critère 22 : le corrigé reprend les questions de la feuille, répons
 		);
 		const heureC = partie('Quelle heure ? <span class="ans-corrige">4 h 15</span>');
 		expect(defautsCorrige(heureV, heureC)).toEqual([]);
+		// Question « Souligne » (#757) : le soulignement ne change pas l'énoncé lu.
+		expect(
+			defautsCorrige(
+				partie('Souligne le COD : Léa caresse son lapin.'),
+				partie('Souligne le COD : Léa caresse <u>son lapin</u>.'),
+			),
+		).toEqual([]);
 		// Pas de corrigé du tout.
 		expect(cles(null)).toEqual(['garde']);
 		// Une question en moins.

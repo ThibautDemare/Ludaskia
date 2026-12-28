@@ -25,6 +25,9 @@
      s'encode et se relit à l'identique ;
    - le niveau d'un envoi est l'un des niveaux de `LEVEL_ORDER`, rien d'autre.
 
+   Un invariant ajouté après relecture qualité de #756 : l'opération `changementRang`
+   d'un exercice `text` tient dans le tableau de correction (dernière section).
+
    Les liens hostiles sont forgés en TEXTE JSON via `encoderTexte` : une clé
    `__proto__` ou un nombre `1e999` ne survivent pas à un `JSON.stringify`.
    Tout refus attendu ici est un refus de schéma (raison `schema`) : le JSON est
@@ -52,6 +55,8 @@ import {
 import { RefusSchema } from '../src/core/partage/schema';
 import { LEVEL_ORDER } from '../src/core/levels';
 import type { Exercise } from '../src/core/exercise';
+import { getLessonById } from '../src/core/catalog';
+import { withSeed } from '../src/core/utils';
 
 type Objet = Record<string, unknown>;
 
@@ -973,5 +978,183 @@ describe('#734 critère 30 (données) — un texte forgé dans un énoncé est c
 		expect(ex?.type, 'exercice décodé').toBe('text');
 		if (ex?.type !== 'text') return;
 		expect(ex.question, 'la question a été retouchée en silence au décodage').toBe(question);
+	});
+});
+
+/* ============================================================
+   #756 (relecture qualité) — l'opération `changementRang` d'un exercice `text` est une
+   opération que le tableau de correction sait MONTRER.
+
+   Le tableau avant/après (`core/changement-rang.ts`) a une case par rang, des milliers aux
+   centièmes : il écrit de 0,01 à 9 999,99, soit de 1 à 999 999 centièmes, et rien entre
+   deux centièmes. Un lien forgé doit donc être refusé quand :
+   - le résultat n'est pas un nombre ENTIER de centièmes (3,25 ÷ 100 = 0,0325) ;
+   - l'opérande ou le résultat atteint 1 000 000 centièmes (10 000) : plus de case.
+   Les résultats sont calculés à la main, en centièmes, dans le nom de chaque cas.
+   Pendant accepté : tout ce que la leçon tire (séries `tirerSerieDecalage` et tirages
+   seuls), rendu à l'identique. Écrit AVANT la correction : rouge à l'arrivée, sauf le refus
+   d'un opérande de 1 000 000 centièmes (borne déjà posée) et le pendant accepté.
+   ============================================================ */
+describe('#756 — exercice « text » à `changementRang` : une opération que le tableau sait montrer', () => {
+	const DECALAGE = 'math-decimaux-10-100';
+
+	const exerciceRang = (
+		question: string,
+		answer: string,
+		changementRang: { centiemes: number; decimales: number; op: string; par: number },
+	): Objet => ({ type: 'text', question, answer, champDecimal: true, changementRang });
+
+	const ouvrirRang = (exercices: unknown[]): Promise<Decodage<Envoi>> =>
+		ouvrirEnvoi(
+			jsonEnvoiLecon({
+				exercices: exercices.map(j),
+				bloc: { lecon: DECALAGE },
+				racine: { niveau: 'cm1' },
+			}),
+		);
+
+	it.each([
+		{
+			cas: '3,25 ÷ 100 : 325 ÷ 100 = 3,25 centièmes',
+			ex: exerciceRang('3,25 ÷ 100 = @', '0,0325', {
+				centiemes: 325,
+				decimales: 2,
+				op: ':',
+				par: 100,
+			}),
+		},
+		{
+			cas: '3,25 ÷ 10 : 325 ÷ 10 = 32,5 centièmes',
+			ex: exerciceRang('3,25 ÷ 10 = @', '0,325', {
+				centiemes: 325,
+				decimales: 2,
+				op: ':',
+				par: 10,
+			}),
+		},
+		{
+			cas: '0,07 ÷ 10 : 7 ÷ 10 = 0,7 centième',
+			ex: exerciceRang('0,07 ÷ 10 = @', '0,007', { centiemes: 7, decimales: 2, op: ':', par: 10 }),
+		},
+		{
+			cas: '4,5 ÷ 100 : 450 ÷ 100 = 4,5 centièmes',
+			ex: exerciceRang('4,5 ÷ 100 = @', '0,045', {
+				centiemes: 450,
+				decimales: 1,
+				op: ':',
+				par: 100,
+			}),
+		},
+	])(
+		'refuse un résultat qui n’est pas un nombre entier de centièmes : $cas',
+		async ({ cas, ex }) => {
+			attendreRefusSchema(await ouvrirRang([ex]), `changementRang : ${cas}`);
+		},
+	);
+
+	it.each([
+		{
+			cas: '9 999,99 × 100 : 999 999 × 100 = 99 999 900 centièmes',
+			ex: exerciceRang('9 999,99 × 100 = @', '999 999', {
+				centiemes: 999999,
+				decimales: 2,
+				op: 'x',
+				par: 100,
+			}),
+		},
+		{
+			cas: '1 000 × 10 : 100 000 × 10 = 1 000 000 centièmes, pile la borne',
+			ex: exerciceRang('1 000 × 10 = @', '10 000', {
+				centiemes: 100000,
+				decimales: 0,
+				op: 'x',
+				par: 10,
+			}),
+		},
+		{
+			cas: '100 × 100 : 10 000 × 100 = 1 000 000 centièmes, pile la borne',
+			ex: exerciceRang('100 × 100 = @', '10 000', {
+				centiemes: 10000,
+				decimales: 0,
+				op: 'x',
+				par: 100,
+			}),
+		},
+		{
+			cas: 'opérande 10 000 ÷ 10 : opérande de 1 000 000 centièmes',
+			ex: exerciceRang('10 000 ÷ 10 = @', '1 000', {
+				centiemes: 1000000,
+				decimales: 0,
+				op: ':',
+				par: 10,
+			}),
+		},
+	])(
+		'refuse un opérande ou un résultat d’au moins 1 000 000 centièmes : $cas',
+		async ({ cas, ex }) => {
+			attendreRefusSchema(await ouvrirRang([ex]), `changementRang : ${cas}`);
+		},
+	);
+
+	it.each([
+		{
+			cas: '2,5 × 10 = 25',
+			ex: exerciceRang('2,5 × 10 = @', '25', { centiemes: 250, decimales: 1, op: 'x', par: 10 }),
+		},
+		{
+			cas: '3,2 ÷ 10 = 0,32',
+			ex: exerciceRang('3,2 ÷ 10 = @', '0,32', { centiemes: 320, decimales: 1, op: ':', par: 10 }),
+		},
+		{
+			cas: '45 ÷ 100 = 0,45',
+			ex: exerciceRang('45 ÷ 100 = @', '0,45', {
+				centiemes: 4500,
+				decimales: 0,
+				op: ':',
+				par: 100,
+			}),
+		},
+	])(
+		'témoin : la même forge, avec une opération cohérente, est acceptée ($cas)',
+		async ({ cas, ex }) => {
+			const envoi = valeurAcceptee(await ouvrirRang([ex]), `changementRang : ${cas}`);
+			expect(blocsDe(envoi)[0]?.exercices[0]).toEqual(ex);
+		},
+	);
+
+	it('accepte et rend à l’identique tout ce que la leçon tire (séries et tirages seuls)', async () => {
+		const lecon = getLessonById(DECALAGE);
+		if (!lecon) throw new Error(`leçon ${DECALAGE} absente du catalogue`);
+		const type = lecon.exerciseType;
+		// Séries de 1 à 40 exercices (le plafond d'un bloc), puis tirages seuls par paquets.
+		const paquets: Exercise[][] = Array.from({ length: 150 }, (_, k) =>
+			withSeed(k * 7919 + 13, () => type.generateSession?.(1 + (k % 40), { level: 'cm1' }) ?? []),
+		);
+		const seuls = withSeed(756, () =>
+			Array.from({ length: 400 }, () => type.generate({ level: 'cm1' })),
+		);
+		for (let i = 0; i < seuls.length; i += 40) paquets.push(seuls.slice(i, i + 40));
+
+		const familles = new Set<string>();
+		const fautes: string[] = [];
+		for (const exercices of paquets) {
+			for (const ex of exercices)
+				if (ex.type === 'text' && ex.changementRang)
+					familles.add(`${ex.changementRang.op}${ex.changementRang.par}`);
+			const attendu: unknown = JSON.parse(j(exercices));
+			const d = await ouvrirRang(exercices);
+			if (!d.ok) {
+				fautes.push(`refusé (${d.raison}) : ${exercices.map((x) => j(x)).join(' | ')}`);
+				continue;
+			}
+			if (j(blocsDe(d.valeur)[0]?.exercices) !== j(attendu))
+				fautes.push(`retouché au décodage : ${j(exercices)}`);
+		}
+		// Garde : l'échantillon porte bien les quatre opérations, sans quoi il ne prouve rien.
+		expect([...familles].sort()).toEqual([':10', ':100', 'x10', 'x100']);
+		expect({ total: fautes.length, exemples: fautes.slice(0, 3) }).toEqual({
+			total: 0,
+			exemples: [],
+		});
 	});
 });

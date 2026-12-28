@@ -4,9 +4,10 @@
    `designer-ux-enfant` du 28/12/2026 :
    - un vrai tableau, centré, qui ne DÉFILE PAS à 360 px, même à cinq colonnes (3,45 × 100).
      La marge « cahier » de `.page` ne laissait que 204 px utiles à un smartphone de
-     360 px : sous 700 px, une feuille qui porte une correction s'allège (procédé des
-     grilles posées, `lessons.scss`), voir la fin de cette feuille. Le défilement, porté par
-     `.rang-defile` (focalisable, nommé), n'est toléré qu'à 320 px ;
+     360 px : sous 700 px, une carte qui pose une opération × ÷ 10 100 s'allège dès la
+     question (procédé des grilles posées, `lessons.scss`), voir la fin de cette feuille.
+     Le défilement, porté par `.rang-defile` (focalisable, nommé), n'est toléré qu'à 320 px ;
+   - un trait entre les colonnes, pour que les en-têtes ne se lisent pas comme une phrase ;
    - disposition automatique et non `table-layout: fixed` (écart à l'avis, gardé) : des
      colonnes ÉGALES se calent toutes sur la plus large (« centièmes ») et demandent plus de
      place qu'une colonne par mot ;
@@ -98,6 +99,12 @@
 	tbody tr + tr th {
 		border-top: 1px solid var(--control-line);
 	}
+	/* Un trait entre les colonnes (designer) : avec 1 px de marge à 360 px, « centaines
+	   dizaines unités » se lisait comme une phrase. */
+	thead th[scope='col']:not(.rang-virgule),
+	tbody td:not(.rang-virgule) {
+		border-left: 1px solid var(--control-line);
+	}
 	.rang-virgule {
 		width: 1.1rem;
 		padding: 0;
@@ -160,21 +167,27 @@
 }
 
 /* La place du tableau (designer, 28/12/2026) : même procédé que les grilles posées
-   (`lessons.scss`). Sous 700 px, une feuille qui porte une correction allège sa marge
-   « cahier » (204 px utiles → 360 − 2 × 4 − 2 × 12 = 328 px) et le tableau serre ses
-   cellules. Les trois autres écrans ont leurs propres marges, qui le faisaient défiler à
-   360 px (mesuré) : la carte de révision et celle du sprint passent aussi à 328 px ; le
-   bilan, qui empile trois cartes (parcours, fin de partie, erreur), à 318 px. Le tableau à
-   cinq colonnes (3,45 × 100) en demande 311. Écran seulement : l'impression masque le bloc. */
+   (`lessons.scss`). Sous 700 px, la marge « cahier » s'allège (204 px utiles → 360 − 2 × 4
+   − 2 × 12 = 328 px) et le tableau serre ses cellules. Les trois autres écrans ont leurs
+   propres marges, qui le faisaient défiler à 360 px (mesuré) : la carte de révision et
+   celle du sprint passent aussi à 12 px ; le bilan, qui empile trois cartes (parcours, fin
+   de partie, erreur), descend à 8 px. Le tableau à cinq colonnes (3,45 × 100) en demande
+   environ 316, traits de colonne compris (chiffres mesurés : #756).
+   Fiche, révision et sprint : la marge est posée DÈS LA QUESTION (classe `rang-place`,
+   `reserverPlaceRang` et les `toggle` de revision.ts / sprint.ts), jamais à l'apparition
+   du tableau : la carte ne s'élargit pas d'un coup à l'erreur, et ne se resserre pas
+   pendant que l'enfant retouche sa réponse, clavier ouvert. Le bilan garde `:has()` : son
+   tableau est là dès l'affichage. Écran seulement : l'impression masque le bloc. */
 @media screen and (max-width: 699.98px) {
-	.sheets:has(.rang-bloc),
-	.revision:has(.rang-bloc),
-	.sprint:has(.rang-bloc) {
+	.sheets:has(.rang-place),
+	.sheets:has(.bilan-parcours .rang-bloc),
+	.revision:has(.rang-place),
+	.sprint:has(.rang-place) {
 		padding-inline: 4px;
 	}
-	.page:has(.rang-bloc),
-	.rev-stage:has(.rang-bloc),
-	.sprint-stage:has(.rang-bloc) {
+	.page.rang-place,
+	.rev-stage.rang-place,
+	.sprint-stage.rang-place {
 		padding-inline: 12px;
 	}
 	.bilan-parcours:has(.rang-bloc) {

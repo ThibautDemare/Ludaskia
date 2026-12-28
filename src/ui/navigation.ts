@@ -91,6 +91,7 @@ import { lireFragment } from '../core/partage/liens';
 import { afficherEnvoi, partageCleanup } from './partage-seance';
 import { afficherResultat, resultatCleanup } from './partage-resultat';
 import { focaliserSansDefiler, grilleCm1De, premiereCaseCm1 } from './posee-cm1';
+import { reserverPlaceRang } from './changement-rang';
 
 // Icône de matière pour les cartes de reprise (#63).
 const SUBJECT_ICON: Record<string, string> = { math: 'calculator', francais: 'book-open' };
@@ -915,6 +916,12 @@ export function afterStart() {
 	// ne porte volontairement pas de `data-tts` (sinon elle capterait la lecture auto).
 	afficherAstuceReponseVide();
 	bindConsigneTts(document.getElementById('sheets')!); // bouton « Écouter » sur la consigne (#42)
+	// × ÷ 10 100 avec des décimaux (#756) : la feuille prend dès maintenant la place du
+	// tableau de correction, pour ne pas s'élargir d'un coup à la vérification.
+	reserverPlaceRang(
+		document.querySelectorAll<HTMLInputElement>('#sheets input.ans'),
+		renderCtx.items,
+	);
 	// Confort de saisie : on place le curseur sur le premier calcul.
 	const first = document.querySelector('#sheets input') as HTMLInputElement | null;
 	// Grille de multiplication CM1 (#800) : son premier champ est une retenue, tout en haut ;

@@ -348,6 +348,12 @@ function renderCurrent() {
 	viderStatut();
 	degelerStage();
 	const it = items[idx];
+	// × ÷ 10 100 avec des décimaux (#756) : la carte prend dès la question la largeur du
+	// tableau de correction, pour ne pas s'élargir d'un coup à l'erreur (designer). Le
+	// stage survit d'une question à l'autre : la classe se pose ou se lève à chaque fois.
+	document
+		.getElementById('revStage')
+		?.classList.toggle('rang-place', it.kind === 'num' && !!it.item.changementRang);
 	if (it.kind === 'qcm') renderQcm(it);
 	else if (it.kind === 'word') renderMotOrtho(it);
 	else if (it.kind === 'tuile') renderTuile(it);
@@ -1824,6 +1830,7 @@ function renderDone() {
 	if (!stage) return;
 	document.querySelector('.rev-hud')?.remove();
 	viderStatut(); // l'écran de fin ne doit pas garder la dernière réponse révélée en sr-only
+	stage.classList.remove('rang-place'); // marges du tableau #756 : plus de question ici
 	// Mots qui ont résisté (#618) : inséré ENTRE le score et le récap de notions (#537),
 	// sans remplacer ni l'un ni l'autre. Le score `8/10` reste tel quel — cet écran
 	// affichait déjà un décompte, ce n'est pas ce cadrage qui l'introduit — et le récap

@@ -86,6 +86,35 @@ export function genItems(
 	return items;
 }
 
+/* Consigne d'une fiche de leçon (hors calcul mental), du cas le plus particulier au plus
+   général :
+   - liste à cocher repliée (#802) : la consigne de la leçon décrit le geste du runner
+     (« Coche…, puis valide »), fausse ici. Sur papier on entoure, à l'écran on répond par
+     oui ou par non : deux consignes que la leçon déclare (`RepliListe`) ;
+   - phrases à souligner, sur papier (#757) : la feuille n'a pas de champ, la consigne de
+     recopie de l'écran y serait impossible ;
+   - QCM sur papier (#289) : la fiche se remplit en cochant, d'où une consigne d'action
+     dédiée (la question de chaque item reste affichée, décision produit) ;
+   - sinon la consigne propre au type (#42 : nomme la tâche, ex. « Conjugue le verbe au
+     temps demandé. »), à défaut une consigne générique selon la matière. */
+function consigneFiche(
+	lesson: LessonDef,
+	items: readonly Item[],
+	lvl: SchoolLevel,
+	printMode: boolean,
+): string {
+	const type = lesson.exerciseType;
+	const repli = items.some((it) => it.liste) ? type.repliListe : undefined;
+	if (repli) return printMode ? repli.consigneFicheImprimee : repli.consigneEcran;
+	if (printMode && items.some((it) => it.souligner))
+		return type.consigneSouligner ?? 'Souligne ce qui est demandé dans chaque phrase.';
+	if (printMode && items.some(estItemQcm)) return 'Coche la bonne réponse.';
+	return (
+		consignePourNiveau(type, lvl) ??
+		(lesson.subject === 'math' ? 'Complète.' : 'Écris la forme correcte.')
+	);
+}
+
 /* Fiche d'une leçon (vue « une leçon à la fois »). `level` (optionnel) force le
    calibrage à un niveau donné — impression au niveau d'un profil consulté (#234).
    `ctx` (#352) : contexte de rendu partagé — l'appelant l'impose pour conserver les
@@ -122,28 +151,7 @@ export function buildLessonFiche(
 		);
 		return html`<div class="conj-list">${lignes}</div>`;
 	});
-	// Consigne propre au type d'exercice si définie (#42 : nomme la tâche, ex.
-	// « Conjugue le verbe au temps demandé. ») ; sinon générique selon la matière.
-	// En impression (#289), une fiche de QCM se remplit en cochant → consigne d'action
-	// dédiée (la question de chaque item reste affichée — décision produit).
-	const isQcm = items.some(estItemQcm);
-	// Liste à cocher repliée (#802) : la consigne de la leçon décrit le geste du runner
-	// (« Coche…, puis valide »), fausse ici. Sur papier on entoure, à l'écran on répond par
-	// oui ou par non : deux consignes que la leçon déclare (`RepliListe`).
-	const repli = items.some((it) => it.liste) ? lesson.exerciseType.repliListe : undefined;
-	// Phrases à souligner (#757) : la feuille n'a pas de champ, la consigne de recopie de
-	// l'écran y serait impossible.
-	const souligner = ctx.printMode && items.some((it) => it.souligner);
-	const consigne = repli
-		? ctx.printMode
-			? repli.consigneFicheImprimee
-			: repli.consigneEcran
-		: souligner
-			? (lesson.exerciseType.consigneSouligner ?? 'Souligne ce qui est demandé dans chaque phrase.')
-			: ctx.printMode && isQcm
-				? 'Coche la bonne réponse.'
-				: (consignePourNiveau(lesson.exerciseType, lvl) ??
-					(lesson.subject === 'math' ? 'Complète.' : 'Écris la forme correcte.'));
+	const consigne = consigneFiche(lesson, items, lvl, ctx.printMode);
 	// Titre : sur papier, le libellé IMPRIMÉ (#777, critère 19), sans geste d'écran
 	// (« Trouve le verbe » et non « Clique sur le verbe »).
 	const titre = ctx.printMode ? labelImpressionLecon(lesson, lvl) : labelLecon(lesson, lvl);

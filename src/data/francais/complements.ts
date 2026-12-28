@@ -85,6 +85,8 @@ export const COMPLEMENTS_LESSONS: LessonInput[] = [
 		exerciseType: {
 			...clicMotType({
 				banque: itemsBanque('objet-cc'),
+				// Une phrase porte deux cibles : une série ne la pose qu'une fois (relecture impression).
+				seriePhrasesDistinctes: true,
 				consigne: `Montre le complément demandé : ${GESTE_SEGMENT}.`,
 				consigneEcrite: 'Recopie le complément demandé dans chaque phrase.',
 				levels: ['cm1'],
@@ -105,6 +107,7 @@ export const COMPLEMENTS_LESSONS: LessonInput[] = [
 		exerciseType: {
 			...clicMotType({
 				banque: itemsBanque('cod-coi'),
+				seriePhrasesDistinctes: true,
 				consigne: `Montre le COD ou le COI demandé : ${GESTE_SEGMENT}.`,
 				consigneEcrite: 'Recopie le COD ou le COI demandé dans chaque phrase.',
 				levels: ['cm1'],

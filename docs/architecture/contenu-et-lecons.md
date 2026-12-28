@@ -212,7 +212,8 @@ mono-leçon partagé par les sept autres (`MODE_CLIC`, id `clic`).
 1 964 lignes, le plus gros de `src/data/`) :
 
 - **`grammaire-clic-mot-moteur.ts`** — module **feuille** : modèle `PhraseClicMot`,
-  tokenisation (`tokeniser`, `estPonctuation`, `joindrePhrase`), constructeurs à
+  tokenisation (`tokeniser` ; `estPonctuation`, `joindrePhrase` et `separateurAvant`
+  vivent dans `core/phrase.ts` depuis #757, réexportés ici), constructeurs à
   garde-fou générique (`phrase`, `phraseMots`, et depuis #716 **`phraseSegment`** —
   cible un segment CONTIGU que l'enfant délimitera par ses deux bornes, drapeau
   `segment: true` posé sur la `PhraseClicMot`), énoncé de la cible (`cibleContigue`,
@@ -341,7 +342,9 @@ Les 8 leçons :
   double, en **sautant** « et », donc non adjacente).
 - **« Complément d'objet ou circonstanciel »** (`fr-gram-complement-objet-cc`, #757,
   **CM1 seule**) — même geste segment que le groupe nominal, banque
-  `complements-banques.ts` (64 phrases). **Ses compléments d'objet sont des COD
+  `complements-banques.ts` (64 phrases), moteur `complements-moteur.ts` (transformations et
+  fabriques ; analyse d'une phrase balisée et gardes nommées dans `complements-analyse.ts`,
+  verbes admis et exclus dans `complements-verbes.ts`). **Ses compléments d'objet sont des COD
   seulement** (commentaire daté du 28/12/2026 sur l'issue, qui annule l'arbitrage A2 du
   cadrage) : la correction prouve par le déplacement (« Son lapin Léa caresse » ne se dit
   pas d'habitude), et un objet indirect déplacé en tête reste du français correct (« À son

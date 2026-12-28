@@ -28,7 +28,7 @@ import type { ChoiceView, NatureOrdre } from './exercise';
 import { formatNombre, formatReponseRevelee } from './nombres';
 import type { Item } from './items';
 import { nombresEnCause, type QcmMulti } from './qcm-liste';
-import { joindrePhrase } from '../data/francais/grammaire-clic-mot-moteur';
+import { joindrePhrase } from './phrase';
 import {
 	diagnostiquerMultiplication,
 	lignesMultiplication,

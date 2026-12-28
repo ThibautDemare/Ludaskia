@@ -13,7 +13,7 @@
    plutôt que de recopier le critère d'implémentation.
    ============================================================ */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { saisieEstNombre } from '../src/core/nombres';
 import { checkItemAnswer, itemEstNumerique, add } from '../src/core/items';
 import type { Item } from '../src/core/items';
@@ -140,11 +140,11 @@ describe('saisieEstNombre — invariant de non-régression (échantillon)', () =
 	// (#248), grand nombre (#240).
 	const REPONSES_STOCKEES = ['0', '7', '42', '345', '4,56', '0,5', '1002050'];
 
-	it('aucune saisie comptée JUSTE par la correction n’est refusée par le garde-fou', () => {
+	it('aucune saisie comptée JUSTE par la correction n’est refusée par le garde-fou', async () => {
 		// Témoin d'anti-vacuité : une propriété dont la prémisse n'est jamais vraie passe
 		// toujours. On compte les saisies effectivement comptées justes.
 		let comptesJustes = 0;
-		fc.assert(
+		await fc.assert(
 			fc.property(saisieArbitraire, (saisie) => {
 				// Un champ vide/blanc est exclu : la spec en fait explicitement un non-nombre,
 				// et les runners l'écartent en amont (message dédié, ou champ « non rempli »).
@@ -166,9 +166,9 @@ describe('saisieEstNombre — invariant de non-régression (échantillon)', () =
 		).toBeGreaterThan(100);
 	});
 
-	it('symétrique : le garde-fou ne laisse passer que ce que la correction sait comparer', () => {
+	it('symétrique : le garde-fou ne laisse passer que ce que la correction sait comparer', async () => {
 		let nombresLus = 0;
-		fc.assert(
+		await fc.assert(
 			fc.property(saisieArbitraire, (saisie) => {
 				if (!saisieEstNombre(saisie)) return;
 				nombresLus++;

@@ -24,7 +24,7 @@
    exploitable), jamais sa forme littérale.
    ============================================================ */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
 	cleCache,
 	couverture,
@@ -406,8 +406,8 @@ describe('invariants du réchauffement, sur manifestes tirés au sort', () => {
 	   cache. Ni l'une ni l'autre ne doit être comptée comme couverte. */
 	const BRUIT = ['/Ludaskia/assets/app-000000.js', '/Ludaskia/assets/verbs-99-inconnu.js'];
 
-	it('ce qui manque plus ce qui est couvert fait toujours le manifeste', () => {
-		fc.assert(
+	it('ce qui manque plus ce qui est couvert fait toujours le manifeste', async () => {
+		await fc.assert(
 			fc.property(manifeste, dejaLa, (brut, indices) => {
 				const m = normaliserManifeste(brut, BASE);
 				const presentes = new Set([
@@ -423,8 +423,8 @@ describe('invariants du réchauffement, sur manifestes tirés au sort', () => {
 		);
 	});
 
-	it('un tour qui récupère les manques atteint la couverture complète, et rien de plus', () => {
-		fc.assert(
+	it('un tour qui récupère les manques atteint la couverture complète, et rien de plus', async () => {
+		await fc.assert(
 			fc.property(manifeste, dejaLa, (brut, indices) => {
 				const m = normaliserManifeste(brut, BASE);
 				fc.pre(m.length > 0);
@@ -443,8 +443,8 @@ describe('invariants du réchauffement, sur manifestes tirés au sort', () => {
 		);
 	});
 
-	it('la partition ne perd ni ne duplique jamais une entrée', () => {
-		fc.assert(
+	it('la partition ne perd ni ne duplique jamais une entrée', async () => {
+		await fc.assert(
 			fc.property(manifeste, (brut) => {
 				const m = normaliserManifeste(brut, BASE);
 				const { immediat, differe } = partitionner(m);

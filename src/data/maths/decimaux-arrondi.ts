@@ -175,9 +175,13 @@ function explicationArrondi({ nombre, demande }: FaitArrondi): string {
 	const pe = partieEntiere(nombre);
 	if (demande === 'partieEntiere')
 		return `La partie entière est le nombre écrit avant la virgule : dans ${e}, c'est ${pe}.`;
+	// Le seuil est DIT (avis pedagogue-primaire) : « moins de 5 » ou « 5 ou plus ». Un x,5
+	// garde « juste au milieu » et dit aussi son seuil.
+	const dix = chiffreDixiemes(nombre);
+	const seuil = dix >= 5 ? '5 ou plus' : 'moins de 5';
 	if (nombre.centiemes % 100 === 50)
-		return `${e} est juste au milieu entre ${pe} et ${pe + 1} : on choisit le plus grand, ${pe + 1}.`;
-	return `${e} est entre ${pe} et ${pe + 1}. Le chiffre des dixièmes est ${chiffreDixiemes(nombre)} : l'arrondi est ${arrondiEntier(nombre)}.`;
+		return `${e} est juste au milieu entre ${pe} et ${pe + 1}. Le chiffre des dixièmes est ${dix} (${seuil}) : on choisit le plus grand, ${pe + 1}.`;
+	return `${e} est entre ${pe} et ${pe + 1}. Le chiffre des dixièmes est ${dix} (${seuil}) : l'arrondi est ${arrondiEntier(nombre)}.`;
 }
 
 /** La question, posée sur le nombre, qui nomme la demande (« partie entière » ou
@@ -228,7 +232,9 @@ const MODES: ModeOption[] = [
 function arrondiType(): ExerciseType {
 	return {
 		modes: MODES,
-		consigne: "Écris la partie entière du nombre, ou son arrondi à l'entier le plus proche.",
+		// « Donne » et non « Écris » : la réponse est un choix en QCM autant qu'un nombre écrit
+		// (rejet écrit de la règle générale dans conventions-redaction.md).
+		consigne: "Donne la partie entière du nombre, ou son arrondi à l'entier le plus proche.",
 		generate: (opts) => exerciceArrondi(tirerFaitSeul(), opts?.mode),
 		generateSession: (count, opts) =>
 			tirerSerieArrondi(count).map((f) => exerciceArrondi(f, opts?.mode)),

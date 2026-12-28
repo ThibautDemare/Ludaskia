@@ -1,13 +1,15 @@
 /* ============================================================
    Correction « changement de rang » (#756, crit. 14) — `ui/changement-rang.ts`.
    Mini-tableau de numération avant/après, sens du déplacement, phrase. Avis
-   `designer-ux-enfant` du 28/12/2026, repris tel quel :
-   - un vrai tableau, centré ; défilement horizontal du conteneur plutôt qu'un tableau
-     tassé sur un petit écran (320 px). Écart assumé à l'avis (`table-layout: fixed`) :
-     des colonnes ÉGALES se calent sur la plus large (« centièmes ») et faisaient se
-     chevaucher les en-têtes dans la fiche à 360 px (204 px utiles). En disposition
-     automatique, chaque colonne prend la largeur de son mot : un tableau de trois
-     colonnes tient sans défiler, un tableau de cinq défile ;
+   `designer-ux-enfant` du 28/12/2026 :
+   - un vrai tableau, centré, qui ne DÉFILE PAS à 360 px, même à cinq colonnes (3,45 × 100).
+     La marge « cahier » de `.page` ne laissait que 204 px utiles à un smartphone de
+     360 px : sous 700 px, une feuille qui porte une correction s'allège (procédé des
+     grilles posées, `lessons.scss`), voir la fin de cette feuille. Le défilement, porté par
+     `.rang-defile` (focalisable, nommé), n'est toléré qu'à 320 px ;
+   - disposition automatique et non `table-layout: fixed` (écart à l'avis, gardé) : des
+     colonnes ÉGALES se calent toutes sur la plus large (« centièmes ») et demandent plus de
+     place qu'une colonne par mot ;
    - chaque chiffre déplacé garde sa FORME d'une ligne à l'autre (rond, carré,
      pointillé) : la couleur n'est jamais le seul indice ;
    - le zéro qui garde la place, sans forme, en gris ;
@@ -24,11 +26,20 @@
 .rang-bloc {
 	/* Dans une ligne de fiche (`.conj-op`, flex-wrap) : toute la largeur, sous l'item. */
 	flex-basis: 100%;
+	/* Révision et sprint posent le bloc dans une colonne flex CENTRÉE : il s'y calerait sur
+	   la largeur de son tableau et déborderait de la carte au lieu de défiler (mesuré). Même
+	   remède que la potence hors de sa leçon (`.div-hote`, lessons.scss) : toute la largeur
+	   de la carte, et pas de minimum automatique (la largeur du contenu). */
+	align-self: stretch;
+	min-width: 0;
 	margin: 6px 0 4px;
+}
+/* La zone d'après-validation de la révision est elle-même centrée dans la carte. */
+.rev-apres:has(> .rang-bloc) {
+	align-self: stretch;
 }
 
 .rang-corr {
-	overflow-x: auto;
 	padding: 10px 4px;
 	background: var(--paper);
 	color: var(--ink);
@@ -36,6 +47,16 @@
 }
 .rang-corr[hidden] {
 	display: none;
+}
+
+/* Zone défilante du tableau, atteignable au clavier (relecture a11y). */
+.rang-defile {
+	overflow-x: auto;
+	border-radius: 6px;
+}
+.rang-defile:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
 
 .rang-table {
@@ -47,7 +68,10 @@
 	background: var(--paper);
 
 	th {
-		font: 700 clamp(0.68rem, 3.2vw, 0.85rem) var(--ui);
+		/* Plancher mesuré : le plus grand qui garde cinq colonnes sans défilement à 360 px
+		   (0,8rem → 311 px de tableau, pour 318 px au plus juste, dans le bilan ; 0,72rem
+		   n'aurait servi qu'à 320 px, où le défilement est toléré). */
+		font: 700 clamp(0.8rem, 3.2vw, 0.85rem) var(--ui);
 		color: var(--grey);
 		hyphens: none;
 		overflow-wrap: normal;
@@ -132,5 +156,42 @@
 		td {
 			font-size: 1.6rem;
 		}
+	}
+}
+
+/* La place du tableau (designer, 28/12/2026) : même procédé que les grilles posées
+   (`lessons.scss`). Sous 700 px, une feuille qui porte une correction allège sa marge
+   « cahier » (204 px utiles → 360 − 2 × 4 − 2 × 12 = 328 px) et le tableau serre ses
+   cellules. Les trois autres écrans ont leurs propres marges, qui le faisaient défiler à
+   360 px (mesuré) : la carte de révision et celle du sprint passent aussi à 328 px ; le
+   bilan, qui empile trois cartes (parcours, fin de partie, erreur), à 318 px. Le tableau à
+   cinq colonnes (3,45 × 100) en demande 311. Écran seulement : l'impression masque le bloc. */
+@media screen and (max-width: 699.98px) {
+	.sheets:has(.rang-bloc),
+	.revision:has(.rang-bloc),
+	.sprint:has(.rang-bloc) {
+		padding-inline: 4px;
+	}
+	.page:has(.rang-bloc),
+	.rev-stage:has(.rang-bloc),
+	.sprint-stage:has(.rang-bloc) {
+		padding-inline: 12px;
+	}
+	.bilan-parcours:has(.rang-bloc) {
+		padding-inline: 0;
+	}
+	/* Toutes les erreurs de la liste, pour qu'elles restent alignées entre elles. */
+	.bp-carte:has(.rang-bloc),
+	.bp-carte:has(.rang-bloc) .bp-erreur {
+		padding-inline: 8px;
+	}
+	.rang-corr {
+		padding-inline: 0;
+	}
+	.rang-table th {
+		padding-inline: 1px;
+	}
+	.rang-table tbody th {
+		padding-right: 4px;
 	}
 }

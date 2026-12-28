@@ -690,7 +690,11 @@ function onSprintEnter(e: KeyboardEvent) {
 	if (e.key !== 'Enter') return;
 	// « Pourquoi ? » de la correction (#756) : Entrée y déplie le tableau, comme un clic. Sans
 	// cette sortie, elle enchaînerait sur la question suivante et le tableau resterait fermé.
-	if (e.target instanceof Element && e.target.closest('.rang-pourquoi')) return;
+	// Entrée MAINTENUE : ni dépliage ni repliage en boucle sur « Pourquoi ? ».
+	if (e.target instanceof Element && e.target.closest('.rang-pourquoi')) {
+		if (e.repeat) e.preventDefault();
+		return;
+	}
 	e.preventDefault();
 	// Auto-répétition du clavier (touche MAINTENUE) avalée, après le preventDefault : depuis
 	// #467, une validation à vide compte une question et révèle la réponse. Sans ce filtre,
@@ -968,7 +972,10 @@ function sprintShowCorrection(
 	// Le focus part sur « Continuer » (ci-dessous) : un lecteur d'écran n'annonce que
 	// l'élément focalisé, donc sans cette ligne la correction ne serait jamais lue.
 	const rappelLu = sansTentative ? RAPPEL_SANS_REPONSE : `Tu as répondu ${donneeLue}.`;
-	sprintAnnonce(`${rappelLu} ${amorce} ${solLue}.`);
+	// Le tableau replié se signale à l'oreille : sans ça, le bouton n'est trouvé qu'en
+	// parcourant l'écran (relecture a11y).
+	const pourquoiLu = operation ? ' Le bouton Pourquoi ? explique le calcul.' : '';
+	sprintAnnonce(`${rappelLu} ${amorce} ${solLue}.${pourquoiLu}`);
 	const c = document.getElementById('sprintContinue');
 	if (c) {
 		c.addEventListener('click', sprintContinue);

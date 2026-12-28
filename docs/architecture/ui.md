@@ -1892,6 +1892,14 @@ pas en fiche.
   (probabilité bornée à 15 %, cf. [Logique pure](core.md)) avant la mini-série de matière
   habituelle — une leçon d'appoint tirée sort donc de la série en cours sans la rompre,
   celle-ci reprenant au tirage suivant.
+- **`changement-rang.ts`** (#756, styles `changement-rang.scss`) — correction d'un × / ÷
+  par 10 ou 100 : tableau avant/après, sens du déplacement, phrase (donnée et texte dans
+  `core/changement-rang.ts`). Une seule fonction, **`correctionRangHTML`** : ouvert en
+  révision, ouvert pour la première erreur seulement en fiche et en fin de partie du bilan
+  guidé, replié derrière « Pourquoi ? » au sprint (`brancherPourquoi`). La séance partagée
+  ne le montre pas, et il est masqué à l'impression. Une feuille concernée prend sa marge
+  étroite dès le rendu (`reserverPlaceRang`, classe `rang-place`), pour ne pas sauter à la
+  vérification.
 - **`session.ts`** (#349) — session d'exercice grille : vérification, saisie clavier,
   impression contextuelle (#40). Quatre exports :
   - **`verify()`** — **bloque d'abord** sur toute saisie non vide qui n'est pas un

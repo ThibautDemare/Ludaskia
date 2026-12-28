@@ -11,8 +11,6 @@
    Ce module porte la DONNÉE (l'opération, `OperationRang`, que l'exercice transporte
    jusqu'à l'item) et ce qu'on en dérive : le tableau ligne par ligne, la forme de chaque
    chiffre d'une ligne à l'autre, la phrase. Le rendu HTML vit dans `ui/changement-rang.ts`.
-   Les noms `tableauChangementRang` et `explicationChangementRang` sont ré-exportés par la
-   leçon (`data/maths/decimaux-10-100.ts`), qui les a fixés pour ses tests.
    ============================================================ */
 import { nomRang, parseNombreFr } from './nombres';
 
@@ -65,16 +63,6 @@ export interface LigneCases {
 /* Les trois formes, attribuées à tour de rôle aux chiffres déplacés. */
 const FORMES = [0, 1, 2] as const;
 
-/* Poids d'un rang, en centièmes. */
-const POIDS: Record<Rang, number> = {
-	milliers: 100000,
-	centaines: 10000,
-	dizaines: 1000,
-	unites: 100,
-	dixiemes: 10,
-	centiemes: 1,
-};
-
 /** Écriture CANONIQUE d'un nombre de centièmes, sans zéro final : 2 500 → « 25 »,
  *  32 → « 0,32 », 340 → « 3,4 », 7 → « 0,07 ». */
 export function ecritureCentiemes(centiemes: number): string {
@@ -84,6 +72,11 @@ export function ecritureCentiemes(centiemes: number): string {
 		.replace(/0+$/, '');
 	return dec ? `${ent},${dec}` : String(ent);
 }
+
+/** Nombre de chiffres après la virgule de l'écriture canonique : 4 500 → 0 (45),
+ *  250 → 1 (2,5), 7 → 2 (0,07). `OperationRang.decimales` doit le redire. */
+export const decimalesDe = (centiemes: number): 0 | 1 | 2 =>
+	centiemes % 100 === 0 ? 0 : centiemes % 10 === 0 ? 1 : 2;
 
 /** Résultat de l'opération, en centièmes. Non entier quand le quotient aurait plus de deux
  *  chiffres après la virgule : c'est `estDansLeDomaine` (la leçon) qui l'écarte. */
@@ -203,8 +196,9 @@ const NOM_SINGULIER: Record<Rang, string> = {
 	centiemes: 'centième',
 };
 
-/* Nom d'un rang au pluriel (« le 0 des dixièmes passe aux unités »). */
-const nomPluriel = (rang: Rang): string => `${NOM_SINGULIER[rang]}s`;
+/** Nom d'un rang au pluriel : en-tête de colonne du tableau (`ui/changement-rang.ts`) et
+ *  phrase (« le 0 des dixièmes passe aux unités »). Jamais d'abréviation (« U », « d »). */
+export const nomPluriel = (rang: Rang): string => `${NOM_SINGULIER[rang]}s`;
 
 /** La phrase sous le tableau. Elle donne le calcul et son résultat, le facteur (« 10 fois
  *  plus »), et chaque chiffre déplacé avec son rang d'avant et d'après. Un 0 qui change de
@@ -283,5 +277,8 @@ export function sensChangementRang(o: OperationRang): { fleche: string; texte: s
 	};
 }
 
+/* 10 000, en centièmes : le premier nombre qui n'a plus de case dans le tableau. */
+const DIX_MILLE_CENTIEMES = 1_000_000;
+
 /** Le nombre a-t-il plus de rangs que ce que montre un tableau (au-delà des milliers) ? */
-export const depasseLesMilliers = (centiemes: number): boolean => centiemes >= POIDS.milliers * 10;
+export const depasseLesMilliers = (centiemes: number): boolean => centiemes >= DIX_MILLE_CENTIEMES;

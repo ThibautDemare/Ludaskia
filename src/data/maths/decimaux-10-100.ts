@@ -35,19 +35,13 @@ import { etayageRedige } from '../_shared';
 import { randFloat, rnd, sample } from '../../core/utils';
 import {
 	casesChangementRang,
+	decimalesDe,
 	depasseLesMilliers,
 	nbFormes,
 	ecritureCentiemes,
 	resultatCentiemes,
 	signeOperation,
 	type OperationRang,
-} from '../../core/changement-rang';
-
-export {
-	explicationChangementRang,
-	tableauChangementRang,
-	type OperationRang,
-	type Rang,
 } from '../../core/changement-rang';
 
 /* ---------- Domaine ---------- */
@@ -58,8 +52,7 @@ export function estDansLeDomaine(o: OperationRang): boolean {
 	if (!Number.isInteger(c) || c <= 0) return false;
 	if (o.par !== 10 && o.par !== 100) return false;
 	// `decimales` doit dire l'écriture canonique de l'opérande (pas de zéro final).
-	const decimalesReelles = c % 100 === 0 ? 0 : c % 10 === 0 ? 1 : 2;
-	if (o.decimales !== decimalesReelles) return false;
+	if (o.decimales !== decimalesDe(c)) return false;
 	const r = resultatCentiemes(o);
 	if (!Number.isInteger(r)) return false; // plus de deux chiffres après la virgule
 	if (o.op === 'x') {

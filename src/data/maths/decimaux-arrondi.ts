@@ -207,12 +207,14 @@ export function exerciceArrondi(fait: FaitArrondi, mode?: ExerciseMode): Exercis
 		};
 	}
 	const e = ecritureArrondi(nombre);
+	// Espace INSÉCABLE avant le deux-points (\u00a0) : sur la fiche imprimée, une espace
+	// ordinaire laisse passer le « : » seul en tête de ligne, devant le champ.
 	return {
 		type: 'text',
 		question:
 			demande === 'partieEntiere'
-				? `La partie entière de ${e} : @`
-				: `${e} arrondi à l'entier le plus proche : @`,
+				? `La partie entière de ${e}\u00a0: @`
+				: `${e} arrondi à l'entier le plus proche\u00a0: @`,
 		answer,
 		parle: questionArrondi(fait),
 	};

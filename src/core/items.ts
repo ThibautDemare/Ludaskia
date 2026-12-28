@@ -227,6 +227,16 @@ export function intervalleAPlusieursReponses([min, max]: [number, number]): bool
 	return max - min >= 4;
 }
 
+/* Le champ de cet item ouvre-t-il le clavier À VIRGULE (#756, arbitrage 6) ? Oui quand la
+   réponse s'écrit avec une virgule, et quand l'item le demande (`saisieDecimale`) alors
+   que sa réponse est entière : le clavier ne doit pas souffler « le résultat est entier ».
+   Seule source du choix pour la fiche, le bilan guidé, la révision et le sprint. */
+export function clavierDecimal(it: Item): boolean {
+	if (it.saisieDecimale) return true;
+	if (typeof it.answer === 'number') return !Number.isInteger(it.answer);
+	return it.answer.includes(',');
+}
+
 /* La réponse de cet item se corrige-t-elle NUMÉRIQUEMENT ? Lecture unique du `kind`,
    partagée par `checkItemAnswer` (quelle branche de comparaison) et par les runners
    (faut-il refuser une saisie qui n'est pas un nombre — cf. `saisieEstNombre`). Les deux
@@ -241,16 +251,6 @@ export function intervalleAPlusieursReponses([min, max]: [number, number]): bool
    stockée groupée (« 1 002 050 ») produit un item `text`, corrigé par égalité de chaîne.
    Inerte sur le contenu actuel, mais à ne pas oublier avant d'ajouter une leçon dont la
    réponse est mise en forme (constat de l'auteur des tests, cf. tests/saisie-numerique). */
-/* Le champ de cet item ouvre-t-il le clavier À VIRGULE (#756, arbitrage 6) ? Oui quand la
-   réponse s'écrit avec une virgule, et quand l'item le demande (`saisieDecimale`) alors
-   que sa réponse est entière : le clavier ne doit pas souffler « le résultat est entier ».
-   Seule source du choix pour la fiche, le bilan guidé, la révision et le sprint. */
-export function clavierDecimal(it: Item): boolean {
-	if (it.saisieDecimale) return true;
-	if (typeof it.answer === 'number') return !Number.isInteger(it.answer);
-	return it.answer.includes(',');
-}
-
 export function itemEstNumerique(it: Item): boolean {
 	return !!it.intervalle || (it.kind !== 'text' && it.kind !== 'heure');
 }

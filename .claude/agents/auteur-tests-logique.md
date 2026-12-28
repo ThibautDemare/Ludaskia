@@ -155,6 +155,9 @@ code », mais **« ne pas dériver l'attendu depuis l'implémentation »** :
   **fraîcheur** entre tests sont gérés par le `beforeEach` maison
   (`localStorage.clear()`, `initProfiles()`, `RenderContext` explicite) — réutilise
   ce cadre, ne le réinvente pas.
+- **Importe un symbole depuis le module qui le DÉFINIT** (`core/…`), jamais depuis le
+  module de la leçon qui le ré-exporte : sinon le code garde un ré-export qui n'existe
+  que pour le test (#756).
 - Passe par les entrées publiques du moteur (`genLessonItem`, `getLessonById`,
   `checkItemAnswer`, `normalizeText`) plutôt que de fouiller des internes.
 - **Une nouvelle leçon / un nouveau type mérite SON fichier** `tests/<sujet>.test.ts`

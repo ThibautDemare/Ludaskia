@@ -516,6 +516,9 @@ type Passage = {
 	correct?: string;
 	correctLu?: string;
 	extra?: SafeHtml;
+	/** Phrase dite après la réponse quand `extra` montre une explication OUVERTE (le tableau
+	 *  du changement de rang, #756) : sans elle, l'écran l'affiche et le lecteur d'écran la tait. */
+	extraLu?: string;
 	parIntervalle?: boolean;
 };
 
@@ -542,7 +545,7 @@ function verdictPasse(o: Passage): void {
 		scope: document.querySelector('.revision'),
 		repli: '#revStatus',
 		message: o.correct
-			? `${o.parIntervalle ? 'Une réponse possible' : 'La réponse'} : ${o.correctLu ?? formatReponseRevelee(o.correct)}.`
+			? `${o.parIntervalle ? 'Une réponse possible' : 'La réponse'} : ${o.correctLu ?? formatReponseRevelee(o.correct)}.${o.extraLu ? ` ${o.extraLu}` : ''}`
 			: REVELATION_EN_PLACE.balisage, // même phrase que celle affichée, pas une version tronquée
 	});
 	const verdict = verdictHTML({
@@ -768,10 +771,16 @@ function renderNum(it: Extract<RevItem, { kind: 'num' }>) {
 			lessonId: it.lessonId,
 		});
 		figerCarte(stage); // l'énoncé reste lisible à côté de sa réponse (#503)
+		// × ÷ 10 100 avec des décimaux (#756) : le tableau aussi, OUVERT, comme après une
+		// erreur — le sprint et le bilan le montrent déjà sans tentative. Ni réponse donnée,
+		// ni phrase « même nombre ».
+		const o = it.item.changementRang;
 		passerItem({
 			cible: 'after',
 			correct: String(it.item.answer),
 			parIntervalle: !!it.item.intervalle,
+			extra: o ? correctionRangHTML(o, undefined, true) : undefined,
+			extraLu: o ? explicationChangementRang(o) : undefined,
 		});
 	});
 	focaliserChamp(document.getElementById('revInput') as HTMLInputElement);
@@ -853,6 +862,10 @@ function renderQcm(it: Extract<RevItem, { kind: 'qcm' }>) {
 				correct: reponseAffichee,
 				donnee: { vue: vue(i), lue: label(choisi) },
 				bonneLue: label(reponse),
+				// L'explication de la leçon (#110), affichée comme dans le runner QCM (#756 : la
+				// révision ne la montrait jamais). Pas dans l'annonce, comme en leçon (#505) : elle
+				// fait parfois plusieurs phrases ; elle reste lisible dans la carte.
+				extra: explicationHTML(it.explication),
 			});
 		});
 	});
@@ -869,7 +882,12 @@ function renderQcm(it: Extract<RevItem, { kind: 'qcm' }>) {
 		figerCarte(stage); // la question reste lisible à côté de sa réponse (#503)
 		// Même affichage et même annonce qu'après une erreur : mot de ponctuation, fraction dite
 		// en toutes lettres.
-		passerItem({ cible: 'after', correct: reponseAffichee, correctLu: label(reponse) });
+		passerItem({
+			cible: 'after',
+			correct: reponseAffichee,
+			correctLu: label(reponse),
+			extra: explicationHTML(it.explication),
+		});
 	});
 }
 

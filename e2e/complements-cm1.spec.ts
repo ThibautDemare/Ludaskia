@@ -153,3 +153,71 @@ test("#757 un énoncé sans gras n'est pas enveloppé", async ({ page }) => {
 	await expect(page.locator('.enonce-bloc')).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
+
+/* ---------- Face papier « Souligne » ---------- */
+
+test('#757 fr-gram-cod-coi imprimé : la feuille fait souligner, le corrigé souligne le groupe', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	// `window.print` → `beforeprint` construit #sheets, sans boîte de dialogue.
+	await page.addInitScript(() => {
+		window.print = () => window.dispatchEvent(new Event('beforeprint'));
+	});
+	await gotoHash(page, 'bilan-custom');
+	await page.locator('#bcSelectNone').click();
+	// Les leçons vivent dans des accordéons fermés : on coche par le DOM.
+	await page.locator('.bc-lesson-check[value="fr-gram-cod-coi"]').evaluate((el) => {
+		(el as HTMLInputElement).checked = true;
+		el.dispatchEvent(new Event('change', { bubbles: true }));
+	});
+	await page.locator('#bcCorrige').check();
+	await page.locator('#bcPrint').click();
+	await page.emulateMedia({ media: 'print' });
+
+	const demande = page.locator('#sheets .souligner-demande').first();
+	const phrase = page.locator('#sheets .souligner-phrase').first();
+	await expect(demande).toBeVisible();
+	await expect(demande).toContainText(/^Souligne le CO[DI]/);
+	await expect(phrase).toBeVisible();
+	await expect(page.locator('#sheets input.ans')).toHaveCount(0);
+
+	// Chaque phrase sort deux fois : nue sur la feuille, puis soulignée au corrigé.
+	const phrases = await page.locator('#sheets .souligner-phrase').evaluateAll((els) =>
+		els.map((el) => ({
+			texte: el.textContent!,
+			traits: [...el.querySelectorAll('u')].map((u) => u.textContent!),
+		})),
+	);
+	const nues = phrases.filter((x) => x.traits.length === 0);
+	const corrigees = phrases.filter((x) => x.traits.length > 0);
+	expect(nues.length).toBeGreaterThan(0);
+	expect(corrigees.map((x) => x.texte)).toEqual(nues.map((x) => x.texte));
+	for (const { texte, traits } of corrigees) {
+		expect(traits).toHaveLength(1);
+		expect(traits[0].trim()).not.toBe('');
+		expect(traits[0].length).toBeLessThan(texte.length / 2 + 10); // un groupe, pas la phrase
+	}
+	expect(errors).toEqual([]);
+});
+
+/* ---------- Énoncé à gras d'un seul bloc (révision) ---------- */
+
+test(`#757 ${PRONOM} en révision : l'énoncé à gras forme un seul bloc, hors flex`, async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await page.addInitScript(
+		`localStorage.setItem('e2e/ludaskia_lessonRevision', JSON.stringify({ '${PRONOM}@cm1': { palier: 0, prochaineRevision: 1, reussites: 0, dernierTest: null } }));`,
+	);
+	await gotoHash(page, 'revision-espacee');
+	const gras = page.locator('.rev-q strong');
+	await expect(gras).toBeVisible();
+	const parent = await gras.evaluate((el) => {
+		const p = el.parentElement!;
+		return { bloc: p.matches('span.enonce-bloc'), display: getComputedStyle(p).display };
+	});
+	expect(parent.bloc).toBe(true);
+	expect(parent.display).not.toContain('flex');
+	expect(errors).toEqual([]);
+});

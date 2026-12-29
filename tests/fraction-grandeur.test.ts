@@ -28,6 +28,7 @@ import {
 	getLessonsBySubject,
 } from '../src/core/catalog';
 import type { LessonDef } from '../src/core/catalog';
+import { consignePourNiveau } from '../src/core/exercise';
 import type { Exercise } from '../src/core/exercise';
 import { checkItemAnswer } from '../src/core/items';
 import { ordreLecons } from '../src/core/ordre';
@@ -673,4 +674,84 @@ describe('séance partagée', () => {
 			}
 		},
 	);
+});
+
+/* ============================================================
+   Remontées des relectures (#758, avant correction) : langue, étayage, corrections.
+   ============================================================ */
+
+/** Fractions écrites en mots dans un texte (« un quart », « trois quarts », « la moitié »),
+ *  relues par le lecteur du test. */
+function fractionsEnMots(texte: string): [number, number][] {
+	const nums = Object.keys(NUMERATEURS).join('|');
+	const dens = Object.keys(DENOMINATEURS)
+		.flatMap((d) => (d === 'tiers' ? [d] : [`${d}s`, d]))
+		.join('|');
+	const motif = new RegExp(`\\b(?:la moitié|(?:${nums}) (?:${dens}))(?![A-Za-zÀ-ÿ])`, 'gi');
+	return [...texte.matchAll(motif)]
+		.map((m) => lireFractionEnMots(m[0].toLowerCase()))
+		.filter((f): f is [number, number] => f !== null);
+}
+
+describe('remontées des relectures', () => {
+	it('relecture langue : la consigne du palier 2 nomme la valeur cherchée, sans « le nombre de parts demandé » (il est donné)', () => {
+		const consigne = consignePourNiveau(lecon(P2).exerciseType, 'cm1') ?? '';
+		expect(consigne).toMatch(/valeur d['’]une part/i);
+		expect(consigne).not.toMatch(/nombre de parts demandé/i);
+	});
+
+	it.each([P1, P2])(
+		'relecture : l’étayage de %s qui parle du nombre du bas ou du haut montre la fraction en notation',
+		(id) => {
+			const entrees = lecon(id).etayage ?? [];
+			expect(entrees.length, 'leçon sans étayage').toBeGreaterThan(0);
+			const ecarts: string[] = [];
+			for (const { contenu } of entrees) {
+				const texte = [contenu.regle ?? '', ...(contenu.etapes ?? [])].join(' ');
+				if (!/nombre du (bas|haut)/i.test(texte)) continue;
+				// Sans notation affichée, « le nombre du bas » ne désigne rien : l'exemple
+				// « un quart de 20 € » n'a ni haut ni bas.
+				if (!/\d+\/\d+/.test(texte)) ecarts.push(`aucune fraction en notation : « ${texte} »`);
+				for (const [n, d] of fractionsEnMots(texte))
+					if (!texte.includes(`${n}/${d}`))
+						ecarts.push(`« ${fractionEnMots(n, d)} » sans « ${n}/${d} » : « ${texte} »`);
+			}
+			expect(ecarts).toEqual([]);
+		},
+	);
+
+	it('relecture : la correction générale du palier 1 décrit l’action (« Prendre un quart (1/4) de… ») et dit qu’on garde une part', () => {
+		const ecarts: string[] = [];
+		for (const ex of echantillon(P1)) {
+			const { num, den } = lireEnonce(ex.question);
+			const texte = ex.correction?.generale ?? '';
+			if (!new RegExp(`\\bprendre ${fractionEnMots(num, den)}(?![A-Za-zÀ-ÿ])`, 'i').test(texte))
+				ecarts.push(`l'action « prendre ${fractionEnMots(num, den)} » manque : « ${texte} »`);
+			if (!/c['’]est partager/i.test(texte))
+				ecarts.push(`« c'est partager » manque : « ${texte} »`);
+			if (!/\bgard(?:e|er|ant|ons)\b[^.]*\bune\b/i.test(texte))
+				ecarts.push(`ne dit pas qu'on garde une part : « ${texte} »`);
+		}
+		expect(premiers(ecarts), `${ecarts.length} écart(s)`).toEqual([]);
+	});
+
+	it('relecture : « N fois plus » dit toujours plus que quoi (« 3 fois plus qu’un quart »), dans toute correction', () => {
+		const ecarts: string[] = [];
+		let occurrences = 0;
+		for (const id of [P1, P2]) {
+			for (const ex of echantillon(id)) {
+				const textes = [
+					ex.correction?.generale ?? '',
+					...(ex.correction?.ciblees ?? []).map((c) => c.texte),
+				];
+				for (const texte of textes)
+					for (const m of texte.matchAll(/fois plus\b(.{0,12})/g)) {
+						occurrences++;
+						if (!/^\s+qu(?:e\b|['’])/.test(m[1]))
+							ecarts.push(`« fois plus » sans comparé : « ${texte} »`);
+					}
+			}
+		}
+		expect(premiers(ecarts), `${ecarts.length} écart(s) sur ${occurrences}`).toEqual([]);
+	});
 });

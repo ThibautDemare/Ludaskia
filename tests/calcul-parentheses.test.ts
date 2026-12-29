@@ -715,6 +715,57 @@ describe('correction ciblée : le calcul fait de gauche à droite (arbitrage 5)'
 		},
 	);
 
+	/* Relecture langue (#825) : la ciblée ne dit pas qu'un nombre « est » un calcul
+	   (« 27, c'est le calcul fait de gauche à droite… »). Formulation retenue : « Tu trouves 27
+	   si tu calcules de gauche à droite, sans commencer par la parenthèse. », puis la
+	   correction générale telle quelle. */
+	const C_EST_LE_CALCUL = /c['\u2019]est le calcul/i;
+
+	/** Écarts de formulation d'une ciblée, pour la valeur `g` trouvée de gauche à droite. */
+	function ecartsFormulationCiblee(texte: string, generale: string, g: number): string[] {
+		const ecarts: string[] = [];
+		if (!texte.startsWith('Tu trouves')) ecarts.push(`ne commence pas par « Tu trouves »`);
+		if (C_EST_LE_CALCUL.test(texte)) ecarts.push(`dit encore « c'est le calcul »`);
+		if (!texte.endsWith(generale) || texte.length === generale.length) {
+			ecarts.push(`ne se termine pas par la correction générale exacte`);
+			return ecarts.map((e) => `${e} : « ${texte} »`);
+		}
+		// La phrase ciblée seule : la générale contient d'autres nombres, la valeur doit être
+		// dite AVANT elle, et avant « si tu calcules de gauche à droite ».
+		const phrase = texte.slice(0, texte.length - generale.length);
+		if (!new RegExp(`${nb(g)}.*si tu calcules de gauche à droite`).test(phrase))
+			ecarts.push(`ne dit pas ${g} puis « si tu calcules de gauche à droite »`);
+		return ecarts.map((e) => `${e} : « ${texte} »`);
+	}
+
+	it('relecture langue, exemple 6 × (4 + 3) : « Tu trouves 27 si tu calcules de gauche à droite… », puis la générale', () => {
+		const ex = enText(exerciceParentheses(expr('6 × (4 + 3)')));
+		const generale = "D'abord la parenthèse : 4 + 3 = 7. Ensuite : 6 × 7 = 42.";
+		expect(ex.correction?.generale).toBe(generale);
+		// 6 × 4 = 24, puis 24 + 3 = 27 : le calcul fait de gauche à droite.
+		const texte = texteCorrection(ex.correction, '27') ?? '';
+		expect(ecartsFormulationCiblee(texte, generale, 27)).toEqual([]);
+	});
+
+	it.each(ECHANTILLONS)(
+		'%s : relecture langue, toute ciblée commence par « Tu trouves <valeur> si tu calcules de gauche à droite », sans « c’est le calcul », et finit par la générale',
+		(_nom, echantillon) => {
+			const ecarts: string[] = [];
+			let vus = 0;
+			for (const ex of echantillon()) {
+				const e = lire(ex.question);
+				const g = gaucheADroite(e);
+				if (e.place !== 'fin' || g < 0) continue;
+				vus++;
+				const generale = ex.correction?.generale ?? '';
+				const texte = texteCorrection(ex.correction, String(g)) ?? '';
+				ecarts.push(...ecartsFormulationCiblee(texte, generale, g));
+			}
+			expect(vus, 'aucune parenthèse en fin dans l’échantillon').toBeGreaterThan(100);
+			expect(premiers(ecarts), `${ecarts.length} écart(s)`).toEqual([]);
+		},
+	);
+
 	it.each(ECHANTILLONS)(
 		'%s : parenthèse en tête, aucune ciblée (de gauche à droite, le calcul est juste)',
 		(_nom, echantillon) => {

@@ -58,8 +58,8 @@ describe('parenthèses de prose : inchangées (#825)', () => {
 		['Un quart (1/4) de 20 €', 'Un quart (1/4) de 20 euros'],
 		// Contenu avec « = » (forme de correctionFractionGrandeur). Sans signe voisin : rougit
 		// si la condition « opérande d'un calcul » saute, PAS si seul « = » est admis dans le
-		// contenu (mutation jouée : reste vert). Aucun contenu réel n'a un « = » entre
-		// parenthèses à côté d'un signe ; la condition « = » n'est donc gardée par aucune entrée.
+		// contenu (mutation jouée : reste vert). La condition « = » est gardée à part, par le
+		// test « 6 × (4 + 3 = 7) » plus bas.
 		["C'est un seul quart (20 ÷ 4 = 5).", "C'est un seul quart (20 divisé par 4 égale 5)."],
 		// Calcul en aparté, sans signe voisin. Rougit si la condition « opérande d'un
 		// calcul » saute.
@@ -80,6 +80,15 @@ describe('parenthèses de prose : inchangées (#825)', () => {
 		['Calcule. Commence par les parenthèses.', 'Calcule. Commence par les parenthèses.'],
 	])('%s', (affiche, dit) => {
 		expect(texteParle(affiche)).toBe(dit);
+	});
+
+	// Relecture qualité (#825) : une parenthèse qui contient « = » n'est pas un calcul seul,
+	// même opérande d'un signe. Seule entrée qui garde la condition « sans = » du contenu
+	// (l'entrée « 20 ÷ 4 = 5 » n'a pas de signe voisin). Rougit si « = » entre dans les signes
+	// admis du contenu (CONTENU_CALCUL de src/core/tts-text.ts : `[+\-−×÷=]` au lieu de
+	// SIGNE_CALCUL ; mutation jouée sur un témoin le 29/12/2026, rouge). Vert sur le code.
+	it('6 × (4 + 3 = 7) : contenu avec « = », parenthèses non dites malgré le signe voisin', () => {
+		expect(texteParle('6 × (4 + 3 = 7)')).not.toMatch(/parenthèse/i);
 	});
 });
 

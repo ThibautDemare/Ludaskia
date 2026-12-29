@@ -76,6 +76,33 @@ function epelerDecimales(t: string): string {
 	);
 }
 
+/* Parenthèses d'un CALCUL (#825) : tues, elles changeraient le calcul à l'oreille
+   (« 6 × (4 + 3) » dit « 6 fois 4 plus 3 »). Elles sont donc dites, « ouvre la
+   parenthèse … ferme la parenthèse », à deux conditions :
+   1. leur contenu n'est QU'UN calcul : des nombres (entiers ou décimaux à virgule) séparés
+      par des signes ENTOURÉS D'ESPACES, sans « = » ni lettre ;
+   2. elles sont l'opérande d'un calcul : un signe les précède ou les suit (espaces permis).
+   Une parenthèse de prose ne remplit pas les deux : « (deux étapes) », « un quart (1/4) »,
+   « (20 ÷ 4 = 5) », ou le calcul en aparté « dans la centaine (345 + 29). » garde sa
+   lecture. Appliqué AVANT l'épellation des décimales et la table OPERATEURS : le motif voit
+   les nombres et les signes bruts, puis ceux du contenu sont traduits comme ailleurs. La
+   fermeture n'avale pas l'espace qui la suit, pour qu'une virgule reste collée au mot. */
+const NOMBRE_LU = String.raw`\d+(?:,\d+)?`;
+const SIGNE_CALCUL = String.raw`[+\-−×÷]`;
+const CONTENU_CALCUL = String.raw`${NOMBRE_LU}(?:\s+${SIGNE_CALCUL}\s+${NOMBRE_LU})+`;
+const PARENTHESE_DE_CALCUL = new RegExp(
+	String.raw`(?<=${SIGNE_CALCUL}\s*)\((${CONTENU_CALCUL})\)|\((${CONTENU_CALCUL})\)(?=\s*${SIGNE_CALCUL})`,
+	'g',
+);
+
+function direParenthesesDeCalcul(t: string): string {
+	return t.replace(
+		PARENTHESE_DE_CALCUL,
+		(_m, apresSigne: string | undefined, avantSigne: string | undefined) =>
+			` ouvre la parenthèse ${apresSigne ?? avantSigne ?? ''} ferme la parenthèse`,
+	);
+}
+
 /** Transforme un énoncé affiché en texte à lire à voix haute. */
 export function texteParle(raw: string): string {
 	if (!raw) return '';
@@ -102,6 +129,7 @@ export function texteParle(raw: string): string {
 	// vocal épelle les groupes au lieu de lire un entier. Règle partagée avec les régions
 	// live (core/nombres.ts) : un seul endroit sait à quoi ressemble un séparateur de milliers.
 	t = sansSeparateurMilliers(t); // avant le \s+ final
+	t = direParenthesesDeCalcul(t); // avant les décimales et les opérateurs (voir plus haut)
 	t = epelerDecimales(t); // épelle la partie décimale (après avoir collé les milliers)
 	for (const [re, mot] of OPERATEURS) t = t.replace(re, mot);
 	for (const [re, mot] of UNITES) t = t.replace(re, mot);

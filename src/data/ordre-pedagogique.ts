@@ -159,6 +159,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// reprend les critères, et après la division euclidienne, parce que ses preuves
 			// s'écrivent en quotient et reste (« 52 = 3 × 17 + 1. Il reste 1. »).
 			'math-multiples-2-3-5',
+			// Calculs avec des parenthèses (#825) : après tout le calcul de tête additif et
+			// multiplicatif du début d'année, dont elle enchaîne deux opérations ; juste avant la
+			// distributivité, dont la fiche CM1 écrit déjà (45×20) + (45×1).
+			'math-calcul-parentheses',
 			// La distributivité (#753, version CM1) : juste avant la multiplication posée, dont
 			// les deux lignes sont exactement la décomposition 45 × 21 = 45 × 20 + 45 × 1. La
 			// décomposition multiplie par 20 : elle suit « dizaines et centaines ».

@@ -147,6 +147,11 @@ concrets** (quel attribut, quelle valeur de contraste, quel sélecteur).
 - **Audio / TTS** : le bouton « Écouter la consigne » (`ui/consigne-tts.ts`,
   `core/tts-text.ts`) reste un **appui** (jamais imposé, absent sans voix FR), et
   le texte parlé ne **trahit pas** la réponse (règle du champ `parle`).
+- **Symbole nouvellement lu par la synthèse : l'écouter sur l'appareil cible.** Les tests
+  ne vérifient que la chaîne produite par `texteParle`, pas ce que la voix en fait (débit,
+  pauses, prononciation). Demander une écoute sur la tablette (Firefox Android) avant la
+  release. Cas d'origine : les parenthèses d'un calcul, « 6 fois ouvre la parenthèse 4
+  plus 3 ferme la parenthèse » (#825).
 
 # Contexte projet à charger
 

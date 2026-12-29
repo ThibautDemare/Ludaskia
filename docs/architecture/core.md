@@ -30,7 +30,9 @@ réexporte pour ses banques, sa façade et les tests.
 
 - **`utils.ts`** — aléatoire (`rnd`, `choice`, `sample` — source d'aléa injectable
   `sample(arr, n, r = randFloat)`, #824 : une fabrique qui tire son item avec un `r` reçu
-  mélange ses choix avec le même —, **`melangerDifferemment`** —
+  mélange ses choix avec le même —, **`indice(r, n)`** / **`piocher(r, t)`** (#825) : indice
+  ou élément tiré par un `r` injecté, protégé d'un `r` qui rendrait 1, à utiliser plutôt
+  qu'une copie locale —, **`melangerDifferemment`** —
   mélange garanti **différent** de la suite d'origine, partagé par les rangements de
   suites #108/#448 : un exercice « déjà rangé » n'aurait aucun intérêt), déduplication
   (`uniqueComm/Exact`, `commKey`), réordonnancement pur d'un tableau d'index

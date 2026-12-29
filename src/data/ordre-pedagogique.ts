@@ -256,14 +256,16 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'num-frac-egalites',
 			'num-frac-comparaison',
 			'num-frac-addition',
+			// Plusieurs parts d'une grandeur (#758) : approfondissement du programme CM1, qui
+			// limite la fraction-opérateur aux fractions unitaires. Fractions inférieures à 1
+			// seulement : en fin de leur sous-bloc, avant la chaîne des fractions ≥ 1
+			// (supérieure → décomposer → encadrer), donc proposé après le palier 1, sans verrou
+			// (la table PREREQUIS ne porte que des paires entre deux classes). Pas après
+			// num-frac-encadrer : cette place revient au pont vers l'écriture à virgule (#756).
+			'num-frac-grandeur-parts',
 			'num-frac-superieure',
 			'num-frac-decomposer',
 			'num-frac-encadrer',
-			// Plusieurs parts d'une grandeur (#758) : approfondissement du programme CM1, qui
-			// limite la fraction-opérateur aux fractions unitaires. En fin de bloc, donc
-			// proposé après le palier 1, sans verrou (la table PREREQUIS ne porte que des
-			// paires entre deux classes).
-			'num-frac-grandeur-parts',
 			// Fractions usuelles ↔ écriture à virgule (#756) : suppose le sens de 1/2, 1/4, 3/4
 			// (bloc fractions, juste au-dessus) et les fractions décimales (num-dec-grille).
 			'num-dec-fractions-usuelles',

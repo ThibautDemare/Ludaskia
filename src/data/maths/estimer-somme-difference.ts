@@ -230,6 +230,11 @@ export function explicationEstimation(item: ItemEstimation): string {
 	return `${phraseArrondi(x)} ${phraseArrondi(y)} ${calcul}`;
 }
 
+/* Consigne d'écran, portée par le type (bilans, consignes-gate #777) ET par l'exercice : le
+   runner QCM et la révision n'affichent que celle de l'exercice (consigne renforcée, #203).
+   Sans elle, l'écran de la leçon ne disait jamais « sans le calculer exactement ». */
+const CONSIGNE = 'Estime le résultat, sans le calculer exactement.';
+
 /** L'exercice QCM d'un item : les quatre propositions mélangées avec `r` (la même source
  *  que le tirage de l'item), réponse STOCKÉE. */
 export function exerciceEstimation(item: ItemEstimation, r: () => number = randFloat): Qcm {
@@ -237,6 +242,7 @@ export function exerciceEstimation(item: ItemEstimation, r: () => number = randF
 	const valeurs = [p.bonne, p.autreOperation, p.mauvaisRang, p.mauvaisSens];
 	return {
 		type: 'qcm',
+		consigne: CONSIGNE,
 		question: enonceEstimation(item),
 		answer: formatNombre(p.bonne),
 		choices: sample(valeurs.map(formatNombre), valeurs.length, r),
@@ -251,7 +257,7 @@ const MODES: ModeOption[] = [MODE_QCM_POINT];
 function estimationType(): ExerciseType {
 	return {
 		modes: MODES,
-		consigne: 'Estime le résultat, sans le calculer exactement.',
+		consigne: CONSIGNE,
 		// Sur papier, un QCM reçoit d'office « Coche la bonne réponse. » : la consigne
 		// d'estimation y disparaîtrait, et l'enfant poserait l'opération exacte.
 		consigneQcmImprimee: 'Estime sans calculer exactement, puis coche la bonne réponse.',

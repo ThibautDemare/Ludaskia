@@ -910,14 +910,14 @@ const DIVISION_LESSONS_DEFS: LessonDef[] = toLessonDefs(DIVISION_LESSONS, {
    Niveaux DÉRIVÉS du moteur (`exerciseType.levels`, exposé par les banques et par la
    fabrique de la division euclidienne), comme les leçons `calibrated` — défaut ['cm1']. */
 /* Entrées groupées, typées avec l'exclusion sprint optionnelle (portée par la
-   divisibilité et la division euclidienne ; l'ordre de grandeur et l'estimation d'une
-   somme ou d'une différence, QCM à 3 choix, restent dans le sprint). */
+   divisibilité et la division euclidienne ; l'ordre de grandeur (QCM à 3 choix) et
+   l'estimation d'une somme ou d'une différence (QCM à 4 choix) restent dans le sprint). */
 const CALCUL_MENTAL_CM1_INPUTS: (LessonInput & { excludeFromSprint?: boolean })[] = [
 	...DIVISIBILITE_LESSONS,
 	// Multiples de 2, de 3 et de 5 (#802) : liste à cocher, à côté des critères de
 	// divisibilité qu'elle prolonge (3 s'y décide par le calcul). Exclue du sprint.
 	...MULTIPLES_LESSONS,
-	// Estimer une somme ou une différence (#824) : QCM à 3 valeurs arrondies, à côté de
+	// Estimer une somme ou une différence (#824) : QCM à 4 valeurs arrondies, à côté de
 	// l'ordre de grandeur d'un produit, qui n'est pas touché.
 	...ESTIMER_SOMME_DIFFERENCE_LESSONS,
 	...ORDRE_GRANDEUR_LESSONS,

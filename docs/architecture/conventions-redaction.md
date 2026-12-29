@@ -590,6 +590,14 @@ puis « 412 - 20 = 392 », puis la compensation. Sans cette annonce, l'enfant li
 que l'exemple portait sur 18 alors que le titre parlait de 29. Le nombre transformé est
 le même dans le titre, les étapes et le résultat. Relève du jugement (pas de test).
 
+## « Estimer » se définit par un nombre proche du résultat (#824)
+
+Définir « estimer » comme « trouver un nombre proche du résultat », jamais « un résultat
+proche » sans dire de quoi : l'enfant ne sait pas si on attend un autre résultat ou une
+valeur voisine de celui du calcul. Relève du jugement (checklist #585, relecture
+`redacteur-contenu-francais` du 29/12) ; modèle : l'étayage de
+`data/maths/estimer-somme-difference.ts`.
+
 ## Une phrase de banque reste plausible lue à voix haute (#528)
 
 Une phrase de banque ne contredit pas son propre contenu (« le ciel gris reste noir ») et ne

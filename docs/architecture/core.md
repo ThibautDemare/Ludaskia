@@ -28,7 +28,9 @@ du moteur « Clique sur le mot » à **`core/phrase.ts`**, qui sert `items.ts` (
 imprimé qui souligne) et `erreur-representation.ts` (journal d'erreurs) ; le moteur les
 réexporte pour ses banques, sa façade et les tests.
 
-- **`utils.ts`** — aléatoire (`rnd`, `choice`, `sample`, **`melangerDifferemment`** —
+- **`utils.ts`** — aléatoire (`rnd`, `choice`, `sample` — source d'aléa injectable
+  `sample(arr, n, r = randFloat)`, #824 : une fabrique qui tire son item avec un `r` reçu
+  mélange ses choix avec le même —, **`melangerDifferemment`** —
   mélange garanti **différent** de la suite d'origine, partagé par les rangements de
   suites #108/#448 : un exercice « déjà rangé » n'aurait aucun intérêt), déduplication
   (`uniqueComm/Exact`, `commKey`), réordonnancement pur d'un tableau d'index
@@ -120,7 +122,10 @@ réexporte pour ses banques, sa façade et les tests.
   `ficheHTML`/`ficheHTMLGeneric`, `lessonAttr(ctx)`. **`Item.souligner`** (#757) : en
   impression seulement, « Souligne le … : » puis la phrase, mots-cibles soulignés au corrigé ;
   la consigne de la fiche vient alors d'`ExerciseType.consigneSouligner`
-  (`build.ts:consigneFiche`).
+  (`build.ts:consigneFiche`). Même seam pour un **QCM imprimé** : « Coche la bonne réponse. »
+  (`CONSIGNE_QCM_IMPRIMEE`), sauf si le type déclare **`consigneQcmImprimee`** (#824), quand
+  la manière de répondre compte (estimer sans calculer) ; elle doit garder le geste
+  « coche ».
   **`itemEstNumerique(it)`** — source UNIQUE de « cet item se corrige-t-il
   numériquement ? » (`!!it.intervalle` ou `kind` hors `'text'`/`'heure'`) —
   partagée par `checkItemAnswer` (quelle branche de comparaison) et par les
@@ -990,7 +995,8 @@ réexporte pour ses banques, sa façade et les tests.
   niveau)`** (`levels.ts` : par niveau, sinon `labelImpression`, sinon le libellé d'écran),
   lus par les SEULS chemins d'impression (titre de fiche en `printMode`, `themeImpression`
   des blocs de `bilanBlocksForIds`). Tenu par `tests/impression-gate.test.ts`. Un bloc du
-  bilan n'a pas de consigne, sauf « Coche la bonne réponse. » pour un QCM (#289) ; un type
+  bilan n'a pas de consigne, sauf « Coche la bonne réponse. » pour un QCM (#289), remplacée
+  par **`ExerciseType.consigneQcmImprimee`** si le type en déclare une (#824) ; un type
   peut demander la sienne avec **`ExerciseType.consigneAuBilan`** (#755, opt-in), que
   `bilanBlocksForIds` résout au niveau du bloc (`consigne`) : réservé aux saisies dont
   l'énoncé seul ne dit pas quoi écrire (premier usage : `fr-gram-nom-ou-verbe`).

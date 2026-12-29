@@ -391,6 +391,43 @@ html.anim-reduced .mark.correct {
 	max-width: 34ch;
 	white-space: normal;
 }
+/* La correction rédigée porte des fractions et un calcul à lire : 14 px, un cran au-dessus
+   de la règle romaine (#758, relecture a11y). Ses fractions empilées, et celles des
+   explications de QCM, gardent la taille du texte (`.frac` réduit sinon le chiffre). */
+.mark.wrong .correction-saisie {
+	font-size: 14px;
+}
+.mark.wrong .correction-saisie .frac,
+.lqcm-expl .frac {
+	font-size: 1em;
+}
+
+/* Champ suivi de son unité (`poserChamp`, `core/items.ts`, #758) : le champ, sa marque ✓/✗
+   et l'unité forment UN élément de la rangée flex, qui ne se coupe pas. Correctif commun :
+   toute leçon dont le `@` est suivi d'un symbole (« @ € », « @ cm », « @ kg »…) en profite,
+   sur la fiche, le bilan et le corrigé imprimés.
+   `gap: inherit` : l'écart de la rangée qui le porte (4px en `.op`, 8px en `.conj-op`…),
+   pour que champ, marque et unité restent espacés comme avant le regroupement. Dans un
+   énoncé enveloppé (`.enonce-bloc`, flux en ligne), l'écart hérité serait nul.
+   Une correction rédigée (bloc de 34ch) élargissait la marque et repoussait l'unité loin
+   du champ : elle passe alors SOUS le champ et son unité, sur toute la largeur. */
+.champ-unite {
+	display: inline-flex;
+	align-items: center;
+	gap: inherit;
+	white-space: nowrap;
+	vertical-align: middle;
+}
+.enonce-bloc .champ-unite {
+	gap: 0.25em;
+}
+.champ-unite:has(.correction-saisie) {
+	flex-wrap: wrap;
+}
+.mark.wrong:has(.correction-saisie) {
+	order: 1;
+	flex-basis: 100%;
+}
 
 .fiche + .fiche {
 	margin-top: 18px;

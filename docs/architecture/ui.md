@@ -1521,7 +1521,8 @@ pas en fiche.
   suite), chacun passant à la ligne de son côté à 360 px. `enonceEcranHTML` (`core/items.ts`)
   pose le champ à son `@` et, dès que `enonceTexte` a produit un `<strong>`, enveloppe le
   tout dans un seul `<span class="enonce-bloc">`. Automatique, sans drapeau dans la donnée ;
-  un énoncé sans gras garde exactement son HTML. Appelé par le runner QCM, par la révision
+  un énoncé sans gras garde exactement son HTML, sauf un champ suivi de son unité, groupé
+  avec elle (`poserChamp`, #758, cf. [Core](core.md)). Appelé par le runner QCM, par la révision
   (QCM et saisie) et par le bilan guidé (`.bp-enonce`, QCM et saisie). Écran seulement : le papier garde `enonceTexte` nu.
   **Rejet écrit (#757, relecteur-accessibilite)** : la leçon « Remplace le complément par un
   pronom » n'a pas d'écoute choix par choix (`ttsItems`). À l'oreille, certains distracteurs
@@ -1939,6 +1940,16 @@ pas en fiche.
     partagée** et le **bilan guidé** gardent la révélation seule : la séance partagée
     appelle `marquerChamps` sans l'option `correctionRedigee`, et la correction n'y fait
     que voyager dans le lien (schéma de `core/partage/exercices.ts`), sans être affichée.
+    **Mise en page (#758, relectures)** : la correction est en 14 px, ses fractions à la
+    taille du texte (`.frac` à `1em`, comme dans `.lqcm-expl`). Le champ et son unité
+    étant groupés (`.champ-unite`, cf. [Core](core.md), `poserChamp`), une marque qui
+    porte une correction passe sous eux, sur toute la largeur (`order: 1`,
+    `flex-basis: 100%`) : la phrase de 34ch repoussait sinon l'unité loin du champ. En
+    révision, le paragraphe (`#revExpl`) décrit « Continuer ▶ » par `aria-describedby`,
+    sans seconde région live (le focus y part après le verdict).
+    **Rejet écrit (#758, relecteur-accessibilite)** : « un quart (1/4) » est lu « un quart
+    (un quart) » au lecteur d'écran, comme « la moitié (un demi) ». Redondance acceptée :
+    les deux écritures servent à l'œil.
     **Verdict annoncé au lecteur d'écran** (#717, `annoncerVerdict`) : valider une
     fiche ne produisait jusque-là aucune annonce (les ✓/✗ et le bandeau sont posés
     sans `aria-live`). Une région `role="status"` unique (`#verdictAnnonce`, créée

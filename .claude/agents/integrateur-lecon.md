@@ -112,6 +112,8 @@ meilleur gabarit. Étapes typiques :
 - **Une fonction insérée ne sépare jamais un commentaire de la fonction qu'il
   documente** (#756 : `clavierDecimal` glissé entre le commentaire
   d'`itemEstNumerique` et sa fonction).
+- **Réutiliser les utilitaires de `core/utils.ts`** (`majusculeInitiale`…) plutôt
+  que les recopier (#758).
 
 # Vérifie avant de rendre
 

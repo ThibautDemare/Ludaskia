@@ -9,7 +9,7 @@
    transforme cette clé EN AFFICHAGE empilé au moment du rendu.
    ============================================================ */
 import { brut, html, type SafeHtml } from './html';
-import { nombreEnMots } from './nombres';
+import { lierNombresUnites, nombreEnMots } from './nombres';
 import type { ChoiceView } from './exercise';
 import { marquer } from './recette-fragment';
 
@@ -76,9 +76,10 @@ export function stackFractions(fragment: SafeHtml): SafeHtml {
 	);
 }
 
-/** Échappe un texte puis empile ses fractions (énoncés libres de QCM/fiche). */
+/** Échappe un texte puis empile ses fractions (énoncés libres de QCM/fiche). Un nombre et
+ *  son unité y restent liés (#758, `lierNombresUnites`), comme dans `enonceTexte`. */
 export function mathInline(text: string): SafeHtml {
-	return stackFractions(html`${text}`);
+	return stackFractions(html`${lierNombresUnites(text)}`);
 }
 
 /** Vues riches de choix de QCM faits de notations « num/den » : chaque choix devient

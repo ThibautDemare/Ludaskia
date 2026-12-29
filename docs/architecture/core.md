@@ -166,6 +166,20 @@ réexporte pour ses banques, sa façade et les tests.
   partout. **`enonceTexte`** échappe puis enrichit l'énoncé : gras `**…**`, fractions
   empilées (`stackFractions`) et **grands nombres groupés** enveloppés en `.bignum`
   (`wrapGrandsNombres`, #240) — transformations disjointes, sans effet de bord.
+  **Nombre et unité insécables (#758, correctif commun)** : avant échappement,
+  `lierNombresUnites` (`core/nombres.ts`) remplace l'espace entre un nombre et son symbole
+  d'unité (« 10 € », « 60 min », « 3 cm² », table `SYMBOLES_UNITE`, l'are écarté) par une
+  insécable, et celle qui sépare l'unité d'un « ? ! : ; » qui la suit. Aussi appliqué par
+  `mathInline` (sprint, explications, correction rédigée). Une insécable ne suffit pas
+  ENTRE un champ et son unité : les lignes d'item sont des flex à retour à la ligne, et le
+  champ, la marque et le texte qui suit y sont des éléments distincts. **`poserChamp`**
+  pose donc un `@` suivi d'un symbole (« @ € », « @ cm ») dans
+  `<span class="champ-unite">` (champ + marque ✓/✗ + unité, `inline-flex` `nowrap`,
+  `sheets.scss`) ; sans unité, il revient à `poserAuTrou`. Appelé par la fin générique de
+  `renderItem` (fiche, bilan, corrigé) et par `enonceEcranHTML` (QCM, révision, bilan
+  guidé). Leçons touchées au 29/12/2026 : monnaie, longueurs, masses, contenances, durées,
+  périmètres, cercle, fraction d'une grandeur (groupe champ + unité), et les problèmes CM1
+  et `mes-duree-ecoulee` (insécable seule). Tenu par `tests/nombre-unite-insecable.test.ts`.
   **`RenderContext`** (#352) — interface `{counter, items, lessonId, printMode,
   corrigeMode}` créée par **`createRenderContext(init?)`** : regroupe l'état de rendu
   passé **explicitement** à `renderItem`, `gridHTML`, `posedGridHTML`, `nextInputId`,

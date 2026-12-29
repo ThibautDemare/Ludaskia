@@ -11,6 +11,8 @@ import {
 	parseNombreFr,
 	formatReponseRevelee,
 	memeSuiteDeNombres,
+	lierNombresUnites,
+	MOTIF_SYMBOLE_UNITE,
 } from './nombres';
 import { estSigneComparaison, paveSignesHTML } from './signes';
 import { attendueItem, corrigeIntercalation, libelleChoix } from './erreur-representation';
@@ -182,9 +184,26 @@ export function figureBlock(figure?: SafeHtml): SafeHtml {
    partout). On échappe d'abord (sécurité), donc les balises injectées ensuite sont
    sûres. Les transformations sont disjointes (fractions = « n/m » ; grands nombres =
    classes séparées par U+202F, caractère introduit seulement par formatNombre) :
-   sans effet de bord ailleurs. */
+   sans effet de bord ailleurs. Un nombre et son unité y sont liés par une espace
+   insécable (#758, `lierNombresUnites`) : « 10 € » ne se coupe plus en fin de ligne. */
 export function enonceTexte(text: string): SafeHtml {
-	return wrapGrandsNombres(stackFractions(gras(html`${text}`)));
+	return wrapGrandsNombres(stackFractions(gras(html`${lierNombresUnites(text)}`)));
+}
+
+/* Champ suivi de son unité (« Combien te reste-t-il ? @ € », « 3 m = @ cm ») : les lignes
+   d'item (`.op`, `.conj-op`, `.bop`, `.rev-q`…) sont des rangées flex à retour à la ligne, où
+   le champ et le texte qui le suit sont deux éléments distincts. Une insécable n'y suffit
+   pas : le flex passe à la ligne ENTRE les éléments, et laissait « ___ » d'un côté, « € » de
+   l'autre (bilan imprimé, #758) ; au corrigé, la réponse écrite se détachait de même de son
+   unité. Le champ (marque ✓/✗ comprise) et l'unité sont donc posés dans UN élément
+   `.champ-unite` (inline-flex, nowrap, `sheets.scss`). Sans unité juste après le `@`, le
+   champ est posé tel quel, comme `poserAuTrou`. */
+const CHAMP_PUIS_UNITE = new RegExp(`@[ \\u00A0]+(${MOTIF_SYMBOLE_UNITE})`, 'u');
+export function poserChamp(texte: SafeHtml, champ: SafeHtml): SafeHtml {
+	const m = CHAMP_PUIS_UNITE.exec(texte.balisage);
+	if (!m) return poserAuTrou(texte, '@', champ);
+	const bloc = html`<span class="champ-unite">${champ}<span class="champ-unite-symbole">${m[1]}</span></span>`;
+	return poserAuTrou(brut(texte.balisage.replace(CHAMP_PUIS_UNITE, '@')), '@', bloc);
 }
 
 /* Énoncé d'ÉCRAN posé dans un conteneur flex (`.sprint-q` du runner QCM, `.rev-q` de la
@@ -196,9 +215,10 @@ export function enonceTexte(text: string): SafeHtml {
    `poserAuTrou(enonceTexte(…))`.
    Le test lit le TEXTE avec le motif même de `gras` (`MOTIF_GRAS`) : un champ qui
    contiendrait du gras ne déclenche rien. Écran seulement : le papier garde `enonceTexte`
-   nu, son rendu ne bouge pas. */
+   nu, son rendu ne bouge pas. Seule exception au « HTML inchangé » : un champ suivi de son
+   unité est posé avec elle dans `.champ-unite` (#758, `poserChamp`), comme sur la fiche. */
 export function enonceEcranHTML(text: string, champ: SafeHtml): SafeHtml {
-	const pose = poserAuTrou(enonceTexte(text), '@', champ);
+	const pose = poserChamp(enonceTexte(text), champ);
 	return text.search(MOTIF_GRAS) >= 0 ? html`<span class="enonce-bloc">${pose}</span>` : pose;
 }
 
@@ -863,7 +883,8 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 	if (decompo) return html`${figureBlock(it.figure)}${decompo}`;
 	const place = texte.balisage.includes('@') ? texte : ctx.printMode ? html`${texte} @` : texte;
 	const pave = signe && !ctx.printMode && !ctx.corrigeMode ? paveSignesHTML(id) : VIDE;
-	return html`${figureBlock(it.figure)}${poserAuTrou(place, '@', field)}${pave}`;
+	// `poserChamp` : un champ suivi de son unité reste sur la même ligne qu'elle (#758).
+	return html`${figureBlock(it.figure)}${poserChamp(place, field)}${pave}`;
 }
 export function gridHTML(items: Item[], cols: number, ctx: RenderContext): SafeHtml {
 	const cls = cols === 3 ? 'c3' : 'c4';

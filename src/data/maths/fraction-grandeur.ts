@@ -36,7 +36,7 @@ import { avecConsigne } from '../../core/exercise';
 import { checkNumerique } from '../../core/check-helpers';
 import { nomDenominateur, nomFraction } from '../../core/fraction-text';
 import { formatNombre, nombreEnMots } from '../../core/nombres';
-import { randFloat } from '../../core/utils';
+import { majusculeInitiale, randFloat } from '../../core/utils';
 import { etayageRedige, type LessonInput } from '../_shared';
 
 /* ---------- Tables ---------- */
@@ -145,7 +145,6 @@ export function tirerFractionGrandeur(
 /* ---------- Construction (pure) ---------- */
 
 const frac = (num: number, den: number): string => `${num}/${den}`;
-const majuscule = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** La fraction en mots, telle qu'on la dit devant « de » : « la moitié », jamais
  *  « un demi » ; sinon « un quart », « trois quarts ». */
@@ -161,13 +160,15 @@ export function correctionFractionGrandeur(t: TirageFractionGrandeur): Correctio
 	const q = formatNombre(t.quantite);
 	const part = t.quantite / den;
 	const reponse = part * num;
-	const nom = `${majuscule(fractionEnMots(num, den))} (${frac(num, den)})`;
+	const enMots = `${fractionEnMots(num, den)} (${frac(num, den)})`;
+	const nom = majusculeInitiale(enMots);
 	const partage = `${q} ÷ ${den} = ${formatNombre(part)}`;
 	if (num === 1) {
 		// « c'est partager 60 min en 4 » plutôt que « 60 minutes partagées » : aucun accord
-		// à faire selon l'unité.
+		// à faire selon l'unité. La phrase décrit l'action, « prendre un quart », et dit
+		// qu'on garde UNE part (relecture langue, #758).
 		return {
-			generale: `${nom} de ${q} ${s}, c'est partager ${q} ${s} en ${den} parts égales : ${partage}, donc ${formatNombre(part)} ${s}.`,
+			generale: `Prendre ${enMots} de ${q} ${s}, c'est partager ${q} ${s} en ${den} parts égales et en garder une : ${partage}, donc ${formatNombre(part)} ${s}.`,
 			ciblees: [
 				{
 					// Multiplier au lieu de diviser (critère 6) : un quart de 20 € → 80 €.
@@ -180,8 +181,9 @@ export function correctionFractionGrandeur(t: TirageFractionGrandeur): Correctio
 	const unePart = `un ${nomDenominateur(den)}`;
 	const multiplication = `${formatNombre(part)} × ${num} = ${formatNombre(reponse)}, donc ${formatNombre(reponse)} ${s}.`;
 	return {
-		// Les deux étapes, la division PUIS la multiplication (critère 8).
-		generale: `${majuscule(unePart)} (${frac(1, den)}) de ${q} ${s}, c'est ${partage}, donc ${formatNombre(part)} ${s}. ${nom}, c'est ${num} fois plus : ${multiplication}`,
+		// Les deux étapes, la division PUIS la multiplication (critère 8). « 3 fois plus » dit
+		// toujours plus que quoi : « qu'un quart » (relecture langue, #758).
+		generale: `${majusculeInitiale(unePart)} (${frac(1, den)}) de ${q} ${s}, c'est ${partage}, donc ${formatNombre(part)} ${s}. ${nom}, c'est ${num} fois plus qu'${unePart} : ${multiplication}`,
 		ciblees: [
 			{
 				// Arrêt à la division (critère 9) : la part seule. Le texte rappelle la division
@@ -233,7 +235,7 @@ export const FRACTION_GRANDEUR_LESSONS: (LessonInput & { excludeFromSprint?: boo
 		etayage: [
 			etayageRedige(
 				"Une fraction d'une grandeur",
-				"Prendre un quart de 20 €, c'est partager 20 € en 4 parts égales et en garder une.",
+				"Prendre un quart (1/4) de 20 €, c'est partager 20 € en 4 parts égales et en garder une.",
 				[
 					'Le nombre du bas dit en combien de parts égales on partage.',
 					'Divise : 20 ÷ 4 = 5.',
@@ -248,12 +250,12 @@ export const FRACTION_GRANDEUR_LESSONS: (LessonInput & { excludeFromSprint?: boo
 		motsCles: ['trois quarts', 'deux tiers', 'plusieurs parts'],
 		exerciseType: avecConsigne(
 			fractionGrandeurType(2),
-			"Trouve d'abord une part, puis le nombre de parts demandé.",
+			"Trouve d'abord la valeur d'une part, puis prends autant de parts que demandé.",
 		),
 		etayage: [
 			etayageRedige(
 				"Plusieurs parts d'une grandeur",
-				"Prendre trois quarts de 20 €, c'est partager 20 € en 4 parts égales et en prendre 3.",
+				"Prendre trois quarts (3/4) de 20 €, c'est partager 20 € en 4 parts égales et en prendre 3.",
 				[
 					"Trouve d'abord une part : 20 ÷ 4 = 5.",
 					'Prends autant de parts que le nombre du haut : 5 × 3 = 15.',

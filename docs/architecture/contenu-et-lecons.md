@@ -1416,11 +1416,13 @@ pure.
 
 **Correction rédigée** (premier usage de `correction` sur le format `text`, cf. plus bas
 la note de #755) : texte général et texte ciblé, construits à la génération par
-`correctionFractionGrandeur`. Palier 1 : la division (« Un quart (1/4) de 20 €, c'est
-partager 20 € en 4 parts égales : 20 ÷ 4 = 5, donc 5 €. »), et un texte ciblé sur
-« multiplier au lieu de diviser » (80 €). Palier 2 : les deux étapes, division puis
-multiplication, et un texte ciblé sur l'arrêt à la division (5 €), qui rappelle la
-division faite avant l'étape manquante. La correction emploie « c'est partager 60 min
+`correctionFractionGrandeur`. Palier 1 : l'action puis la division (« Prendre un quart
+(1/4) de 20 €, c'est partager 20 € en 4 parts égales et en garder une : 20 ÷ 4 = 5, donc
+5 €. »), et un texte ciblé sur « multiplier au lieu de diviser » (80 €). Palier 2 : les
+deux étapes, division puis multiplication (« Trois quarts (3/4), c'est 3 fois plus qu'un
+quart : 5 × 3 = 15, donc 15 €. » : « fois plus » dit toujours plus que quoi), et un texte
+ciblé sur l'arrêt à la division (5 €), qui rappelle la division faite avant l'étape
+manquante. La correction emploie « c'est partager 60 min
 en 4 » plutôt que « partagées », pour n'avoir aucun accord à faire selon l'unité.
 
 ### Calcul (opérations posées)

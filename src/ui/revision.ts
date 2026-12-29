@@ -747,7 +747,8 @@ function renderNum(it: Extract<RevItem, { kind: 'num' }>) {
 		});
 		// La saisie telle quelle (#503), sans la remise en forme d'un nombre : c'est elle qui
 		// laisse voir une faute de frappe (chiffre doublé, frappe perdue).
-		// Correction rédigée (#758) sous la bonne réponse, comme dans la fiche.
+		// Correction rédigée (#758) sous la bonne réponse, comme dans la fiche. `id` : décrit
+		// « Continuer ▶ » au lecteur d'écran (cf. `gradeErreur`), sans seconde région live.
 		const correction = texteCorrection(it.item.correction, inp.value);
 		gradeErreur({
 			correct: String(it.item.answer),
@@ -759,7 +760,7 @@ function renderNum(it: Extract<RevItem, { kind: 'num' }>) {
 			extra: it.item.changementRang
 				? correctionRangHTML(it.item.changementRang, inp.value, true)
 				: correction
-					? html`<p class="lqcm-expl">${mathInline(correction)}</p>`
+					? html`<p class="lqcm-expl" id="${ID_CORRECTION_REDIGEE}">${mathInline(correction)}</p>`
 					: undefined,
 			// Le tableau est OUVERT : sa phrase est dite avec le verdict (relecture a11y).
 			extraLu: it.item.changementRang
@@ -1763,7 +1764,11 @@ function grade(reussi: boolean, correct: string, parIntervalle = false) {
    - `donnee` absente : pas de rappel (grille posée dont seul un produit partiel est faux) ;
    - `bonneLue` : la bonne réponse telle que l'annonce la DIT, quand l'écran la montre sous
      une forme qui ne se lit pas telle quelle (QCM : fraction, signe de ponctuation) ;
-   - `extra` : complément affiché sous le verdict (correction rédigée d'une saisie, #758). */
+   - `extra` : complément affiché sous le verdict (correction rédigée d'une saisie, #758).
+     Porteur de l'id `ID_CORRECTION_REDIGEE`, il DÉCRIT « Continuer ▶ » (`aria-describedby`) :
+     l'annonce du verdict (#revStatus) ne le lit pas, et le focus part sur ce bouton. Une
+     seconde région live doublerait l'annonce ; la description, elle, se lit avec le focus. */
+const ID_CORRECTION_REDIGEE = 'revExpl';
 function gradeErreur(o: {
 	correct: string;
 	parIntervalle?: boolean;
@@ -1776,13 +1781,16 @@ function gradeErreur(o: {
 	const parIntervalle = o.parIntervalle ?? false;
 	recordGrade(false);
 	figerCarte(document.getElementById('revStage')!);
-	document.getElementById('revAfter')!.innerHTML = verdictHTML({
+	const after = document.getElementById('revAfter')!;
+	after.innerHTML = verdictHTML({
 		etat: 'ko',
 		correct: o.correct,
 		extra: o.extra,
 		parIntervalle,
 		donnee: o.donnee?.vue,
 	}).balisage;
+	if (after.querySelector(`#${ID_CORRECTION_REDIGEE}`))
+		document.getElementById('revNext')!.setAttribute('aria-describedby', ID_CORRECTION_REDIGEE);
 	annoncerVerdict(false, o.correct, parIntervalle, {
 		donnee: o.donnee?.lue,
 		bonne: o.bonneLue,

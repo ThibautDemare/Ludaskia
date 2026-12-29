@@ -36,7 +36,7 @@ import { avecConsigne } from '../../core/exercise';
 import { checkNumerique } from '../../core/check-helpers';
 import { nomDenominateur, nomFraction } from '../../core/fraction-text';
 import { formatNombre, nombreEnMots } from '../../core/nombres';
-import { majusculeInitiale, randFloat } from '../../core/utils';
+import { majusculeInitiale, piocher, randFloat } from '../../core/utils';
 import { etayageRedige, type LessonInput } from '../_shared';
 
 /* ---------- Tables ---------- */
@@ -105,11 +105,6 @@ export interface TirageFractionGrandeur {
 	quantite: number;
 	unite: UniteGrandeur;
 	ecriture: 'mots' | 'notation';
-}
-
-/** Élément de `a` tiré par `r` (borné : un `r` qui rendrait 1 reste dans le tableau). */
-function piocher<T>(r: () => number, a: readonly T[]): T {
-	return a[Math.min(a.length - 1, Math.floor(r() * a.length))];
 }
 
 /** Quantité divisible par `den`, dans la plage de l'unité, part ≥ 2 : un repère (une fois

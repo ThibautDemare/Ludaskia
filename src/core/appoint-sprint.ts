@@ -23,6 +23,7 @@ import {
 import { consolidationBasNiveau, type CartesBrutes } from './consolidation-bas-niveau';
 import { niveauActifMatiere } from './niveau-actif';
 import { chargerLeconsExclues } from './lecons-exclues';
+import { piocher } from './utils';
 
 /** Part maximale des tirages d'un sprint accordée aux leçons de la classe précédente. */
 export const PART_APPOINT_SPRINT_MAX = 0.15;
@@ -69,5 +70,5 @@ export function tirerAppoint(
 	fragiles: readonly LessonDef[],
 ): LessonDef | null {
 	if (r() >= partAppointSprint(fragiles.length, n)) return null;
-	return fragiles[Math.min(fragiles.length - 1, Math.floor(r() * fragiles.length))];
+	return piocher(r, fragiles);
 }

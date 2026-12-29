@@ -603,6 +603,13 @@ export interface ExerciseType {
 	 *  y serait impossible. Nomme la tâche papier et la notion (« Souligne le COD ou le COI
 	 *  demandé dans chaque phrase. »). Sans effet à l'écran ni sur une autre forme d'item. */
 	consigneSouligner?: string;
+	/** Consigne d'un QCM IMPRIMÉ (#824, opt-in), sur la fiche ET dans le bloc du bilan, à la
+	 *  place du « Coche la bonne réponse. » que reçoit d'office tout QCM sur papier. Pour une
+	 *  leçon dont la consigne d'écran fixe la MANIÈRE de répondre, et que la feuille perdrait :
+	 *  « Estime sans calculer exactement, puis coche la bonne réponse. » (sans elle, l'enfant
+	 *  pose l'opération exacte). Elle doit garder le geste papier (« coche »). Sans effet à
+	 *  l'écran ni sur un item qui n'est pas un QCM. Absente ⇒ « Coche la bonne réponse. ». */
+	consigneQcmImprimee?: string;
 	/** Lexique d'affichage du runner « problème » (#95) — voir `ProbLexique`. */
 	probLexique?: ProbLexique;
 	/** Question du REPLI d'un « relier » À MOTS hors de son widget (#777, critères 2 et 20) :

@@ -45,10 +45,13 @@ export function withSeed<T>(seed: number, fn: () => T): T {
 
 export const rnd = (min: number, max: number) => Math.floor(randFloat() * (max - min + 1)) + min;
 export const choice = <T>(a: T[]): T => a[Math.floor(randFloat() * a.length)];
-export function sample<T>(arr: T[], n: number): T[] {
+/* `r` : source d'aléa injectable (une fabrique qui tire son item avec un `r` reçu mélange
+   ses choix avec le même, #824). Par défaut `randFloat`, donc la suite de tirages des
+   appelants existants ne change pas. */
+export function sample<T>(arr: readonly T[], n: number, r: () => number = randFloat): T[] {
 	const c = [...arr];
 	for (let i = c.length - 1; i > 0; i--) {
-		const j = Math.floor(randFloat() * (i + 1));
+		const j = Math.floor(r() * (i + 1));
 		[c[i], c[j]] = [c[j], c[i]];
 	}
 	return c.slice(0, n);

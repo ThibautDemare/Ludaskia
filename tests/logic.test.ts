@@ -1133,9 +1133,9 @@ describe('Catalogue maths : 4 catégories du manuel (#92)', () => {
 		// + 2 leçons CM1 (#241 : multiples de 50, ÷10/÷100) + 2 leçons CM1 (#250 :
 		// divisibilité 2/5/10, ordre de grandeur d'un produit) + 1 leçon CM1 (#251 :
 		// division euclidienne quotient + reste) + 1 leçon CM1 (#802 : multiples de 2, de 3
-		// et de 5) + 1 leçon CM1 (#756 : × ÷ 10 100 avec des décimaux). Sans niveau = tout
-		// confondu.
-		expect(getLessonsByCategory('math-calcul-mental').length).toBe(25);
+		// et de 5) + 1 leçon CM1 (#756 : × ÷ 10 100 avec des décimaux) + 1 leçon CM1 (#824 :
+		// estimer une somme ou une différence). Sans niveau = tout confondu.
+		expect(getLessonsByCategory('math-calcul-mental').length).toBe(26);
 		// En CE2, les leçons CM1 sont filtrées (18 leçons restantes).
 		expect(getLessonsByCategory('math-calcul-mental', 'ce2').length).toBe(18);
 		expect(getLessonsByCategory('math-calcul').length).toBeGreaterThan(0); // posé (#97)

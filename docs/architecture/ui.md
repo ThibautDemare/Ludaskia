@@ -1933,11 +1933,11 @@ pas en fiche.
     sinon texte général ; rien pour un champ vide), fractions empilées par `mathInline`,
     style `.correction-saisie` partagé avec la règle romaine (#717). Elle est dans la
     marque que le champ référence par `aria-describedby` : le lecteur d'écran l'entend
-    avec la bonne réponse. **Surfaces (arbitrage du 29/12/2026)** : la fiche
-    (`session.ts`, bilans complet et express compris, qui sont des fiches) et la
-    révision (`revision.ts`, sous le verdict d'une saisie fausse, via l'option `extra` de
-    `gradeErreur`) seulement, comme les explications des QCM. Le **sprint**, la **séance
-    partagée** et le **bilan guidé** gardent la révélation seule : la séance partagée
+    avec la bonne réponse. **Surfaces (arbitrage du 29/12/2026)** : la fiche d'une leçon
+    (`session.ts`) et la révision (`revision.ts`, sous le verdict d'une saisie fausse, via
+    l'option `extra` de `gradeErreur`) seulement. Le **sprint**, la **séance partagée** et
+    le **bilan guidé** (complet, express et personnalisé, #777) gardent la révélation
+    seule : la séance partagée
     appelle `marquerChamps` sans l'option `correctionRedigee`, et la correction n'y fait
     que voyager dans le lien (schéma de `core/partage/exercices.ts`), sans être affichée.
     **Mise en page (#758, relectures)** : la correction est en 14 px, ses fractions à la

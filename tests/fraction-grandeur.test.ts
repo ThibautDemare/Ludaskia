@@ -661,7 +661,7 @@ describe('séance partagée', () => {
 				expect(exercices.some((x) => x.type === 'text' && x.correction !== undefined)).toBe(true);
 				const envoi: Envoi = {
 					id: 'AAAAAAAAAAAA',
-					libelle: 'Fraction d’une grandeur',
+					libelle: "Fraction d'une grandeur",
 					nature: 'lecon',
 					niveau: 'cm1',
 					blocs: [{ lecon: id, exercices }],

@@ -55,9 +55,10 @@ describe('core/ordre — helpers', () => {
 		// décomposer, dizaines et centaines, ajouter, soustraire) + leçons rouvertes ou ouvertes
 		// au CM1 par #754 : 5 (choisir l'unité, lire l'heure à la minute près, périmètre et côté
 		// manquant, axes de symétrie, cercle et disque) + décimaux #756 : 3 (partie entière et
-		// arrondi, fractions usuelles ↔ virgule, × ÷ 10 100 avec des décimaux) :
-		// 7 + 6 + 8 + 10 + 6 + 9 + 4 + 2 + 1 + 2 + 1 + 1 + 7 + 5 + 3 = 72 leçons.
-		expect(ordreLecons('math', 'cm1')).toHaveLength(72);
+		// arrondi, fractions usuelles ↔ virgule, × ÷ 10 100 avec des décimaux) + fraction
+		// d'une grandeur #758 : 2 (une fraction, plusieurs parts d'une grandeur) :
+		// 7 + 6 + 8 + 10 + 6 + 9 + 4 + 2 + 1 + 2 + 1 + 1 + 7 + 5 + 3 + 2 = 74 leçons.
+		expect(ordreLecons('math', 'cm1')).toHaveLength(74);
 		expect(ordreLecons('math', 'cm1')[0]).toBe('num-comparer');
 		// Français CM1 : 52 leçons verbe×temps + 3 QCM méta (#239) + 3 leçons de grammaire
 		// « Les phrases » (#245 : type, forme, transfo négative) + 2 leçons d'accords CM1

@@ -359,7 +359,11 @@ réexporte pour ses banques, sa façade et les tests.
   une leçon. Tokens de couleur dédiés (`--clock-min`…) ; styles dans
   `src/styles/figures.scss`.
 - **`exercise.ts`** — abstraction d'exercice : type `Exercise`
-  (`text` | `qcm` (champ optionnel `ecoute?` #799 : mot complet d'un mot à trou, lu à la
+  (`text` (champ optionnel **`correction?: CorrectionSaisie`** #758 : `{generale, ciblees?:
+  {reponse, texte}[]}`, phrases qui montrent le calcul après une saisie fausse, **calculées
+  puis stockées** à la génération ; propagé jusqu'à l'`Item` par `genLessonItem` dans ses
+  deux retours, lu par **`correction-saisie.ts`**, affiché par la fiche et la révision
+  seulement, cf. [Rendu](ui.md)) | `qcm` (champ optionnel `ecoute?` #799 : mot complet d'un mot à trou, lu à la
   demande seulement, distinct de `parle`, cf. [Rendu](ui.md)) | `qcmMulti` (multi-sélection #253 : `{question, propositions:
   string[]` — EXACTEMENT 4, ordre stable —, `correctes: string[]` — sous-ensemble
   vrai **stocké**, ≥ 1 et < 4 —, `figure?`, `parle?}` ; correction TOUT-OU-RIEN par
@@ -553,6 +557,14 @@ réexporte pour ses banques, sa façade et les tests.
   (`exercise.ts`) pour la correction texte normalisée — couvre les leçons de géométrie
   dont la réponse est tantôt un nombre, tantôt un nom. `numeration.ts` conserve son check
   intervalle/signe propre (#240, hors scope).
+- **`correction-saisie.ts`** (#758) — module **pur** : **`texteCorrection(correction,
+  saisie)`** choisit la phrase à montrer après une saisie FAUSSE parmi celles stockées
+  sur l'exercice (`CorrectionSaisie`) : le texte **ciblé** dont la `reponse` vaut la
+  saisie, comparées comme des nombres (`parseNombreFr`, donc « 05 » ou « 10 000 »
+  visent la même erreur), sinon le texte général ; `undefined` sans correction ou sur un
+  champ vide. Seul point de lecture de `correction` (fiche `ui/session.ts`, révision
+  `ui/revision.ts`). Ne connaît pas la bonne réponse : l'appelant ne l'invoque que sur
+  une réponse comptée fausse.
 - **`fraction-text.ts`** (#42/#200, #249) — module **pur** : libellé verbal d'une
   fraction (**`nomFraction`** : « trois quarts » ; numérateurs impropres > 9 dits en
   toutes lettres via `nombreEnMots`, #249 — « vingt-sept cinquièmes », jamais « 27

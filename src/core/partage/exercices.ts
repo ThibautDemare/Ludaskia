@@ -16,6 +16,7 @@
 import type {
 	CalculEtape,
 	ChoiceView,
+	CorrectionSaisie,
 	Exercise,
 	ListeACocher,
 	ProblemeEtape,
@@ -118,6 +119,19 @@ const etape = objet<ProblemeEtape>({
 	unite: facultatif(parmi('euro')),
 });
 
+/** Correction rédigée d'une saisie fausse (#758). Elle voyage dans le lien pour que
+ *  l'envoi revienne identique, même si la séance partagée ne l'affiche pas (arbitrage du
+ *  29/12/2026 : fiche et révision seulement). Deux erreurs prévues par leçon aujourd'hui,
+ *  quatre de marge. */
+const correctionSaisie = objet<CorrectionSaisie>({
+	generale: nonVide(600),
+	ciblees: facultatif(
+		liste(objet<{ reponse: string; texte: string }>({ reponse, texte: nonVide(600) }), {
+			max: 4,
+		}),
+	),
+});
+
 const colonne = objet<TableauColonne>({
 	unite: nonVide(8),
 	nom: nonVide(40),
@@ -167,6 +181,7 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			changementRang: facultatif(changementRang),
 			parle: facultatif(parle),
 			intervalle: facultatif(intervalle),
+			correction: facultatif(correctionSaisie),
 		},
 		(e, chemin) => intervalleOuvert(e.intervalle, chemin),
 	),

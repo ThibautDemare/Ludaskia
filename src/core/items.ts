@@ -16,7 +16,7 @@ import { estSigneComparaison, paveSignesHTML } from './signes';
 import { attendueItem, corrigeIntercalation, libelleChoix } from './erreur-representation';
 import { normaliserRomain } from './chiffres-romains';
 import type { OperationRang } from './changement-rang';
-import { separateurSuite, type ChoiceView } from './exercise';
+import { separateurSuite, type ChoiceView, type CorrectionSaisie } from './exercise';
 import { REPONSES_OUI_NON } from './qcm-liste';
 import { potencePapierHTML } from './division-papier';
 import { separateurAvant } from './phrase';
@@ -113,6 +113,10 @@ export interface Item {
 	// Opération × / ÷ par 10 ou 100 (#756, crit. 14), propagée depuis l'exercice : après une
 	// erreur, l'écran montre le tableau avant/après (`ui/changement-rang.ts`).
 	changementRang?: OperationRang;
+	// Correction rédigée d'une saisie fausse (#758), propagée depuis `correction` de
+	// l'exercice : la fiche (`ui/session.ts`) et la révision l'affichent sous la réponse
+	// révélée, via `texteCorrection` (core/correction-saisie.ts). Absent ⇒ révélation seule.
+	correction?: CorrectionSaisie;
 	// QCM (#289) : choix proposés. Sur PAPIER, des cases à cocher ; à l'ÉCRAN, hors runner
 	// (fiche, bilan, séance partagée, révision d'erreurs), des boutons radio — sous la
 	// question pour un QCM sans trou (#734), sous la phrase dont le trou affiche le choix

@@ -25,6 +25,7 @@ import type { SchoolLevel } from '../core/catalog';
 import { questionDeRevision, type QuestionRevision } from '../core/revision-question';
 import { PONCT_MOTS } from './ponctuation-view';
 import { mathInline } from '../core/fraction-text';
+import { texteCorrection } from '../core/correction-saisie';
 import type { Item } from '../core/items';
 import { correctionRangHTML } from './changement-rang';
 import { explicationChangementRang } from '../core/changement-rang';
@@ -746,15 +747,20 @@ function renderNum(it: Extract<RevItem, { kind: 'num' }>) {
 		});
 		// La saisie telle quelle (#503), sans la remise en forme d'un nombre : c'est elle qui
 		// laisse voir une faute de frappe (chiffre doublé, frappe perdue).
+		// Correction rédigée (#758) sous la bonne réponse, comme dans la fiche.
+		const correction = texteCorrection(it.item.correction, inp.value);
 		gradeErreur({
 			correct: String(it.item.answer),
 			parIntervalle,
 			donnee: saisieDonnee(inp.value),
 			// × ÷ 10 100 avec des décimaux (#756, crit. 14) : le tableau avant/après, OUVERT,
-			// entre la bonne réponse et « Continuer » (avis designer-ux-enfant).
+			// entre la bonne réponse et « Continuer » (avis designer-ux-enfant). Sinon, la
+			// correction rédigée d'une saisie (#758), sous la bonne réponse comme dans la fiche.
 			extra: it.item.changementRang
 				? correctionRangHTML(it.item.changementRang, inp.value, true)
-				: undefined,
+				: correction
+					? html`<p class="lqcm-expl">${mathInline(correction)}</p>`
+					: undefined,
 			// Le tableau est OUVERT : sa phrase est dite avec le verdict (relecture a11y).
 			extraLu: it.item.changementRang
 				? explicationChangementRang(it.item.changementRang, inp.value)
@@ -1756,7 +1762,8 @@ function grade(reussi: boolean, correct: string, parIntervalle = false) {
    ayant disparu avec le bloc de décision.
    - `donnee` absente : pas de rappel (grille posée dont seul un produit partiel est faux) ;
    - `bonneLue` : la bonne réponse telle que l'annonce la DIT, quand l'écran la montre sous
-     une forme qui ne se lit pas telle quelle (QCM : fraction, signe de ponctuation). */
+     une forme qui ne se lit pas telle quelle (QCM : fraction, signe de ponctuation) ;
+   - `extra` : complément affiché sous le verdict (correction rédigée d'une saisie, #758). */
 function gradeErreur(o: {
 	correct: string;
 	parIntervalle?: boolean;
@@ -1772,9 +1779,9 @@ function gradeErreur(o: {
 	document.getElementById('revAfter')!.innerHTML = verdictHTML({
 		etat: 'ko',
 		correct: o.correct,
+		extra: o.extra,
 		parIntervalle,
 		donnee: o.donnee?.vue,
-		extra: o.extra,
 	}).balisage;
 	annoncerVerdict(false, o.correct, parIntervalle, {
 		donnee: o.donnee?.lue,

@@ -72,6 +72,7 @@ import { DECIMAUX_ARRONDI_LESSONS } from '../data/maths/decimaux-arrondi';
 import { DECIMAUX_FRACTIONS_USUELLES_LESSONS } from '../data/maths/decimaux-fractions-usuelles';
 import { DECIMAUX_10_100_LESSONS } from '../data/maths/decimaux-10-100';
 import { FRACTIONS_LESSONS } from '../data/maths/fractions';
+import { FRACTION_GRANDEUR_LESSONS } from '../data/maths/fraction-grandeur';
 import { POSEE_LESSONS } from '../data/maths/posee';
 import { DIVISION_POSEE_LESSONS } from '../data/maths/division-posee';
 import { GEOMETRIE_LESSONS } from '../data/maths/geometrie';
@@ -853,6 +854,19 @@ const FRACTIONS_LESSONS_DEFS: LessonDef[] = toLessonDefs(FRACTIONS_LESSONS, {
 	rubrique: 'Fractions',
 });
 
+/* Fraction d'une GRANDEUR (#758), CM1 seul : « un quart de 20 € » (palier 1, fraction
+   unitaire), puis « trois quarts de 20 € » (palier 2, leçon distincte). Même rubrique
+   « Fractions » ; le palier 2 garde deux étapes en tête, d'où son exclusion du sprint,
+   transmise depuis l'entrée. Famille à part de `FRACTIONS_LESSONS` : celle-ci ne transmet
+   pas l'exclusion du sprint, et ses leçons ne bougent pas (critère 12). */
+const FRACTION_GRANDEUR_LESSONS_DEFS: LessonDef[] = toLessonDefs(FRACTION_GRANDEUR_LESSONS, {
+	subject: 'math',
+	category: 'math-numeration',
+	levels: ['cm1'],
+	rubrique: 'Fractions',
+	excludeFromSprint: (d) => d.excludeFromSprint,
+});
+
 /* ---------- Catalogue des leçons « Résolution de problèmes » (#199, CM1 #255) ----------
    Énoncés générés par gabarits (structures de Vergnaud). Runner dédié, un
    problème à la fois ; réponse numérique. Exclus du sprint chronométré.
@@ -1290,6 +1304,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...CHIFFRES_ROMAINS_LESSONS_DEFS,
 	...DONNEES_LESSONS_DEFS,
 	...FRACTIONS_LESSONS_DEFS,
+	...FRACTION_GRANDEUR_LESSONS_DEFS,
 	...CALCUL_LESSONS_DEFS,
 	...DIVISION_POSEE_LESSONS_DEFS,
 	...GRANDEURS_LESSONS,
@@ -1867,6 +1882,10 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 	// retomberait sur « ✗ → 25 » sans le tableau avant/après.
 	const saisieDecimale = ex.type === 'text' ? ex.champDecimal : undefined;
 	const changementRang = ex.type === 'text' ? ex.changementRang : undefined;
+	// Correction rédigée d'une saisie fausse (#758) : même règle de propagation dans les DEUX
+	// retours. La perdre ne casserait rien de visible en test de correction, la fiche et la
+	// révision retomberaient juste sur la révélation seule (« ✗ → 5 »), sans le calcul.
+	const correction = ex.type === 'text' ? ex.correction : undefined;
 	if (lesson.subject === 'math') {
 		// Saisie de l'heure en 2 champs (#88) ; sinon numérique (calcul) ou texte (signe).
 		const kind =
@@ -1892,6 +1911,7 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			decomposition,
 			saisieDecimale,
 			changementRang,
+			correction,
 			_lesson: lesson.id,
 		};
 	}
@@ -1909,6 +1929,7 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 		decomposition,
 		saisieDecimale,
 		changementRang,
+		correction,
 		_lesson: lesson.id,
 	};
 }

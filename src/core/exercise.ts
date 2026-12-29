@@ -158,6 +158,20 @@ export interface RepliListe {
 	consigneFicheImprimee: string;
 }
 
+/** Correction RÉDIGÉE d'une saisie fausse (#758) : la phrase qui montre le calcul, là où
+    la révélation seule (« ✗ → 5 ») ne dit pas comment on y arrivait. Calculée puis
+    STOCKÉE à la génération, jamais reconstruite au moment de corriger : la fiche, la
+    révision et le lien partagé lisent les mêmes phrases.
+
+    `ciblees` : erreurs PRÉVUES par la leçon (« multiplier au lieu de diviser », « s'arrêter
+    à la division »). Quand la saisie VAUT l'une de ces réponses (comparée comme un nombre),
+    c'est son texte qui s'affiche à la place du texte général. Le choix vit dans
+    `core/correction-saisie.ts` (`texteCorrection`), seul point de lecture. */
+export interface CorrectionSaisie {
+	generale: string;
+	ciblees?: { reponse: string; texte: string }[];
+}
+
 // `parle` (#42) : texte LU à voix haute par le bouton « Écouter », quand
 // l'énoncé affiché est télégraphique/symbolique et ne se lit pas tel quel
 // (ex. « pouvoir · présent — je @ » → « Conjugue le verbe pouvoir au présent,
@@ -195,6 +209,9 @@ export type Exercise =
 	// `changementRang` (#756, crit. 14) : l'opération × / ÷ par 10 ou 100 de l'item, en
 	// DONNÉE. Après une erreur, l'écran en tire le tableau avant/après et la phrase
 	// (`core/changement-rang.ts`) ; la correction, elle, n'en dépend pas.
+	// `correction` (#758) : phrase montrée après une réponse FAUSSE, voir `CorrectionSaisie`.
+	// Affichée par la fiche et la révision seulement (arbitrage du 29/12/2026) ; le sprint,
+	// la séance partagée et le bilan guidé gardent la révélation seule. Absent ⇒ inchangé.
 	| {
 			type: 'text';
 			question: string;
@@ -208,6 +225,7 @@ export type Exercise =
 			changementRang?: OperationRang;
 			parle?: string;
 			intervalle?: [number, number];
+			correction?: CorrectionSaisie;
 	  }
 	// `explication` (#110) : justification pédagogique optionnelle affichée APRÈS
 	// la réponse dans le runner QCM (ex. critère de substitution des homophones).

@@ -130,6 +130,12 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// depuis que la leçon existe aussi au CM1).
 			'math-ajouter-9-19-29',
 			'math-soustraire-9-19-29',
+			// Estimer une somme ou une différence (#824) : clôt le calcul additif, juste après
+			// lui (un nombre de 4 chiffres et un de 3, chacun arrondi à son rang, ce qui suppose
+			// la valeur de position vue plus haut). Avant la chaîne multiplicative ci-dessous et
+			// l'ordre de grandeur d'un produit, qui réutilise l'arrondi ; les voisins de
+			// celui-ci ne changent pas (#824, critère 8).
+			'math-estimer-somme-difference',
 			'math-multiplier-10-100',
 			'math-diviser-10-100',
 			'math-multiplier-20-30-40',

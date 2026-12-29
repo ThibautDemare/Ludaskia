@@ -1624,6 +1624,33 @@ Catégorie `math-calcul-mental`. Quatre origines :
     arrondi au chiffre significatif donne la **même classe** — voir la règle
     d'admissibilité en tête de `ordre-grandeur.ts`.
 
+- **`maths/estimer-somme-difference.ts` (#824) — « Estimer une somme ou une différence »**
+  (`math-estimer-somme-difference`, CM1, `ESTIMER_SOMME_DIFFERENCE_LESSONS` dans
+  `CALCUL_MENTAL_CM1_LESSONS_DEFS`) : QCM « 6182 + 315, c'est environ… » à **4 choix**, tous
+  à 4 chiffres. Chaque mauvais choix vise une erreur (ici bonne réponse 6300) :
+  - l'**autre opération** sur les mêmes arrondis (5700) ;
+  - le **mauvais rang** : le petit nombre arrondi puis lu au rang du grand (9000) ;
+  - le **mauvais sens** : le grand nombre arrondi au millier de l'autre côté (7300), erreur
+    de qui garde le premier chiffre. Sans lui, l'item se réussissait sans arrondir (écarter
+    le millier rond, puis prendre la plus grande valeur d'une somme) ; il tombe tantôt
+    au-dessus, tantôt au-dessous de la bonne réponse.
+
+  Un nombre de **4 chiffres et un de 3** : seul cas où le mauvais rang existe sans être plus
+  proche du résultat exact que la bonne réponse. **Bornes** (`estAdmissible`) : reste du grand
+  sur le millier dans [1, 200] ∪ [800, 999], reste du petit sur la centaine dans [1, 40] ∪
+  [60, 99] ; avec M milliers et C centaines arrondis, C ≥ 3, somme M ≥ 2 et M + C ≤ 9,
+  différence M > C ; quatre valeurs distinctes, résultat exact jamais proposé, bonne réponse
+  strictement la plus proche. Somme dans les deux ordres, différence grand nombre d'abord.
+  **Ordre** (`math.cm1`) : après `math-soustraire-9-19-29`, avant la chaîne multiplicative et
+  l'ordre de grandeur d'un produit (qui réutilise l'arrondi). **Étayage** : définit
+  « estimer », puis déroule 4870 + 230 en trois étapes (exemple hors des bornes, donc jamais
+  tiré). Après une erreur, l'explication nomme le rang de chaque arrondi. Sur papier, consigne
+  propre (`consigneQcmImprimee`, cf. [Logique pure](core.md)).
+
+  **Rejet écrit (#824)**, à ne pas re-proposer : les items **4 + 4 et 3 + 3 chiffres** sont
+  écartés. Le mauvais rang (critère 6 de l'issue) y serait plus proche du résultat exact que
+  la bonne réponse, ou changerait le nombre de chiffres.
+
 - **`maths/multiples.ts` (#802) — « Multiples de 2, de 3 et de 5 »**
   (`math-multiples-2-3-5`, CM1, `MULTIPLES_LESSONS` dans `CALCUL_MENTAL_CM1_LESSONS_DEFS`,
   placée après `math-division-euclidienne` dans `math.cm1`) : **liste à cocher** (`qcmMulti`

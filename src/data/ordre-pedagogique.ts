@@ -248,6 +248,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// du jour) : les leçons de base vivent aussi dans le parcours CE2.
 			'num-frac-sens',
 			'num-frac-collection',
+			// Fraction d'une GRANDEUR (#758, avis pedagogue-primaire du 28/12/2026) : des
+			// objets aux grandeurs, la suite directe de la collection (le programme cite
+			// « 12 billes » puis « 100 mètres »).
+			'num-frac-grandeur',
 			'num-frac-bande',
 			'num-frac-egalites',
 			'num-frac-comparaison',
@@ -255,6 +259,11 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'num-frac-superieure',
 			'num-frac-decomposer',
 			'num-frac-encadrer',
+			// Plusieurs parts d'une grandeur (#758) : approfondissement du programme CM1, qui
+			// limite la fraction-opérateur aux fractions unitaires. En fin de bloc, donc
+			// proposé après le palier 1, sans verrou (la table PREREQUIS ne porte que des
+			// paires entre deux classes).
+			'num-frac-grandeur-parts',
 			// Fractions usuelles ↔ écriture à virgule (#756) : suppose le sens de 1/2, 1/4, 3/4
 			// (bloc fractions, juste au-dessus) et les fractions décimales (num-dec-grille).
 			'num-dec-fractions-usuelles',

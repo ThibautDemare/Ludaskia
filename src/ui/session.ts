@@ -58,6 +58,8 @@ import {
 } from './posee-cm1';
 import { html, brut, VIDE, type SafeHtml } from '../core/html';
 import { enNombre, libelleRegleRomaine, regleEnfreinte } from '../core/chiffres-romains';
+import { texteCorrection } from '../core/correction-saisie';
+import { mathInline } from '../core/fraction-text';
 import { MODE_PARTAGE } from '../core/partage/passage';
 import { DELAI_ANNONCE } from './annonce';
 
@@ -75,6 +77,17 @@ function regleRomaineHTML(item: Item | undefined, saisie: string): SafeHtml {
 	if (cible === undefined) return VIDE;
 	const regle = regleEnfreinte(saisie, cible);
 	return regle ? html`<span class="regle-romaine">${libelleRegleRomaine(regle)}</span>` : VIDE;
+}
+
+/* Correction rédigée d'une saisie fausse (#758) : la phrase qui montre le calcul (« Un
+   quart (1/4) de 20 €, c'est partager 20 € en 4 parts égales : 20 ÷ 4 = 5, donc 5 €. »),
+   ciblée sur l'erreur prévue quand la saisie la vaut. Pilotée par la DONNÉE de l'item,
+   comme la règle romaine ; `texteCorrection` ne rend rien pour un champ vide. Posée sous
+   la révélation, dans la marque que le champ référence par `aria-describedby` : le
+   lecteur d'écran l'entend avec la bonne réponse. Fractions empilées, comme l'énoncé. */
+function correctionSaisieHTML(item: Item | undefined, saisie: string): SafeHtml {
+	const texte = texteCorrection(item?.correction, saisie);
+	return texte ? html`<span class="correction-saisie">${mathInline(texte)}</span>` : VIDE;
 }
 
 /* Annonce du VERDICT au lecteur d'écran (relecture a11y #717).
@@ -319,7 +332,7 @@ export function verify() {
 	const scored = lireSaisies(inputs, sessionItems);
 	// Calcul du score (logique pure, testée sans DOM — cf. core/scoring.ts).
 	const { ok, total, vides, errors, perLesson, statuses } = scoreItems(scored);
-	marquerChamps(inputs, statuses, sessionItems);
+	marquerChamps(inputs, statuses, sessionItems, { correctionRedigee: true });
 	// × ÷ 10 100 avec des décimaux (#756, crit. 14) : sous chaque erreur, le tableau
 	// avant/après des chiffres qui changent de rang — la première ouverte, les suivantes
 	// derrière « Pourquoi ? ». Hors de `marquerChamps` : la séance partagée, qui la partage,
@@ -521,11 +534,14 @@ function avant(x: Node, y: Node): boolean {
 
 /* Marquage DOM selon les verdicts : on efface l'ancien marquage puis on pose ✓ / ✗ (avec
    révélation de la bonne réponse à côté de l'erreur) ; un champ laissé vide reste neutre.
-   Partagé avec la séance partagée (#734) : la correction s'y lit exactement comme ici. */
+   Partagé avec la séance partagée (#734) : la correction s'y lit exactement comme ici.
+   Sauf la correction RÉDIGÉE (#758, `correctionRedigee`) : la fiche l'affiche, la séance
+   partagée non (arbitrage du 29/12/2026, comme les explications des QCM). */
 export function marquerChamps(
 	inputs: Iterable<HTMLInputElement>,
 	statuses: Record<string, ItemStatus>,
 	sessionItems: Record<string, Item>,
+	{ correctionRedigee = false }: { correctionRedigee?: boolean } = {},
 ): void {
 	for (const inp of inputs) {
 		const mark = document.querySelector<HTMLElement>(`.mark[data-for="${inp.id}"]`);
@@ -571,8 +587,10 @@ export function marquerChamps(
 				// posent donc jamais sur le même champ au même moment.
 				mark.id = `${inp.id}-mark`;
 				inp.setAttribute('aria-describedby', mark.id);
+				const item = sessionItems[inp.id];
+				const correction = correctionRedigee ? correctionSaisieHTML(item, inp.value) : VIDE;
 				mark.innerHTML =
-					html`✗ <span class="sol">→ ${revelee}</span>${regleRomaineHTML(sessionItems[inp.id], inp.value)}`.balisage;
+					html`✗ <span class="sol">→ ${revelee}</span>${regleRomaineHTML(item, inp.value)}${correction}`.balisage;
 			}
 		}
 		if (mark?.textContent && inp.type === 'hidden') rattacherMarqueAuChoix(inp, mark);

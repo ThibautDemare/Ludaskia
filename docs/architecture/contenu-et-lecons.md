@@ -195,6 +195,12 @@ quoi écrire.
 **Écarté (#755, relecture)** : une correction écrite en mode saisie. Le format `text` ne
 porte pas d'`explication`, et l'ajouter toucherait le moteur pour une seule leçon. Le QCM
 dit « nom » ou « verbe » ; la saisie montre la forme attendue.
+**Revu le 29/12/2026 (#758)** : la raison ne tient plus, le moteur a désormais ce champ.
+La fraction d'une grandeur exige une correction qui montre le calcul (critères 6, 8 et 9
+de #758, deux leçons), d'où le champ optionnel `correction` du format `text`
+(`CorrectionSaisie`, lu par `core/correction-saisie.ts`), affiché par la fiche et la
+révision. Pour « Nom ou verbe ? », le refus ne porte donc plus que sur le contenu : la
+leçon peut adopter le champ si on lui écrit ses phrases, sans toucher au moteur.
 
 #### `francais/grammaire-clic-mot*.ts` (#259, #437, #436, découpage #530)
 
@@ -1377,6 +1383,45 @@ fait foi** (`getLessonById('num-frac-sens').levels === ['ce2', 'cm1']`, couvert 
 
 Plafond figure commun aux deux leçons à barre empilée : num < 3·den (≤ 2 unités
 entières, ≤ 3 barres).
+
+#### `maths/fraction-grandeur.ts` (#758, CM1) — rubrique « Fractions »
+
+La fraction comme **opérateur** sur une grandeur avec son unité, sans figure (programme
+CM1 l.57-59 et l.74) : « Combien fait un quart de 20 € ? @ € ». **Deux leçons distinctes**
+(lecture des critères du 28/12/2026), famille à part de `FRACTIONS_LESSONS`
+(`FRACTION_GRANDEUR_LESSONS_DEFS`, qui transmet l'exclusion du sprint) :
+
+- **« Une fraction d'une grandeur »** (`num-frac-grandeur`) — fraction **unitaire**,
+  dénominateur 2 à 10, attendu du programme ; dans le sprint. Ordre CM1 : juste après
+  `num-frac-collection`.
+- **« Plusieurs parts d'une grandeur »** (`num-frac-grandeur-parts`) — fraction
+  **irréductible** de numérateur ≥ 2 (2/3, 3/4, 3/10…, jamais 2/4), approfondissement :
+  le programme limite la fraction-opérateur aux fractions unitaires. **Exclue du sprint**
+  (deux étapes à garder en tête). Ordre CM1 : après `num-frac-encadrer`, donc proposée
+  après le palier 1, sans verrou : la table `PREREQUIS` ne porte que des paires entre
+  deux classes.
+
+Cinq unités (€, m, kg, L, min) avec leur plage (`UNITES_GRANDEUR`, avis
+`pedagogue-primaire` du 28/12/2026). La quantité est toujours **construite**
+`den × part` (part ≥ 2), donc divisible et à réponse entière par construction : un repère
+(60 min, 100 m, 1000 m…) une fois sur trois, sinon une part de 2 à 12, parfois ronde.
+L'unité suit le `@` (patron de `monnaie.ts`) : elle s'affiche à côté du champ. Palier 1
+en mots ou en notation empilée à parts égales, palier 2 surtout en notation ; le
+dénominateur 2 s'écrit **toujours** « la moitié de », la notation 1/2 étant lue « un
+demi » par l'`aria-label` de la fraction empilée. Accord : « Combien **fait** un quart »,
+« Combien **font** trois quarts ». `parle` dit tout en mots (unités comprises : la table
+TTS ne lit ni « m » ni « L »). Tout l'aléa passe par le `r` injecté de
+`tirerFractionGrandeur(palier, r = randFloat)` ; `exerciceFractionGrandeur(tirage)` est
+pure.
+
+**Correction rédigée** (premier usage de `correction` sur le format `text`, cf. plus bas
+la note de #755) : texte général et texte ciblé, construits à la génération par
+`correctionFractionGrandeur`. Palier 1 : la division (« Un quart (1/4) de 20 €, c'est
+partager 20 € en 4 parts égales : 20 ÷ 4 = 5, donc 5 €. »), et un texte ciblé sur
+« multiplier au lieu de diviser » (80 €). Palier 2 : les deux étapes, division puis
+multiplication, et un texte ciblé sur l'arrêt à la division (5 €), qui rappelle la
+division faite avant l'étape manquante. La correction emploie « c'est partager 60 min
+en 4 » plutôt que « partagées », pour n'avoir aucun accord à faire selon l'unité.
 
 ### Calcul (opérations posées)
 

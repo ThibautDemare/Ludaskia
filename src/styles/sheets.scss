@@ -377,8 +377,11 @@ html.anim-reduced .mark.correct {
 /* Règle enfreinte par une écriture romaine fausse (#717) : la bonne écriture seule ne
    dit pas POURQUOI la forme donnée ne va pas. Posée sous la révélation, sur sa propre
    ligne (une phrase à côté d'un « ✗ → XLIV » serait illisible), en gris de rampe et en
-   graisse normale — c'est une explication, pas un second verdict. */
-.mark.wrong .regle-romaine {
+   graisse normale — c'est une explication, pas un second verdict.
+   Même traitement pour la correction rédigée d'une saisie (#758), qui montre le calcul
+   (« … : 20 ÷ 4 = 5, donc 5 €. ») : une explication elle aussi, posée au même endroit. */
+.mark.wrong .regle-romaine,
+.mark.wrong .correction-saisie {
 	display: block;
 	margin-top: 2px;
 	color: var(--grey);

@@ -17,15 +17,18 @@ import { marquer } from './recette-fragment';
 // au-delà, ordinal en « -ième ». Couvre les dénominateurs du périmètre CE2, plus
 // le CENTIÈME (#247, fractions décimales : n/100) — même mot que decimaux.ts (#246) —, et
 // le VINGT-CINQUIÈME, mauvaise réponse de « 0,25 = ? » (#756) : sans lui, le choix 1/25 se
-// lisait « un 25ième ». Le repli général `${den}ième` reste faux pour tout autre
-// dénominateur hors table (issue #764).
+// lisait « un 25ième ». 7 et 9 (#758) : la fraction d'une grandeur tire tous les
+// dénominateurs de 2 à 10, et le repli « -ième » écrivait « 7ième ». Le repli général
+// `${den}ième` reste faux pour tout autre dénominateur hors table (issue #764).
 const NOM_DEN: Record<number, string> = {
 	2: 'demi',
 	3: 'tiers',
 	4: 'quart',
 	5: 'cinquième',
 	6: 'sixième',
+	7: 'septième',
 	8: 'huitième',
+	9: 'neuvième',
 	10: 'dixième',
 	12: 'douzième',
 	25: 'vingt-cinquième',

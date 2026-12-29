@@ -252,10 +252,12 @@ describe('leçon « Additionner des fractions » (même dénominateur)', () => {
 });
 
 describe('intégration catalogue', () => {
-	it('les 9 leçons sont dans Numération, rubrique « Fractions »', () => {
+	it('les 11 leçons sont dans Numération, rubrique « Fractions »', () => {
 		const num = getLessonsByCategory('math-numeration');
 		const fracs = num.filter((l) => l.rubrique === 'Fractions');
-		expect(fracs).toHaveLength(9); // 6 de base (#200) + 3 « fractions comme nombres » (#249)
+		// 6 de base (#200) + 3 « fractions comme nombres » (#249) + 2 « fraction d'une
+		// grandeur » (#758)
+		expect(fracs).toHaveLength(11);
 		for (const l of fracs) expect(l.id.startsWith('num-frac-')).toBe(true);
 	});
 

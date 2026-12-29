@@ -1925,6 +1925,20 @@ pas en fiche.
     Pose enfin, sous chaque grille posée ratée, le lien d'étayage de la notion (#490,
     `poserLiensEtayagePosee`, cf. « Étayage de la notion » plus bas) — jamais sur un
     simple champ texte/numérique.
+    **Correction rédigée d'une saisie** (#758) : quand l'item porte `correction`
+    (`CorrectionSaisie`, propagée depuis le format `text`), la marque d'un champ faux
+    ajoute, sous `✗ → réponse`, la phrase choisie par `texteCorrection`
+    (`core/correction-saisie.ts` : texte ciblé si la saisie vaut une erreur prévue,
+    sinon texte général ; rien pour un champ vide), fractions empilées par `mathInline`,
+    style `.correction-saisie` partagé avec la règle romaine (#717). Elle est dans la
+    marque que le champ référence par `aria-describedby` : le lecteur d'écran l'entend
+    avec la bonne réponse. **Surfaces (arbitrage du 29/12/2026)** : la fiche
+    (`session.ts`, bilans complet et express compris, qui sont des fiches) et la
+    révision (`revision.ts`, sous le verdict d'une saisie fausse, via l'option `extra` de
+    `gradeErreur`) seulement, comme les explications des QCM. Le **sprint**, la **séance
+    partagée** et le **bilan guidé** gardent la révélation seule : la séance partagée
+    appelle `marquerChamps` sans l'option `correctionRedigee`, et la correction n'y fait
+    que voyager dans le lien (schéma de `core/partage/exercices.ts`), sans être affichée.
     **Verdict annoncé au lecteur d'écran** (#717, `annoncerVerdict`) : valider une
     fiche ne produisait jusque-là aucune annonce (les ✓/✗ et le bandeau sont posés
     sans `aria-live`). Une région `role="status"` unique (`#verdictAnnonce`, créée

@@ -26,7 +26,7 @@ import type { SchoolLevel } from './catalog';
 import { html, joindre, VIDE, type SafeHtml } from './html';
 // Import « tardif » (utilisé seulement dans des corps de fonction) du pipeline
 // générique : dépendance circulaire build ↔ lessons sans effet de bord au chargement.
-import { buildLessonFiche, bilanBlocksForIds } from './build';
+import { buildLessonFiche, bilanBlocksForIds, CONSIGNE_QCM_IMPRIMEE } from './build';
 import {
 	joueLeCM1,
 	lignesDecomposition,
@@ -660,10 +660,11 @@ function bilanPrintHTML(scope: PrintScope, ctx: RenderContext): SafeHtml {
 			// Bloc de QCM imprimé (#289) : consigne d'action « Coche… » sous le thème (le
 			// bilan n'a pas de consigne par leçon, contrairement à la fiche). Exception
 			// opt-in (#755, `consigneAuBilan`) : la consigne du type, pour une saisie dont
-			// l'énoncé seul ne dit pas quoi écrire.
+			// l'énoncé seul ne dit pas quoi écrire. Un QCM peut aussi déclarer la sienne
+			// (#824, `consigneQcmImprimee`), quand la manière de répondre compte.
 			const isQcm = b.ops.some(estItemQcm);
 			const action = isQcm
-				? html`<span class="bloc-consigne">Coche la bonne réponse.</span>`
+				? html`<span class="bloc-consigne">${b.consigneQcm ?? CONSIGNE_QCM_IMPRIMEE}</span>`
 				: b.consigne
 					? html`<span class="bloc-consigne">${b.consigne}</span>`
 					: VIDE;

@@ -94,9 +94,14 @@ export function genItems(
    - phrases à souligner, sur papier (#757) : la feuille n'a pas de champ, la consigne de
      recopie de l'écran y serait impossible ;
    - QCM sur papier (#289) : la fiche se remplit en cochant, d'où une consigne d'action
-     dédiée (la question de chaque item reste affichée, décision produit) ;
+     dédiée (la question de chaque item reste affichée, décision produit), sauf si le type
+     déclare la sienne (`consigneQcmImprimee`, #824) ;
    - sinon la consigne propre au type (#42 : nomme la tâche, ex. « Conjugue le verbe au
      temps demandé. »), à défaut une consigne générique selon la matière. */
+/** Consigne d'action d'un QCM imprimé, fiche et bloc du bilan, quand le type n'en déclare
+ *  pas (`ExerciseType.consigneQcmImprimee`). */
+export const CONSIGNE_QCM_IMPRIMEE = 'Coche la bonne réponse.';
+
 function consigneFiche(
 	lesson: LessonDef,
 	items: readonly Item[],
@@ -108,7 +113,7 @@ function consigneFiche(
 	if (repli) return printMode ? repli.consigneFicheImprimee : repli.consigneEcran;
 	if (printMode && items.some((it) => it.souligner))
 		return type.consigneSouligner ?? 'Souligne ce qui est demandé dans chaque phrase.';
-	if (printMode && items.some(estItemQcm)) return 'Coche la bonne réponse.';
+	if (printMode && items.some(estItemQcm)) return type.consigneQcmImprimee ?? CONSIGNE_QCM_IMPRIMEE;
 	return (
 		consignePourNiveau(type, lvl) ??
 		(lesson.subject === 'math' ? 'Complète.' : 'Écris la forme correcte.')
@@ -170,6 +175,9 @@ export function bilanBlocksForIds(lessonIds: string[], nbQ: number, level?: Scho
 		ops: Item[];
 		// Consigne du bloc, pour les seuls types qui l'ont demandée (`consigneAuBilan`, #755).
 		consigne?: string;
+		// Consigne d'un bloc de QCM imprimé, pour les seuls types qui en déclarent une
+		// (`consigneQcmImprimee`, #824) ; sinon « Coche la bonne réponse. ».
+		consigneQcm?: string;
 	}[] = [];
 	for (const lesson of getAllLessons()) {
 		if (!lessonIds.includes(lesson.id)) continue;
@@ -177,12 +185,14 @@ export function bilanBlocksForIds(lessonIds: string[], nbQ: number, level?: Scho
 		const consigne = lesson.exerciseType.consigneAuBilan
 			? consignePourNiveau(lesson.exerciseType, lvl)
 			: undefined;
+		const consigneQcm = lesson.exerciseType.consigneQcmImprimee;
 		blocks.push({
 			id: lesson.id,
 			theme: labelLecon(lesson, lvl),
 			themeImpression: labelImpressionLecon(lesson, lvl),
 			ops: genItems(lesson, nbQ, level),
 			...(consigne ? { consigne } : {}),
+			...(consigneQcm ? { consigneQcm } : {}),
 		});
 	}
 	return blocks;

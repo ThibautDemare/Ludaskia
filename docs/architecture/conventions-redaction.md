@@ -951,7 +951,9 @@ ailleurs ; l'état dit pourquoi la question se pose, ici et maintenant (cas pos�
   conséquence de la même convention d'espace normale, que suivent tous les énoncés du
   catalogue : pas de correction leçon par leçon. Une règle posée au rendu pour tout le
   catalogue (insécable avant « ? », « ! », « : » et à l'intérieur des guillemets) serait un
-  chantier à part, proposé au mainteneur.
+  chantier à part, proposé au mainteneur. Seule exception, posée au rendu depuis #758 : après
+  un symbole d'unité, la ponctuation haute reste sur la ligne de l'unité (« 60 min ? »), avec
+  le nombre et l'unité insécables (`lierNombresUnites`, `core/nombres.ts`).
 - **« pas en sprint »** (repère d'une leçon qui ne se joue pas en sprint) : compris tel quel,
   puisque le mode s'appelle « Sprint » à l'écran. Pas de périphrase.
 
@@ -1075,3 +1077,13 @@ l'écriture à virgule » (relecture rédacteur, décembre 2026).
 l'impression, où l'enfant écrit. « Écris » y reste donc légitime même quand la leçon a aussi un
 mode QCM (sept leçons sont dans ce cas). Pas de règle générale. `num-dec-arrondi` passe à
 « Donne » parce que sa réponse est un choix autant qu'un nombre, pas pour suivre une règle.
+
+## Une consigne nomme ce que l'enfant cherche (#758)
+
+Une consigne nomme ce que l'enfant cherche (la valeur d'une part, pas le nombre de parts,
+qui est donné). « Nombre du haut / du bas » ne s'emploie que si la notation est affichée à
+côté : devant « un quart de 20 € », écrit en mots, il n'y a ni haut ni bas. Cas d'origine :
+« Trouve d'abord une part, puis le nombre de parts demandé. » (fraction d'une grandeur,
+relecture rédacteur de décembre 2026), devenu « Trouve d'abord la valeur d'une part, puis
+prends autant de parts que demandé. ». Relève du jugement (checklist #585) ; le cas de #758
+est tenu par `tests/fraction-grandeur.test.ts`.

@@ -232,6 +232,63 @@ export function wrapGrandsNombres(fragment: SafeHtml): SafeHtml {
 	);
 }
 
+/* ---------- Nombre et unité insécables (#758) ----------
+   Un nombre et son symbole d'unité ne se séparent jamais en fin de ligne : « de 10 / € ? »
+   dans la colonne étroite du bilan imprimé (relecture impression). Correctif COMMUN, posé
+   au rendu de l'énoncé (`enonceTexte`, `mathInline`), pas dans les données : il vaut pour
+   la monnaie, les mesures et toute leçon à unité. Les symboles sont ceux des leçons
+   (euros, centimes, longueurs, aires, masses, contenances, durées) ; un symbole n'est
+   reconnu que s'il ne commence pas un mot (« 3 maisons », « 2 c'est » ne bougent pas).
+   L'are (« a ») est écarté : « 3 a » se confondrait avec le verbe avoir. */
+const SYMBOLES_UNITE = [
+	'€',
+	'c',
+	'mm',
+	'cm',
+	'dm',
+	'm',
+	'dam',
+	'hm',
+	'km',
+	'mg',
+	'cg',
+	'dg',
+	'g',
+	'dag',
+	'hg',
+	'kg',
+	't',
+	'mm²',
+	'cm²',
+	'dm²',
+	'm²',
+	'km²',
+	'mL',
+	'cL',
+	'dL',
+	'L',
+	'daL',
+	'hL',
+	'min',
+	'h',
+];
+/** Un symbole d'unité, comme TOKEN : rien de lettre, chiffre ou apostrophe juste après. */
+export const MOTIF_SYMBOLE_UNITE = `(?:${SYMBOLES_UNITE.join('|')})(?![\\p{L}\\p{N}_'’])`;
+const NOMBRE_ESPACE_UNITE = new RegExp(`(\\d) +(${MOTIF_SYMBOLE_UNITE})`, 'gu');
+/* « 60 min ? » : la ponctuation haute qui suit l'unité reste aussi sur sa ligne (le « ? »
+   seul en début de ligne, vu au bilan imprimé de #758). Limité à ce qui suit une unité. */
+const UNITE_ESPACE_PONCTUATION = new RegExp(`(\\u00A0${MOTIF_SYMBOLE_UNITE}) (?=[?!:;])`, 'gu');
+
+/** Remplace l'espace ordinaire entre un nombre et son symbole d'unité (« 10 € »,
+ *  « 1,50 € », « 60 min ») par une espace insécable U+00A0, et celle qui sépare l'unité
+ *  d'un « ? », « ! », « : » ou « ; » qui la suit. Texte BRUT, avant échappement : seuls des
+ *  espaces changent, le reste est rendu à l'identique. */
+export function lierNombresUnites(texte: string): string {
+	return texte
+		.replace(NOMBRE_ESPACE_UNITE, '$1\u00A0$2')
+		.replace(UNITE_ESPACE_PONCTUATION, '$1\u00A0');
+}
+
 /* Noms français des nombres pour la lecture verbale (#249 : numérateurs impropres > 9,
    ex. « vingt-sept cinquièmes »). Table 0-19 (mots pleins) + dizaines 20-60 ; les paliers
    irréguliers 70/80/90 sont composés à la volée (soixante-dix, quatre-vingts…). */

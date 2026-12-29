@@ -12,10 +12,18 @@
    - chaque exercice tiré est relu DEPUIS SON ÉNONCÉ (« 6182 + 315, c'est environ… ») :
      ce que l'enfant voit est ce qui est vérifié, quelle que soit la forme interne.
 
-   Les trois propositions d'un item (lecture du 29/12) : la bonne (arrondi de chaque
-   nombre à son rang de tête, puis l'opération), l'autre opération sur les mêmes
-   arrondis, et le « mauvais rang » : le petit nombre arrondi puis lu au rang du grand
-   (6182 + 315 → 6000 + 3000 = 9000). Pas de quatrième choix (arbitrage 5).
+   Les QUATRE propositions d'un item (commentaire « Lecture révisée : quatre
+   propositions » du 29/12) : la bonne (arrondi de chaque nombre à son rang de tête,
+   puis l'opération), l'autre opération sur les mêmes arrondis, le « mauvais rang » (le
+   petit nombre arrondi puis lu au rang du grand : 6182 + 315 → 6000 + 3000 = 9000) et le
+   « mauvais sens » (le grand nombre arrondi au millier de l'autre côté, le petit arrondi
+   normalement : 6182 + 315 → 7000 + 300 = 7300 ; 7819 − 392 → 7000 − 400 = 6600). Avec
+   trois, la leçon se réussissait sans arrondir : écarter le millier rond, puis prendre
+   le plus grand pour une somme, le plus petit pour une différence.
+
+   Relectures retenues le 29/12 (G1 à G4) : quatre propositions et test anti-heuristique,
+   bornes verrouillées aux frontières, étayage qui annonce son exemple, consigne
+   d'estimation gardée sur la fiche et le bilan imprimés.
 
    Les critères 2 (journal) et 3 (fiche imprimée) se jouent en e2e et au rendu imprimé ;
    on n'en garde ici que la partie logique : l'item de fiche (`genLessonItem`) porte la
@@ -45,6 +53,7 @@ import {
 	getLessonsByCategory,
 	type LessonDef,
 } from '../src/core/catalog';
+import { etayagePour } from '../src/core/etayage';
 import { consignePourNiveau, type Exercise, type GenerateOpts } from '../src/core/exercise';
 import { checkItemAnswer } from '../src/core/items';
 import { buildPrintableDOM, type PrintScope } from '../src/core/lessons';
@@ -116,7 +125,8 @@ const nbChiffres = (n: number): number => String(Math.abs(n)).length;
 /** Le nombre `n` en entier, pas comme morceau d'un autre (« 400 » n'est pas dans « 4000 »). */
 const nombreSeul = (n: number): RegExp => new RegExp(`(?<!\\d)${n}(?!\\d)`);
 
-/** Lit l'énoncé : deux nombres en chiffres, sans séparateur (arbitrage 4), et le signe. */
+/** Lit l'énoncé : deux nombres en chiffres, sans séparateur (commentaire du 29/12), et le
+    signe. */
 function lireEnonce(question: string): { a: number; op: Op; b: number } {
 	const m = /^(\d+)\s([+\-\u2212])\s(\d+)(?!\d)/.exec(question);
 	if (!m) throw new Error(`énoncé illisible : « ${question} »`);
@@ -135,6 +145,7 @@ interface Analyse {
 	bonne: number;
 	autreOperation: number;
 	mauvaisRang: number;
+	mauvaisSens: number;
 }
 
 /** Tout ce qu'un item doit proposer, recalculé depuis l'énoncé seul. */
@@ -144,6 +155,9 @@ function analyser(question: string): Analyse {
 	const petit = Math.min(a, b);
 	const aGrand = arrondiAuRangDeTete(grand);
 	const aPetit = arrondiAuRangDeTete(petit);
+	// Le grand nombre arrondi au millier de l'AUTRE côté : 6182 → 7000 (au lieu de 6000),
+	// 7819 → 7000 (au lieu de 8000). C'est l'erreur de qui « garde le premier chiffre ».
+	const grandMauvaisSens = aGrand <= grand ? aGrand + 1000 : aGrand - 1000;
 	return {
 		a,
 		b,
@@ -157,6 +171,7 @@ function analyser(question: string): Analyse {
 		autreOperation: applique(aGrand, autreOp(op), aPetit),
 		// Le petit nombre arrondi, lu au rang du grand : 315 → 300 → « 3 milliers ».
 		mauvaisRang: applique(aGrand, op, aPetit * 10),
+		mauvaisSens: applique(grandMauvaisSens, op, aPetit),
 	};
 }
 
@@ -172,8 +187,8 @@ function verifierCritere4(ex: Qcm, ctx: string): Analyse {
 }
 
 function verifierFormePropositions(ex: Qcm, ctx: string): void {
-	expect(ex.choices, ctx).toHaveLength(3);
-	expect(new Set(ex.choices).size, `${ctx} : propositions distinctes`).toBe(3);
+	expect(ex.choices, ctx).toHaveLength(4);
+	expect(new Set(ex.choices).size, `${ctx} : propositions distinctes`).toBe(4);
 	// Même nombre de chiffres pour toutes : 4, sans signe ni séparateur (ni négative, ni
 	// à 5 chiffres, ni « 6 300 »).
 	for (const c of ex.choices) expect(c, `${ctx} : « ${c} »`).toMatch(/^[1-9]\d{3}$/);
@@ -193,9 +208,10 @@ function verifierBonne(ex: Qcm, x: Analyse, ctx: string): void {
 }
 
 function verifierDistracteurs(ex: Qcm, x: Analyse, ctx: string): void {
-	expect(new Set(ex.choices), `${ctx} : bonne, autre opération, mauvais rang`).toEqual(
-		new Set([x.bonne, x.autreOperation, x.mauvaisRang].map(String)),
-	);
+	expect(
+		new Set(ex.choices),
+		`${ctx} : bonne, autre opération, mauvais rang, mauvais sens`,
+	).toEqual(new Set([x.bonne, x.autreOperation, x.mauvaisRang, x.mauvaisSens].map(String)));
 	// Jamais le petit arrondi au millier (4278 + 615 → 5000, plus proche que la bonne).
 	// Impliqué par l'égalité ci-dessus ; gardé pour que l'échec nomme ce piège.
 	const petitAuMillier = applique(x.aGrand, x.op, arrondiAuMillier(x.petit));
@@ -210,7 +226,7 @@ function verifierExactAbsent(ex: Qcm, x: Analyse, ctx: string): void {
 	);
 }
 
-/** Explication rectifiée (arbitrage 2) : « On arrondit 7819 au millier : 8000. On arrondit
+/** Explication rectifiée (commentaire du 29/12) : « On arrondit 7819 au millier : 8000. On arrondit
     392 à la centaine : 400. Puis 8000 − 400 = 7600. » On vérifie les morceaux calculés,
     pas la phrase au caractère près. */
 function verifierExplication(expl: string | undefined, x: Analyse, ctx: string): void {
@@ -339,38 +355,79 @@ const DIFFERENCE: ItemEstimation = { grand: 7819, petit: 392, op: '-', petitDabo
 const SOMME_PAR_EXCES: ItemEstimation = { grand: 2870, petit: 365, op: '+', petitDabord: false };
 
 describe('#824 fonctions pures : exemples du cadrage', () => {
-	it('resultatExact et propositionsEstimation (bonne, autre opération, mauvais rang)', () => {
+	it('resultatExact et propositionsEstimation (bonne, autre opération, mauvais rang, mauvais sens)', () => {
 		expect(resultatExact(SOMME)).toBe(6497);
 		expect(resultatExact(SOMME_PETIT_DABORD)).toBe(6497);
 		expect(resultatExact(DIFFERENCE)).toBe(7427);
 		expect(resultatExact(SOMME_PAR_EXCES)).toBe(3235);
-		// 6000 + 300 ; 6000 − 300 ; 6000 + 3000.
+		// 6000 + 300 ; 6000 − 300 ; 6000 + 3000 ; 6182 arrondi au-dessus, 7000 + 300.
 		expect(propositionsEstimation(SOMME)).toEqual({
 			bonne: 6300,
 			autreOperation: 5700,
 			mauvaisRang: 9000,
+			mauvaisSens: 7300,
 		});
 		expect(propositionsEstimation(SOMME_PETIT_DABORD)).toEqual({
 			bonne: 6300,
 			autreOperation: 5700,
 			mauvaisRang: 9000,
+			mauvaisSens: 7300,
 		});
-		// 8000 − 400 ; 8000 + 400 ; 8000 − 4000 (7819 s'arrondit AU-DESSUS : pas son premier chiffre).
+		// 8000 − 400 ; 8000 + 400 ; 8000 − 4000 ; 7819 arrondi au-dessous (son premier
+		// chiffre), 7000 − 400. 7819 s'arrondit AU-DESSUS : 8000.
 		expect(propositionsEstimation(DIFFERENCE)).toEqual({
 			bonne: 7600,
 			autreOperation: 8400,
 			mauvaisRang: 4000,
+			mauvaisSens: 6600,
 		});
+		// 3000 + 400 ; 3000 − 400 ; 3000 + 4000 ; 2870 arrondi au-dessous, 2000 + 400.
 		expect(propositionsEstimation(SOMME_PAR_EXCES)).toEqual({
 			bonne: 3400,
 			autreOperation: 2600,
 			mauvaisRang: 7000,
+			mauvaisSens: 2400,
 		});
 	});
+
+	/* Frontières admises des bornes verrouillées (G2) : reste du grand 200 et 800, reste du
+	   petit 40 et 60, centaines du petit C = 3 (déjà dans SOMME). Chacun tient tous les
+	   critères à quatre propositions (vérifié à la main dans le commentaire). */
+	const FRONTIERES_ADMISES: { nom: string; item: ItemEstimation }[] = [
+		{
+			// 6300 ; exact 6515 (215) ; 5700 (815) ; 9000 ; 7300 (785).
+			nom: 'reste du grand 200 (6200 + 315)',
+			item: { grand: 6200, petit: 315, op: '+', petitDabord: false },
+		},
+		{
+			// 6300 ; exact 6115 (185) ; 5700 (415) ; 9000 ; 5300 (815).
+			nom: 'reste du grand 800 (5800 + 315)',
+			item: { grand: 5800, petit: 315, op: '+', petitDabord: false },
+		},
+		{
+			// 7600 ; exact 7408 (192) ; 8400 (992) ; 4000 ; 6600 (808).
+			nom: 'reste du grand 800, différence (7800 − 392)',
+			item: { grand: 7800, petit: 392, op: '-', petitDabord: false },
+		},
+		{
+			// 6300 ; exact 6522 (222) ; 5700 (822) ; 9000 ; 7300 (778).
+			nom: 'reste du petit 40 (6182 + 340)',
+			item: { grand: 6182, petit: 340, op: '+', petitDabord: false },
+		},
+		{
+			// 4400 ; exact 4542 (142) ; 3600 (942) ; 8000 ; 5400 (858).
+			nom: 'reste du petit 60 (4182 + 360)',
+			item: { grand: 4182, petit: 360, op: '+', petitDabord: false },
+		},
+	];
 
 	it('estAdmissible accepte les exemples du cadrage, la somme dans les deux ordres', () => {
 		for (const item of [SOMME, SOMME_PETIT_DABORD, DIFFERENCE, SOMME_PAR_EXCES])
 			expect(estAdmissible(item), JSON.stringify(item)).toBe(true);
+	});
+
+	it.each(FRONTIERES_ADMISES)('G2 : estAdmissible accepte la frontière — $nom', ({ item }) => {
+		expect(estAdmissible(item)).toBe(true);
 	});
 
 	/* Chaque cas viole UNE exigence, et une seule (vérifié à la main dans le commentaire). */
@@ -414,6 +471,61 @@ describe('#824 fonctions pures : exemples du cadrage', () => {
 			nom: 'lecture du 29/12 : différence écrite petit nombre d’abord',
 			item: { ...DIFFERENCE, petitDabord: true },
 		},
+		/* G1 : le mauvais sens tombe sur l'autre opération quand le petit s'arrondit à
+		   5 centaines (2 × 500 = 1000). Tout le reste tient : seule la règle « quatre
+		   propositions distinctes » écarte ces items. */
+		{
+			// 7000 − 500 = 6500 ; autre 7500 ; mauvais sens 8000 − 500 = 7500 ; exact 6580.
+			nom: 'G1 : mauvais sens égal à l’autre opération, différence (7100 − 520)',
+			item: { grand: 7100, petit: 520, op: '-', petitDabord: false },
+		},
+		{
+			// 3000 + 500 = 3500 ; autre 2500 ; mauvais sens 2000 + 500 = 2500 ; exact 3370.
+			nom: 'G1 : mauvais sens égal à l’autre opération, somme (2850 + 520)',
+			item: { grand: 2850, petit: 520, op: '+', petitDabord: false },
+		},
+		/* G2 : bornes verrouillées. Chaque cas sort d'UNE borne et tient tous les critères
+		   à quatre propositions : seule la borne l'écarte. */
+		{
+			// C = 2 : 6200 ; exact 6215 (15) ; 5800 (415) ; 8000 ; 7200 (1015).
+			nom: 'G2 : petit arrondi à 2 centaines (6010 + 205)',
+			item: { grand: 6010, petit: 205, op: '+', petitDabord: false },
+		},
+		{
+			// 6300 ; exact 6516 (216) ; 5700 (816) ; 9000 ; 7300 (784).
+			nom: 'G2 : reste du grand 201 (6201 + 315)',
+			item: { grand: 6201, petit: 315, op: '+', petitDabord: false },
+		},
+		{
+			// 6600 ; exact 6809 (209) ; 7400 (591) ; 3000 ; 7600 (791).
+			nom: 'G2 : reste du grand 201, différence (7201 − 392)',
+			item: { grand: 7201, petit: 392, op: '-', petitDabord: false },
+		},
+		{
+			// 6300 ; exact 6114 (186) ; 5700 (414) ; 9000 ; 5300 (814).
+			nom: 'G2 : reste du grand 799 (5799 + 315)',
+			item: { grand: 5799, petit: 315, op: '+', petitDabord: false },
+		},
+		{
+			// 6300 ; exact 6523 (223) ; 5700 (823) ; 9000 ; 7300 (777).
+			nom: 'G2 : reste du petit 41 (6182 + 341)',
+			item: { grand: 6182, petit: 341, op: '+', petitDabord: false },
+		},
+		{
+			// 4400 ; exact 4541 (141) ; 3600 (941) ; 8000 ; 5400 (859).
+			nom: 'G2 : reste du petit 59 (4182 + 359)',
+			item: { grand: 4182, petit: 359, op: '+', petitDabord: false },
+		},
+		{
+			// 6300 ; exact 6315 (15) ; 5700 (615) ; 9000 ; 7300 (985).
+			nom: 'G2 : reste du grand 0 (6000 + 315)',
+			item: { grand: 6000, petit: 315, op: '+', petitDabord: false },
+		},
+		{
+			// 6300 ; exact 6482 (182) ; 5700 (782) ; 9000 ; 7300 (818).
+			nom: 'G2 : reste du petit 0 (6182 + 300)',
+			item: { grand: 6182, petit: 300, op: '+', petitDabord: false },
+		},
 	];
 	it.each(CAS_REFUSES)('estAdmissible refuse — $nom', ({ item }) => {
 		expect(estAdmissible(item)).toBe(false);
@@ -426,12 +538,12 @@ describe('#824 fonctions pures : exemples du cadrage', () => {
 		for (const item of [SOMME, SOMME_PETIT_DABORD, DIFFERENCE]) {
 			const q = enonceEstimation(item);
 			expect(q).toMatch(/c['\u2019]est environ/);
-			// Arbitrage 4 : pas de séparateur de milliers sous 10 000 (« 6182 », pas « 6 182 »).
+			// Commentaire du 29/12 : pas de séparateur de milliers sous 10 000 (« 6182 »).
 			expect(q).not.toMatch(/\d[\s\u00a0\u202f]\d/);
 		}
 	});
 
-	it('explicationEstimation (arbitrage 2) : chaque nombre arrondi à son rang, puis le calcul', () => {
+	it('explicationEstimation (commentaire du 29/12) : chaque nombre arrondi à son rang, puis le calcul', () => {
 		for (const item of [SOMME, SOMME_PETIT_DABORD, DIFFERENCE, SOMME_PAR_EXCES]) {
 			const x = analyser(enonceEstimation(item));
 			verifierExplication(explicationEstimation(item), x, JSON.stringify(item));
@@ -440,16 +552,20 @@ describe('#824 fonctions pures : exemples du cadrage', () => {
 		expect(explicationEstimation(DIFFERENCE)).toMatch(/8000\s*[-\u2212]\s*400\s*=\s*7600/);
 	});
 
-	it('exerciceEstimation : QCM des trois propositions, réponse « 6300 », tout critère tenu', () => {
+	it('exerciceEstimation : QCM des quatre propositions, réponse « 6300 », tout critère tenu', () => {
 		const ex = exerciceEstimation(SOMME, prng(1));
 		expect(ex.type).toBe('qcm');
 		expect(ex.answer).toBe('6300');
-		expect(new Set(ex.choices)).toEqual(new Set(['6300', '5700', '9000']));
+		expect(new Set(ex.choices)).toEqual(new Set(['6300', '5700', '9000', '7300']));
 		verifierTout(ex, '6182 + 315');
 		const exD = exerciceEstimation(DIFFERENCE, prng(2));
 		expect(exD.answer).toBe('7600');
-		expect(new Set(exD.choices)).toEqual(new Set(['7600', '8400', '4000']));
+		expect(new Set(exD.choices)).toEqual(new Set(['7600', '8400', '4000', '6600']));
 		verifierTout(exD, '7819 − 392');
+		const exE = exerciceEstimation(SOMME_PAR_EXCES, prng(3));
+		expect(exE.answer).toBe('3400');
+		expect(new Set(exE.choices)).toEqual(new Set(['3400', '2600', '7000', '2400']));
+		verifierTout(exE, '2870 + 365');
 	});
 });
 
@@ -470,7 +586,7 @@ describe(`#824 critères 4 à 7 : ${N_R} tirages à r injecté + ${N_CATALOGUE} 
 		}
 	});
 
-	it('critères 5 et 7 : trois propositions distinctes, toutes à 4 chiffres (ni négative, ni 5 chiffres)', () => {
+	it('critères 5 et 7 : quatre propositions distinctes, toutes à 4 chiffres (ni négative, ni 5 chiffres)', () => {
 		for (const { ctx, ex } of tousLesTirages()) verifierFormePropositions(ex, ctx);
 	});
 
@@ -478,7 +594,7 @@ describe(`#824 critères 4 à 7 : ${N_R} tirages à r injecté + ${N_CATALOGUE} 
 		for (const { ctx, ex } of tousLesTirages()) verifierBonne(ex, analyser(ex.question), ctx);
 	});
 
-	it('critère 6 : les deux autres sont l’autre opération et le mauvais rang, jamais le petit arrondi au millier', () => {
+	it('critère 6 et G1 : les trois autres sont l’autre opération, le mauvais rang et le mauvais sens, jamais le petit arrondi au millier', () => {
 		for (const { ctx, ex } of tousLesTirages())
 			verifierDistracteurs(ex, analyser(ex.question), ctx);
 	});
@@ -512,8 +628,8 @@ describe(`#824 critères 4 à 7 : ${N_R} tirages à r injecté + ${N_CATALOGUE} 
 		expect(part((x) => x.aPetit < x.petit)).toBeGreaterThanOrEqual(0.1);
 		// Variété : pas un repli figé sur un même item.
 		expect(new Set(ech.map(({ ex }) => ex.question)).size).toBeGreaterThanOrEqual(0.5 * N_R);
-		// La bonne réponse n'a pas de place réservée parmi les trois.
-		for (let place = 0; place < 3; place++) {
+		// La bonne réponse n'a pas de place réservée parmi les quatre (G1).
+		for (let place = 0; place < 4; place++) {
 			const n = ech.filter(({ ex }) => ex.choices.indexOf(ex.answer) === place).length;
 			expect(n, `réponse en position ${place}`).toBeGreaterThanOrEqual(0.15 * N_R);
 		}
@@ -525,6 +641,40 @@ describe(`#824 critères 4 à 7 : ${N_R} tirages à r injecté + ${N_CATALOGUE} 
 			0.5 * N_CATALOGUE,
 		);
 	});
+
+	/* G1 (lecture révisée du 29/12) : l'item ne se réussit pas sans arrondir. L'heuristique
+	   visée : écarter les milliers ronds, puis prendre le plus grand des choix restants pour
+	   une somme, le plus petit pour une différence. Elle doit échouer sur une part notable
+	   des items, pour chaque opération ; et la bonne réponse ne doit pas occuper un rang fixe
+	   parmi les choix rangés. */
+	it('G1 : aucune règle de position ne désigne la bonne (millier rond écarté, puis le plus grand ou le plus petit)', () => {
+		const lus = tousLesTirages().map(({ ex }) => ({ ex, op: lireEnonce(ex.question).op }));
+		for (const op of ['+', '-'] as const) {
+			const duSigne = lus.filter((t) => t.op === op);
+			expect(duSigne.length, `précondition : des items « ${op} »`).toBeGreaterThan(500);
+			const echecs = duSigne.filter(({ ex }) => {
+				const nonRonds = ex.choices.map(Number).filter((n) => n % 1000 !== 0);
+				const choisi = op === '+' ? Math.max(...nonRonds) : Math.min(...nonRonds);
+				return String(choisi) !== ex.answer;
+			}).length;
+			expect(
+				echecs / duSigne.length,
+				`l’heuristique réussit trop souvent sur « ${op} » (${echecs} échecs sur ${duSigne.length})`,
+			).toBeGreaterThanOrEqual(0.25);
+			const rangs = new Set(
+				duSigne.map(({ ex }) =>
+					ex.choices
+						.map(Number)
+						.sort((p, q) => p - q)
+						.indexOf(Number(ex.answer)),
+				),
+			);
+			expect(
+				rangs.size,
+				`rang de la bonne parmi les choix rangés, « ${op} »`,
+			).toBeGreaterThanOrEqual(2);
+		}
+	});
 });
 
 /* =====================================================================
@@ -532,18 +682,18 @@ describe(`#824 critères 4 à 7 : ${N_R} tirages à r injecté + ${N_CATALOGUE} 
    ===================================================================== */
 
 describe('#824 correction et déterminisme', () => {
-	it('critère 3 (logique) : l’item de fiche porte la bonne estimation ; checkItemAnswer l’accepte et refuse les deux autres', () => {
+	it('critère 3 (logique) : l’item de fiche porte la bonne estimation ; checkItemAnswer l’accepte et refuse les trois autres', () => {
 		const l = lecon(ID);
 		for (let g = 0; g < 300; g++) {
 			const item = withSeed(g, () => genLessonItem(l, 'cm1'));
 			const ctx = `graine ${g} : ${item.text}`;
 			const x = analyser(item.text);
 			expect(String(item.answer), ctx).toBe(String(x.bonne));
-			expect(item.choices, ctx).toHaveLength(3);
+			expect(item.choices, ctx).toHaveLength(4);
 			expect(item.choices, ctx).toContain(String(item.answer));
 			expect(checkItemAnswer(item, String(item.answer)), ctx).toBe(true);
 			const autres = item.choices!.filter((c) => c !== String(item.answer));
-			expect(autres, ctx).toHaveLength(2);
+			expect(autres, ctx).toHaveLength(3);
 			for (const c of autres) expect(checkItemAnswer(item, c), `${ctx} : « ${c} »`).toBe(false);
 		}
 	});
@@ -579,6 +729,145 @@ describe('#824 correction et déterminisme', () => {
 			expect(estAdmissible(item), `r ≡ ${nom}`).toBe(true);
 			verifierTout(exerciceEstimation(item, r), `r ≡ ${nom}`);
 		}
+	});
+});
+
+/* =====================================================================
+   G3 — Étayage (relecture du 29/12, convention #753)
+   ---------------------------------------------------------------------
+   La règle dit ce qu'on cherche (un nombre PROCHE DU RÉSULTAT, pas « un résultat
+   proche », qui se lit comme un autre résultat exact) ; la 1re étape annonce le calcul
+   d'exemple en entier, pour que « le grand nombre » et « le petit nombre » désignent
+   quelque chose. L'exemple, 4870 + 230, est vérifié par le calcul : 4870 au millier
+   donne 5000, 230 à la centaine donne 200, et 5000 + 200 = 5200.
+   ===================================================================== */
+
+describe('#824 G3 : étayage', () => {
+	const contenu = () => {
+		const c = etayagePour(lecon(ID), 'cm1');
+		expect(c, 'précondition : la leçon a un étayage au CM1').toBeDefined();
+		return { regle: c!.regle ?? '', etapes: c!.etapes ?? [] };
+	};
+
+	it('G3 : la règle parle d’un nombre « proche du résultat » ; la 1re étape annonce « 4870 + 230 » ; la dernière conclut sur l’estimation', () => {
+		const { regle, etapes } = contenu();
+		expect(regle).toMatch(/proche du résultat/);
+		expect(regle).not.toMatch(/un résultat proche/);
+		expect(etapes.length, 'précondition : des étapes').toBeGreaterThan(0);
+		expect(etapes[0]).toMatch(/4870\s\+\s230(?!\d)/);
+		expect(etapes[etapes.length - 1]).toMatch(/environ\s5200(?!\d)/);
+	});
+
+	it('G3 : l’exemple est juste (4870 au millier, 230 à la centaine, puis le calcul des arrondis)', () => {
+		const { etapes } = contenu();
+		const aGrand = arrondiAuRangDeTete(4870);
+		const aPetit = arrondiAuRangDeTete(230);
+		const sansCalcul = (e: string): string => e.replace(/4870\s\+\s230/g, '');
+		expect(
+			etapes.some(
+				(e) =>
+					/millier/.test(e) && nombreSeul(4870).test(sansCalcul(e)) && nombreSeul(aGrand).test(e),
+			),
+			`une étape arrondit 4870 au millier : ${aGrand}`,
+		).toBe(true);
+		expect(
+			etapes.some(
+				(e) =>
+					/centaine/.test(e) && nombreSeul(230).test(sansCalcul(e)) && nombreSeul(aPetit).test(e),
+			),
+			`une étape arrondit 230 à la centaine : ${aPetit}`,
+		).toBe(true);
+		const calcul = new RegExp(
+			`(?<!\\d)${aGrand}\\s\\+\\s${aPetit}\\s=\\s${aGrand + aPetit}(?!\\d)`,
+		);
+		expect(etapes.join(' ')).toMatch(calcul);
+	});
+
+	it('G3 : typographie, une espace insécable avant chaque deux-points', () => {
+		const { regle, etapes } = contenu();
+		for (const t of [regle, ...etapes]) expect(t, t).not.toMatch(/[^\u00a0\u202f]:/);
+	});
+
+	it('#490 : l’exemple de l’étayage n’est jamais posé, ni en somme ni en différence', () => {
+		for (const item of [
+			{ grand: 4870, petit: 230, op: '+', petitDabord: false },
+			{ grand: 4870, petit: 230, op: '+', petitDabord: true },
+			{ grand: 4870, petit: 230, op: '-', petitDabord: false },
+		] satisfies ItemEstimation[])
+			expect(estAdmissible(item), JSON.stringify(item)).toBe(false);
+	});
+});
+
+/* =====================================================================
+   G4 — Consigne imprimée (relecture du 29/12)
+   ---------------------------------------------------------------------
+   Sur papier, un QCM reçoit d'office « Coche la bonne réponse. » ; pour cette leçon, la
+   feuille doit garder l'estimation (« Estime sans calculer exactement, puis coche la
+   bonne réponse. »), sinon l'enfant pose l'opération exacte. Testé sur le RENDU (texte
+   de la consigne dans le balisage imprimé), pas sur le champ qui le permet. La leçon
+   jumelle, elle, garde « Coche la bonne réponse. » (critère 8).
+   ===================================================================== */
+
+const CONSIGNE_QCM_GENERIQUE = 'Coche la bonne réponse.';
+
+/** Une consigne d'estimation imprimée : elle dit d'estimer sans le calcul exact, ET de
+    cocher (la feuille se remplit en cochant). */
+function verifierConsigneEstimation(consigne: string, ctx: string): void {
+	expect(consigne, ctx).toMatch(/^Estime/);
+	expect(consigne, ctx).toMatch(/sans (le )?calculer exactement/);
+	expect(consigne, ctx).toMatch(/coche/i);
+}
+
+function lireImpression(lessonIds: string[], kind: PrintScope['kind'], graine: number) {
+	const dom = withSeed(graine, () =>
+		buildPrintableDOM({ title: 'G4', lessonIds, kind, nbQ: 3, level: 'cm1' }),
+	);
+	const hote = document.createElement('div');
+	hote.innerHTML = dom.balisage;
+	return {
+		consignesFiche: [...hote.querySelectorAll('.consigne-line')].map(
+			(c) => c.textContent?.trim() ?? '',
+		),
+		casesQcm: hote.querySelectorAll('.qcm-print-box').length,
+		blocs: [...hote.querySelectorAll('.bloc')].map((b) => ({
+			theme: b.querySelector('.btheme')?.textContent?.trim() ?? '',
+			consignes: [...b.querySelectorAll('.bloc-consigne')].map((c) => c.textContent?.trim() ?? ''),
+		})),
+	};
+}
+
+describe('#824 G4 : consigne d’estimation gardée sur papier', () => {
+	it('G4 : la fiche imprimée de la leçon dit d’estimer sans calculer exactement, puis de cocher', () => {
+		for (const g of [1, 2, 3]) {
+			const lu = lireImpression([ID], 'fiches', g);
+			expect(lu.casesQcm, 'précondition : QCM imprimé en cases à cocher').toBeGreaterThan(0);
+			expect(lu.consignesFiche, `graine ${g}`).toHaveLength(1);
+			verifierConsigneEstimation(lu.consignesFiche[0], `fiche, graine ${g}`);
+		}
+	});
+
+	it('G4 : au bilan imprimé, le bloc de la leçon porte la consigne d’estimation, celui de l’ordre de grandeur « Coche la bonne réponse. »', () => {
+		const themeDe = (id: string): string => lireImpression([id], 'bilan', 1).blocs[0]?.theme ?? '';
+		const themeEstimer = themeDe(ID);
+		const themeOG = themeDe(OG);
+		expect(themeEstimer, 'précondition : thèmes distincts').not.toBe(themeOG);
+		for (const g of [1, 2, 3]) {
+			const { blocs } = lireImpression([ID, OG], 'bilan', g);
+			const estimer = blocs.find((b) => b.theme === themeEstimer);
+			const og = blocs.find((b) => b.theme === themeOG);
+			expect(estimer, `bloc de ${ID} absent`).toBeDefined();
+			expect(og, `bloc de ${OG} absent`).toBeDefined();
+			expect(estimer!.consignes, `graine ${g}`).toHaveLength(1);
+			verifierConsigneEstimation(estimer!.consignes[0], `bilan, graine ${g}`);
+			expect(og!.consignes, `graine ${g}`).toEqual([CONSIGNE_QCM_GENERIQUE]);
+		}
+	});
+
+	it('G4 et critère 8 : la fiche imprimée de l’ordre de grandeur garde « Coche la bonne réponse. »', () => {
+		for (const g of [1, 2, 3])
+			expect(lireImpression([OG], 'fiches', g).consignesFiche, `graine ${g}`).toEqual([
+				CONSIGNE_QCM_GENERIQUE,
+			]);
 	});
 });
 

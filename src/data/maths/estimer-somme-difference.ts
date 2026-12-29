@@ -52,7 +52,7 @@
 import type { Exercise, ExerciseType, ModeOption } from '../../core/exercise';
 import { checkNumerique } from '../../core/check-helpers';
 import { formatNombre } from '../../core/nombres';
-import { randFloat, sample } from '../../core/utils';
+import { indice, randFloat, sample } from '../../core/utils';
 import { etayageRedige, MODE_QCM_POINT } from '../_shared';
 import type { LessonInput } from '../_shared';
 // Arrondi au rang de tête : la règle de la leçon jumelle, importée telle quelle (le module
@@ -168,9 +168,6 @@ export function estAdmissible(item: ItemEstimation): boolean {
 }
 
 /* ---------- Tirage ---------- */
-
-/* Indice uniforme dans [0, n) depuis `r`, protégé d'un `r` qui rendrait 1. */
-const indice = (r: () => number, n: number): number => Math.min(n - 1, Math.floor(r() * n));
 
 /* Restes tirés uniformément : 400 restes du grand ([1, 200] puis [800, 999]), 80 restes du
    petit ([1, 40] puis [60, 99]). */

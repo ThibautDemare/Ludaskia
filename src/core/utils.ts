@@ -44,6 +44,16 @@ export function withSeed<T>(seed: number, fn: () => T): T {
 }
 
 export const rnd = (min: number, max: number) => Math.floor(randFloat() * (max - min + 1)) + min;
+/* Tirage d'une fabrique à `r` INJECTÉ (testable par échantillon, rejouée par `withSeed`
+   quand `r` vaut `randFloat`) : un indice uniforme dans [0, n), protégé d'un `r` qui
+   rendrait 1 (un `r` constant ou dégénéré reste dans le tableau). Copie unique (#825) :
+   la fraction d'une grandeur (#758), l'estimation d'une somme (#824) et les calculs avec
+   parenthèses (#825) en portaient chacune la leur. */
+export const indice = (r: () => number, n: number): number => Math.min(n - 1, Math.floor(r() * n));
+/* Élément de `t` tiré par `r`, avec la même garde que `indice`. */
+export function piocher<T>(r: () => number, t: readonly T[]): T {
+	return t[indice(r, t.length)];
+}
 export const choice = <T>(a: T[]): T => a[Math.floor(randFloat() * a.length)];
 /* `r` : source d'aléa injectable (une fabrique qui tire son item avec un `r` reçu mélange
    ses choix avec le même, #824). Par défaut `randFloat`, donc la suite de tirages des

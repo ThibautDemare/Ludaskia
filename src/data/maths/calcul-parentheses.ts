@@ -41,7 +41,7 @@
    ============================================================ */
 import type { CorrectionSaisie, Exercise, ExerciseType } from '../../core/exercise';
 import { checkNumerique } from '../../core/check-helpers';
-import { commKey, randFloat } from '../../core/utils';
+import { commKey, indice, piocher, randFloat, sample } from '../../core/utils';
 import { etayageRedige, type LessonInput } from '../_shared';
 
 /* ---------- Représentation ---------- */
@@ -265,14 +265,7 @@ function brouillon(forme: FormeParentheses, choisir: Choisir): ExpressionParenth
 }
 
 /** Entier de [min, max] tiré par `r` (borné : un `r` qui rendrait 1 reste dans la plage). */
-function entre(r: () => number, min: number, max: number): number {
-	const n = max - min + 1;
-	return min + Math.min(n - 1, Math.floor(r() * n));
-}
-
-function piocher<T>(r: () => number, t: readonly T[]): T {
-	return t[Math.min(t.length - 1, Math.floor(r() * t.length))];
-}
+const entre = (r: () => number, min: number, max: number): number => min + indice(r, max - min + 1);
 
 /** Première expression de la forme acceptée par `accepte`, dans un ordre fixe : les choix
  *  de `brouillon` parcourus comme un compteur kilométrique (le dernier choix tourne le plus
@@ -298,8 +291,8 @@ function chercherDansLOrdre(
 	}
 }
 
-/** Repli de dernier recours, admissible pour chaque forme (jamais atteint : chaque forme a
- *  des expressions admissibles dans ses plages). */
+/** Repli de dernier recours, admissible pour chaque forme : atteint seulement si la série
+ *  a déjà posé toutes les expressions admissibles de la forme (des centaines par forme). */
 const REPLIS: Record<FormeParentheses, ExpressionParentheses> = {
 	'a×(b+c)': { ...FORMES_PARENTHESES['a×(b+c)'], a: 6, b: 4, c: 3 },
 	'a×(b-c)': { ...FORMES_PARENTHESES['a×(b-c)'], a: 7, b: 20, c: 8 },
@@ -324,11 +317,7 @@ function tirerDansForme(
 		const e = brouillon(forme, choisir);
 		if (estTirable(e) && libre(e)) return e;
 	}
-	return (
-		chercherDansLOrdre(forme, (e) => estTirable(e) && libre(e)) ??
-		chercherDansLOrdre(forme, estTirable) ??
-		REPLIS[forme]
-	);
+	return chercherDansLOrdre(forme, (e) => estTirable(e) && libre(e)) ?? REPLIS[forme];
 }
 
 /** Une expression admissible de la forme demandée, hors exemple d'étayage. */
@@ -361,16 +350,6 @@ export function nbParenthesesEnTete(count: number): number {
 	return Math.max(0, Math.floor((count + 1) / 4));
 }
 
-/** Mélange de Fisher-Yates conduit par `r` (et non par l'aléa global). */
-function melanger<T>(t: readonly T[], r: () => number): T[] {
-	const c = [...t];
-	for (let i = c.length - 1; i > 0; i--) {
-		const j = Math.min(i, Math.floor(r() * (i + 1)));
-		[c[i], c[j]] = [c[j], c[i]];
-	}
-	return c;
-}
-
 /** Série de `count` expressions distinctes (calcul et clé de fiche), mélangée (voir l'en-tête). */
 export function tirerSerieParentheses(
 	count: number,
@@ -388,7 +367,8 @@ export function tirerSerieParentheses(
 		cles.add(cleFiche(e));
 		return e;
 	});
-	return melanger(serie, r);
+	// Mélange conduit par `r` (et non par l'aléa global).
+	return sample(serie, serie.length, r);
 }
 
 /* ---------- Correction et exercice ---------- */
@@ -412,7 +392,9 @@ export function correctionParentheses(e: ExpressionParentheses): CorrectionSaisi
 		ciblees: [
 			{
 				reponse: String(gaucheADroite),
-				texte: `${gaucheADroite}, c'est le calcul fait de gauche à droite, sans commencer par la parenthèse. ${generale}`,
+				// Un nombre n'« est » pas un calcul : c'est ce qu'on trouve en calculant ainsi
+				// (relecture langue, #825).
+				texte: `Tu trouves ${gaucheADroite} si tu calcules de gauche à droite, sans commencer par la parenthèse. ${generale}`,
 			},
 		],
 	};

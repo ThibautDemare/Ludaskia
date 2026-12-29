@@ -278,12 +278,13 @@ describe('critère 1 : les deux paliers au catalogue CM1, en Numération', () =>
 		},
 	);
 
-	it('critère 1 (lecture du 28/12) : palier 1 juste après num-frac-collection, palier 2 juste après num-frac-encadrer', () => {
+	it('critère 1 (lectures du 28/12 et du 29/12) : palier 1 juste après num-frac-collection, palier 2 juste après num-frac-addition', () => {
 		const ordre = ordreLecons('math', 'cm1');
 		expect(ordre.indexOf(P1), 'palier 1 absent de l’ordre CM1').toBeGreaterThan(0);
 		expect(ordre.indexOf(P1)).toBe(ordre.indexOf('num-frac-collection') + 1);
 		expect(ordre.indexOf(P2), 'palier 2 absent de l’ordre CM1').toBeGreaterThan(0);
-		expect(ordre.indexOf(P2)).toBe(ordre.indexOf('num-frac-encadrer') + 1);
+		// Lecture du 29/12 : la place après num-frac-encadrer revient à #756 (pont vers les décimaux).
+		expect(ordre.indexOf(P2)).toBe(ordre.indexOf('num-frac-addition') + 1);
 		// « Proposé après le premier » (critère 7).
 		expect(ordre.indexOf(P1)).toBeLessThan(ordre.indexOf(P2));
 		expect(ordreLecons('math', 'ce2')).not.toContain(P1);

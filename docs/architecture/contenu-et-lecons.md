@@ -1397,9 +1397,11 @@ CM1 l.57-59 et l.74) : « Combien fait un quart de 20 € ? @ € ». **Deux le�
 - **« Plusieurs parts d'une grandeur »** (`num-frac-grandeur-parts`) — fraction
   **irréductible** de numérateur ≥ 2 (2/3, 3/4, 3/10…, jamais 2/4), approfondissement :
   le programme limite la fraction-opérateur aux fractions unitaires. **Exclue du sprint**
-  (deux étapes à garder en tête). Ordre CM1 : après `num-frac-encadrer`, donc proposée
-  après le palier 1, sans verrou : la table `PREREQUIS` ne porte que des paires entre
-  deux classes.
+  (deux étapes à garder en tête). Ordre CM1 : juste après `num-frac-addition`, à la fin
+  des fractions inférieures à 1 et avant la chaîne des fractions ≥ 1 ; donc proposée après
+  le palier 1, sans verrou : la table `PREREQUIS` ne porte que des paires entre deux
+  classes. La place après `num-frac-encadrer` revient à `num-dec-fractions-usuelles`
+  (#756).
 
 Cinq unités (€, m, kg, L, min) avec leur plage (`UNITES_GRANDEUR`, avis
 `pedagogue-primaire` du 28/12/2026). La quantité est toujours **construite**

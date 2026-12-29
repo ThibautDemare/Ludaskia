@@ -71,6 +71,7 @@ import { DECIMAUX_ECRITURES_LESSONS } from '../data/maths/decimaux-ecritures';
 import { DECIMAUX_ARRONDI_LESSONS } from '../data/maths/decimaux-arrondi';
 import { DECIMAUX_FRACTIONS_USUELLES_LESSONS } from '../data/maths/decimaux-fractions-usuelles';
 import { DECIMAUX_10_100_LESSONS } from '../data/maths/decimaux-10-100';
+import { CALCUL_PARENTHESES_LESSONS } from '../data/maths/calcul-parentheses';
 import { FRACTIONS_LESSONS } from '../data/maths/fractions';
 import { FRACTION_GRANDEUR_LESSONS } from '../data/maths/fraction-grandeur';
 import { POSEE_LESSONS } from '../data/maths/posee';
@@ -925,6 +926,9 @@ const CALCUL_MENTAL_CM1_INPUTS: (LessonInput & { excludeFromSprint?: boolean })[
 	// × 10, × 100, ÷ 10, ÷ 100 avec des décimaux (#756) : nouvelle leçon, à côté des deux
 	// leçons sur les entiers (programme §1.4) ; `math-diviser-10-100` n'est pas touchée.
 	...DECIMAUX_10_100_LESSONS,
+	// Calculs avec des parenthèses (#825) : programme §1.5, rangé en calcul mental (taille
+	// des nombres lue pour le calcul de tête, lecture du 29/12/2026). Exclue du sprint.
+	...CALCUL_PARENTHESES_LESSONS,
 ];
 const CALCUL_MENTAL_CM1_LESSONS_DEFS: LessonDef[] = toLessonDefs(CALCUL_MENTAL_CM1_INPUTS, {
 	subject: 'math',

@@ -350,10 +350,19 @@ pas, ne sont pas visées, et les libellés d'interface gardent la règle de #691
 Cas d'origine : `num-dec-arrondi` (relecture impression, décembre 2026), tenu par
 `tests/impression-libelles.test.ts`, section 9.
 
+## Correction ciblée : un nombre n'« est » pas un calcul (#825)
+
+Une correction ciblée ne dit pas qu'un nombre « est » un calcul : c'est le résultat qu'on
+trouve en calculant de telle façon. Retenu : « Tu trouves 27 si tu calcules de gauche à
+droite… », et non « 27, c'est le calcul fait de gauche à droite ». Règle de jugement, donc
+checklist et non gate.
+
 ## Un libellé qui distingue deux éléments jumeaux le fait avec un mot, pas avec de la ponctuation (#702)
 
 Un `aria-label` (et son `title`) est **entendu** avant d'être lu : un lecteur d'écran
-n'énonce ni guillemets ni parenthèses, il n'en fait au mieux qu'une pause. Dès qu'un
+n'énonce ni guillemets ni parenthèses, il n'en fait au mieux qu'une pause (seule la synthèse
+de l'appli, `texteParle`, dit les parenthèses d'un **calcul**, #825, cf. [Rendu &
+runners](ui.md)). Dès qu'un
 libellé doit désigner un élément parmi plusieurs **jumeaux**, la distinction doit donc
 tenir à un marqueur **verbal**.
 

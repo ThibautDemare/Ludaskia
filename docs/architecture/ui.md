@@ -2560,7 +2560,15 @@ un attribut `data-tts` ; le texte parlé est normalisé par `core/tts-text.ts`
 les grands nombres** groupés via `sansSeparateurMilliers`, #501, `core/nombres.ts` — sans quoi
 le moteur vocal épelle les groupes au lieu de lire un entier ; même règle appliquée aux
 régions live d'un verdict, cf. [Logique pure](core.md)). Les sigles **COD** et **COI** sont
-épelés (« C O D »), sans quoi la voix lit « code » et « coi » (#757).
+épelés (« C O D »), sans quoi la voix lit « code » et « coi » (#757). Les **parenthèses d'un
+calcul** sont dites « ouvre la parenthèse … ferme la parenthèse » (#825,
+`direParenthesesDeCalcul`) : tues, elles changeraient le calcul à l'oreille. Deux conditions,
+pour que les parenthèses de prose gardent leur lecture : le contenu n'est **qu'un calcul**
+(nombres séparés par des signes entourés d'espaces, ni « = » ni lettre), et la parenthèse est
+**précédée ou suivie d'un signe**. **Rejet écrit (#825**, relecture accessibilité), à ne pas
+re-remonter : sur une fiche, seul le bouton « Écouter » de la consigne existe ; l'expression
+d'un item n'y est pas lue à voix haute (commun à toutes les fiches de calcul). La lecture des
+parenthèses sert au nom du champ, à la révision, au bilan et à l'étayage.
 Lecture via `dicterConsigne` (`ui/tts.ts`, débit 0,92). **À la demande** ; **aucun bouton
 si pas de voix FR** (`dicteeDisponible`) ; lecture **auto** opt-in (`lectureConsigneAuto`,
 1re consigne seulement, **sauf en sprint** — cf. #630 ci-dessous). Branché dans **tous**

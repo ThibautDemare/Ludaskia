@@ -1667,6 +1667,31 @@ Catégorie `math-calcul-mental`. Quatre origines :
   **Exclue du sprint** (une liste entière ne se joue pas sous chrono). Tour de 6 questions.
   Hors runner, repli en question oui/non (`repliListe`) ; sur papier, consigne « Entoure… ».
 
+- **`maths/calcul-parentheses.ts` (#825) — « Calculs avec des parenthèses »**
+  (`math-calcul-parentheses`, CM1, `CALCUL_PARENTHESES_LESSONS` dans
+  `CALCUL_MENTAL_CM1_LESSONS_DEFS`) : saisie de la valeur d'un calcul à deux opérations (`+`,
+  `-`, `×`) dont une entre parenthèses, consigne « Calcule. Commence par les parenthèses. »,
+  signe `-` ASCII. Six formes : parenthèse **en fin** `a × (b + c)`, `a × (b - c)`,
+  `a - (b + c)`, `a - (b - c)` ; parenthèse **en tête** `(a - b) × c`, `(a + b) × c` (environ un
+  item sur quatre, `nbParenthesesEnTete`).
+  - **Bornes** (`estAdmissible`) : nombres de 2 à 99, parenthèse de 2 à 100, résultat de 0 à
+    1 000, un facteur au plus 10 dans la multiplication finale (parenthèse calculée comprise).
+    Retirer les parenthèses doit changer le résultat, avec la priorité de la multiplication
+    (critère 6, toutes les formes). Le calcul de gauche à droite doit aussi donner un autre
+    résultat (critère 5), **pour les parenthèses en fin seulement** : en tête, de gauche à
+    droite est le bon calcul.
+  - **Correction** : les deux étapes, une par phrase (« D'abord la parenthèse : 4 + 3 = 7.
+    Ensuite : 6 × 7 = 42. »). **Ciblée** quand la saisie vaut le calcul fait de gauche à
+    droite (parenthèse en fin, et résultat non négatif).
+  - **Série** (`tirerSerieParentheses`) : les formes en tournante puis un mélange ; jamais deux
+    fois le même calcul à commutation près, ni la même clé de fiche. L'exemple de l'étayage
+    (`5 × (2 + 6)` et ses jumeaux) n'est jamais tiré.
+  - **Place** : `math.cm1`, après `math-multiples-2-3-5`, avant
+    `math-decomposer-multiplication`. **Exclue du sprint** (deux étapes à garder en tête).
+  - **Étayage** : la parenthèse se calcule d'abord, au début comme à la fin, déroulé sur
+    `5 × (2 + 6)`.
+  - Lecture vocale des parenthèses : [Rendu & runners](ui.md).
+
 - **`maths/decimaux-10-100.ts` (#756) — « Par 10, par 100 avec les nombres à virgule »**
   (`math-decimaux-10-100`, CM1, dans `CALCUL_MENTAL_CM1_LESSONS_DEFS`). Leçon distincte de
   `math-diviser-10-100`, qui ne bouge pas. Après une erreur, la correction montre un tableau

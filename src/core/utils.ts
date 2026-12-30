@@ -54,6 +54,43 @@ export const indice = (r: () => number, n: number): number => Math.min(n - 1, Ma
 export function piocher<T>(r: () => number, t: readonly T[]): T {
 	return t[indice(r, t.length)];
 }
+/* Entier de [min, max] tiré par `r`, avec la même garde que `indice`. Copie unique (#826) :
+   les calculs avec parenthèses (#825) et les trois modules d'algèbre en portaient chacun la
+   leur. */
+export const entre = (r: () => number, min: number, max: number): number =>
+	min + indice(r, max - min + 1);
+/* `n` est-il un entier de [min, max] ? Copie unique (#826, trois modules d'algèbre). */
+export const entierDans = (n: number, min: number, max: number): boolean =>
+	Number.isInteger(n) && n >= min && n <= max;
+
+/* Brouillons tirés par `tirerOuEnumerer` avant de passer aux candidats. */
+const ESSAIS_TIRAGE = 50;
+
+/* Tirage par rejet qui termine toujours, même pour un `r` constant (#826). Trois temps :
+   1. jusqu'à `ESSAIS_TIRAGE` brouillons (chacun tire ses nombres par le `r` qu'il tient en
+      fermeture) : le premier que `accepte` retient gagne ;
+   2. sinon, les `candidats` dans leur ordre fixe, toujours filtrés par `accepte` ;
+   3. sinon, le premier candidat que `secours` retient : une série qui a déjà posé tous les
+      items de la forme accepte un doublon plutôt que rien (`secours` relâche la contrainte
+      de série, jamais le domaine).
+   Aucun repli écrit en dur : le dernier mot revient toujours à un candidat du domaine. Lève
+   une erreur si aucun candidat n'est admissible (domaine vide : erreur de programmation,
+   qu'un test à `r` constant fait apparaître aussitôt). Partagé par les égalités à trous, les
+   programmes de calcul et les suites de nombres. */
+export function tirerOuEnumerer<T>(
+	brouillon: () => T,
+	accepte: (x: T) => boolean,
+	candidats: () => Iterable<T>,
+	secours: (x: T) => boolean = accepte,
+): T {
+	for (let essai = 0; essai < ESSAIS_TIRAGE; essai++) {
+		const x = brouillon();
+		if (accepte(x)) return x;
+	}
+	for (const x of candidats()) if (accepte(x)) return x;
+	if (secours !== accepte) for (const x of candidats()) if (secours(x)) return x;
+	throw new Error('tirerOuEnumerer : aucun candidat admissible (domaine vide).');
+}
 export const choice = <T>(a: T[]): T => a[Math.floor(randFloat() * a.length)];
 /* `r` : source d'aléa injectable (une fabrique qui tire son item avec un `r` reçu mélange
    ses choix avec le même, #824). Par défaut `randFloat`, donc la suite de tirages des

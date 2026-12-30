@@ -17,6 +17,9 @@
 import { getAllLessons, getLessonById } from '../core/catalog';
 import { verifierPin } from '../core/encadrant-lock';
 import { attribut, drapeau, html, joindre, VIDE, type SafeHtml } from '../core/html';
+// La case d'une égalité à trous (#826) se dessine aussi dans le résultat (R3 du 30/12) :
+// l'énoncé y vient de la capture, qui garde le « □ » brut.
+import { dessinerCasesInconnues } from '../core/items';
 import type { IconName } from '../core/icon-names';
 import { availableLevels, LEVEL_LABEL, labelLecon } from '../core/levels';
 import { labelLeconOrtho, libelleOrthoIntrouvable } from '../core/orthographe/lessons';
@@ -147,7 +150,7 @@ export function itemsResultatHTML(r: Resultat, lecteur: LecteurResultat = 'adult
 			const sansLigneSaisie = lecteur === 'enfant' && x.statut === 'jnsp';
 			return html`<li class="resultat-item" data-statut="${x.statut}">
           ${lecon}
-          <p class="resultat-enonce">${x.enonce}</p>
+          <p class="resultat-enonce">${dessinerCasesInconnues(html`${x.enonce}`)}</p>
           ${sansLigneSaisie ? VIDE : html`<p class="resultat-ligne"><span class="resultat-cle">${cleSaisie}</span> <span class="resultat-saisie${x.saisie ? '' : ' resultat-aucune'}">${saisie}</span></p>`}
           <p class="resultat-ligne"><span class="resultat-cle">Réponse attendue :</span> <span class="resultat-attendue">${x.attendue}</span></p>
           <p class="resultat-statut resultat-statut-${x.statut}">${icon(s.icone)} <span>${mot}</span></p>

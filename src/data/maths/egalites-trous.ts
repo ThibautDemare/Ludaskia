@@ -29,13 +29,20 @@
    est écartée, quels que soient opération, place et sens.
 
    Testabilité : tout l'aléa passe par un `r` injecté (`randFloat` par défaut, donc rejoué
-   par `withSeed` pour le corrigé). Un `r` constant termine aussi : après `ESSAIS` rejets,
-   la recherche passe à une énumération dans un ordre fixe.
+   par `withSeed` pour le corrigé). Un `r` constant termine aussi : après quelques rejets,
+   la recherche passe à une énumération dans un ordre fixe (`tirerOuEnumerer`, core/utils.ts).
    ============================================================ */
 import type { CorrectionSaisie, Exercise, ExerciseType } from '../../core/exercise';
 import { checkNumerique } from '../../core/check-helpers';
 import { formatNombre } from '../../core/nombres';
-import { indice, majusculeInitiale, randFloat, sample } from '../../core/utils';
+import {
+	entierDans,
+	entre,
+	majusculeInitiale,
+	randFloat,
+	sample,
+	tirerOuEnumerer,
+} from '../../core/utils';
 import { etayageRedige, type LessonInput } from '../_shared';
 
 /* ---------- Représentation ---------- */
@@ -82,9 +89,6 @@ const DE_TETE_MAX = 100; // + et - « de tête » (D10)
 const TABLE_MAX = 10; // réponse d'un produit, facteur donné « ordinaire »
 const DIVISION_MAX = 9; // diviseur et quotient d'une division
 const FACTEURS_GROS: readonly number[] = [20, 25, 50];
-
-const entierDans = (n: number, min: number, max: number): boolean =>
-	Number.isInteger(n) && n >= min && n <= max;
 
 /** Vrai ssi l'égalité respecte le domaine (voir l'en-tête). Ne regarde pas les exemples
  *  d'étayage : le tirage les écarte à part (`estFaitEtayageEgalite`). */
@@ -163,9 +167,6 @@ type Forme = Pick<EgaliteTrous, 'op' | 'inconnueEnPremier' | 'retournee'>;
 
 type Choisir = (min: number, max: number) => number;
 
-/** Entier de [min, max] tiré par `r` (borné : un `r` qui rendrait 1 reste dans la plage). */
-const entre = (r: () => number, min: number, max: number): number => min + indice(r, max - min + 1);
-
 const PART_DIZAINES = 1 / 3; // + et - : palier « multiples de 10 au-delà de 100 »
 const PART_GROS_FACTEUR = 0.15; // × : facteur donné 20, 25 ou 50 (« quelques »)
 
@@ -203,46 +204,18 @@ function brouillon(forme: Forme, grand: boolean, choisir: Choisir): EgaliteTrous
 	}
 }
 
-/** Valeurs parcourues par l'énumération de repli : tout le palier « de tête », puis les
- *  dizaines jusqu'à 1 000. Couvre le domaine de chaque opération. */
-const VALEURS_REPLI: readonly number[] = [
+/** Valeurs parcourues par l'énumération : tout le palier « de tête », puis les dizaines
+ *  jusqu'à 1 000. Couvre le domaine de chaque opération. */
+const VALEURS_ENUMEREES: readonly number[] = [
 	...Array.from({ length: DE_TETE_MAX - NOMBRE_MIN + 1 }, (_, i) => NOMBRE_MIN + i),
 	...Array.from({ length: 90 }, (_, i) => 110 + 10 * i),
 ];
 
-/** Première égalité de la forme acceptée par `accepte`, dans un ordre fixe. */
-function chercherDansLOrdre(
-	forme: Forme,
-	accepte: (e: EgaliteTrous) => boolean,
-): EgaliteTrous | undefined {
-	for (const connu of VALEURS_REPLI)
-		for (const resultat of VALEURS_REPLI) {
-			const e = { ...forme, connu, resultat };
-			if (accepte(e)) return e;
-		}
-	return undefined;
+/** Les égalités de la forme, dans un ordre fixe (énumération de `tirerOuEnumerer`). */
+function* candidatsForme(forme: Forme): Generator<EgaliteTrous> {
+	for (const connu of VALEURS_ENUMEREES)
+		for (const resultat of VALEURS_ENUMEREES) yield { ...forme, connu, resultat };
 }
-
-/** Repli fixe, admissible et hors faits des panneaux (jamais atteint en pratique :
- *  l'énumération trouve toujours avant). */
-function repli(forme: Forme): EgaliteTrous {
-	switch (forme.op) {
-		case '+':
-			return { ...forme, connu: 25, resultat: 80 };
-		case '-':
-			return forme.inconnueEnPremier
-				? { ...forme, connu: 25, resultat: 55 }
-				: { ...forme, connu: 80, resultat: 25 };
-		case '×':
-			return { ...forme, connu: 7, resultat: 56 };
-		case '÷':
-			return forme.inconnueEnPremier
-				? { ...forme, connu: 4, resultat: 9 }
-				: { ...forme, connu: 36, resultat: 9 };
-	}
-}
-
-const ESSAIS = 50;
 
 /** Une égalité tirable de la forme, que `libre` accepte (série : triplet pas encore posé). */
 function tirerDansForme(
@@ -252,11 +225,12 @@ function tirerDansForme(
 	libre: (e: EgaliteTrous) => boolean,
 ): EgaliteTrous {
 	const choisir: Choisir = (min, max) => entre(r, min, max);
-	for (let essai = 0; essai < ESSAIS; essai++) {
-		const e = brouillon(forme, grand, choisir);
-		if (estTirable(e) && libre(e)) return e;
-	}
-	return chercherDansLOrdre(forme, (e) => estTirable(e) && libre(e)) ?? repli(forme);
+	return tirerOuEnumerer(
+		() => brouillon(forme, grand, choisir),
+		(e) => estTirable(e) && libre(e),
+		() => candidatsForme(forme),
+		estTirable,
+	);
 }
 
 /** Place de l'inconnue : moitié-moitié, sauf ÷ (□ ÷ a trois fois sur quatre, a ÷ □ une). */
@@ -317,88 +291,150 @@ export function tirerLettre(r: () => number = randFloat): LettreInconnue {
 const phrases = (morceaux: (string | false)[]): string =>
 	morceaux.filter((m): m is string => m !== false).join(' ');
 
-/** Correction rédigée (contrat § 2.5, D7, D8, D15) : une étape par phrase, la vérification
- *  à la fin (sauf × : le fait de table la porte), « Tu trouves R. » (case) ou « Donc n est
- *  R. » (lettre). Jamais de « □ » : la correction est lue telle quelle par le lecteur
- *  d'écran. Ciblée sur l'opération de l'énoncé faite au lieu de l'inverse (+ et -), si la
- *  réponse visée se tape (au moins 1) et n'est pas la bonne. Espace insécable avant « : ». */
-export function correctionEgalite(e: EgaliteTrous, s: SymboleInconnue): CorrectionSaisie {
-	const v = reponseEgalite(e);
-	const k = formatNombre(e.connu);
-	const c = formatNombre(e.resultat);
-	const R = formatNombre(v);
-	const lettre = s !== '□';
-	const conclusion = lettre ? `Donc ${s} est ${R}.` : `Tu trouves ${R}.`;
-	const seulementLettre = lettre && conclusion;
-	const verifie = `Vérifie\u00a0: ${ecrireEgalite(e, R)}.`;
-	let generale: string;
-	let ciblee: { vise: number; texte: string } | undefined;
-	switch (e.op) {
-		case '+':
-			generale = phrases([`Enlève ${k} à ${c}.`, conclusion, verifie]);
-			ciblee = {
-				vise: e.resultat + e.connu,
+/** Les morceaux communs aux corrections d'une égalité, nombres déjà écrits (D15). */
+interface MotsCorrection {
+	/** Le nombre écrit dans l'opération, le résultat, la réponse. */
+	k: string;
+	c: string;
+	R: string;
+	/** « Tu trouves R. » (case) ou « Donc la lettre n vaut R. » (lettre, T1 du 30/12). */
+	conclusion: string;
+	/** La conclusion en version lettre seulement (`false` pour la case). */
+	seulementLettre: string | false;
+	verifie: string;
+}
+
+/** Une correction générale, et la ciblée de l'opération faite au lieu de l'inverse. */
+interface Redaction {
+	generale: string;
+	ciblee?: { vise: number; texte: string };
+}
+
+/** □ + a = c : on enlève. Ciblée : l'addition faite (c + a). */
+function correctionAddition(e: EgaliteTrous, m: MotsCorrection): Redaction {
+	const { k, c, conclusion, verifie } = m;
+	const enleve = `Enlève ${k} à ${c}.`;
+	return {
+		generale: phrases([enleve, conclusion, verifie]),
+		ciblee: {
+			vise: e.resultat + e.connu,
+			texte: phrases([
+				`Tu as ajouté ${k} à ${c}, mais ${c} est déjà le total.`,
+				enleve,
+				conclusion,
+				verifie,
+			]),
+		},
+	};
+}
+
+/** □ - a = c : on remet ce qu'on a enlevé ; a - □ = c : on cherche ce qu'on enlève.
+ *  Ciblées : la soustraction refaite (c - a), ou l'addition (a + c). */
+function correctionSoustraction(e: EgaliteTrous, m: MotsCorrection): Redaction {
+	const { k, c, R, conclusion, seulementLettre, verifie } = m;
+	if (e.inconnueEnPremier) {
+		const remise = `${c} + ${k} = ${R}.`;
+		return {
+			generale: phrases([`Remets les ${k} enlevés.`, remise, seulementLettre, verifie]),
+			ciblee: {
+				vise: e.resultat - e.connu,
 				texte: phrases([
-					`Tu as ajouté ${k} à ${c}, mais ${c} est déjà le total.`,
-					`Enlève ${k} à ${c}.`,
-					conclusion,
+					`Tu as encore enlevé ${k}.`,
+					'Il faut les remettre.',
+					remise,
+					seulementLettre,
 					verifie,
 				]),
-			};
-			break;
-		case '-':
-			if (e.inconnueEnPremier) {
-				const remise = `${c} + ${k} = ${R}.`;
-				generale = phrases([`Remets les ${k} enlevés.`, remise, seulementLettre, verifie]);
-				ciblee = {
-					vise: e.resultat - e.connu,
-					texte: phrases([
-						`Tu as encore enlevé ${k}.`,
-						'Il faut les remettre.',
-						remise,
-						seulementLettre,
-						verifie,
-					]),
-				};
-			} else {
-				const calcul = `Calcule ${k} - ${c}.`;
-				generale = phrases([
-					`Cherche ce qu'il faut enlever à ${k} pour avoir ${c}.`,
-					calcul,
-					conclusion,
-					verifie,
-				]);
-				ciblee = {
-					vise: e.connu + e.resultat,
-					texte: phrases([
-						`Tu as ajouté, mais on enlève un nombre à ${k}.`,
-						calcul,
-						conclusion,
-						verifie,
-					]),
-				};
-			}
-			break;
-		case '×': {
-			// Le fait de table, jamais retourné, facteurs dans l'ordre de l'énoncé.
-			const fait = e.inconnueEnPremier ? `${R} × ${k} = ${c}.` : `${k} × ${R} = ${c}.`;
-			generale =
-				e.connu <= TABLE_MAX
-					? phrases([`Cherche dans la table de ${k}.`, fait, conclusion])
-					: phrases([
-							`Compte de ${k} en ${k} jusqu'à ${c}.`,
-							`Tu comptes ${R} fois ${k}.`,
-							fait,
-							conclusion,
-						]);
-			break;
-		}
-		case '÷':
-			generale = e.inconnueEnPremier
-				? phrases(["Fais le chemin à l'envers.", `${c} × ${k} = ${R}.`, seulementLettre, verifie])
-				: phrases([`Cherche dans la table de ${c}.`, `${c} × ${R} = ${k}.`, conclusion, verifie]);
-			break;
+			},
+		};
 	}
+	const calcul = `Calcule ${k} - ${c}.`;
+	return {
+		generale: phrases([
+			`Cherche ce qu'il faut enlever à ${k} pour avoir ${c}.`,
+			calcul,
+			conclusion,
+			verifie,
+		]),
+		ciblee: {
+			vise: e.connu + e.resultat,
+			texte: phrases([
+				`Tu as ajouté, mais on enlève un nombre à ${k}.`,
+				calcul,
+				conclusion,
+				verifie,
+			]),
+		},
+	};
+}
+
+/** □ × a = c : la table, ou le comptage de a en a pour un gros facteur. Le fait de table
+ *  porte la vérification : jamais retourné, facteurs dans l'ordre de l'énoncé. */
+function correctionMultiplication(e: EgaliteTrous, m: MotsCorrection): Redaction {
+	const { k, c, R, conclusion } = m;
+	const fait = e.inconnueEnPremier ? `${R} × ${k} = ${c}.` : `${k} × ${R} = ${c}.`;
+	if (e.connu <= TABLE_MAX)
+		return { generale: phrases([`Cherche dans la table de ${k}.`, fait, conclusion]) };
+	return {
+		generale: phrases([
+			`Compte de ${k} en ${k} jusqu'à ${c}.`,
+			`Tu comptes ${R} fois ${k}.`,
+			fait,
+			conclusion,
+		]),
+	};
+}
+
+/** □ ÷ a = c : ce qu'on fait au nombre caché, puis on le défait (T2 du 30/12) ;
+ *  a ÷ □ = c : la table de c. */
+function correctionDivision(e: EgaliteTrous, m: MotsCorrection): Redaction {
+	const { k, c, R, conclusion, seulementLettre, verifie } = m;
+	if (e.inconnueEnPremier)
+		return {
+			generale: phrases([
+				`Le nombre caché, divisé par ${k}, donne ${c}.`,
+				`Multiplie ${c} par ${k}.`,
+				`${c} × ${k} = ${R}.`,
+				seulementLettre,
+				verifie,
+			]),
+		};
+	return {
+		generale: phrases([
+			`Cherche dans la table de ${c}.`,
+			`${c} × ${R} = ${k}.`,
+			conclusion,
+			verifie,
+		]),
+	};
+}
+
+const CORRECTIONS: Record<OperationEgalite, (e: EgaliteTrous, m: MotsCorrection) => Redaction> = {
+	'+': correctionAddition,
+	'-': correctionSoustraction,
+	'×': correctionMultiplication,
+	'÷': correctionDivision,
+};
+
+/** Correction rédigée (contrat § 2.5, D7, D8, D15, T1, T2) : une étape par phrase, la
+ *  vérification à la fin (sauf × : le fait de table la porte), « Tu trouves R. » (case) ou
+ *  « Donc la lettre n vaut R. » (lettre). Jamais de « □ » : la correction est lue telle
+ *  quelle par le lecteur d'écran. Ciblée sur l'opération de l'énoncé faite au lieu de
+ *  l'inverse (+ et -), si la réponse visée se tape (au moins 1) et n'est pas la bonne.
+ *  Espace insécable avant « : ». */
+export function correctionEgalite(e: EgaliteTrous, s: SymboleInconnue): CorrectionSaisie {
+	const v = reponseEgalite(e);
+	const R = formatNombre(v);
+	const lettre = s !== '□';
+	const conclusion = lettre ? `Donc la lettre ${s} vaut ${R}.` : `Tu trouves ${R}.`;
+	const { generale, ciblee } = CORRECTIONS[e.op](e, {
+		k: formatNombre(e.connu),
+		c: formatNombre(e.resultat),
+		R,
+		conclusion,
+		seulementLettre: lettre && conclusion,
+		verifie: `Vérifie\u00a0: ${ecrireEgalite(e, R)}.`,
+	});
 	if (!ciblee || ciblee.vise < 1 || ciblee.vise === v) return { generale };
 	return { generale, ciblees: [{ reponse: String(ciblee.vise), texte: ciblee.texte }] };
 }
@@ -439,16 +475,17 @@ export const EGALITES_TROUS_LESSONS: (LessonInput & { excludeFromSprint?: boolea
 	{
 		id: 'math-nombre-manquant',
 		label: 'Je trouve le nombre manquant',
-		motsCles: ['nombre manquant', 'égalité à trous', 'case', 'opération à trou'],
+		motsCles: ['nombre manquant', 'égalité à trous', 'case', 'opération à trous'],
 		exerciseType: egaliteType('case', 'Quel nombre va dans la case ?'),
 		// Exemple jamais posé, ni aucune égalité sur 30, 40 et 70 (`estFaitEtayageEgalite`).
 		// La case de l'exemple est dessinée (`dessinerCasesInconnues`) et dite « combien ».
+		// Formulations T5 du 30/12 (relecture langue, arbitrage du pédagogue).
 		etayage: [
 			etayageRedige(
 				'Le nombre manquant',
-				'La case cache un nombre\u00a0: cherche-le, puis vérifie en le remettant à sa place.',
+				'La case cache un nombre\u00a0: cherche-le, puis vérifie en le mettant dans la case.',
 				[
-					'Pour □ + 30 = 70, cherche le nombre qui, ajouté à 30, donne 70.',
+					'Dans □ + 30 = 70, cherche combien il faut ajouter à 30 pour avoir 70.',
 					'Enlève 30 à 70\u00a0: 70 - 30 = 40.',
 					'Vérifie\u00a0: 40 + 30 = 70. Le nombre de la case est 40.',
 				],
@@ -461,14 +498,15 @@ export const EGALITES_TROUS_LESSONS: (LessonInput & { excludeFromSprint?: boolea
 		motsCles: ['lettre', 'inconnue', 'nombre caché', 'algèbre'],
 		exerciseType: egaliteType('lettre', 'Quel nombre se cache derrière la lettre ?'),
 		// Exemple jamais posé, ni aucune égalité sur 6, 7 et 42 (`estFaitEtayageEgalite`).
+		// Conclusion de la correction (T1) et formulations T4 du 30/12.
 		etayage: [
 			etayageRedige(
 				'La lettre qui cache un nombre',
-				"La lettre n remplace un nombre\u00a0: on le trouve comme celui d'une case.",
+				'La lettre n remplace un nombre, comme une case. On le cherche de la même façon.',
 				[
 					"Dans 6 × n = 42, n est le nombre qu'on multiplie par 6 pour avoir 42.",
 					'Cherche dans la table de 6\u00a0: 6 × 7 = 42.',
-					'Donc n est 7. Les lettres a et b se trouvent de la même façon.',
+					'Donc la lettre n vaut 7. Avec la lettre a ou b, on fait pareil.',
 				],
 			),
 		],

@@ -115,6 +115,9 @@ export interface Item {
 	// Programme de calcul (#826), propagé depuis `programme` de l'exercice : le départ, les
 	// étapes en liste numérotée, la question, puis le champ (`programmeHTML`).
 	programme?: boolean;
+	// Suite de nombres (#826, R4), propagée depuis `suite` de l'exercice : le dernier terme
+	// et le champ dans un même bloc insécable (`suiteHTML`).
+	suite?: boolean;
 	// Clavier À VIRGULE exigé (#756), propagé depuis `champDecimal` de l'exercice : la
 	// réponse peut être entière (25) sans que le clavier le souffle. Lu par `clavierDecimal`.
 	saisieDecimale?: boolean;
@@ -676,6 +679,11 @@ export function partiesEgalite(texte: string): { egalite: string; symbole: strin
 	return { egalite, symbole };
 }
 
+/** Un énoncé à case lu en TEXTE (attribut `aria-label`, où rien ne se dessine) : chaque
+ *  « □ » y devient le mot « case », que le lecteur d'écran dit, au lieu de « carré blanc »
+ *  (R3 du 30/12). Le journal garde le « □ » brut ; seul ce qui l'affiche le traduit. */
+export const nommerCasesInconnues = (texte: string): string => texte.replace(/□/g, 'case');
+
 /** Égalité à trous rendue à sa place (#826, arbitrages D2 et D3).
  *
  *  Leçon de la case : le champ EST la case, dessiné à la place du « □ » (« [case] + 25 =
@@ -684,25 +692,61 @@ export function partiesEgalite(texte: string): { egalite: string; symbole: strin
  *  papier). La lettre est mise en gras ICI, par un `<span>` posé dans ces deux morceaux
  *  seulement : un motif dans `enonceTexte` toucherait aussi le verbe « a ».
  *
+ *  La `marque` du champ (✓, ✗, révélation et correction rédigée) est un enfant DIRECT de
+ *  `.egalite`, APRÈS la ligne qui porte le champ (R1 du 30/12) : posée dans cette ligne
+ *  insécable, une révélation poussait « = 750 » hors de l'écran à 360 px, et se lisait au
+ *  milieu de l'égalité. `.mark[data-for]` la retrouve où qu'elle soit.
+ *
  *  Le texte linéaire garde son rôle (journal, nom du champ, corrigé lisible) ; seul le
  *  rendu change. `null` si l'énoncé n'a pas la forme attendue : l'appelant garde alors le
  *  rendu d'une ligne, plutôt qu'un rendu deviné. */
-export function egaliteHTML(texte: string, champ: SafeHtml): SafeHtml | null {
+export function egaliteHTML(
+	texte: string,
+	champ: SafeHtml,
+	marque: SafeHtml = VIDE,
+): SafeHtml | null {
 	const parties = partiesEgalite(texte);
 	if (!parties) return null;
 	const { egalite, symbole } = parties;
 	// L'inconnue est un mot seul de l'égalité (vérifié par `partiesEgalite`) : deux morceaux.
 	const [avant = '', apres = ''] = egalite.split(new RegExp(`(?<=^| )${symbole}(?= |$)`));
-	const caseChamp = html`<span class="egalite-case">${champ}</span>`;
 	if (symbole === '□') {
 		// Case EN TÊTE (« □ ÷ 3 = 9 ») : sans marge gauche, elle s'aligne sur les égalités
 		// voisines, qui commencent par un nombre (`:first-child` ne voit pas le texte qui
 		// précède la case, d'où la classe).
-		const caseEnTete = html`<span class="egalite-case egalite-case--tete">${champ}</span>`;
-		return html`<span class="egalite"><span class="egalite-eq">${enonceTexte(avant)}${avant ? caseChamp : caseEnTete}${enonceTexte(apres)}</span></span>`;
+		const tete = avant ? VIDE : drapeau('egalite-case--tete');
+		return html`<span class="egalite"><span class="egalite-eq">${enonceTexte(avant)}<span class="egalite-case${tete}">${champ}</span>${enonceTexte(apres)}</span>${marque}</span>`;
 	}
 	const lettre = html`<span class="lettre-inconnue">${symbole}</span>`;
-	return html`<span class="egalite egalite--lettre"><span class="egalite-eq">${enonceTexte(avant)}${lettre}${enonceTexte(apres)}</span> <span class="egalite-ligne">${lettre} = ${caseChamp}</span></span>`;
+	return html`<span class="egalite egalite--lettre"><span class="egalite-eq">${enonceTexte(avant)}${lettre}${enonceTexte(apres)}</span> <span class="egalite-ligne">${lettre} = <span class="egalite-case">${champ}</span></span>${marque}</span>`;
+}
+
+/** Suite de nombres (#826, R4 du 30/12) : « 57 ; 114 ; 228 ; », puis le dernier terme et
+ *  le champ dans un même bloc insécable (`.suite-fin`, « 456 ; [champ] »). Coupé au « ; »
+ *  qui précède le dernier terme : le champ ne part jamais seul à la ligne (constaté à
+ *  360 px, une suite à termes de trois chiffres le laissait sous « 122 ; »). La `marque`
+ *  vient APRÈS le bloc, hors de la partie insécable, comme pour une égalité. Le texte
+ *  linéaire ne change pas. `null` si l'énoncé n'a pas la forme « t ; t ; … ; @ ». */
+export function suiteHTML(
+	texte: string,
+	champ: SafeHtml,
+	marque: SafeHtml = VIDE,
+): SafeHtml | null {
+	const sep = separateurSuite('nombres');
+	const termes = texte.split(sep);
+	const montres = termes.slice(0, -1);
+	if (
+		montres.length < 2 ||
+		termes[termes.length - 1] !== '@' ||
+		montres.some((t) => t.includes('@'))
+	)
+		return null;
+	const debut = montres
+		.slice(0, -1)
+		.map((t) => `${t}${sep}`)
+		.join('');
+	const dernier = `${montres[montres.length - 1]}${sep.trimEnd()}`;
+	return html`<span class="suite">${enonceTexte(debut)}<span class="suite-fin">${enonceTexte(dernier)}${champ}</span>${marque}</span>`;
 }
 
 /** Les morceaux d'un énoncé de programme de calcul (#826) : « Nombre de départ : 5. Ajoute
@@ -727,18 +771,35 @@ export function programmeHTML(texte: string, champ: SafeHtml): SafeHtml | null {
 	const lignes = lignesProgramme(texte);
 	if (!lignes) return null;
 	const etapes = joindre(lignes.etapes.map((e) => html`<li>${e}</li>`));
-	return html`<div class="programme"><p class="programme-depart">Nombre de départ\u00a0: <strong>${lignes.depart}</strong></p><ol class="programme-etapes">${etapes}</ol><p class="programme-question">${lignes.question}</p><p class="programme-reponse">Réponse\u00a0: ${champ}</p></div>`;
+	return html`<div class="programme"><p class="programme-depart">Nombre de départ\u00a0: <strong>${lignes.depart}</strong></p><ol class="programme-etapes">${etapes}</ol><p class="programme-question">${motsInsecables(lignes.question)}</p><p class="programme-reponse">Réponse\u00a0: ${champ}</p></div>`;
 }
 
+/** Les mots à trait d'union (« obtiens-tu ») gardés d'un bloc (`.insecable`) : sinon le
+ *  navigateur coupe la ligne après le trait d'union, « obtiens- » d'un côté et « tu » de
+ *  l'autre (constaté à 360 px, R5 du 30/12). */
+const motsInsecables = (texte: string): SafeHtml =>
+	joindre(
+		texte
+			.split(/(\p{L}+(?:-\p{L}+)+)/u)
+			.map((m, i) => (i % 2 === 1 ? html`<span class="insecable">${m}</span>` : html`${m}`)),
+	);
+
 /** Énoncé à MISE EN FORME dédiée, champ posé à sa place : décomposition terme par terme,
- *  égalité à trous, programme de calcul. Un seul aiguillage pour les trois écrans de
- *  saisie (fiche et impression, révision, bilan guidé), que les indices de présentation
- *  de l'item commandent. `null` : pas d'indice, ou énoncé d'une autre forme ; l'appelant
- *  garde son rendu d'une ligne. */
-export function enonceMisEnFormeHTML(it: Item, champ: SafeHtml): SafeHtml | null {
-	if (it.decomposition) return decompositionHTML(it.text, champ);
-	if (it.egalite) return egaliteHTML(it.text, champ);
-	if (it.programme) return programmeHTML(it.text, champ);
+ *  égalité à trous, programme de calcul, suite de nombres. Un seul aiguillage pour les
+ *  trois écrans de saisie (fiche et impression, révision, bilan guidé), que les indices de
+ *  présentation de l'item commandent. `marque` : la `.mark` du champ de fiche (vide en
+ *  révision et au bilan guidé, qui corrigent ailleurs) ; l'égalité et la suite la posent
+ *  hors de leur partie insécable, les autres juste après le champ, comme avant. `null` :
+ *  pas d'indice, ou énoncé d'une autre forme ; l'appelant garde son rendu d'une ligne. */
+export function enonceMisEnFormeHTML(
+	it: Item,
+	champ: SafeHtml,
+	marque: SafeHtml = VIDE,
+): SafeHtml | null {
+	if (it.decomposition) return decompositionHTML(it.text, html`${champ}${marque}`);
+	if (it.egalite) return egaliteHTML(it.text, champ, marque);
+	if (it.programme) return programmeHTML(it.text, html`${champ}${marque}`);
+	if (it.suite) return suiteHTML(it.text, champ, marque);
 	return null;
 }
 
@@ -966,18 +1027,23 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 	// Nom accessible, format attendu compris (signe, chiffres romains) : `formatChampReponse`,
 	// partagé avec la saisie de révision.
 	const nom = ariaChamp(it, formatChampReponse(it));
-	const field = ctx.corrigeMode
+	const champ = ctx.corrigeMode
 		? html`<span class="ans-corrige ${extra}">${revelee}</span>`
 		: signe
-			? html`<input class="ans ans-signe ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)} type="text" inputmode="none" autocomplete="off" spellcheck="false" maxlength="1"${nom}><span class="mark" data-for="${id}"></span>`
+			? html`<input class="ans ans-signe ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)} type="text" inputmode="none" autocomplete="off" spellcheck="false" maxlength="1"${nom}>`
 			: romain
-				? html`<input class="ans ans-text ans-romain ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)}${nom} ${TEXT_ANSWER_INPUT_ATTRS}><span class="mark" data-for="${id}"></span>`
+				? html`<input class="ans ans-text ans-romain ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)}${nom} ${TEXT_ANSWER_INPUT_ATTRS}>`
 				: it.kind === 'text'
-					? html`<input class="ans ans-text${suite} ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)}${nom} ${TEXT_ANSWER_INPUT_ATTRS}><span class="mark" data-for="${id}"></span>`
-					: html`<input class="ans${grand} ${extra}" id="${id}"${ansAttr}${attendueAttr}${lessonAttr(ctx)}${nom} inputmode="${inputMode}" autocomplete="off"><span class="mark" data-for="${id}"></span>`;
+					? html`<input class="ans ans-text${suite} ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)}${nom} ${TEXT_ANSWER_INPUT_ATTRS}>`
+					: html`<input class="ans${grand} ${extra}" id="${id}"${ansAttr}${attendueAttr}${lessonAttr(ctx)}${nom} inputmode="${inputMode}" autocomplete="off">`;
+	// La marque (✓ / ✗, révélation, correction rédigée) à part du champ : une mise en forme
+	// dédiée peut la poser hors de sa partie insécable (égalité, suite : R1 du 30/12). Aucune
+	// au corrigé, qui n'a pas de champ à marquer.
+	const marque = ctx.corrigeMode ? VIDE : html`<span class="mark" data-for="${id}"></span>`;
+	const field = html`${champ}${marque}`;
 	// Zone-réponse garantie à l'impression (#289) : un item sans `@` (ni posé, ni QCM)
 	// ne doit jamais s'imprimer « en l'air » → on ajoute une ligne d'écriture finale.
-	const misEnForme = enonceMisEnFormeHTML(it, field);
+	const misEnForme = enonceMisEnFormeHTML(it, champ, marque);
 	if (misEnForme) return html`${figureBlock(it.figure)}${misEnForme}`;
 	const place = texte.balisage.includes('@') ? texte : ctx.printMode ? html`${texte} @` : texte;
 	const pave = signe && !ctx.printMode && !ctx.corrigeMode ? paveSignesHTML(id) : VIDE;

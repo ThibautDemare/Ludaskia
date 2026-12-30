@@ -23,14 +23,14 @@
    suites × 2 qui commencent à 1, 2 ou 4 y ont leurs termes et leur réponse : jamais posées.
 
    Testabilité : tout l'aléa passe par un `r` injecté (`randFloat` par défaut, donc rejoué
-   par `withSeed` pour le corrigé). Un `r` constant termine aussi : après `ESSAIS` rejets,
-   la recherche passe à une énumération dans un ordre fixe.
+   par `withSeed` pour le corrigé). Un `r` constant termine aussi : après quelques rejets,
+   la recherche passe à une énumération dans un ordre fixe (`tirerOuEnumerer`, core/utils.ts).
    ============================================================ */
 import type { CorrectionSaisie, Exercise, ExerciseType } from '../../core/exercise';
 import { separateurSuite } from '../../core/exercise';
 import { checkNumerique } from '../../core/check-helpers';
 import { formatNombre } from '../../core/nombres';
-import { indice, randFloat, sample } from '../../core/utils';
+import { entierDans, entre, indice, randFloat, sample, tirerOuEnumerer } from '../../core/utils';
 import { etayageRedige, type LessonInput } from '../_shared';
 
 /* ---------- Représentation ---------- */
@@ -76,9 +76,6 @@ const DEPART_FOIS_MAX: Record<2 | 3, number> = { 2: 60, 3: 12 };
 const TERME_MIN = 1;
 const TERME_MAX = 1000;
 
-const entierDans = (n: number, min: number, max: number): boolean =>
-	Number.isInteger(n) && n >= min && n <= max;
-
 /** Vrai ssi la suite respecte le domaine (voir l'en-tête). Ne regarde pas les suites du
  *  panneau d'aide : le tirage les écarte à part. */
 export function estSuiteAdmissible(s: SuiteNombres): boolean {
@@ -121,9 +118,6 @@ const estTirable = (s: SuiteNombres): boolean => estSuiteAdmissible(s) && !estFa
  *  double) ; « plus-triple » : le pas vaut deux fois le départ (le 2e terme est le triple). */
 type Famille = 'fois-2' | 'fois-3' | 'plus-double' | 'plus-triple' | 'plus' | 'moins';
 
-/** Entier de [min, max] tiré par `r` (borné : un `r` qui rendrait 1 reste dans la plage). */
-const entre = (r: () => number, min: number, max: number): number => min + indice(r, max - min + 1);
-
 /** Une suite de la famille, nombres tirés par `r`. */
 function brouillon(f: Famille, r: () => number): SuiteNombres {
 	switch (f) {
@@ -159,7 +153,7 @@ function estDeLaFamille(f: Famille, s: SuiteNombres): boolean {
 	return true;
 }
 
-/** Candidats de l'énumération de repli, par famille, dans un ordre fixe. */
+/** Candidats de l'énumération de `tirerOuEnumerer`, par famille, dans un ordre fixe. */
 function candidats(f: Famille): SuiteNombres[] {
 	const departs = (max: number): number[] => Array.from({ length: max }, (_, i) => i + 1);
 	const pas = Array.from({ length: PAS_MAX - PAS_MIN + 1 }, (_, i) => PAS_MIN + i);
@@ -186,29 +180,18 @@ function candidats(f: Famille): SuiteNombres[] {
 	}
 }
 
-/** Repli fixe, admissible (jamais atteint en pratique : l'énumération trouve avant). */
-const REPLIS: Record<Famille, SuiteNombres> = {
-	'fois-2': { depart: 3, regle: { op: '×', pas: 2 } },
-	'fois-3': { depart: 2, regle: { op: '×', pas: 3 } },
-	'plus-double': { depart: 5, regle: { op: '+', pas: 5 } },
-	'plus-triple': { depart: 3, regle: { op: '+', pas: 6 } },
-	plus: { depart: 5, regle: { op: '+', pas: 4 } },
-	moins: { depart: 50, regle: { op: '-', pas: 7 } },
-};
-
-const ESSAIS = 50;
-
 function tirerDansFamille(
 	f: Famille,
 	r: () => number,
 	libre: (s: SuiteNombres) => boolean,
 ): SuiteNombres {
-	const accepte = (s: SuiteNombres): boolean => estTirable(s) && estDeLaFamille(f, s) && libre(s);
-	for (let essai = 0; essai < ESSAIS; essai++) {
-		const s = brouillon(f, r);
-		if (accepte(s)) return s;
-	}
-	return candidats(f).find(accepte) ?? REPLIS[f];
+	const tirable = (s: SuiteNombres): boolean => estTirable(s) && estDeLaFamille(f, s);
+	return tirerOuEnumerer(
+		() => brouillon(f, r),
+		(s) => tirable(s) && libre(s),
+		() => candidats(f),
+		tirable,
+	);
 }
 
 /** Ambiguë additive : le pas vaut le départ ou son double, à parts égales. */
@@ -292,7 +275,8 @@ export function correctionSuite(s: SuiteNombres): CorrectionSaisie {
 
 /** L'exercice d'une suite. Pure : la même suite donne le même exercice. Les termes sont
  *  séparés par le point-virgule des nombres (`separateurSuite`, #448) : une virgule s'y
- *  lirait comme décimale. */
+ *  lirait comme décimale. Indice `suite` (R4 du 30/12) : l'écran garde le dernier terme et
+ *  le champ ensemble (`suiteHTML`, core/items.ts). */
 export function exerciceSuite(s: SuiteNombres): Exercise {
 	const termes = termesSuite(s).map(formatNombre);
 	const sep = separateurSuite('nombres');
@@ -301,6 +285,7 @@ export function exerciceSuite(s: SuiteNombres): Exercise {
 		type: 'text',
 		question: [...montres, '@'].join(sep),
 		answer: String(termesSuite(s)[4]),
+		suite: true,
 		parle: `Voici une suite de nombres\u00a0: ${montres.join(sep)}. Quel est le nombre suivant ?`,
 		correction: correctionSuite(s),
 	};
@@ -324,13 +309,14 @@ export const SUITES_NOMBRES_LESSONS: (LessonInput & { excludeFromSprint?: boolea
 		motsCles: ['suite de nombres', 'nombre suivant', 'régularité', 'algèbre'],
 		exerciseType: suiteType(),
 		// Exemple jamais posé, ni aucune suite × 2 depuis 1, 2 ou 4 (`estFaitEtayageSuite`).
+		// Étape 2 : les mots de la correction d'une suite ambiguë (T3 du 30/12).
 		etayage: [
 			etayageRedige(
 				'La suite de nombres',
 				"Pour continuer une suite, trouve comment on passe d'un nombre au suivant, et vérifie que c'est pareil à chaque fois.",
 				[
 					`Dans ${[4, 8, 16, 32].join(separateurSuite('nombres'))}, de 4 à 8, on peut ajouter 4 ou multiplier par 2.`,
-					'Le nombre 16 permet de choisir\u00a0: 8 + 4 = 12, mais 8 × 2 = 16. On multiplie par 2.',
+					'Regarde le troisième nombre\u00a0: 16. 8 + 4 ne fait pas 16, mais 8 × 2 = 16. Donc on multiplie par 2.',
 					'Le nombre suivant\u00a0: 32 × 2 = 64.',
 				],
 			),

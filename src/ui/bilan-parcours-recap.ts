@@ -29,7 +29,9 @@ import {
 	type ErreurCorrigee,
 	type VerdictLecon,
 } from '../core/bilan-parcours';
-import { figureBlock } from '../core/items';
+// La case d'une égalité à trous (#826) se dessine aussi dans le récapitulatif (R3 du 30/12) :
+// l'énoncé y vient du journal, qui garde le « □ » brut.
+import { dessinerCasesInconnues, figureBlock } from '../core/items';
 import type { LessonRunOutcome } from '../core/lesson-run';
 import { html, type SafeHtml, VIDE, joindre } from '../core/html';
 import type { IconName } from '../core/icon-names';
@@ -107,7 +109,7 @@ function erreurHTML(
 		: VIDE;
 	return html`<li class="bp-erreur" style="--bp-rang:${Math.min(n, 6)}">
       ${figureBlock(figureDeQuestion(q))}
-      <p class="bp-erreur-enonce">${err.enonce}</p>
+      <p class="bp-erreur-enonce">${dessinerCasesInconnues(html`${err.enonce}`)}</p>
       ${donnee}
       <p class="bp-erreur-attendue">${TEXTES_PARCOURS.bonneReponse} <strong>${err.attendue}</strong></p>
       ${rang}

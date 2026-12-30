@@ -5,7 +5,8 @@
    Tests écrits AVANT le code, par un auteur distinct de l'intégrateur. Sources : critères 4
    et 9 de l'issue (gelés), commentaires datés des 29 et 30/12/2026, arbitrages du 30/12
    (D7 corrections, D8 corrections ciblées, D10 « de tête », D14 exemples d'étayage exclus
-   par fait numérique, D15 précisions sur D8 et l'écriture des nombres). Du contrat technique : les
+   par fait numérique, D15 précisions sur D8 et l'écriture des nombres) et remontées de relecture
+   du 30/12 (T1 « Donc la lettre n vaut R. », T2 correction de □ ÷ a). Du contrat technique : les
    noms, les signatures, le domaine (§ 2.2) et les comptes de série (§ 2.3).
 
    Rien n'est recalculé par le module : l'énoncé AFFICHÉ est relu par un lecteur propre au
@@ -195,7 +196,8 @@ function factEtayage(e: Lu): boolean {
 
 /* ---------- Textes de correction attendus (contrat § 2.5, D7, D8) ---------- */
 
-/** Une phrase, ou la conclusion : « Tu trouves R. » (□) / « Donc n est R. » (lettre).
+/** Une phrase, ou la conclusion : « Tu trouves R. » (□) / « Donc la lettre n vaut R. »
+ *  (lettre, T1 du 30/12 : « Donc a est 55 » se lisait comme deux verbes).
  *  `lettre` : conclusion absente de la version □ (□ - a et □ ÷ a, où le calcul la dit déjà),
  *  présente dans la version lettre. */
 type Phrase = string | 'conclusion' | 'lettre';
@@ -205,7 +207,7 @@ function assembler(phrases: Phrase[], symbole: string, v: number): string {
 	return phrases
 		.flatMap((p) => {
 			if (p !== 'conclusion' && p !== 'lettre') return [p];
-			if (lettre) return [`Donc ${symbole} est ${v}.`];
+			if (lettre) return [`Donc la lettre ${symbole} vaut ${v}.`];
 			return p === 'conclusion' ? [`Tu trouves ${v}.`] : [];
 		})
 		.join(' ');
@@ -233,7 +235,14 @@ function generaleAttendue(e: Lu): string {
 	else if (e.op === '×')
 		p = [`Compte de ${k} en ${k} jusqu'à ${c}.`, `Tu comptes ${v} fois ${k}.`, fait, 'conclusion'];
 	else if (e.inconnueEnPremier)
-		p = ["Fais le chemin à l'envers.", `${c} × ${k} = ${v}.`, 'lettre', vf];
+		// T2 du 30/12 : la division se défait en disant ce qu'on fait au nombre caché.
+		p = [
+			`Le nombre caché, divisé par ${k}, donne ${c}.`,
+			`Multiplie ${c} par ${k}.`,
+			`${c} × ${k} = ${v}.`,
+			'lettre',
+			vf,
+		];
 	else p = [`Cherche dans la table de ${c}.`, `${c} × ${v} = ${k}.`, 'conclusion', vf];
 	return assembler(p, e.symbole, v);
 }
@@ -714,7 +723,7 @@ describe('correction générale (D7) : une étape par phrase, la vérification �
 	it.each([
 		// Exemples du contrat et de D7, mot pour mot.
 		['□ + 25 = 80', '□', 'Enlève 25 à 80. Tu trouves 55. Vérifie : 55 + 25 = 80.'],
-		['7 × n = 56', 'n', 'Cherche dans la table de 7. 7 × 8 = 56. Donc n est 8.'],
+		['7 × n = 56', 'n', 'Cherche dans la table de 7. 7 × 8 = 56. Donc la lettre n vaut 8.'],
 		['55 = □ - 25', '□', 'Remets les 25 enlevés. 55 + 25 = 80. Vérifie : 55 = 80 - 25.'],
 		[
 			'25 × □ = 200',
@@ -728,7 +737,7 @@ describe('correction générale (D7) : une étape par phrase, la vérification �
 		],
 		// Dérivés à la main du tableau du contrat (§ 2.5) et de D7.
 		['80 = 25 + □', '□', 'Enlève 25 à 80. Tu trouves 55. Vérifie : 80 = 25 + 55.'],
-		['□ + 25 = 80', 'a', 'Enlève 25 à 80. Donc a est 55. Vérifie : 55 + 25 = 80.'],
+		['□ + 25 = 80', 'a', 'Enlève 25 à 80. Donc la lettre a vaut 55. Vérifie : 55 + 25 = 80.'],
 		[
 			'80 - □ = 25',
 			'□',
@@ -737,7 +746,7 @@ describe('correction générale (D7) : une étape par phrase, la vérification �
 		[
 			'□ - 25 = 55',
 			'b',
-			'Remets les 25 enlevés. 55 + 25 = 80. Donc b est 80. Vérifie : 80 - 25 = 55.',
+			'Remets les 25 enlevés. 55 + 25 = 80. Donc la lettre b vaut 80. Vérifie : 80 - 25 = 55.',
 		],
 		['□ × 7 = 56', '□', 'Cherche dans la table de 7. 8 × 7 = 56. Tu trouves 8.'],
 		// Fait de table jamais retourné, même quand l'égalité l'est.
@@ -745,13 +754,18 @@ describe('correction générale (D7) : une étape par phrase, la vérification �
 		[
 			'□ × 50 = 300',
 			'n',
-			"Compte de 50 en 50 jusqu'à 300. Tu comptes 6 fois 50. 6 × 50 = 300. Donc n est 6.",
+			"Compte de 50 en 50 jusqu'à 300. Tu comptes 6 fois 50. 6 × 50 = 300. Donc la lettre n vaut 6.",
 		],
-		['□ ÷ 4 = 9', '□', "Fais le chemin à l'envers. 9 × 4 = 36. Vérifie : 36 ÷ 4 = 9."],
+		// T2, mot pour mot.
+		[
+			'□ ÷ 4 = 9',
+			'□',
+			'Le nombre caché, divisé par 4, donne 9. Multiplie 9 par 4. 9 × 4 = 36. Vérifie : 36 ÷ 4 = 9.',
+		],
 		[
 			'□ ÷ 4 = 9',
 			'n',
-			"Fais le chemin à l'envers. 9 × 4 = 36. Donc n est 36. Vérifie : 36 ÷ 4 = 9.",
+			'Le nombre caché, divisé par 4, donne 9. Multiplie 9 par 4. 9 × 4 = 36. Donc la lettre n vaut 36. Vérifie : 36 ÷ 4 = 9.',
 		],
 		[
 			'9 = 36 ÷ □',
@@ -808,7 +822,7 @@ describe('correction générale (D7) : une étape par phrase, la vérification �
 		},
 	);
 
-	it('leçon à lettre : chaque correction dit « Donc <lettre> est <réponse>. », jamais « Tu trouves »', () => {
+	it('leçon à lettre (T1) : chaque correction dit « Donc la lettre <lettre> vaut <réponse>. », jamais « Tu trouves » ni « <lettre> est »', () => {
 		const ecarts: string[] = [];
 		for (const ex of [...moduleL2(), ...catalogueL2()]) {
 			const e = lire(ex.question);
@@ -817,7 +831,11 @@ describe('correction générale (D7) : une étape par phrase, la vérification �
 				...(ex.correction?.ciblees ?? []).map((c) => c.texte),
 			];
 			for (const t of textes) {
-				if (!t.includes(`Donc ${e.symbole} est ${reponse(e)}.`) || t.includes('Tu trouves'))
+				if (
+					!t.includes(`Donc la lettre ${e.symbole} vaut ${reponse(e)}.`) ||
+					t.includes('Tu trouves') ||
+					t.includes(` ${e.symbole} est `)
+				)
 					ecarts.push(`« ${t} » (${ex.question})`);
 			}
 		}
@@ -850,12 +868,12 @@ describe('correction ciblée (D8) : l’opération de l’énoncé faite au lieu
 			105,
 			'Tu as ajouté, mais on enlève un nombre à 80. Calcule 80 - 25. Tu trouves 55. Vérifie : 80 - 55 = 25.',
 		],
-		// D15, mot pour mot : version lettre de la ciblée de □ - a.
+		// D15, conclusion réécrite par T1 : version lettre de la ciblée de □ - a.
 		[
 			'□ - 25 = 55',
 			'n',
 			30,
-			'Tu as encore enlevé 25. Il faut les remettre. 55 + 25 = 80. Donc n est 80. Vérifie : 80 - 25 = 55.',
+			'Tu as encore enlevé 25. Il faut les remettre. 55 + 25 = 80. Donc la lettre n vaut 80. Vérifie : 80 - 25 = 55.',
 		],
 		// Dérivés : toutes positions et sens (D8), version lettre.
 		[
@@ -868,7 +886,7 @@ describe('correction ciblée (D8) : l’opération de l’énoncé faite au lieu
 			'□ + 25 = 80',
 			'n',
 			105,
-			'Tu as ajouté 25 à 80, mais 80 est déjà le total. Enlève 25 à 80. Donc n est 55. Vérifie : 55 + 25 = 80.',
+			'Tu as ajouté 25 à 80, mais 80 est déjà le total. Enlève 25 à 80. Donc la lettre n vaut 55. Vérifie : 55 + 25 = 80.',
 		],
 	])('%s (inconnue %s), réponse %s : « %s »', (texte, s, visee, attendu) => {
 		const c = correctionEgalite(versModule(eg(texte)), symboleDe(s));
@@ -996,6 +1014,13 @@ describe('étayage : □ + 30 = 70 et 6 × n = 42, ni eux ni leurs faits jamais 
 			expect(etapes.join(' ')).toContain(exemple);
 		},
 	);
+
+	// T1 du 30/12 : « partout », étayage compris. Le reste de la phrase relève de T4 (jugement).
+	it('leçon à lettre (T1) : l’étayage conclut « Donc la lettre n vaut 7. », jamais « Donc n est »', () => {
+		const etapes = (etayagePour(lecon(L2), 'cm1')?.etapes ?? []).join(' ');
+		expect(etapes).toContain('Donc la lettre n vaut 7.');
+		expect(etapes).not.toMatch(/Donc [a-z] est /);
+	});
 
 	it('estExempleEtayageEgalite reconnaît les deux exemples dans toutes leurs places et sens, pas leurs voisins', () => {
 		for (const s of [

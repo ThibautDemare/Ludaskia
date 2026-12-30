@@ -1517,3 +1517,43 @@ describe('déterminisme du tirage', () => {
 		}
 	});
 });
+
+/* ---------- Typographie (constat du 30/12 après correctifs) ----------
+   À 360 px, « Quel dessin vient à l'étape 4 ? » laissait le « ? » seul sur sa ligne :
+   l'espace devant la ponctuation haute était ordinaire. Règle française : une insécable
+   devant « ? », « ! », « : » et « ; », dans tout texte affiché de la leçon (question,
+   consigne, explication, corrections, libellés des propositions). La voix (`parle`) et
+   la réponse stockée (gate #578 : pas d'insécable dans une réponse) ne sont pas visées. */
+describe('typographie : aucune espace ordinaire devant « ? », « ! », « : », « ; »', () => {
+	const ESPACE_ORDINAIRE_PONCTUATION = / [?!:;]/;
+	function textesAffiches(ex: Exercise): string[] {
+		const c = ex.type === 'text' ? ex.correction : undefined;
+		return [
+			ex.question,
+			ex.explication ?? '',
+			...(ex.choicesView ?? []).map((v) => v.label),
+			...(c ? [c.generale, ...(c.ciblees ?? []).map((t) => t.texte)] : []),
+		];
+	}
+
+	it('dans la consigne du type', () => {
+		const consigne = lecon().exerciseType.consigne ?? '';
+		expect(consigne).not.toMatch(ESPACE_ORDINAIRE_PONCTUATION);
+	});
+
+	for (const mode of MODES) {
+		it(`dans tous les textes d'exercice, mode ${mode}, sur tout le domaine`, () => {
+			const fautifs: string[] = [];
+			for (const s of domaine(mode)) {
+				const exs =
+					mode === 'saisie'
+						? [exerciceMotifsSaisie(s)]
+						: [1, 2, 3].map((g) => exerciceMotifsQcm(tirerQcmMotifs(s, prng(g))));
+				for (const ex of exs)
+					for (const t of textesAffiches(ex))
+						if (ESPACE_ORDINAIRE_PONCTUATION.test(t)) fautifs.push(t);
+			}
+			expect(premiers([...new Set(fautifs)])).toEqual([]);
+		});
+	}
+});

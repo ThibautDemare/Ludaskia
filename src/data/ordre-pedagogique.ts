@@ -213,9 +213,11 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// fractions → placées ici, en clôture du bloc numération / lecture de données.
 			'donnees-barres-lire',
 			'donnees-tableau-lire',
-			// Suite de nombres (#826) : repérer une régularité et la prolonger, après la lecture
-			// de données (autre bloc, sans dépendance) et avant la géométrie. La suite de motifs
-			// (tranche B) se placera juste avant elle.
+			// Suites (#826) : repérer une régularité et la prolonger, après la lecture de données
+			// (autre bloc, sans dépendance) et avant la géométrie. La suite de dessins d'abord :
+			// la régularité s'y voit (chaque dessin garde le précédent et lui ajoute des formes) ;
+			// la suite de nombres reprend la même idée sur des nombres seuls.
+			'math-suite-motifs',
 			'math-suite-nombres',
 			'geo-cm1-triangles',
 			'geo-cm1-triangles-prop',

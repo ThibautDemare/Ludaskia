@@ -11,7 +11,7 @@
    Même gate que les exercices : la table est typée sur `FigureSpec['kind']`.
    ============================================================ */
 import type { FigureSpec } from '../figures';
-import type { AngleSpec, DroiteGraduation, DroiteRepere, QuadFig } from '../figures';
+import type { AngleSpec, Cellule, DroiteGraduation, DroiteRepere, QuadFig } from '../figures';
 import {
 	booleen,
 	entier,
@@ -94,6 +94,12 @@ const formeSym = parmi(
 	'lettreL',
 );
 const motifSym = parmi('drapeau', 'botte', 'lettreF', 'poisson', 'chaussure');
+
+/* Suite de motifs (#826) : une boîte de 3 à 6 cases de côté (5 dans la leçon), des cases
+   entières, au plus une boîte pleine par dessin. Aucun texte : les libellés se recalculent. */
+const formeMotif = parmi('carre', 'rond', 'triangle');
+const boiteMotif = entier(3, 6);
+const dessinMotif = liste(tuple<Cellule>(entier(0, 5), entier(0, 5)), { min: 1, max: 36 });
 const axeHV = parmi('v', 'h');
 
 /* ---------- La table ---------- */
@@ -302,6 +308,28 @@ export const SCHEMAS_FIGURE: SchemasFigure = {
 				refuser(chemin, 'ligne qui ne suit pas les colonnes');
 		},
 	),
+	suiteMotifs: objet<Spec<'suiteMotifs'>>(
+		{
+			kind: parmi('suiteMotifs'),
+			forme: formeMotif,
+			boite: boiteMotif,
+			etapes: liste(dessinMotif, { min: 2, max: 4 }),
+			solution: dessinMotif,
+		},
+		(s, chemin) => {
+			for (const dessin of [...s.etapes, s.solution]) dessinDansLaBoite(dessin, s.boite, chemin);
+		},
+	),
+	motifPropose: objet<Spec<'motifPropose'>>(
+		{
+			kind: parmi('motifPropose'),
+			forme: formeMotif,
+			boite: boiteMotif,
+			cellules: dessinMotif,
+			lettre: parmi('A', 'B', 'C'),
+		},
+		(s, chemin) => dessinDansLaBoite(s.cellules, s.boite, chemin),
+	),
 };
 
 export const schemaFigure: Schema<FigureSpec> = union<'kind', FigureSpec>('kind', SCHEMAS_FIGURE);
@@ -311,6 +339,13 @@ export const schemaFigure: Schema<FigureSpec> = union<'kind', FigureSpec>('kind'
 function cellulesDansLaGrille(s: QuadFig, chemin: string): void {
 	if (s.cells.some(([c, r]) => c >= s.cols || r >= s.rows))
 		refuser(chemin, 'case hors de la grille');
+}
+
+/** Un dessin de motif : chaque case dans la boîte, aucune case en double. */
+function dessinDansLaBoite(dessin: Cellule[], boite: number, chemin: string): void {
+	if (dessin.some(([c, r]) => c >= boite || r >= boite)) refuser(chemin, 'case hors de la boîte');
+	if (new Set(dessin.map(([c, r]) => `${c},${r}`)).size !== dessin.length)
+		refuser(chemin, 'case en double');
 }
 
 /** Une droite dont l'axe s'étire au-delà de quelques centaines de graduations ne se dessine

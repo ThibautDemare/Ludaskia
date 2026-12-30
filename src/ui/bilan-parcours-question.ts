@@ -243,7 +243,9 @@ export function afficherQuestion(ecran: EcranQuestion): void {
 	void stage.offsetWidth;
 	stage.classList.add('bp-entree');
 	const champ = document.getElementById('bpInput');
-	if (champ) focaliserChamp(champ);
+	// Suite de dessins (#826, B6) : pas de focus automatique dans le champ, le clavier de la
+	// tablette couvrirait les dessins ; la carte le reçoit, comme une question sans champ.
+	if (champ && !stage.querySelector('.motifs')) focaliserChamp(champ);
 	else stage.focus({ preventScroll: true });
 }
 

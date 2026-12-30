@@ -291,3 +291,145 @@
 	font-size: 1.15em;
 	color: var(--ink);
 }
+
+/* ---------- Suite de motifs (#826, « Je continue les dessins ») ----------
+   Les étapes en cartes de même taille : toutes partagent le même `viewBox`, donc une forme
+   a la même taille d'une carte à l'autre et dans les propositions. Deux cartes par rangée
+   sur téléphone, toutes sur une rangée dès 720 px et en paysage bas. La carte de l'étape à
+   trouver est tiretée, sur `--accent-soft`, avec un grand « ? » ; sa solution y est déjà,
+   cachée jusqu'à ce que la question soit tranchée. Pas de flèche, aucune animation (avis
+   designer). Formes en `--ink`, posé par le SVG lui-même (`fill`). */
+.figure:has(> .motifs) {
+	align-self: stretch;
+	width: 100%;
+}
+/* Dans une ligne d'item (rangée flex), la suite prend sa propre rangée, la question et son
+   champ passent dessous. */
+:is(.conj-op, .op, .bop) > .figure:has(> .motifs) {
+	flex: 0 0 100%;
+}
+.motifs {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	width: 100%;
+	max-width: 560px;
+	margin: 0 auto;
+	padding: 0;
+	list-style: none;
+}
+@media (min-width: 720px), (orientation: landscape) and (max-height: 540px) {
+	.motifs {
+		grid-template-columns: none;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+	}
+}
+.motifs-etape {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	padding: 6px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--paper);
+}
+.motifs-titre {
+	font-family: var(--ui);
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: var(--ink);
+}
+.motif-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.motifs-etape--cible {
+	border: 2px dashed var(--accent);
+	background: var(--accent-soft);
+}
+.motifs-inconnue {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	aspect-ratio: 1;
+	font-family: var(--ui);
+	font-size: 2.6rem;
+	font-weight: 800;
+	color: var(--ink);
+}
+.motifs-solution {
+	display: none;
+}
+/* Révélation de l'étape à trouver : fiche, bilan et reprise des erreurs une fois le champ
+   marqué (« Vérifier » ; un champ vide reste neutre, rien ne se révèle), runner QCM et
+   révision une fois la question tranchée (réponse ou « Je ne sais pas »), corrigé imprimé.
+   Le bilan guidé et la séance partagée en fiche ne marquent rien avant la fin : rien ne s'y
+   révèle (P11). */
+:is(.conj-op, .op, .bop):has(.ans.correct, .ans.wrong) .motifs-solution,
+.lecon-fige .motifs-solution,
+.rev-stage--fige .motifs-solution,
+.figure--revelee .motifs-solution {
+	display: block;
+}
+:is(.conj-op, .op, .bop):has(.ans.correct, .ans.wrong) .motifs-inconnue,
+.lecon-fige .motifs-inconnue,
+.rev-stage--fige .motifs-inconnue,
+.figure--revelee .motifs-inconnue {
+	display: none;
+}
+
+/* Dessin proposé (contenu d'un bouton-choix, `renderMotifPropose`) : ligne de tête (lettre à
+   gauche, pastille du verdict à droite, B2 : jamais en coin, elle couvrirait des formes),
+   le dessin, puis son nombre de formes, montré après la réponse. */
+.motif-choix {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 2px;
+	width: 100%;
+	min-width: 0;
+}
+.motif-choix-tete {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 24px;
+	/* Décolle la lettre et la pastille du cadre intérieur posé après la réponse. */
+	padding: 3px 4px 0;
+}
+.motif-choix-lettre {
+	font-family: var(--ui);
+	font-size: 18px;
+	font-weight: 800;
+	line-height: 1;
+}
+.motif-choix-pastille {
+	display: none;
+	width: 24px;
+	height: 24px;
+	border: 2px solid currentColor;
+	border-radius: 999px;
+	font-size: 15px;
+	font-weight: 800;
+	line-height: 20px;
+	text-align: center;
+}
+.motif-choix-compte {
+	display: none;
+	padding-bottom: 3px;
+	font-family: var(--ui);
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.2;
+	text-align: center;
+}
+/* Repli en fiche (séance partagée d'un bilan) : les choix y sont des étiquettes de boutons
+   radio, sans grille qui leur donne une largeur. */
+.fiche-choix-vue .motif-choix {
+	width: 88px;
+}

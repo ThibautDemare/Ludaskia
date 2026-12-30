@@ -928,5 +928,14 @@ export function afterStart() {
 	// jamais de focus automatique sur une retenue → la première case à calculer.
 	const grilleCm1 = grilleCm1De(first);
 	const cible = (grilleCm1 && premiereCaseCm1(grilleCm1)) || first;
-	if (cible) focaliserSansDefiler(cible);
+	// Suite de dessins (#826, B6) au-dessus du premier champ : jamais de focus automatique,
+	// le clavier de la tablette couvrirait les dessins à observer avant de répondre.
+	if (cible && !dessinsAvant(cible)) focaliserSansDefiler(cible);
+}
+
+/** Une suite de dessins (`.motifs`) précède-t-elle ce champ dans la feuille ? Condition sur
+ *  le contenu, pas sur l'appareil (B6). */
+function dessinsAvant(champ: HTMLElement): boolean {
+	const motifs = document.querySelector('#sheets .motifs');
+	return !!motifs && !!(motifs.compareDocumentPosition(champ) & Node.DOCUMENT_POSITION_FOLLOWING);
 }

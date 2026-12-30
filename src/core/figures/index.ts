@@ -58,6 +58,7 @@ export * from './symetrie';
 export * from './angles';
 export * from './groupes';
 export * from './graphiques';
+export * from './suite-motifs';
 import { brut, type SafeHtml } from '../html';
 import { marquer } from '../recette-fragment';
 
@@ -105,6 +106,13 @@ import {
 	type BarreDonnee,
 	type LigneTableau,
 } from './graphiques';
+import {
+	renderMotifPropose,
+	renderSuiteMotifs,
+	type Cellule,
+	type FormeMotif,
+	type LettreMotif,
+} from './suite-motifs';
 
 /** Description d'une figure par données. Étendre l'union + le switch ci-dessous
     pour chaque nouvelle figure. */
@@ -185,6 +193,22 @@ export type FigureSpec =
 			colonnes: string[];
 			lignes: LigneTableau[];
 			coinLabel?: string;
+	  }
+	// Suite de motifs (#826) : les étapes montrées et la solution (cachée jusqu'à la réponse),
+	// puis un dessin proposé au choix. Des cases, jamais de texte : les libellés se recalculent.
+	| {
+			kind: 'suiteMotifs';
+			forme: FormeMotif;
+			boite: number;
+			etapes: Cellule[][];
+			solution: Cellule[];
+	  }
+	| {
+			kind: 'motifPropose';
+			forme: FormeMotif;
+			boite: number;
+			cellules: Cellule[];
+			lettre: LettreMotif;
 	  };
 
 /* FRONTIÈRE TYPÉE du moteur de figures (#614).
@@ -288,5 +312,9 @@ function renderFigureSvg(spec: FigureSpec): string {
 				lignes: spec.lignes,
 				coinLabel: spec.coinLabel,
 			});
+		case 'suiteMotifs':
+			return renderSuiteMotifs(spec.forme, spec.boite, spec.etapes, spec.solution);
+		case 'motifPropose':
+			return renderMotifPropose(spec.forme, spec.boite, spec.cellules, spec.lettre);
 	}
 }

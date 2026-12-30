@@ -370,6 +370,45 @@
 	.bloc .programme {
 		margin-bottom: 4mm;
 	}
+	/* Suite de dessins (avis designer § 5, B7) : la suite sur UNE rangée de cartes d'au plus
+	   34 mm (case d'environ 6 mm, forme de plus de 4 mm), qui se resserrent pour que
+	   l'escalier (cinq cartes) tienne dans la largeur utile. Noir franc, aucun fond ; la carte
+	   à trouver tiretée. Le corrigé dessine l'étape à trouver (`.figure--revelee`,
+	   figures.scss). Dans le bilan, le bloc sort des trois colonnes, trop étroites pour la
+	   rangée. */
+	.motifs {
+		grid-template-columns: none;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 34mm);
+		justify-content: start;
+		gap: 3mm;
+		max-width: none;
+	}
+	.motifs-etape {
+		padding: 1.2mm;
+		border: 0.8pt solid #000;
+		border-radius: 2mm;
+		background: none;
+		break-inside: avoid;
+	}
+	.motifs-etape--cible {
+		border: 1.2pt dashed #000;
+	}
+	.motifs-titre {
+		font-size: 9pt;
+		color: #000;
+	}
+	.motifs-inconnue {
+		font-size: 20pt;
+		color: #000;
+	}
+	.motif-forme {
+		fill: #000;
+	}
+	.bloc:has(.motifs) {
+		column-span: all;
+		break-inside: avoid;
+	}
 
 	/* (5) Fractions empilées (#200) : volontairement réduites à l'écran (0.82em, car
 	   elles occupent deux lignes). À la taille d'impression elles deviennent illisibles

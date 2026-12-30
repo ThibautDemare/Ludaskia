@@ -291,6 +291,76 @@ html.anim-reduced .sprint-choice.correct {
 .sprint-choice.wrong .term {
 	text-decoration-color: currentColor;
 }
+
+/* ---------- Choisir un dessin (suite de motifs, #826) ----------
+   Trois propositions sur une rangée, à l'échelle des étapes. Après la réponse, deux signaux
+   qui ne tiennent pas à la couleur : la pastille ✓ / ✗ sur la ligne de la lettre (B2) et un
+   cadre intérieur de 4 px, plein si juste, tireté si faux. Le nombre de formes de chaque
+   dessin s'affiche alors dessous, pour que l'enfant compare. Les formes restent à l'encre
+   (`fill` du SVG) sur le fond vert ou rouge pâle. */
+.sprint-choices:has(.motif-choix) {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+	width: 100%;
+	max-width: 420px;
+}
+.sprint-choice:has(.motif-choix) {
+	min-width: 0;
+	min-height: 0;
+	padding: 6px;
+}
+.sprint-choice.correct:has(.motif-choix) {
+	outline: 4px solid var(--ok);
+	outline-offset: -6px;
+}
+.sprint-choice.wrong:has(.motif-choix) {
+	outline: 4px dashed var(--ko);
+	outline-offset: -6px;
+}
+.sprint-choice.correct .motif-choix-pastille,
+.sprint-choice.wrong .motif-choix-pastille {
+	display: block;
+}
+.sprint-choice.correct .motif-choix-pastille::before {
+	content: '✓';
+}
+.sprint-choice.wrong .motif-choix-pastille::before {
+	content: '✗';
+}
+.lecon-fige .motif-choix-compte {
+	display: block;
+}
+/* Téléphone (B1, mise en page du designer à 360 px) : marge du cadre réduite (exception
+   locale assumée, pour la densité de la figure ; à retirer si la marge globale est revue),
+   étapes en deux colonnes à la largeur de deux propositions, donc à la même échelle ;
+   l'escalier (cinq cartes) passe sur trois colonnes. */
+@media (max-width: 559px) {
+	.sprint-lecon .sprint-stage:has(.motifs) {
+		padding-inline: 12px;
+	}
+	.sprint-choices:has(.motif-choix) {
+		gap: 8px;
+	}
+	.sprint-choice:has(.motif-choix) {
+		padding: 4px;
+	}
+	/* Deux cartes de la largeur d'une proposition (rangée de trois, 8 px d'écart ; carte
+	   et bouton ont deux pixels de cadre d'écart) : même échelle des formes. */
+	.sprint-lecon .motifs {
+		max-width: calc((100% - 16px) * 2 / 3 + 12px);
+		gap: 8px;
+	}
+	.sprint-lecon .motifs:has(> :nth-child(5)) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		max-width: none;
+	}
+}
+@media (max-width: 339px) {
+	.sprint-choices:has(.motif-choix) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
 .lqcm-ok {
 	color: var(--ok);
 	font-weight: 700;

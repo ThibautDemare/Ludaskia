@@ -9,10 +9,10 @@
    Fichier séparé des modules de données : il n'importe que le catalogue, donc ses échecs
    disent « pas encore branché », jamais « module introuvable ».
 
-   Tranche B : `math-suite-motifs` viendra s'insérer juste AVANT la suite de nombres, dans
-   la même catégorie. Les assertions ci-dessous sont écrites pour rester vraies ce jour-là
-   (aucune n'exige que la suite de nombres suive immédiatement `donnees-tableau-lire`, ni
-   qu'elle ait la programmation pour prérequis).
+   Tranche B (« Je continue les dessins », `math-suite-motifs`), tests écrits AVANT son code :
+   même catégorie, CM1 seul, juste AVANT la suite de nombres, deux modes (choix du dessin
+   d'abord et conseillé, puis saisie du nombre), hors sprint. Sources : critère 1, commentaire
+   daté du 30/12 « suites de motifs », contrat de la tranche B § 0 et § 1.
    ============================================================ */
 import { describe, it, expect } from 'vitest';
 import {
@@ -24,6 +24,7 @@ import {
 } from '../src/core/catalog';
 import type { LessonDef } from '../src/core/catalog';
 import { leconPrerequise } from '../src/core/etayage';
+import { defaultMode, modesPourNiveau } from '../src/core/exercise';
 import { ordreLecons } from '../src/core/ordre';
 
 const CATEGORIE = 'math-algebre';
@@ -32,6 +33,7 @@ const L2 = 'math-lettre-inconnue';
 const L3 = 'math-programme-calcul';
 const L4 = 'math-suite-nombres';
 const QUATRE = [L1, L2, L3, L4];
+const L5 = 'math-suite-motifs';
 
 function lecon(id: string): LessonDef {
 	const l = getLessonById(id);
@@ -145,5 +147,46 @@ describe('sprint chronométré (commentaire du 29/12) : seul le nombre manquant 
 
 	it.each([[L2], [L3], [L4]])('%s : hors sprint', (id) => {
 		expect(estEligibleSprintHorsNiveau(lecon(id))).toBe(false);
+	});
+});
+
+/* ============================================================
+   Tranche B : « Je continue les dessins »
+   ============================================================ */
+
+describe('tranche B : « Je continue les dessins » au catalogue CM1, dans « Algèbre »', () => {
+	it('maths, CM1 seul, catégorie Algèbre', () => {
+		const l = lecon(L5);
+		expect(l.label).toBe('Je continue les dessins');
+		expect(l.subject).toBe('math');
+		expect(l.category).toBe(CATEGORIE);
+		expect(l.levels).toEqual(['cm1']);
+	});
+
+	it('listée au CM1 dans la catégorie, absente des maths et de l’ordre du CE2', () => {
+		expect(getLessonsByCategory(CATEGORIE, 'cm1').map((l) => l.id)).toContain(L5);
+		expect(getLessonsBySubject('math', 'ce2').map((l) => l.id)).not.toContain(L5);
+		expect(ordreLecons('math', 'ce2')).not.toContain(L5);
+	});
+
+	it('ordre CM1 : donnees-tableau-lire, puis les dessins, puis la suite de nombres (commentaire du 29/12)', () => {
+		const ordre = ordreLecons('math', 'cm1');
+		const i = ordre.indexOf(L5);
+		expect(i, `${L5} absente de l’ordre CM1`).toBeGreaterThan(0);
+		expect(ordre.slice(i - 1, i + 2)).toEqual(['donnees-tableau-lire', L5, L4]);
+	});
+
+	it('deux modes : choisir le dessin (qcm) d’abord et conseillé, puis écrire le nombre (saisie)', () => {
+		const type = lecon(L5).exerciseType;
+		expect(modesPourNiveau(type, 'cm1').map((m) => m.id)).toEqual(['qcm', 'saisie']);
+		expect(defaultMode(type)).toBe('qcm');
+	});
+
+	it('hors sprint', () => {
+		expect(estEligibleSprintHorsNiveau(lecon(L5))).toBe(false);
+	});
+
+	it('panneau d’aide : la suite de nombres renvoie aux dessins (même idée, sur un support visible)', () => {
+		expect(leconPrerequise(lecon(L4), 'cm1')?.id).toBe(L5);
 	});
 });

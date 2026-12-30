@@ -394,11 +394,15 @@
 	width: 100%;
 	min-width: 0;
 }
+/* Hauteur fixée par la pastille (24 px) plus le rembourrage du haut (3 px, `border-box`) :
+   la ligne de tête a la même hauteur avant et après la réponse, avec ou sans pastille ; sinon
+   la pastille l'agrandissait de 3 px et décalait dessin et compte du choix juste ou faux par
+   rapport au choix neutre (N2). */
 .motif-choix-tete {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	min-height: 24px;
+	min-height: 27px;
 	/* Décolle la lettre et la pastille du cadre intérieur posé après la réponse. */
 	padding: 3px 4px 0;
 }

@@ -179,11 +179,17 @@ export const estItemQcm = (it: Item): boolean => !!(it.choices && it.choices.len
 /* Enveloppe d'affichage d'une figure SVG (#88), placée AVANT la question.
    Centralisé ici pour que tous les rendus (fiche, QCM, sprint, révision)
    affichent la figure de la même façon — appelée par renderItem et par les
-   runners « une question à la fois ». Le fragment SVG n'est PAS échappé. */
-export function figureBlock(figure?: SafeHtml): SafeHtml {
+   runners « une question à la fois ». Le fragment SVG n'est PAS échappé.
+   `revelee` (corrigé imprimé, #826) : la figure montre ce qu'elle cachait jusqu'à la
+   réponse (l'étape à trouver d'une suite de dessins, `.figure--revelee`, print.scss). Sans
+   effet sur une figure qui ne cache rien. */
+export function figureBlock(figure?: SafeHtml, revelee = false): SafeHtml {
 	// On teste le BALISAGE : un fragment vide est un objet, donc truthy — sans ça une
 	// `figure` vide produirait un conteneur vide au lieu de rien.
-	return figure?.balisage ? html`<div class="figure">${figure}</div>` : VIDE;
+	if (!figure?.balisage) return VIDE;
+	return revelee
+		? html`<div class="figure figure--revelee">${figure}</div>`
+		: html`<div class="figure">${figure}</div>`;
 }
 
 /* Énoncé d'un item, échappé puis enrichi : GRAS léger via `**…**` (#199 : question
@@ -604,7 +610,7 @@ function qcmCheckboxHTML(it: Item, ctx: RenderContext): SafeHtml {
 		? html`<strong class="ans-corrige cloze-filled">${vueReponse ? vueReponse.html : answer}</strong>`
 		: html`<span class="cloze-box" aria-hidden="true"></span>`;
 	const question = poserAuTrou(enonceTexte(it.text), '@', trou);
-	return html`${figureBlock(it.figure)}<p class="qcm-print-q">${question}</p><ul class="qcm-print-choices">${lis}</ul>`;
+	return html`${figureBlock(it.figure, ctx.corrigeMode)}<p class="qcm-print-q">${question}</p><ul class="qcm-print-choices">${lis}</ul>`;
 }
 
 /* Remplace l'emplacement de réponse (`@`, ou le motif d'une fraction à trou) d'un
@@ -814,7 +820,7 @@ export function enonceMisEnFormeHTML(
 export function qcmChoixHTML(it: Item, ctx: RenderContext): SafeHtml {
 	const id = nextInputId(ctx);
 	ctx.items[id] = it;
-	return html`${figureBlock(it.figure)}<p class="fiche-question">${enonceTexte(it.text)}</p>
+	return html`${figureBlock(it.figure, ctx.corrigeMode)}<p class="fiche-question">${enonceTexte(it.text)}</p>
     ${groupeChoixHTML(it, ctx, id, nomChampReponse(it))}`;
 }
 
@@ -832,7 +838,7 @@ export function qcmTrouHTML(it: Item, ctx: RenderContext): SafeHtml {
 	const id = nextInputId(ctx);
 	ctx.items[id] = it;
 	const trou = html`<span class="fiche-trou"${attribut('data-for', id)}></span>`;
-	return html`${figureBlock(it.figure)}<p class="fiche-question">${poserAuTrou(enonceTexte(it.text), '@', trou)}</p>
+	return html`${figureBlock(it.figure, ctx.corrigeMode)}<p class="fiche-question">${poserAuTrou(enonceTexte(it.text), '@', trou)}</p>
     ${groupeChoixHTML(it, ctx, id, legendeQcmTrou(it))}`;
 }
 
@@ -957,11 +963,11 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 		// Corrigé (#41) : l'heure complète révélée à la place des deux champs « h ».
 		if (ctx.corrigeMode) {
 			const rev = html`<span class="ans-corrige">${String(it.answer)}</span>`;
-			return html`${figureBlock(it.figure)}${poserAuTrou(enonceTexte(it.text), '@', rev)}`;
+			return html`${figureBlock(it.figure, ctx.corrigeMode)}${poserAuTrou(enonceTexte(it.text), '@', rev)}`;
 		}
 		const mid = nextInputId(ctx);
 		const group = html`<span class="heure-input"><input class="ans heure-h ${extra}" id="${id}"${ansAttr}${lessonAttr(ctx)} data-min-field="${mid}" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="heures"><span class="heure-sep" aria-hidden="true">h</span><input class="heure-min" id="${mid}" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="minutes"></span><span class="mark" data-for="${id}"></span>`;
-		return html`${figureBlock(it.figure)}${poserAuTrou(enonceTexte(it.text), '@', group)}`;
+		return html`${figureBlock(it.figure, ctx.corrigeMode)}${poserAuTrou(enonceTexte(it.text), '@', group)}`;
 	}
 	const texte = enonceTexte(it.text);
 	// Fraction à trou (#247) : un « @ » AU NUMÉRATEUR d'une fraction (« @/10 » / « @/100 »)
@@ -985,7 +991,7 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 			markHTML = html`<span class="mark" data-for="${id}"></span>`;
 		}
 		const fracHTML = html`<span class="frac"><span class="frac-num">${numHTML}</span><span class="frac-den">${fracTrou[1]}</span></span>${markHTML}`;
-		return html`${figureBlock(it.figure)}${poserAuTrou(texte, /@\/\d+/, fracHTML)}`;
+		return html`${figureBlock(it.figure, ctx.corrigeMode)}${poserAuTrou(texte, /@\/\d+/, fracHTML)}`;
 	}
 	// Corrigé (#41) : la réponse écrite sur la ligne, à la place du champ vide. Pas de
 	// classe `.ans` (que l'impression rend transparente pour cacher la saisie) — on
@@ -1044,11 +1050,11 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 	// Zone-réponse garantie à l'impression (#289) : un item sans `@` (ni posé, ni QCM)
 	// ne doit jamais s'imprimer « en l'air » → on ajoute une ligne d'écriture finale.
 	const misEnForme = enonceMisEnFormeHTML(it, champ, marque);
-	if (misEnForme) return html`${figureBlock(it.figure)}${misEnForme}`;
+	if (misEnForme) return html`${figureBlock(it.figure, ctx.corrigeMode)}${misEnForme}`;
 	const place = texte.balisage.includes('@') ? texte : ctx.printMode ? html`${texte} @` : texte;
 	const pave = signe && !ctx.printMode && !ctx.corrigeMode ? paveSignesHTML(id) : VIDE;
 	// `poserChamp` : un champ suivi de son unité reste sur la même ligne qu'elle (#758).
-	return html`${figureBlock(it.figure)}${poserChamp(place, field)}${pave}`;
+	return html`${figureBlock(it.figure, ctx.corrigeMode)}${poserChamp(place, field)}${pave}`;
 }
 export function gridHTML(items: Item[], cols: number, ctx: RenderContext): SafeHtml {
 	const cls = cols === 3 ? 'c3' : 'c4';

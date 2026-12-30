@@ -75,6 +75,7 @@ import { CALCUL_PARENTHESES_LESSONS } from '../data/maths/calcul-parentheses';
 import { EGALITES_TROUS_LESSONS } from '../data/maths/egalites-trous';
 import { PROGRAMME_CALCUL_LESSONS } from '../data/maths/programme-calcul';
 import { SUITES_NOMBRES_LESSONS } from '../data/maths/suites-nombres';
+import { SUITES_MOTIFS_LESSONS } from '../data/maths/suites-motifs';
 import { FRACTIONS_LESSONS } from '../data/maths/fractions';
 import { FRACTION_GRANDEUR_LESSONS } from '../data/maths/fraction-grandeur';
 import { POSEE_LESSONS } from '../data/maths/posee';
@@ -389,6 +390,7 @@ export const CATEGORIES: Category[] = [
 			'lettre',
 			'suites',
 			'suite de nombres',
+			'suite de dessins',
 			'programme de calcul',
 		],
 	},
@@ -962,12 +964,14 @@ const CALCUL_MENTAL_CM1_LESSONS_DEFS: LessonDef[] = toLessonDefs(CALCUL_MENTAL_C
 
 /* ---------- Algèbre (#826, CM1) ----------
    Initiation à l'algèbre (programme CM1 § 1.7) : le nombre manquant d'une égalité (case,
-   puis lettre), le programme de calcul, la suite de nombres. Saisies numériques sur le
-   chemin générique (aucun runner dédié). Seul le nombre manquant entre au sprint :
-   l'exclusion est transmise depuis l'entrée. */
+   puis lettre), le programme de calcul, la suite de dessins, la suite de nombres. Saisies
+   numériques sur le chemin générique, et choix d'un dessin dans le runner QCM (suite de
+   dessins) : aucun runner dédié. Seul le nombre manquant entre au sprint : l'exclusion est
+   transmise depuis l'entrée. */
 const ALGEBRE_INPUTS: (LessonInput & { excludeFromSprint?: boolean })[] = [
 	...EGALITES_TROUS_LESSONS,
 	...PROGRAMME_CALCUL_LESSONS,
+	...SUITES_MOTIFS_LESSONS,
 	...SUITES_NOMBRES_LESSONS,
 ];
 const ALGEBRE_LESSONS_DEFS: LessonDef[] = toLessonDefs(ALGEBRE_INPUTS, {

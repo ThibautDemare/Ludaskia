@@ -382,7 +382,32 @@ test('#826 QCM : pastilles ✓ et ✗, comptes et solution après une réponse f
 	expect(await signe(faux)).toBe('"✗"');
 	for (let i = 0; i < 3; i++)
 		await expect(choix.nth(i).locator('.motif-choix-compte')).toBeVisible();
+	await exigerComptesAlignes(choix);
 	await solutionRevelee(stage);
+	expect(errors).toEqual([]);
+});
+
+/** Les trois comptes sur une même ligne : le cadre du choix juste ou faux, plus épais,
+ *  ne décale pas son contenu (constat du 30/12 après correctifs : environ 4 px plus bas
+ *  sur le choix juste à 768 px). */
+async function exigerComptesAlignes(choix: Locator): Promise<void> {
+	const hauts = await Promise.all(
+		[0, 1, 2].map(
+			async (i) => (await choix.nth(i).locator('.motif-choix-compte').boundingBox())!.y,
+		),
+	);
+	expect(Math.max(...hauts) - Math.min(...hauts)).toBeLessThanOrEqual(1);
+}
+
+test('#826 768 px, réponse juste : les trois comptes restent alignés', async ({ page }) => {
+	const errors = watchErrors(page);
+	await page.setViewportSize({ width: 768, height: 1024 });
+	await figer(page, 'deuxRangees');
+	await ouvrirMode(page, 'qcm');
+	const choix = page.locator('#lqcmChoices .sprint-choice');
+	await choix.nth(await rangJuste(choix, 'deuxRangees')).click();
+	await expect(choix.first().locator('.motif-choix-compte')).toBeVisible();
+	await exigerComptesAlignes(choix);
 	expect(errors).toEqual([]);
 });
 

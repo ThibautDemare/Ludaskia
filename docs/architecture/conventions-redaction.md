@@ -1105,6 +1105,20 @@ relecture rédacteur de décembre 2026), devenu « Trouve d'abord la valeur d'un
 prends autant de parts que demandé. ». Relève du jugement (checklist #585) ; le cas de #758
 est tenu par `tests/fraction-grandeur.test.ts`.
 
+## La consigne d'un type à plusieurs modes vaut pour tous (#826)
+
+La consigne d'un type à plusieurs modes vaut pour tous : elle ne nomme ni le geste ni la
+nature de la réponse d'un seul mode (nombre, dessin, case à cocher). Cas d'origine : la
+consigne de « Je continue les dessins » parlait d'un nombre de formes, faux en mode QCM.
+Relève du jugement (checklist #585).
+
+## Suite de nombres : le séparateur reste « ; » avec une espace simple (#826)
+
+**Rejet écrit**, pour ne pas le re-remonter : pas d'insécable avant le point-virgule dans
+`separateurSuite('nombres')`. `'\u00a0; '` ferait échouer le gate typographique #578 (aucun
+U+00A0 dans une réponse stockée) et le critère 22 de #753 (CE2 inchangé). Le retour à la
+ligne est réglé par le rendu (indice `suite`).
+
 ## Un étayage reprend les mots de la correction pour le même geste (#826)
 
 Un étayage reprend les mots de la correction pour le même geste ; chaque phrase dit sur quoi

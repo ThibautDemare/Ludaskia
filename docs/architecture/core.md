@@ -32,7 +32,11 @@ réexporte pour ses banques, sa façade et les tests.
   `sample(arr, n, r = randFloat)`, #824 : une fabrique qui tire son item avec un `r` reçu
   mélange ses choix avec le même —, **`indice(r, n)`** / **`piocher(r, t)`** (#825) : indice
   ou élément tiré par un `r` injecté, protégé d'un `r` qui rendrait 1, à utiliser plutôt
-  qu'une copie locale —, **`melangerDifferemment`** —
+  qu'une copie locale —, **`entre(r, min, max)`** et **`entierDans(n, min, max)`** (#826),
+  **`tirerOuEnumerer(brouillon, accepte, candidats, secours?)`** (#826 : tirage par rejet qui
+  termine même avec un `r` constant, 50 brouillons puis les candidats dans un ordre fixe,
+  puis ceux que `secours` accepte ; lève si le domaine est vide) —,
+  **`melangerDifferemment`** —
   mélange garanti **différent** de la suite d'origine, partagé par les rangements de
   suites #108/#448 : un exercice « déjà rangé » n'aurait aucun intérêt), déduplication
   (`uniqueComm/Exact`, `commKey`), réordonnancement pur d'un tableau d'index
@@ -182,11 +186,28 @@ réexporte pour ses banques, sa façade et les tests.
   champ, la marque et le texte qui suit y sont des éléments distincts. **`poserChamp`**
   pose donc un `@` suivi d'un symbole (« @ € », « @ cm ») dans
   `<span class="champ-unite">` (champ + marque ✓/✗ + unité, `inline-flex` `nowrap`,
-  `sheets.scss`) ; sans unité, il revient à `poserAuTrou`. Appelé par la fin générique de
+  `sheets.scss`). Règle générique (#826) : sans symbole, un champ suivi du **dernier mot de
+  l'énoncé** (« … ? @ formes ») est posé avec lui de la même façon, sans que ce mot entre dans
+  `SYMBOLES_UNITE` ; elle touche aussi les durées, la décomposition en rangs et les articles.
+  Sinon, il revient à `poserAuTrou`. Appelé par la fin générique de
   `renderItem` (fiche, bilan, corrigé) et par `enonceEcranHTML` (QCM, révision, bilan
   guidé). Leçons touchées au 29/12/2026 : monnaie, longueurs, masses, contenances, durées,
   périmètres, cercle, fraction d'une grandeur (groupe champ + unité), et les problèmes CM1
   et `mes-duree-ecoulee` (insécable seule). Tenu par `tests/nombre-unite-insecable.test.ts`.
+  À l'impression, le champ posé dans une ligne de texte (`.op`, `.conj-op`, `.bop`,
+  `.champ-unite`, `.programme-reponse`) repose sur la ligne de base (règle commune de
+  `print.scss`, hors lignes d'écriture `.ans-grand` / `.ans-suite` et cases).
+  **Énoncés à mise en forme dédiée** : **`enonceMisEnFormeHTML`** est l'aiguillage unique
+  (fiche et impression, révision, bilan guidé) selon les indices de l'item (`decomposition`,
+  `egalite`, `programme`, `suite`) ; chaque rendu renvoie `null` sur une forme inattendue et
+  l'appelant garde alors la ligne simple.
+  **Case d'une égalité (#826)** : **`dessinerCasesInconnues`** (dans `enonceTexte`, et là où
+  l'énoncé du journal se réaffiche : récapitulatif de bilan, encadrant, résultat partagé)
+  remplace « □ » par un cadre CSS `.case-inconnue` dit « case » au lecteur d'écran (la police
+  n'a pas le glyphe) ; **`nommerCasesInconnues`** fait de même dans un `aria-label`.
+  `texteParle` lit « □ » comme « combien ». Le journal garde le caractère brut.
+  **Figure révélée** : `figureBlock(figure, revelee)` pose `figure--revelee` au corrigé
+  imprimé, qui montre ce que la figure cachait.
   **`RenderContext`** (#352) — interface `{counter, items, lessonId, printMode,
   corrigeMode}` créée par **`createRenderContext(init?)`** : regroupe l'état de rendu
   passé **explicitement** à `renderItem`, `gridHTML`, `posedGridHTML`, `nextInputId`,
@@ -208,7 +229,18 @@ réexporte pour ses banques, sa façade et les tests.
     pleines) et `ANGLE_MARK` (trait de codage d'un angle droit, partagé par
     `angles.ts` et le codage de `polygones.ts`, #326), avec la géométrie du carré de
     codage, **`coinAngleDroitPoints(V, P, N)`** (partagée par le codage des figures
-    planes et le placement des cotes, qui l'évite).
+    planes et le placement des cotes, qui l'évite). **`enveloppeSvg(options, corps)`** (#826)
+    est l'enveloppe `<svg>` sous `svgCanvas`, pour les dessins hors boîte carrée standard.
+  - **`suite-motifs.ts`** (#826) — sortes **`suiteMotifs`** (étapes en `<ol class="motifs">`,
+    puis la carte « ? » qui porte sa solution cachée par le CSS) et **`motifPropose`** (dessin
+    d'un bouton-choix : lettre, SVG décoratif, compte « N formes » montré après la réponse).
+    **`estDessinPropose`** (`index.ts`) reconnaît ce second fragment (rappel de la révision).
+    Toutes les étapes et propositions partagent la même boîte, donc la même échelle ;
+    `decrireMotif` calcule le libellé accessible (nombre et disposition) depuis les cases.
+    **Rejets écrits (#826)**, à ne pas re-remonter : la cible de 17 px par case à 360 px
+    supposait de réduire la marge de page, **15 px est retenu**, le gain passe par l'écart
+    entre formes ; le **grand vide en haut des cartes est voulu** (même boîte 5 × 5 partout,
+    pour que la taille ne trahisse pas la réponse).
   - **`cotes.ts`** (#754) — **placement des cotes** du polygone coté, pur et sans
     balisage, partagé par le rendu (`renderPolygoneCote`) et le contrôle de lisibilité :
     `mettreEnPlace(points, labels, opts)` (mise à l'échelle, géométrie des côtés, carrés
@@ -509,6 +541,9 @@ réexporte pour ses banques, sa façade et les tests.
   `.decompo` (cible sur sa ligne, termes insécables, coupure seulement entre deux termes) ;
   appelé par `renderItem`, `ui/revision.ts` et `ui/bilan-parcours-question.ts`. Renvoie `null`
   si la forme n'est pas « un `=`, un champ » : l'appelant garde alors le rendu simple.
+  Trois autres drapeaux de présentation suivent le même régime (#826), schéma de partage
+  compris : **`egalite`** (case à la place du « □ », ou « n = [case] »), **`programme`**
+  (étapes en liste numérotée) et **`suite`** (dernier terme et champ insécables).
   **`saisieGroupee(item)`** : règle unique « réponse numérique ≥ 10 000 » (champ large +
   écho groupé), cf. [UI](ui.md).
   Le type `text` porte un champ optionnel **`intervalle`**

@@ -1527,13 +1527,13 @@ describe('déterminisme du tirage', () => {
 describe('typographie : aucune espace ordinaire devant « ? », « ! », « : », « ; »', () => {
 	const ESPACE_ORDINAIRE_PONCTUATION = / [?!:;]/;
 	function textesAffiches(ex: Exercise): string[] {
-		const c = ex.type === 'text' ? ex.correction : undefined;
-		return [
-			ex.question,
-			ex.explication ?? '',
-			...(ex.choicesView ?? []).map((v) => v.label),
-			...(c ? [c.generale, ...(c.ciblees ?? []).map((t) => t.texte)] : []),
-		];
+		if (ex.type === 'text') {
+			const c = ex.correction;
+			return [ex.question, ...(c ? [c.generale, ...(c.ciblees ?? []).map((t) => t.texte)] : [])];
+		}
+		if (ex.type === 'qcm')
+			return [ex.question, ex.explication ?? '', ...(ex.choicesView ?? []).map((v) => v.label)];
+		throw new Error(`format « ${ex.type} » inattendu pour cette leçon`);
 	}
 
 	it('dans la consigne du type', () => {

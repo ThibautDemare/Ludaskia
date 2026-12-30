@@ -570,8 +570,9 @@ export function exerciceMotifsSaisie(s: SuiteMotifs): Exercise {
 	return {
 		type: 'text',
 		// Textes arrêtés du 30/12 : le champ suivi de « formes », que `poserChamp` pose avec lui
-		// (dernier mot de l'énoncé, E3).
-		question: `Combien de formes à l'étape ${C} ? @ formes`,
+		// (dernier mot de l'énoncé, E3). Insécable devant « ? » : il ne reste jamais seul sur
+		// sa ligne (N1).
+		question: `Combien de formes à l'étape ${C}\u00a0? @ formes`,
 		answer: String(reponseMotifs(s)),
 		figure: figureSuite(s),
 		parle: `${parleDebut(s)} Combien de formes y a-t-il à l'étape ${C} ?`,
@@ -590,7 +591,7 @@ export function exerciceMotifsQcm(q: QcmMotifs): Exercise {
 	if (juste < 0) throw new Error('Suite de motifs : aucune proposition juste parmi les trois.');
 	return {
 		type: 'qcm',
-		question: `Quel dessin vient à l'étape ${C} ?`,
+		question: `Quel dessin vient à l'étape ${C}\u00a0?`,
 		answer: `le dessin ${LETTRES[juste]}`,
 		choices: LETTRES.map((l) => `le dessin ${l}`),
 		choicesView: q.propositions.map((p, i) => ({

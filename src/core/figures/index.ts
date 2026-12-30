@@ -60,7 +60,7 @@ export * from './groupes';
 export * from './graphiques';
 export * from './suite-motifs';
 import { brut, type SafeHtml } from '../html';
-import { marquer } from '../recette-fragment';
+import { marquer, recetteDe } from '../recette-fragment';
 
 import { renderHorloge } from './horloge';
 import {
@@ -230,6 +230,14 @@ export type FigureSpec =
    dans un lien partagé, validée à l'arrivée par `core/partage/figures.ts`. */
 export function renderFigure(spec: FigureSpec): SafeHtml {
 	return marquer(brut(renderFigureSvg(spec)), { k: 'figure', spec });
+}
+
+/** Vrai ssi le fragment est un dessin proposé de suite de motifs (`motifPropose`), lu sur sa
+ *  recette. Sert au rappel d'une réponse donnée (révision, A1 de #826) : le dessin entier ne
+ *  tient pas dans une ligne, et ses parties sont cachées au lecteur d'écran. */
+export function estDessinPropose(fragment: SafeHtml): boolean {
+	const r = recetteDe(fragment);
+	return r?.k === 'figure' && r.spec.kind === 'motifPropose';
 }
 
 function renderFigureSvg(spec: FigureSpec): string {

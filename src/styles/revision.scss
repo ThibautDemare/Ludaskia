@@ -1,3 +1,5 @@
+@use 'choix-dessins' as *;
+
 /* Mode Révision (#45) : un élément à la fois, sans chrono ni record. */
 .revision {
 	max-width: 600px;
@@ -128,51 +130,16 @@
 	border-color: var(--accent);
 	background: var(--accent-soft);
 }
-/* Choisir un dessin (suite de motifs, #826) : même rangée de trois que dans le runner de la
-   leçon (lecon-mode.scss), même mise en page à 360 px (B1). La révision ne marque pas les
-   boutons : le nombre de formes de chaque dessin s'affiche une fois la carte figée. */
-.rev-choices:has(.motif-choix) {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 10px;
-	width: 100%;
-	max-width: 420px;
-	margin-inline: auto;
-}
-.rev-choice:has(.motif-choix) {
-	min-width: 0;
-	min-height: 0;
-	padding: 6px;
-}
-.rev-stage--fige .motif-choix-compte {
-	display: block;
-}
-@media (max-width: 559px) {
-	.rev-stage:has(.motifs) {
-		padding-inline: 12px;
-	}
-	.rev-choices:has(.motif-choix) {
-		gap: 8px;
-	}
-	.rev-choice:has(.motif-choix) {
-		padding: 4px;
-	}
-	/* Deux cartes de la largeur d'une proposition (rangée de trois, 8 px d'écart ; carte
-	   et bouton ont deux pixels de cadre d'écart) : même échelle des formes. */
-	.rev-stage .motifs {
-		max-width: calc((100% - 16px) * 2 / 3 + 12px);
-		gap: 8px;
-	}
-	.rev-stage .motifs:has(> :nth-child(5)) {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		max-width: none;
-	}
-}
-@media (max-width: 339px) {
-	.rev-choices:has(.motif-choix) {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
+/* Choisir un dessin (suite de motifs, #826) : la mise en page du runner de la leçon (mixin
+   commun, `_choix-dessins.scss`). La révision ne marque pas les boutons : le nombre de formes
+   de chaque dessin s'affiche une fois la carte figée. */
+@include etapes-et-dessins(
+	'.rev-stage',
+	'.rev-choices',
+	'.rev-choice',
+	'.rev-q',
+	'.rev-stage--fige'
+);
 /* Contrôles FIGÉS après un verdict (#503) : la question reste à l'écran avec la saisie ou les
    choix de l'enfant, c'est ce qu'il doit relire. Le figeage commun (`figerScene`, #543) met
    les champs en LECTURE SEULE et désactive les choix. Un champ en lecture seule n'est pas

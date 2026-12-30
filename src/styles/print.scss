@@ -99,6 +99,27 @@
 	.ans.wrong {
 		border-bottom: 1px solid #333 !important;
 	}
+	/* Ligne de réponse posée dans une ligne de texte (I2 de #826) : la hauteur tactile de
+	   l'écran (`min-height: 32px`, `vertical-align: middle`, sheets.scss) et l'interligne
+	   hérité par `font: inherit` (2,6 dans une liste de fiche : un champ de 36 px de haut,
+	   centré sur la ligne) la faisaient tomber 4 à 5 mm sous son libellé, sur la fiche comme
+	   au bilan (monnaie, suite de dessins…). Sur papier, elle se pose sur la ligne de base,
+	   à la hauteur de son texte. Ligne d'item
+	   (`.op`, `.conj-op`, `.bop`), champ suivi de son unité ou de son dernier mot
+	   (`.champ-unite`), réponse d'un programme. Pas une ligne d'écriture qui a sa propre
+	   rangée (`.ans-grand`, `.ans-suite`) : sa hauteur y est la place d'écrire ; ni une case
+	   (opération posée, égalité, fraction), qui a ses propres dimensions. */
+	:is(.op, .conj-op, .bop, .champ-unite, .programme-reponse) > .ans:not(.ans-grand, .ans-suite) {
+		min-height: 0;
+		line-height: 1.2;
+		vertical-align: baseline;
+	}
+	/* La rangée, elle, garde la hauteur que lui donnait le champ (32 px) : la grille de calcul
+	   et le bilan ne se resserrent pas, la place d'écrire au-dessus de la ligne reste celle
+	   d'avant. Une ligne de fiche (`.conj-op`) est déjà plus haute (interligne, marges). */
+	:is(.op, .bop):has(> .ans, > .champ-unite) {
+		min-height: 32px;
+	}
 	.mark {
 		display: none !important;
 	}
@@ -353,9 +374,9 @@
 		line-height: 1.5;
 	}
 	/* Deux programmes d'une même rangée partent du haut (la ligne d'item centre sinon le
-	   plus court), et la ligne de réponse se pose sur la ligne de « Réponse : » (la hauteur
-	   tactile de l'écran la faisait tomber dessous). Dans un bloc de bilan, les programmes
-	   se suivent sans grille : un blanc les sépare. */
+	   plus court). La ligne de réponse se pose sur la ligne de « Réponse : » par la règle
+	   commune des champs (plus haut). Dans un bloc de bilan, les programmes se suivent sans
+	   grille : un blanc les sépare. */
 	.conj-op:has(.programme) {
 		align-items: flex-start;
 	}
@@ -364,8 +385,6 @@
 	}
 	.programme .ans {
 		width: 30mm;
-		min-height: 0;
-		vertical-align: baseline;
 	}
 	.bloc .programme {
 		margin-bottom: 4mm;
@@ -375,7 +394,9 @@
 	   l'escalier (cinq cartes) tienne dans la largeur utile. Noir franc, aucun fond ; la carte
 	   à trouver tiretée. Le corrigé dessine l'étape à trouver (`.figure--revelee`,
 	   figures.scss). Dans le bilan, le bloc sort des trois colonnes, trop étroites pour la
-	   rangée. */
+	   rangée ; il peut se couper entre deux questions (I3 : insécable, un bloc de huit
+	   suites fait 160 mm et sautait en entier à la page suivante), jamais dans une question
+	   (`.bop`), et son titre reste avec la première. */
 	.motifs {
 		grid-template-columns: none;
 		grid-auto-flow: column;
@@ -407,7 +428,20 @@
 	}
 	.bloc:has(.motifs) {
 		column-span: all;
-		break-inside: avoid;
+		break-inside: auto;
+	}
+	.bloc:has(.motifs) .btheme {
+		break-after: avoid;
+	}
+	/* Environ 4 mm de blanc entre les cartes et la question (I1), au lieu de 9 : ni marge
+	   sous la figure, ni l'interligne de 2,6 de la conjugaison sur la ligne de la question
+	   (celui du programme de calcul, resserré de même). Les huit suites tiennent alors sur
+	   deux pages sans remplir la première à quelques millimètres près. */
+	.figure:has(> .motifs) {
+		margin-bottom: 0;
+	}
+	:is(.conj-op, .bop):has(> .figure > .motifs) {
+		line-height: 1.6;
 	}
 
 	/* (5) Fractions empilées (#200) : volontairement réduites à l'écran (0.82em, car

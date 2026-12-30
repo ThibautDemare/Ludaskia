@@ -82,8 +82,9 @@ export interface SuiteMotifs {
 }
 export type ModeMotifs = 'saisie' | 'qcm';
 
-/** Côté de la boîte, en cases (B1 : 5 dans les deux modes). */
-export const BOITE: Readonly<Record<ModeMotifs, number>> = { saisie: 5, qcm: 5 };
+/** Côté de la boîte, en cases : le même dans les deux modes, pour les étapes comme pour les
+ *  propositions (B1). */
+export const BOITE = 5;
 
 const FORMES: readonly FormeMotif[] = ['carre', 'rond', 'triangle'];
 const DECALAGES: readonly (0 | 1)[] = [0, 1];
@@ -93,8 +94,7 @@ const cle = ([c, r]: Cellule): string => `${c},${r}`;
 const canonique = (cs: Cellule[]): Cellule[] => [...cs].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
 /** Mêmes cases, à la même place (l'ordre ne compte pas). */
 function memes(a: readonly Cellule[], b: readonly Cellule[]): boolean {
-	const sb = new Set(b.map(cle));
-	return a.length === b.length && a.every((c) => sb.has(cle(c)));
+	return a.length === b.length && contient(a, b);
 }
 /** `grand` contient `petit` à la même place. */
 function contient(grand: readonly Cellule[], petit: readonly Cellule[]): boolean {
@@ -250,7 +250,7 @@ function formesDe(n: number, boite: number): Cellule[][][] {
  *  aucun qui passe ce dernier filtre : pour lui seul, il est levé, et la disposition est les
  *  rangées pleines de la boîte (5, 5, 5 et 1 pour 16 formes, B9). */
 export function dispositionsAlternatives(s: SuiteMotifs): Cellule[][] {
-	const boite = BOITE.qcm;
+	const boite = BOITE;
 	const K = etapesMontrees(s);
 	const juste = cellulesEtape(s, K + 1);
 	const dernier = cellulesEtape(s, K);
@@ -281,7 +281,7 @@ export function troisiemesPossibles(s: SuiteMotifs): TroisiemeMotif[] {
 	const C = etapeCible(s);
 	const possibles: TroisiemeMotif[] = [];
 	if (!memes(propositionPartielle(s), cellulesEtape(s, C))) possibles.push('partielle');
-	if (tientDansBoite(cellulesEtape(s, C + 1), BOITE.qcm)) possibles.push('tropLoin');
+	if (tientDansBoite(cellulesEtape(s, C + 1), BOITE)) possibles.push('tropLoin');
 	return possibles;
 }
 
@@ -293,7 +293,7 @@ const plafond = (f: FamilleMotif): number => (f === 'carre' ? 25 : 20);
  *  du panneau d'aide : le tirage l'écarte à part. */
 export function estSuiteMotifsAdmissible(s: SuiteMotifs, mode: ModeMotifs): boolean {
 	for (let k = 1; k <= etapeCible(s); k++)
-		if (!tientDansBoite(cellulesEtape(s, k), BOITE[mode])) return false;
+		if (!tientDansBoite(cellulesEtape(s, k), BOITE)) return false;
 	if (reponseMotifs(s) > plafond(s.famille)) return false;
 	if (mode === 'saisie') return true;
 	return (
@@ -550,12 +550,12 @@ export function correctionMotifs(s: SuiteMotifs): CorrectionSaisie {
 }
 
 /** La suite dessinée : les étapes montrées et, cachée jusqu'à la réponse, la suivante. */
-function figureSuite(s: SuiteMotifs, mode: ModeMotifs): SafeHtml {
+function figureSuite(s: SuiteMotifs): SafeHtml {
 	const K = etapesMontrees(s);
 	return renderFigure({
 		kind: 'suiteMotifs',
 		forme: s.forme,
-		boite: BOITE[mode],
+		boite: BOITE,
 		etapes: Array.from({ length: K }, (_, i) => cellulesEtape(s, i + 1)),
 		solution: cellulesEtape(s, K + 1),
 	});
@@ -569,9 +569,11 @@ export function exerciceMotifsSaisie(s: SuiteMotifs): Exercise {
 	const C = etapeCible(s);
 	return {
 		type: 'text',
-		question: `Combien de formes à l'étape ${C} ? Réponse\u00a0: @ formes`,
+		// Textes arrêtés du 30/12 : le champ suivi de « formes », que `poserChamp` pose avec lui
+		// (dernier mot de l'énoncé, E3).
+		question: `Combien de formes à l'étape ${C} ? @ formes`,
 		answer: String(reponseMotifs(s)),
-		figure: figureSuite(s, 'saisie'),
+		figure: figureSuite(s),
 		parle: `${parleDebut(s)} Combien de formes y a-t-il à l'étape ${C} ?`,
 		correction: correctionMotifs(s),
 	};
@@ -582,11 +584,10 @@ export function exerciceMotifsQcm(q: QcmMotifs): Exercise {
 	const s = q.suite;
 	const K = etapesMontrees(s);
 	const C = K + 1;
-	const juste = Math.max(
-		0,
-		q.propositions.findIndex((p) => p.sorte === 'juste'),
-	);
-	const ajout = reponseMotifs(s) - comptesMontres(s)[K - 1];
+	// Invariant : une proposition juste, toujours. Sans elle, « A » deviendrait la bonne réponse
+	// en silence (Q7) : mieux vaut que le tirage casse.
+	const juste = q.propositions.findIndex((p) => p.sorte === 'juste');
+	if (juste < 0) throw new Error('Suite de motifs : aucune proposition juste parmi les trois.');
 	return {
 		type: 'qcm',
 		question: `Quel dessin vient à l'étape ${C} ?`,
@@ -596,14 +597,16 @@ export function exerciceMotifsQcm(q: QcmMotifs): Exercise {
 			html: renderFigure({
 				kind: 'motifPropose',
 				forme: s.forme,
-				boite: BOITE.qcm,
+				boite: BOITE,
 				cellules: p.cellules,
 				lettre: LETTRES[i],
 			}),
 			label: `Dessin ${LETTRES[i]}\u00a0: ${decrireMotif(p.cellules, s.forme)}`,
 		})),
-		figure: figureSuite(s, 'qcm'),
-		explication: `${correctionMotifs(s).generale} Le bon dessin reprend celui de l'étape ${K}, à la même place. Il a ${ajout} formes de plus.`,
+		figure: figureSuite(s),
+		// Textes arrêtés du 30/12 : la générale donne déjà l'ajout et le total ; reste la place,
+		// seule à départager la bonne réponse de la « disposition » (même nombre de formes, B9).
+		explication: `${correctionMotifs(s).generale} Le bon dessin garde celui de l'étape ${K} à la même place.`,
 		parle: `${parleDebut(s)} Quel dessin vient à l'étape ${C} ? Choisis le dessin A, B ou C.`,
 	};
 }
@@ -618,8 +621,9 @@ const MODES: ModeOption[] = [
 function motifsType(): ExerciseType {
 	return {
 		modes: MODES,
-		consigne:
-			"Regarde comment les dessins grandissent, puis trouve combien de formes il y a à l'étape suivante.",
+		// Textes arrêtés du 30/12 (L1) : valable pour les deux modes, elle ne nomme ni le
+		// nombre ni le dessin à choisir.
+		consigne: "Regarde comment les dessins grandissent pour trouver l'étape suivante.",
 		// Mode absent (fiche imprimée, bilan) : la saisie.
 		generate: (opts?: GenerateOpts) =>
 			opts?.mode === 'qcm'

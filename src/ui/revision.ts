@@ -144,6 +144,7 @@ import {
 import { reponseLisible } from '../core/signes';
 import { joindrePhrase, libelleCible } from '../data/francais/grammaire-clic-mot';
 import { html, type SafeHtml, VIDE, joindre, drapeau, attribut } from '../core/html';
+import { estDessinPropose } from '../core/figures';
 import { formatReponseRevelee } from '../core/nombres';
 import { attenduEtapeTexte } from '../core/probleme-etapes';
 import { chiffrePoseJuste, grillePoseeJuste } from '../core/regles-justesse';
@@ -830,6 +831,16 @@ function renderQcm(it: Extract<RevItem, { kind: 'qcm' }>) {
 		const riche = ponct ? undefined : it.choicesView?.[i];
 		return riche ? riche.html : html`${label(it.choices[i])}`;
 	};
+	// Rappel d'un DESSIN proposé (suite de motifs, A1 de #826) : le dessin entier prendrait la
+	// carte, et ses parties sont cachées au lecteur d'écran (« Tu as répondu . »). Il est donc
+	// rappelé par le texte du choix (« le dessin A »), et le lecteur d'écran entend le libellé
+	// complet (lettre, nombre et disposition des formes). Toute autre vue se rappelle telle
+	// que sur son bouton.
+	const vueRappel = (i: number): SafeHtml => {
+		const riche = ponct ? undefined : it.choicesView?.[i];
+		if (!riche || !estDessinPropose(riche.html)) return vue(i);
+		return html`<span aria-hidden="true">${it.choices[i]}</span><span class="sr-only">${label(it.choices[i])}</span>`;
+	};
 	const reponse = String(it.item.answer);
 	stage.innerHTML =
 		html`${consigneHTML(it)}${consigneRenfHTML}${figureBlock(it.item.figure)}<div class="rev-q rev-q-qcm"${it.consigneRenforcee ? '' : ttsAttr(ttsText)}>${q}</div>
@@ -866,7 +877,7 @@ function renderQcm(it: Extract<RevItem, { kind: 'qcm' }>) {
 			// ou un « . » muet.
 			gradeErreur({
 				correct: reponseAffichee,
-				donnee: { vue: vue(i), lue: label(choisi) },
+				donnee: { vue: vueRappel(i), lue: label(choisi) },
 				bonneLue: label(reponse),
 				// L'explication de la leçon (#110), affichée comme dans le runner QCM (#756 : la
 				// révision ne la montrait jamais). Pas dans l'annonce, comme en leçon (#505) : elle

@@ -419,8 +419,12 @@
 	line-height: 20px;
 	text-align: center;
 }
+/* `min-width: 0` et coupure possible n'importe où (A5) : en texte agrandi à 200 %, le compte
+   ne déborde pas de sa colonne. */
 .motif-choix-compte {
 	display: none;
+	min-width: 0;
+	overflow-wrap: anywhere;
 	padding-bottom: 3px;
 	font-family: var(--ui);
 	font-size: 14px;

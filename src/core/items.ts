@@ -226,14 +226,33 @@ export function dessinerCasesInconnues(texte: SafeHtml): SafeHtml {
    pas : le flex passe à la ligne ENTRE les éléments, et laissait « ___ » d'un côté, « € » de
    l'autre (bilan imprimé, #758) ; au corrigé, la réponse écrite se détachait de même de son
    unité. Le champ (marque ✓/✗ comprise) et l'unité sont donc posés dans UN élément
-   `.champ-unite` (inline-flex, nowrap, `sheets.scss`). Sans unité juste après le `@`, le
+   `.champ-unite` (inline-flex, nowrap, `sheets.scss`).
+   Règle générique (E3 de #826) : un champ suivi du DERNIER MOT de l'énoncé (« … ? @ formes »)
+   est posé avec lui de la même façon, comme une unité, sans que ce mot entre dans la liste
+   des symboles d'unité (`SYMBOLES_UNITE`, dont dépendent les règles d'insécable). Un mot suivi
+   d'une ponctuation ou d'une suite (« Il monte @ l'échelle. ») ne compte pas. Sinon, le
    champ est posé tel quel, comme `poserAuTrou`. */
 const CHAMP_PUIS_UNITE = new RegExp(`@[ \\u00A0]+(${MOTIF_SYMBOLE_UNITE})`, 'u');
+const CHAMP_PUIS_MOT_FINAL = /@[ \u00A0]+(\p{L}+)$/u;
+/** Le `@` et ce que `motif` a lu après lui remplacés par `bloc`. */
+const poserBloc = (texte: SafeHtml, motif: RegExp, bloc: SafeHtml): SafeHtml =>
+	poserAuTrou(brut(texte.balisage.replace(motif, '@')), '@', bloc);
 export function poserChamp(texte: SafeHtml, champ: SafeHtml): SafeHtml {
-	const m = CHAMP_PUIS_UNITE.exec(texte.balisage);
-	if (!m) return poserAuTrou(texte, '@', champ);
-	const bloc = html`<span class="champ-unite">${champ}<span class="champ-unite-symbole">${m[1]}</span></span>`;
-	return poserAuTrou(brut(texte.balisage.replace(CHAMP_PUIS_UNITE, '@')), '@', bloc);
+	const unite = CHAMP_PUIS_UNITE.exec(texte.balisage);
+	if (unite)
+		return poserBloc(
+			texte,
+			CHAMP_PUIS_UNITE,
+			html`<span class="champ-unite">${champ}<span class="champ-unite-symbole">${unite[1]}</span></span>`,
+		);
+	const mot = CHAMP_PUIS_MOT_FINAL.exec(texte.balisage);
+	if (mot)
+		return poserBloc(
+			texte,
+			CHAMP_PUIS_MOT_FINAL,
+			html`<span class="champ-unite">${champ}<span class="champ-unite-mot">${mot[1]}</span></span>`,
+		);
+	return poserAuTrou(texte, '@', champ);
 }
 
 /* Énoncé d'ÉCRAN posé dans un conteneur flex (`.sprint-q` du runner QCM, `.rev-q` de la

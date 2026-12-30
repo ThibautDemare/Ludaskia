@@ -40,11 +40,16 @@ import { creerDecompte, type Decompte } from '../core/sprint-decompte';
 import { mathInline } from '../core/fraction-text';
 import { icon, type IconName } from './icon';
 import {
+	ariaChamp,
 	checkItemAnswer,
 	choiceButtonHTML,
 	clavierDecimal,
+	dessinerCasesInconnues,
+	enonceTexte,
 	figureBlock,
+	formatChampReponse,
 	itemEstNumerique,
+	partiesEgalite,
 	TEXT_ANSWER_INPUT_ATTRS,
 	poserAuTrou,
 	texteItemParle,
@@ -780,7 +785,7 @@ function renderSprintQcm(
 	// Repère visuel caché au lecteur d'écran, qui entend « (trou) » (#799), comme en leçon et
 	// en révision : le « ? » se lisait « point d'interrogation ».
 	const question = poserAuTrou(
-		mathInline(q.text),
+		dessinerCasesInconnues(mathInline(q.text)),
 		'@',
 		trouAnnonceHTML(html`<span class="sprint-blank" aria-hidden="true">?</span>`),
 	);
@@ -808,12 +813,19 @@ export function sprintQuestionBody(q: Item) {
 	// `enterkeyhint="done"` : la touche d'action du clavier virtuel annonce « OK » au lieu
 	// d'un symbole générique, alors qu'elle VALIDE la réponse (elle ne passe pas au champ
 	// suivant, il n'y en a pas). Une ligne, et un doute de moins sur la touche à utiliser.
+	// Nom accessible (D11, #826) : l'énoncé, comme le champ de la fiche et de la révision
+	// (`ariaChamp`). Sans lui, un lecteur d'écran annonçait « zone de saisie », seule.
+	const nom = ariaChamp(q, formatChampReponse(q));
 	const main =
 		q.kind === 'text'
-			? html`<input id="sprintInput" class="sprint-input sprint-input-text" enterkeyhint="done" ${TEXT_ANSWER_INPUT_ATTRS}>`
-			: html`<input id="sprintInput" class="sprint-input" inputmode="${clavierDecimal(q) ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off">`;
+			? html`<input id="sprintInput" class="sprint-input sprint-input-text" enterkeyhint="done"${nom} ${TEXT_ANSWER_INPUT_ATTRS}>`
+			: html`<input id="sprintInput" class="sprint-input" inputmode="${clavierDecimal(q) ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off"${nom}>`;
+	// Égalité à trous (#826, D2) : l'égalité seule, case dessinée, sans « donc □ = » ; le
+	// champ du sprint vient à part, après elle.
+	const egalite = q.egalite ? partiesEgalite(q.text) : null;
+	if (egalite) return html`<span class="egalite-eq">${enonceTexte(egalite.egalite)}</span> ${main}`;
 	if (q._lesson !== 'math-decomposer-multiplication')
-		return poserAuTrou(html`${q.text}`, '@', main);
+		return poserAuTrou(dessinerCasesInconnues(html`${q.text}`), '@', main);
 	const m = q.text.match(/(\d+)\s*×\s*(\d+)/)!;
 	const a = +m[1],
 		b = +m[2];
@@ -963,7 +975,7 @@ function sprintShowCorrection(
 		: VIDE;
 	stage.innerHTML = html`
     ${sprintThemeHTML(sprintCurrentDef, sprintCurrent)}
-    <div class="sprint-q">${poserAuTrou(html`${sprintCurrent!.text}`, '@', solBrute)}</div>
+    <div class="sprint-q">${poserAuTrou(dessinerCasesInconnues(html`${sprintCurrent!.text}`), '@', solBrute)}</div>
     <div class="sprint-correction">
       <span class="sprint-donnee">${rappelHTML}</span>
       <span>${amorce} <strong>${solLue}</strong>. Prends le temps de la lire.</span>

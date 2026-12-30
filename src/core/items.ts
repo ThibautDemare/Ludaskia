@@ -109,6 +109,12 @@ export interface Item {
 	// Énoncé de DÉCOMPOSITION (« N = t1 + t2 + … »), propagé depuis `decomposition` de
 	// l'exercice : `renderItem` le rend en termes insécables (`decompositionHTML`).
 	decomposition?: boolean;
+	// Égalité à trous (#826), propagée depuis `egalite` de l'exercice : le champ est dessiné
+	// à la place de la case, ou sous l'égalité pour une lettre (`egaliteHTML`).
+	egalite?: boolean;
+	// Programme de calcul (#826), propagé depuis `programme` de l'exercice : le départ, les
+	// étapes en liste numérotée, la question, puis le champ (`programmeHTML`).
+	programme?: boolean;
 	// Clavier À VIRGULE exigé (#756), propagé depuis `champDecimal` de l'exercice : la
 	// réponse peut être entière (25) sans que le clavier le souffle. Lu par `clavierDecimal`.
 	saisieDecimale?: boolean;
@@ -187,7 +193,22 @@ export function figureBlock(figure?: SafeHtml): SafeHtml {
    sans effet de bord ailleurs. Un nombre et son unité y sont liés par une espace
    insécable (#758, `lierNombresUnites`) : « 10 € » ne se coupe plus en fin de ligne. */
 export function enonceTexte(text: string): SafeHtml {
-	return wrapGrandsNombres(stackFractions(gras(html`${lierNombresUnites(text)}`)));
+	return dessinerCasesInconnues(
+		wrapGrandsNombres(stackFractions(gras(html`${lierNombresUnites(text)}`))),
+	);
+}
+
+/* La case d'une égalité à trous (« □ », #826, arbitrage D4) dessinée en CSS partout où elle
+   s'affiche : la police embarquée n'a pas le glyphe U+25A1, et le repli changeait de taille
+   et de ligne de base d'un appareil à l'autre. Un cadre vide (`.case-inconnue`, bordure et
+   jamais fond : un fond ne s'imprime pas) caché au lecteur d'écran, puis « case » pour lui
+   seul — sans quoi il lisait « carré blanc ». Ne touche que le texte, jamais l'intérieur
+   d'une balise (un attribut qui porterait « □ » reste intact). Le journal, lui, garde le
+   caractère brut. */
+const CASE_INCONNUE = html`<span class="case-inconnue" aria-hidden="true"></span><span class="sr-only">case</span>`;
+export function dessinerCasesInconnues(texte: SafeHtml): SafeHtml {
+	if (!texte.balisage.includes('□')) return texte;
+	return brut(texte.balisage.replace(/□(?![^<>]*>)/g, () => CASE_INCONNUE.balisage));
 }
 
 /* Champ suivi de son unité (« Combien te reste-t-il ? @ € », « 3 m = @ cm ») : les lignes
@@ -644,6 +665,83 @@ export function decompositionHTML(texte: string, champ: SafeHtml): SafeHtml | nu
 	return html`<span class="decompo"><span class="decompo-cible">${enonceTexte(gauche)} =</span> <span class="decompo-termes">${termes(droite)}</span></span>`;
 }
 
+/** Les deux morceaux d'un énoncé d'égalité à trous (#826) : « □ + 25 = 80, donc □ = @ »
+ *  → l'égalité « □ + 25 = 80 » et son inconnue « □ ». `null` si l'énoncé n'a pas cette
+ *  forme, ou si l'inconnue n'apparaît pas exactement une fois, seule, dans l'égalité. */
+export function partiesEgalite(texte: string): { egalite: string; symbole: string } | null {
+	const m = /^(.+), donc (□|[A-Za-z]) = @$/.exec(texte);
+	if (!m) return null;
+	const [, egalite, symbole] = m;
+	if (egalite.split(' ').filter((t) => t === symbole).length !== 1) return null;
+	return { egalite, symbole };
+}
+
+/** Égalité à trous rendue à sa place (#826, arbitrages D2 et D3).
+ *
+ *  Leçon de la case : le champ EST la case, dessiné à la place du « □ » (« [case] + 25 =
+ *  80 ») ; le « donc □ = » du texte linéaire disparaît. Leçon à lettre : l'égalité, la
+ *  lettre en gras, puis « n = [case] » (à la ligne à l'écran, à droite de l'égalité sur
+ *  papier). La lettre est mise en gras ICI, par un `<span>` posé dans ces deux morceaux
+ *  seulement : un motif dans `enonceTexte` toucherait aussi le verbe « a ».
+ *
+ *  Le texte linéaire garde son rôle (journal, nom du champ, corrigé lisible) ; seul le
+ *  rendu change. `null` si l'énoncé n'a pas la forme attendue : l'appelant garde alors le
+ *  rendu d'une ligne, plutôt qu'un rendu deviné. */
+export function egaliteHTML(texte: string, champ: SafeHtml): SafeHtml | null {
+	const parties = partiesEgalite(texte);
+	if (!parties) return null;
+	const { egalite, symbole } = parties;
+	// L'inconnue est un mot seul de l'égalité (vérifié par `partiesEgalite`) : deux morceaux.
+	const [avant = '', apres = ''] = egalite.split(new RegExp(`(?<=^| )${symbole}(?= |$)`));
+	const caseChamp = html`<span class="egalite-case">${champ}</span>`;
+	if (symbole === '□') {
+		// Case EN TÊTE (« □ ÷ 3 = 9 ») : sans marge gauche, elle s'aligne sur les égalités
+		// voisines, qui commencent par un nombre (`:first-child` ne voit pas le texte qui
+		// précède la case, d'où la classe).
+		const caseEnTete = html`<span class="egalite-case egalite-case--tete">${champ}</span>`;
+		return html`<span class="egalite"><span class="egalite-eq">${enonceTexte(avant)}${avant ? caseChamp : caseEnTete}${enonceTexte(apres)}</span></span>`;
+	}
+	const lettre = html`<span class="lettre-inconnue">${symbole}</span>`;
+	return html`<span class="egalite egalite--lettre"><span class="egalite-eq">${enonceTexte(avant)}${lettre}${enonceTexte(apres)}</span> <span class="egalite-ligne">${lettre} = ${caseChamp}</span></span>`;
+}
+
+/** Les morceaux d'un énoncé de programme de calcul (#826) : « Nombre de départ : 5. Ajoute
+ *  2. Multiplie par 4. Quel nombre obtiens-tu à la fin ? @ » → le départ, les étapes (une
+ *  phrase chacune) et la question. `null` si l'énoncé n'a pas cette forme. */
+export function lignesProgramme(
+	texte: string,
+): { depart: string; etapes: string[]; question: string } | null {
+	const m = /^Nombre de départ\u00a0: (\d+)\. ((?:[^.?]+\. )+)([^.?]+\?) @$/.exec(texte);
+	if (!m) return null;
+	const [, depart, suite, question] = m;
+	return { depart, etapes: suite.trim().split(/(?<=\.) /), question };
+}
+
+/** Programme de calcul rendu en liste (#826, arbitrage D5) : « Nombre de départ : 5 », les
+ *  étapes en liste numérotée (numéros natifs de `<ol>`), la question, puis « Réponse : »
+ *  et le champ sur leur propre ligne. Un `<div>` et jamais un `<p>` : la liste ne peut pas
+ *  vivre dans un paragraphe. Le texte linéaire reste celui du journal et du nom du champ
+ *  (le programme entier, que le lecteur d'écran annonce). `null` si l'énoncé n'a pas la
+ *  forme attendue : l'appelant garde le rendu d'une ligne. */
+export function programmeHTML(texte: string, champ: SafeHtml): SafeHtml | null {
+	const lignes = lignesProgramme(texte);
+	if (!lignes) return null;
+	const etapes = joindre(lignes.etapes.map((e) => html`<li>${e}</li>`));
+	return html`<div class="programme"><p class="programme-depart">Nombre de départ\u00a0: <strong>${lignes.depart}</strong></p><ol class="programme-etapes">${etapes}</ol><p class="programme-question">${lignes.question}</p><p class="programme-reponse">Réponse\u00a0: ${champ}</p></div>`;
+}
+
+/** Énoncé à MISE EN FORME dédiée, champ posé à sa place : décomposition terme par terme,
+ *  égalité à trous, programme de calcul. Un seul aiguillage pour les trois écrans de
+ *  saisie (fiche et impression, révision, bilan guidé), que les indices de présentation
+ *  de l'item commandent. `null` : pas d'indice, ou énoncé d'une autre forme ; l'appelant
+ *  garde son rendu d'une ligne. */
+export function enonceMisEnFormeHTML(it: Item, champ: SafeHtml): SafeHtml | null {
+	if (it.decomposition) return decompositionHTML(it.text, champ);
+	if (it.egalite) return egaliteHTML(it.text, champ);
+	if (it.programme) return programmeHTML(it.text, champ);
+	return null;
+}
+
 /** QCM SANS TROU rendu à l'écran dans une fiche, un bilan ou une révision d'erreurs
  *  (#734) : les choix deviennent des boutons radio, dont la valeur alimente un champ
  *  `.ans` CACHÉ, corrigé, marqué et révélé exactement comme les autres champs (même
@@ -879,8 +977,8 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 					: html`<input class="ans${grand} ${extra}" id="${id}"${ansAttr}${attendueAttr}${lessonAttr(ctx)}${nom} inputmode="${inputMode}" autocomplete="off"><span class="mark" data-for="${id}"></span>`;
 	// Zone-réponse garantie à l'impression (#289) : un item sans `@` (ni posé, ni QCM)
 	// ne doit jamais s'imprimer « en l'air » → on ajoute une ligne d'écriture finale.
-	const decompo = it.decomposition ? decompositionHTML(it.text, field) : null;
-	if (decompo) return html`${figureBlock(it.figure)}${decompo}`;
+	const misEnForme = enonceMisEnFormeHTML(it, field);
+	if (misEnForme) return html`${figureBlock(it.figure)}${misEnForme}`;
 	const place = texte.balisage.includes('@') ? texte : ctx.printMode ? html`${texte} @` : texte;
 	const pave = signe && !ctx.printMode && !ctx.corrigeMode ? paveSignesHTML(id) : VIDE;
 	// `poserChamp` : un champ suivi de son unité reste sur la même ligne qu'elle (#758).

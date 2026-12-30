@@ -178,6 +178,8 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			champRomain: facultatif(booleen),
 			champDecimal: facultatif(booleen),
 			decomposition: facultatif(booleen),
+			egalite: facultatif(booleen),
+			programme: facultatif(booleen),
 			changementRang: facultatif(changementRang),
 			parle: facultatif(parle),
 			intervalle: facultatif(intervalle),

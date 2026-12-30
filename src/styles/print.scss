@@ -297,6 +297,63 @@
 		padding: 0;
 	}
 
+	/* (5 bis) Algèbre (#826, arbitrages D2, D3, D5). Égalité à trous : la case à remplir
+	   est une CASE de 16 × 9 mm, contour noir franc, sans fond (pas le soulignement commun
+	   des champs) ; vide, sans « ? » ni texte indicatif. Au corrigé, le nombre en gras dans
+	   la case. Leçon à lettre : « n = [case] » à droite de l'égalité. */
+	.egalite-case .ans {
+		box-sizing: border-box;
+		width: 16mm !important;
+		min-width: 0;
+		height: 9mm;
+		border: 1.2pt solid #000 !important;
+		border-radius: 0;
+	}
+	.egalite-case .ans-corrige {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 16mm;
+		height: 9mm;
+		padding: 0;
+		border: 1.2pt solid #000;
+		font-weight: 700;
+	}
+	.egalite--lettre {
+		flex-direction: row;
+		align-items: center;
+		column-gap: 20mm;
+	}
+	/* Programme de calcul : deux colonnes de programmes (huit tiennent sur une page A4),
+	   interligne resserré (celui de `.conj-list`, 2,6, est fait pour la conjugaison), un
+	   programme jamais coupé entre deux pages, et une ligne de réponse de 30 mm. */
+	.conj-list:has(.programme) {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		column-gap: 10mm;
+		row-gap: 6mm;
+		line-height: 1.5;
+	}
+	/* Deux programmes d'une même rangée partent du haut (la ligne d'item centre sinon le
+	   plus court), et la ligne de réponse se pose sur la ligne de « Réponse : » (la hauteur
+	   tactile de l'écran la faisait tomber dessous). Dans un bloc de bilan, les programmes
+	   se suivent sans grille : un blanc les sépare. */
+	.conj-op:has(.programme) {
+		align-items: flex-start;
+	}
+	.programme {
+		break-inside: avoid;
+	}
+	.programme .ans {
+		width: 30mm;
+		min-height: 0;
+		vertical-align: baseline;
+	}
+	.bloc .programme {
+		margin-bottom: 4mm;
+	}
+
 	/* (5) Fractions empilées (#200) : volontairement réduites à l'écran (0.82em, car
 	   elles occupent deux lignes). À la taille d'impression elles deviennent illisibles
 	   pour un enfant → on les agrandit nettement sur le papier (la barre, en `em`, suit). */

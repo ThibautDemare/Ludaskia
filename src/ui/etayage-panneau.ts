@@ -35,7 +35,7 @@ import {
 import { derouleMontrable, type PasEtayage } from '../core/etayage-deroule';
 import { deroulePosee } from '../core/etayage-posee';
 import { moteurEtayage, type MoteurEtayage } from './etayage-visuels';
-import type { PosedSpec } from '../core/items';
+import { dessinerCasesInconnues, type PosedSpec } from '../core/items';
 import { loadRevoir, revoirActives, toggleRevoirFor } from '../core/encadrant-stats';
 import { epingleLecon } from '../core/revoir-cible';
 import { labelLecon } from '../core/levels';
@@ -147,7 +147,7 @@ function panneauHTML(
 			<button type="button" class="modal-close aide-close" aria-label="Fermer l'explication">${icon('x')}</button>
 			${mascotteBulleHTML(d.avantSerie ? 'Un petit rappel avant de commencer.' : pas.length ? MASCOTTE_DEROULE : MASCOTTE_REDIGE)}
 			<h2 class="modal-title aide-titre" id="etayTitle">${titre}</h2>
-			${contenu.regle ? html`<p class="etay-regle" id="etayRegle">${contenu.regle}</p>` : ''}
+			${contenu.regle ? html`<p class="etay-regle" id="etayRegle">${dessinerCasesInconnues(html`${contenu.regle}`)}</p>` : ''}
 			${
 				// Visuel MASQUÉ aux technologies d'assistance : tout ce qu'il montre est déjà DIT
 				// par la narration (« j'écris 2 et je retiens 1 pour les dizaines »). L'étiqueter à
@@ -478,7 +478,11 @@ function compteurTexte(i: number, total: number): string {
    lisible en navigant, mais il faut savoir qu'elle est là pour aller la chercher. */
 function etapesFixesHTML(contenu: EtayageContenu): SafeHtml {
 	if (!contenu.etapes?.length) return VIDE;
-	return html`<ol class="aide-etapes" id="etayEtapes">${joindre(contenu.etapes.map((e) => html`<li>${e}</li>`))}</ol>`;
+	// La case d'un exemple d'égalité à trous (« □ + 30 = 70 », #826) est dessinée, comme dans
+	// l'énoncé (`dessinerCasesInconnues`). Le texte tient dans UN `<span>` : le `<li>` est un
+	// conteneur flex (pastille numérotée à gauche), et chaque balise de la case y devenait
+	// sinon une colonne à part (« Pour | □ | + 30 = 70… » sur trois colonnes, constaté à 360 px).
+	return html`<ol class="aide-etapes" id="etayEtapes">${joindre(contenu.etapes.map((e) => html`<li><span>${dessinerCasesInconnues(html`${e}`)}</span></li>`))}</ol>`;
 }
 
 /* Renvoi à la leçon prérequise : le seul contenu entièrement MÉCANISABLE (l'ordre

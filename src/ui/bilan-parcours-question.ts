@@ -26,8 +26,8 @@ import {
 	ariaChamp,
 	clavierDecimal,
 	createRenderContext,
-	decompositionHTML,
 	enonceEcranHTML,
+	enonceMisEnFormeHTML,
 	figureBlock,
 	formatChampReponse,
 	legendeQcmTrou,
@@ -412,9 +412,10 @@ function monterSaisie(
 		: html`<input id="bpInput" class="bp-input${saisieGroupee(it) ? ' saisie-groupee' : ''}" inputmode="${decimal ? 'decimal' : 'numeric'}" autocomplete="off"${nom}${attendue}>`;
 	// Le `@` place le champ ; un énoncé sans trou (question à figure) le reçoit à sa suite.
 	// Une décomposition se rend terme par terme : `.bp-enonce` est un flex-wrap, qui
-	// couperait sinon « 6 × » et « 10 000 » sur deux lignes (cf. `decompositionHTML`).
+	// couperait sinon « 6 × » et « 10 000 » sur deux lignes (cf. `decompositionHTML`) ; une
+	// égalité à trous et un programme de calcul ont leur mise en forme (#826).
 	const enonce =
-		(it.decomposition ? decompositionHTML(it.text, champ) : null) ??
+		enonceMisEnFormeHTML(it, champ) ??
 		(it.text.includes('@')
 			? enonceEcranHTML(it.text, champ)
 			: html`${enonceEcranHTML(it.text, VIDE)} ${champ}`);

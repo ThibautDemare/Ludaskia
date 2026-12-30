@@ -202,6 +202,12 @@ export type Exercise =
 	// dépendent). L'énoncé est une somme « N = t1 + t2 + … » (ou « t1 + … = @ »), que la
 	// fiche rend terme par terme sans jamais couper un terme en fin de ligne
 	// (`decompositionHTML`, core/items.ts). Absent ⇒ énoncé rendu d'un bloc, comme avant.
+	// `egalite` et `programme` (#826) : deux autres indices de PRÉSENTATION, même régime que
+	// `decomposition` (ni la correction ni le champ n'en dépendent). `egalite` : l'énoncé est
+	// « □ + 25 = 80, donc □ = @ » (ou une lettre) ; l'écran et le papier dessinent le champ À
+	// LA PLACE de la case, ou « n = [case] » sous l'égalité (`egaliteHTML`). `programme` :
+	// l'énoncé est « Nombre de départ : 5. Ajoute 2. … ? @ » ; rendu en liste numérotée
+	// (`programmeHTML`). Le texte linéaire reste celui du journal et du nom du champ.
 	// `champDecimal` (#756) : le champ ouvre le clavier À VIRGULE même quand la réponse est
 	// un entier (2,5 × 10 = 25). Sans lui, le clavier se choisit sur la forme de la réponse
 	// et la soufflerait : clavier sans virgule ⇒ « le résultat est entier ». Propagé jusqu'à
@@ -222,6 +228,8 @@ export type Exercise =
 			champRomain?: boolean;
 			champDecimal?: boolean;
 			decomposition?: boolean;
+			egalite?: boolean;
+			programme?: boolean;
 			changementRang?: OperationRang;
 			parle?: string;
 			intervalle?: [number, number];

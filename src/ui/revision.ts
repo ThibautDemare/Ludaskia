@@ -34,7 +34,7 @@ import {
 	checkItemAnswer,
 	clavierDecimal,
 	createRenderContext,
-	decompositionHTML,
+	enonceMisEnFormeHTML,
 	formatChampReponse,
 	saisieGroupee,
 	enonceEcranHTML,
@@ -710,11 +710,10 @@ function renderNum(it: Extract<RevItem, { kind: 'num' }>) {
 	const champ = texte
 		? html`<input id="revInput" class="rev-input rev-input-text"${nom} ${TEXT_ANSWER_INPUT_ATTRS}>`
 		: html`<input id="revInput" class="rev-input${saisieGroupee(it.item) ? ' saisie-groupee' : ''}" inputmode="${clavierDecimal(it.item) ? 'decimal' : 'numeric'}" autocomplete="off"${nom}>`;
-	// Décomposition : rendue terme par terme, `.rev-q` étant un flex-wrap qui couperait
-	// sinon un terme en deux (cf. `decompositionHTML`).
-	const q =
-		(it.item.decomposition ? decompositionHTML(it.item.text, champ) : null) ??
-		enonceEcranHTML(it.item.text, champ);
+	// Décomposition (terme par terme, `.rev-q` étant un flex-wrap qui couperait sinon un
+	// terme en deux), égalité à trous et programme de calcul (#826) : mise en forme dédiée,
+	// la même que sur la fiche (cf. `enonceMisEnFormeHTML`).
+	const q = enonceMisEnFormeHTML(it.item, champ) ?? enonceEcranHTML(it.item.text, champ);
 	// Consigne d'action (#265) : si le type en fournit une, elle s'affiche au-dessus de
 	// l'énoncé et porte la lecture vocale GLOBALE, consigne PUIS énoncé (contrat de
 	// `consigneRenforceeHTML`) ; l'énoncé garde la sienne sinon. Depuis que toute leçon déclare

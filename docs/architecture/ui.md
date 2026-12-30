@@ -2791,6 +2791,22 @@ animée, les effets de réussite, la luciole et la pluie de cookies continuent
   Gardé ainsi : `tests/contraste-decor-saison.test.ts` lit les deux par expression régulière et exige
   qu'ils restent égaux. Une variable SCSS, compilée, serait illisible pour ce test.
 
+### Dessins à choisir et focus d'une fiche à dessins (#826)
+
+- **Mixin `etapes-et-dessins`** (`styles/_choix-dessins.scss`) : mise en page « étapes +
+  trois dessins », commune au runner QCM (`lecon-mode.scss`), à la révision
+  (`revision.scss`) et au bilan guidé (`bilan-parcours.scss`). Elle garde un dessin d'étape
+  et un dessin proposé à la même largeur ; ne pas la recopier écran par écran.
+- **En révision**, un dessin proposé se rappelle après une erreur par son texte (« le dessin
+  A ») et son libellé complet en `.sr-only`, jamais par le SVG.
+- **Pas de focus automatique** quand une suite de dessins (`.motifs`) précède le premier
+  champ d'une fiche (le clavier de la tablette couvrirait les dessins) : le focus va au titre
+  de la fiche (`ui/navigation.ts`).
+
+**Checklist (#826, jugement)** : une nouvelle vue riche de choix se vérifie sur les quatre
+écrans qui la posent : runner, révision, bilan guidé, séance partagée, et dans le rappel de
+la réponse donnée après une erreur.
+
 ### Checklist a11y issue de #772 (jugement, pas de gate)
 
 - **Un libellé visible en `aria-hidden` voisin d'un groupe** : le nom accessible du groupe

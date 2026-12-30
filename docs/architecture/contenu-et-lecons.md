@@ -1703,6 +1703,43 @@ Catégorie `math-calcul-mental`. Quatre origines :
   5 unités »). « L'unité devient une dizaine » romprait le parallèle chiffre par chiffre que
   la phrase suit, colonne après colonne.
 
+### Algèbre
+
+Catégorie `math-algebre` (« Algèbre », icône `puzzle-piece`, affichée après « Calcul
+mental »), **5 leçons CM1 seul** (#826, programme CM1 § 1.7) ; sous un profil CE2 la carte
+ouvre sur « Bientôt disponible » (automatique). Saisies numériques sur le chemin générique
+et QCM de dessins sur le runner QCM : **aucun runner dédié**. Seule `math-nombre-manquant`
+entre au **sprint**. Les cinq ont un étayage, dont l'exemple n'est jamais tiré (#490). Elles
+ne comptent pas dans `CALCUL_MENTAL_CM1_INPUTS`.
+
+- **`maths/egalites-trous.ts`** — un générateur, deux leçons : « Je trouve le nombre
+  manquant » (`math-nombre-manquant`, `□ + 25 = 80`) et « La lettre qui cache un nombre »
+  (`math-lettre-inconnue`, `7 × n = 56`, lettres `n`, `a`, `b`, jamais `x`).
+  - Texte linéaire `□ + 25 = 80, donc □ = @` (journal, nom du champ) ; l'écran et le papier
+    le dessinent autrement (indice `egalite`).
+  - Domaine (`estEgaliteAdmissible`) : trois nombres de 2 à 1 000, `+` et `-` « de tête »
+    (tous ≤ 100, ou tous multiples de 10), `×` avec réponse dans les tables et facteur donné
+    jusqu'à 10 ou 20, 25, 50, `÷` avec diviseur et quotient de 2 à 9.
+  - Une égalité sur trois est retournée en tirage isolé. La correction ne contient jamais
+    « □ » ; correction ciblée sur `+` et `-` (l'opération écrite faite au lieu de l'inverse).
+- **`maths/programme-calcul.ts`** — « J'applique un programme de calcul »
+  (`math-programme-calcul`) : départ de 2 à 20, deux ou trois étapes dont exactement une
+  multiplication, jamais de division, valeurs de 1 à 200 (indice `programme`).
+- **`maths/suites-motifs.ts`** — « Je continue les dessins » (`math-suite-motifs`) : suite
+  de dessins qui grandissent (+ 1, + 2, + 3, carré, escalier), boîte de 5 × 5. Deux modes :
+  `qcm` (conseillé, trois dessins) et `saisie` (nombre de formes ; c'est le mode de la fiche
+  et du bilan imprimé). Au QCM, une proposition « disposition » (bon nombre, mauvaise place)
+  est toujours là : compter ne suffit pas.
+- **`maths/suites-nombres.ts`** — « Je continue la suite de nombres » (`math-suite-nombres`) :
+  quatre termes, le cinquième demandé ; `+` ou `-` un même nombre, `× 2` ou `× 3`, termes de
+  1 à 1 000. Quand les deux premiers termes admettent deux règles, le troisième départage et
+  la correction le dit (indice `suite`).
+
+Place dans `ORDRE_LECONS.math.cm1` : les deux égalités puis le programme après
+`calc-division-posee` ; la suite de dessins puis la suite de nombres après
+`donnees-tableau-lire`, avant la géométrie. La première n'a donc pas de leçon prérequise
+dans le panneau d'aide.
+
 ### Grandeurs et mesures
 
 #### `maths/mesures.ts` (#89, multi-niveaux #287, décimaux CM1 #248, tableau de conversion #394, virgule à placer #711)

@@ -20,7 +20,8 @@ exercices adaptés.
 - **Mathématiques** — **Numération** (comparer, encadrer, valeur des chiffres,
   décompositions, fractions, nombres à virgule, chiffres romains), **Calcul** (additions, soustractions,
   multiplications et divisions posées), **Calcul mental** (tables, compléments, doubles et
-  moitiés, multiples, multiplier par 10/100…, partages), **Grandeurs et mesures**
+  moitiés, multiples, multiplier par 10/100…, partages), **Algèbre** au CM1 (nombre
+  manquant, programmes de calcul, suites), **Grandeurs et mesures**
   (longueurs, masses, contenances, choix de l'unité, durées, monnaie, lire l'heure,
   périmètre),
   **Géométrie** (figures planes, cercle, solides, angles, symétrie) et

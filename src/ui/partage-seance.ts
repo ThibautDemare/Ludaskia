@@ -68,7 +68,13 @@ import {
 } from '../core/partage/passage';
 import type { ItemCapture } from '../core/partage/capture';
 import type { StatutReponse } from '../core/partage/resultat';
-import { createRenderContext, renderItem, withLessonId, type RenderContext } from '../core/items';
+import {
+	createRenderContext,
+	nommerCasesInconnues,
+	renderItem,
+	withLessonId,
+	type RenderContext,
+} from '../core/items';
 import { ttsAttr } from '../core/tts-text';
 import { formatReponseRevelee } from '../core/nombres';
 import { attribut, html, joindre, VIDE, type SafeHtml } from '../core/html';
@@ -418,7 +424,8 @@ function itemHTML(ip: ItemPassage, rang: number, ctx: RenderContext): SafeHtml {
 	const corps = d ? hotePotenceHTML(d) : renderItem(ip.item, ctx);
 	// Nom de la case : l'énoncé, pas un numéro que rien n'affiche. Sur un bilan, un lecteur
 	// d'écran entendrait sinon trente fois « Je ne sais pas » sans savoir de quelle question.
-	const nom = `Je ne sais pas : ${ip.capture.enonce || `question ${rang + 1}`}`;
+	// Une case d'égalité à trous (#826) y est dite « case », pas « carré blanc » (R3 du 30/12).
+	const nom = `Je ne sais pas : ${nommerCasesInconnues(ip.capture.enonce) || `question ${rang + 1}`}`;
 	return html`<div class="conj-op partage-item"${attribut('data-index', rang)}>
       ${corps}
       <label class="partage-jnsp"><input type="checkbox"${attribut('aria-label', nom)}><span>Je ne sais pas</span></label>

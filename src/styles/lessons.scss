@@ -338,6 +338,15 @@
 .lettre-inconnue {
 	font-weight: 800;
 }
+/* La marque (✓, ✗, révélation, correction rédigée) sur sa propre ligne, SOUS la ligne
+   insécable de l'égalité (R1 du 30/12) : dedans, elle poussait « = 750 » hors de l'écran à
+   360 px. Vide (avant « Vérifier »), elle ne doit pas ouvrir une ligne de plus. */
+.egalite .mark {
+	flex-basis: 100%;
+}
+.egalite .mark:empty {
+	display: none;
+}
 /* Bilan guidé et révision : une question par écran, centrée ; le champ y garde son style
    d'écran, réduit à la largeur d'un nombre jusqu'à 1 000 pour que l'égalité tienne sur
    une ligne à 360 px. */
@@ -406,6 +415,42 @@
 }
 .programme-question {
 	margin-top: 8px;
+}
+/* « Réponse : » détaché de la question, le champ détaché de « Réponse : » (R5 du 30/12). */
+.programme-reponse {
+	margin-top: 10px;
+}
+.programme-reponse .ans {
+	margin-left: 8px;
+}
+/* Mot à trait d'union gardé d'un bloc (« obtiens-tu », `motsInsecables`, core/items.ts) :
+   sans lui, la ligne se coupait après le trait d'union. */
+.insecable {
+	white-space: nowrap;
+}
+
+/* Suite de nombres (R4 du 30/12) : le dernier terme et le champ dans un bloc insécable
+   (`.suite-fin`, `suiteHTML`), pour que le champ ne parte jamais seul à la ligne. La marque
+   suit le bloc, hors de lui, et passe à la ligne comme du texte. */
+.suite {
+	flex-basis: 100%;
+	font-variant-numeric: tabular-nums;
+}
+.suite-fin {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+	vertical-align: middle;
+}
+.bp-enonce .suite,
+.rev-q .suite {
+	text-align: center;
+}
+@media screen {
+	.suite .ans {
+		min-height: 44px;
+	}
 }
 @media screen {
 	.programme {

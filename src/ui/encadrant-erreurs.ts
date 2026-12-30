@@ -49,6 +49,9 @@ import { labelLeconOrtho, libelleOrthoIntrouvable } from '../core/orthographe/le
 import { badgeClasseOrigine, container, renderEspace } from './encadrant-commun';
 import { segmentHTML } from './segment';
 import { html, VIDE, type SafeHtml, joindre, attribut } from '../core/html';
+// La case d'une égalité à trous (#826) se dessine aussi ici (R3 du 30/12) : le journal garde
+// le « □ » brut, seul son affichage le traduit.
+import { dessinerCasesInconnues } from '../core/items';
 
 /* Nombre d'erreurs (dédoublonnées) montrées par leçon avant le repli « + N plus
    anciennes » (avis designer : 3-5 max pour rester lisible). */
@@ -113,7 +116,7 @@ function erreurLigneHTML(e: ErreurAffichee, now: number): SafeHtml {
 		? html`<p class="enc-err-passe">${icon('eye')}<span>${passeTexte}</span></p>`
 		: html`<p class="enc-err-donnee"><span class="enc-err-lab">Réponse donnée :</span> ${e.donnee}</p>`;
 	return html`<li class="enc-err-item${e.sansTentative ? ' enc-err-item--passe' : ''}">
-      <p class="enc-err-q">${e.question}</p>
+      <p class="enc-err-q">${dessinerCasesInconnues(html`${e.question}`)}</p>
       <p class="enc-err-bonne"><span class="enc-err-lab">Réponse attendue :</span> ${e.attendue}</p>
       ${reponse}
       <p class="enc-err-meta">${meta}</p>

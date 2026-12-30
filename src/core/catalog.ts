@@ -1925,11 +1925,12 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 	// les DEUX retours. La perdre ne casserait rien de visible en test, l'énoncé
 	// retomberait juste dans le rendu d'un bloc qui coupait les termes en fin de ligne.
 	const decomposition = ex.type === 'text' ? ex.decomposition : undefined;
-	// Égalité à trous et programme de calcul (#826) : mêmes indices de présentation, même
-	// règle de propagation dans les DEUX retours. Les perdre ne casserait rien en test de
+	// Égalité à trous, programme de calcul et suite de nombres (#826) : mêmes indices de
+	// présentation, même règle de propagation dans les DEUX retours. Les perdre ne casserait rien en test de
 	// correction : l'énoncé retomberait sur la ligne « □ + 25 = 80, donc □ = ___ ».
 	const egalite = ex.type === 'text' ? ex.egalite : undefined;
 	const programme = ex.type === 'text' ? ex.programme : undefined;
+	const suite = ex.type === 'text' ? ex.suite : undefined;
 	// Clavier à virgule et opération de changement de rang (#756) : même règle de
 	// propagation dans les DEUX retours. Les perdre ne casserait rien en test de
 	// correction : le clavier soufflerait juste « résultat entier », et la correction
@@ -1965,6 +1966,7 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			decomposition,
 			egalite,
 			programme,
+			suite,
 			saisieDecimale,
 			changementRang,
 			correction,
@@ -1985,6 +1987,7 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 		decomposition,
 		egalite,
 		programme,
+		suite,
 		saisieDecimale,
 		changementRang,
 		correction,

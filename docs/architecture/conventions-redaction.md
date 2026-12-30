@@ -1104,3 +1104,15 @@ côté : devant « un quart de 20 € », écrit en mots, il n'y a ni haut ni ba
 relecture rédacteur de décembre 2026), devenu « Trouve d'abord la valeur d'une part, puis
 prends autant de parts que demandé. ». Relève du jugement (checklist #585) ; le cas de #758
 est tenu par `tests/fraction-grandeur.test.ts`.
+
+## Un étayage reprend les mots de la correction pour le même geste (#826)
+
+Un étayage reprend les mots de la correction pour le même geste ; chaque phrase dit sur quoi
+porte l'action (le nombre, pas la lettre ; pas d'ellipse « comme celui de ») et reste vraie
+pour toutes les étapes qu'elle couvre. Cas d'origine (relecture langue et arbitrage du
+pédagogue, décembre 2026) : l'aide de la suite de nombres disait « Le nombre 16 permet de
+choisir » quand la correction dit « Regarde le troisième nombre : 16. » ; celle de la lettre
+disait « on le trouve comme celui d'une case » ; celle du programme, « chaque étape part du
+nombre que tu viens de trouver », faux pour la première étape. Relève du jugement
+(checklist #585), sans gate ; seule la conclusion « Donc la lettre n vaut 7. » est tenue par
+`tests/egalites-trous.test.ts`.

@@ -820,17 +820,28 @@ export function sprintQuestionBody(q: Item) {
 		q.kind === 'text'
 			? html`<input id="sprintInput" class="sprint-input sprint-input-text" enterkeyhint="done"${nom} ${TEXT_ANSWER_INPUT_ATTRS}>`
 			: html`<input id="sprintInput" class="sprint-input" inputmode="${clavierDecimal(q) ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off"${nom}>`;
-	// Égalité à trous (#826, D2) : l'égalité seule, case dessinée, sans « donc □ = » ; le
-	// champ du sprint vient à part, après elle.
-	const egalite = q.egalite ? partiesEgalite(q.text) : null;
-	if (egalite) return html`<span class="egalite-eq">${enonceTexte(egalite.egalite)}</span> ${main}`;
-	if (q._lesson !== 'math-decomposer-multiplication')
-		return poserAuTrou(dessinerCasesInconnues(html`${q.text}`), '@', main);
+	if (q._lesson !== 'math-decomposer-multiplication') return enonceSprintHTML(q, main);
 	const m = q.text.match(/(\d+)\s*×\s*(\d+)/)!;
 	const a = +m[1],
 		b = +m[2];
-	const free = html`<input class="sprint-free" inputmode="numeric" autocomplete="off">`;
-	return html`${a} × ${b} = (${free} × ${free}) + (${free} × ${free}) = ${free} + ${free} = ${main}`;
+	// Cases de brouillon, nommées (R7 du 30/12) : sans nom, un lecteur d'écran annonçait six
+	// « zone de saisie » à la suite, sans rien pour les distinguer.
+	let rangBrouillon = 0;
+	const free = (): SafeHtml =>
+		html`<input class="sprint-free" inputmode="numeric" autocomplete="off"${attribut('aria-label', `Brouillon ${++rangBrouillon}`)}>`;
+	return html`${a} × ${b} = (${free()} × ${free()}) + (${free()} × ${free()}) = ${free()} + ${free()} = ${main}`;
+}
+
+/* L'énoncé du sprint, `champ` à la place du trou : la question (champ de saisie) et
+   l'écran de correction (réponse révélée) le montrent de la même façon. Égalité à trous
+   (#826, D2, R2) : l'égalité seule, case dessinée, sans « donc □ = », ENVELOPPÉE dans un
+   seul élément ; le champ vient après elle. Posés à nu dans `.sprint-q` (un flex à `gap`),
+   le texte et la case dessinée y devenaient des colonnes séparées. */
+function enonceSprintHTML(q: Item, champ: SafeHtml): SafeHtml {
+	const egalite = q.egalite ? partiesEgalite(q.text) : null;
+	if (egalite)
+		return html`<span class="egalite-eq">${enonceTexte(egalite.egalite)}</span> ${champ}`;
+	return poserAuTrou(dessinerCasesInconnues(html`${q.text}`), '@', champ);
 }
 
 // Cœur de la validation, commun à la saisie (maths) et au QCM (conjugaison).
@@ -975,7 +986,7 @@ function sprintShowCorrection(
 		: VIDE;
 	stage.innerHTML = html`
     ${sprintThemeHTML(sprintCurrentDef, sprintCurrent)}
-    <div class="sprint-q">${poserAuTrou(dessinerCasesInconnues(html`${sprintCurrent!.text}`), '@', solBrute)}</div>
+    <div class="sprint-q">${enonceSprintHTML(sprintCurrent!, solBrute)}</div>
     <div class="sprint-correction">
       <span class="sprint-donnee">${rappelHTML}</span>
       <span>${amorce} <strong>${solLue}</strong>. Prends le temps de la lire.</span>

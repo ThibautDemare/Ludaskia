@@ -41,7 +41,7 @@
    ============================================================ */
 import type { CorrectionSaisie, Exercise, ExerciseType } from '../../core/exercise';
 import { checkNumerique } from '../../core/check-helpers';
-import { commKey, indice, piocher, randFloat, sample } from '../../core/utils';
+import { commKey, entre, piocher, randFloat, sample } from '../../core/utils';
 import { etayageRedige, type LessonInput } from '../_shared';
 
 /* ---------- Représentation ---------- */
@@ -263,9 +263,6 @@ function brouillon(forme: FormeParentheses, choisir: Choisir): ExpressionParenth
 		}
 	}
 }
-
-/** Entier de [min, max] tiré par `r` (borné : un `r` qui rendrait 1 reste dans la plage). */
-const entre = (r: () => number, min: number, max: number): number => min + indice(r, max - min + 1);
 
 /** Première expression de la forme acceptée par `accepte`, dans un ordre fixe : les choix
  *  de `brouillon` parcourus comme un compteur kilométrique (le dernier choix tourne le plus

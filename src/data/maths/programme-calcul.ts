@@ -25,12 +25,12 @@
    multiplie par 3) n'est jamais posé.
 
    Testabilité : tout l'aléa passe par un `r` injecté (`randFloat` par défaut, donc rejoué
-   par `withSeed` pour le corrigé). Un `r` constant termine aussi : après `ESSAIS` rejets,
-   la recherche passe à une énumération dans un ordre fixe.
+   par `withSeed` pour le corrigé). Un `r` constant termine aussi : après quelques rejets,
+   la recherche passe à une énumération dans un ordre fixe (`tirerOuEnumerer`, core/utils.ts).
    ============================================================ */
 import type { CorrectionSaisie, Exercise, ExerciseType } from '../../core/exercise';
 import { checkNumerique } from '../../core/check-helpers';
-import { indice, randFloat, sample } from '../../core/utils';
+import { entierDans, entre, indice, randFloat, sample, tirerOuEnumerer } from '../../core/utils';
 import { etayageRedige, type LessonInput } from '../_shared';
 
 /* ---------- Représentation ---------- */
@@ -85,9 +85,6 @@ const AJOUT_MAX = 50;
 const VALEUR_MIN = 1;
 const VALEUR_MAX = 200;
 
-const entierDans = (n: number, min: number, max: number): boolean =>
-	Number.isInteger(n) && n >= min && n <= max;
-
 /** Vrai ssi le programme respecte le domaine (voir l'en-tête). Ne regarde pas l'exemple
  *  d'étayage : le tirage l'écarte à part. */
 export function estProgrammeAdmissible(p: ProgrammeCalcul): boolean {
@@ -132,9 +129,6 @@ interface Structure {
 	placeFois: number;
 }
 
-/** Entier de [min, max] tiré par `r` (borné : un `r` qui rendrait 1 reste dans la plage). */
-const entre = (r: () => number, min: number, max: number): number => min + indice(r, max - min + 1);
-
 /** Un programme de la structure : départ, facteur, ajouts et retraits tirés par `r`, le
  *  signe + ou - à parts égales avant le filtre du domaine. */
 function brouillon(s: Structure, r: () => number): ProgrammeCalcul {
@@ -147,12 +141,10 @@ function brouillon(s: Structure, r: () => number): ProgrammeCalcul {
 	return { depart, etapes };
 }
 
-/** Premier programme de la structure accepté par `accepte`, dans un ordre fixe : départ,
- *  puis chaque étape (facteur, ou signe et nombre), comme un compteur kilométrique. */
-function chercherDansLOrdre(
-	s: Structure,
-	accepte: (p: ProgrammeCalcul) => boolean,
-): ProgrammeCalcul | undefined {
+/** Les programmes de la structure, dans un ordre fixe : départ, puis chaque étape
+ *  (facteur, ou signe et nombre), comme un compteur kilométrique (énumération de
+ *  `tirerOuEnumerer`). */
+function* candidatsStructure(s: Structure): Generator<ProgrammeCalcul> {
 	const choixEtape = (i: number): EtapeProgramme[] =>
 		i === s.placeFois
 			? FACTEURS.map((nombre): EtapeProgramme => ({ op: '×', nombre }))
@@ -163,44 +155,28 @@ function chercherDansLOrdre(
 					})),
 				);
 	const parEtape = Array.from({ length: s.etapes }, (_, i) => choixEtape(i));
-	const parcourir = (depart: number, debut: EtapeProgramme[]): ProgrammeCalcul | undefined => {
+	function* suites(debut: EtapeProgramme[]): Generator<EtapeProgramme[]> {
 		if (debut.length === s.etapes) {
-			const p = { depart, etapes: debut };
-			return accepte(p) ? p : undefined;
+			yield debut;
+			return;
 		}
-		for (const e of parEtape[debut.length]) {
-			const trouve = parcourir(depart, [...debut, e]);
-			if (trouve) return trouve;
-		}
-		return undefined;
-	};
-	for (let depart = DEPART_MIN; depart <= DEPART_MAX; depart++) {
-		const trouve = parcourir(depart, []);
-		if (trouve) return trouve;
+		for (const e of parEtape[debut.length]) yield* suites([...debut, e]);
 	}
-	return undefined;
+	for (let depart = DEPART_MIN; depart <= DEPART_MAX; depart++)
+		for (const etapes of suites([])) yield { depart, etapes };
 }
-
-/** Repli fixe, admissible (jamais atteint en pratique : l'énumération trouve avant). */
-function repli(s: Structure): ProgrammeCalcul {
-	const etapes = Array.from({ length: s.etapes }, (_, i): EtapeProgramme =>
-		i === s.placeFois ? { op: '×', nombre: 2 } : { op: '+', nombre: 3 },
-	);
-	return { depart: 5, etapes };
-}
-
-const ESSAIS = 50;
 
 function tirerDansStructure(
 	s: Structure,
 	r: () => number,
 	libre: (p: ProgrammeCalcul) => boolean,
 ): ProgrammeCalcul {
-	for (let essai = 0; essai < ESSAIS; essai++) {
-		const p = brouillon(s, r);
-		if (estTirable(p) && libre(p)) return p;
-	}
-	return chercherDansLOrdre(s, (p) => estTirable(p) && libre(p)) ?? repli(s);
+	return tirerOuEnumerer(
+		() => brouillon(s, r),
+		(p) => estTirable(p) && libre(p),
+		() => candidatsStructure(s),
+		estTirable,
+	);
 }
 
 const PART_TROIS_ETAPES = 1 / 5;
@@ -302,11 +278,11 @@ export const PROGRAMME_CALCUL_LESSONS: (LessonInput & { excludeFromSprint?: bool
 		label: "J'applique un programme de calcul",
 		motsCles: ['programme de calcul', 'étapes', 'nombre de départ', 'algèbre'],
 		exerciseType: programmeType(),
-		// Exemple jamais posé (`estExempleEtayageProgramme`).
+		// Exemple jamais posé (`estExempleEtayageProgramme`). Règle : formulation T6 du 30/12.
 		etayage: [
 			etayageRedige(
 				'Le programme de calcul',
-				"Un programme de calcul se suit dans l'ordre\u00a0: chaque étape part du nombre que tu viens de trouver.",
+				"Un programme de calcul se suit dans l'ordre. Commence par le nombre de départ, puis continue avec le nombre que tu viens de trouver.",
 				[
 					'Pars du nombre de départ\u00a0: 6.',
 					'Première étape, ajoute 4\u00a0: 6 + 4 = 10.',

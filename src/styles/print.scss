@@ -325,6 +325,23 @@
 		align-items: center;
 		column-gap: 20mm;
 	}
+	/* Bilan de la leçon à lettre (P1 du 30/12) : deux colonnes, comme un bilan de réponses
+	   texte ; dans la colonne étroite des trois, « n = [case] » passait sous l'égalité. */
+	.bilan-grid:has(.egalite--lettre) {
+		column-count: 2;
+	}
+	/* Deux cases voisines d'un bloc de bilan, séparées d'environ 4 mm (P2 du 30/12) : à
+	   1,5 mm, l'enfant risquait d'écrire dans la case de la question d'à côté. */
+	.bloc .bop:has(.egalite) + .bop:has(.egalite) {
+		margin-top: 4mm;
+	}
+	/* Suite de nombres : sur papier, le bloc « dernier terme ; [ligne] » se pose sur la ligne
+	   de base des autres termes. Centré comme à l'écran (cible tactile), « 101 ; » descendait
+	   sous « 126 ; ». */
+	.suite-fin {
+		align-items: baseline;
+		vertical-align: baseline;
+	}
 	/* Programme de calcul : deux colonnes de programmes (huit tiennent sur une page A4),
 	   interligne resserré (celui de `.conj-list`, 2,6, est fait pour la conjugaison), un
 	   programme jamais coupé entre deux pages, et une ligne de réponse de 30 mm. */

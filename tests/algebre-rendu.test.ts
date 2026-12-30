@@ -34,6 +34,7 @@ import {
 	egaliteHTML,
 	enonceMisEnFormeHTML,
 	lignesProgramme,
+	nommerCasesInconnues,
 	partiesEgalite,
 	programmeHTML,
 	renderItem,
@@ -475,5 +476,15 @@ describe('sprint : l’égalité seule, case dessinée, champ nommé (D2, D11)',
 	])('champ %s : aria-label non vide', (_nom, fabrique) => {
 		const champ = dom(sprintQuestionBody(fabrique())).querySelector('#sprintInput');
 		expect((champ?.getAttribute('aria-label') ?? '').trim()).not.toBe('');
+	});
+});
+
+/* R3 (relecture accessibilité, 30/12/2026) : un aria-label qui cite l'énoncé du journal ne
+   lit pas « carré blanc ». Le stockage garde U+25A1 ; seul le libellé le nomme « case ». */
+describe('R3 : nommerCasesInconnues', () => {
+	it('nomme chaque case « case » et laisse le reste intact', () => {
+		expect(nommerCasesInconnues('□ + 25 = 80, donc □ = …')).toBe('case + 25 = 80, donc case = …');
+		expect(nommerCasesInconnues('7 × n = 56')).toBe('7 × n = 56');
+		expect(nommerCasesInconnues('')).toBe('');
 	});
 });

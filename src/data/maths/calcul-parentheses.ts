@@ -36,12 +36,13 @@
    29/12). La lecture vocale dit les parenthèses (`core/tts-text.ts`), sans `parle`.
 
    Testabilité : tout l'aléa passe par un `r` injecté (`randFloat` par défaut, donc rejoué
-   par `withSeed` pour le corrigé imprimé). Un `r` constant termine aussi : après
-   `ESSAIS` rejets, la recherche passe à une énumération déterministe de la forme.
+   par `withSeed` pour le corrigé imprimé). Un `r` constant termine aussi : après quelques
+   rejets, la recherche passe à une énumération déterministe de la forme
+   (`tirerOuEnumerer`, core/utils.ts).
    ============================================================ */
 import type { CorrectionSaisie, Exercise, ExerciseType } from '../../core/exercise';
 import { checkNumerique } from '../../core/check-helpers';
-import { commKey, entre, piocher, randFloat, sample } from '../../core/utils';
+import { commKey, entre, piocher, randFloat, sample, tirerOuEnumerer } from '../../core/utils';
 import { etayageRedige, type LessonInput } from '../_shared';
 
 /* ---------- Représentation ---------- */
@@ -264,57 +265,43 @@ function brouillon(forme: FormeParentheses, choisir: Choisir): ExpressionParenth
 	}
 }
 
-/** Première expression de la forme acceptée par `accepte`, dans un ordre fixe : les choix
- *  de `brouillon` parcourus comme un compteur kilométrique (le dernier choix tourne le plus
- *  vite ; ceux qui le suivent repartent de leur minimum quand un choix avance). */
-function chercherDansLOrdre(
-	forme: FormeParentheses,
-	accepte: (e: ExpressionParentheses) => boolean,
-): ExpressionParentheses | undefined {
+/** Les expressions de la forme, dans un ordre fixe (énumération de `tirerOuEnumerer`) : les
+ *  choix de `brouillon` parcourus comme un compteur kilométrique (le dernier choix tourne le
+ *  plus vite ; ceux qui le suivent repartent de leur minimum quand un choix avance). */
+function* candidatsForme(forme: FormeParentheses): Generator<ExpressionParentheses> {
 	const chemin: number[] = [];
 	for (;;) {
 		const etendues: number[] = [];
-		const e = brouillon(forme, (min, max) => {
+		yield brouillon(forme, (min, max) => {
 			const rang = etendues.length;
 			etendues.push(max - min + 1);
 			return min + Math.min(chemin[rang] ?? 0, max - min);
 		});
-		if (accepte(e)) return e;
 		let i = etendues.length - 1;
 		while (i >= 0 && (chemin[i] ?? 0) + 1 >= etendues[i]) i--;
-		if (i < 0) return undefined;
+		if (i < 0) return;
 		chemin[i] = (chemin[i] ?? 0) + 1;
 		chemin.length = i + 1;
 	}
 }
 
-/** Repli de dernier recours, admissible pour chaque forme : atteint seulement si la série
- *  a déjà posé toutes les expressions admissibles de la forme (des centaines par forme). */
-const REPLIS: Record<FormeParentheses, ExpressionParentheses> = {
-	'a×(b+c)': { ...FORMES_PARENTHESES['a×(b+c)'], a: 6, b: 4, c: 3 },
-	'a×(b-c)': { ...FORMES_PARENTHESES['a×(b-c)'], a: 7, b: 20, c: 8 },
-	'a-(b+c)': { ...FORMES_PARENTHESES['a-(b+c)'], a: 40, b: 12, c: 9 },
-	'a-(b-c)': { ...FORMES_PARENTHESES['a-(b-c)'], a: 30, b: 15, c: 6 },
-	'(a-b)×c': { ...FORMES_PARENTHESES['(a-b)×c'], a: 12, b: 5, c: 4 },
-	'(a+b)×c': { ...FORMES_PARENTHESES['(a+b)×c'], a: 9, b: 6, c: 3 },
-};
-
-const ESSAIS = 50;
-
 const estTirable = (e: ExpressionParentheses): boolean => estAdmissible(e) && !estExempleEtayage(e);
 
-/** Une expression tirable de la forme, que `libre` accepte (série : pas déjà posée). */
+/** Une expression tirable de la forme, que `libre` accepte (série : pas déjà posée). Une
+ *  série qui aurait posé toutes les expressions de la forme (des centaines) en reprend une
+ *  du domaine plutôt que rien (`secours` de `tirerOuEnumerer`). */
 function tirerDansForme(
 	forme: FormeParentheses,
 	r: () => number,
 	libre: (e: ExpressionParentheses) => boolean,
 ): ExpressionParentheses {
 	const choisir: Choisir = (min, max) => entre(r, min, max);
-	for (let essai = 0; essai < ESSAIS; essai++) {
-		const e = brouillon(forme, choisir);
-		if (estTirable(e) && libre(e)) return e;
-	}
-	return chercherDansLOrdre(forme, (e) => estTirable(e) && libre(e)) ?? REPLIS[forme];
+	return tirerOuEnumerer(
+		() => brouillon(forme, choisir),
+		(e) => estTirable(e) && libre(e),
+		() => candidatsForme(forme),
+		estTirable,
+	);
 }
 
 /** Une expression admissible de la forme demandée, hors exemple d'étayage. */

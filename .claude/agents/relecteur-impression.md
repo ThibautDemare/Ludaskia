@@ -74,6 +74,10 @@ quelle capture, quel défaut, qui corrige). Pas de code.
   potence de la division posée CM1 (#801).
 - **Une question qui n'a pas de sens sans l'écran** : dépend d'un son, d'une
   animation, d'un tri en deux tas visibles, d'un glisser-déposer.
+- **Zones de réponse encadrées trop proches au bilan** : deux cases voisines séparées de
+  moins de 3 mm, où le chiffre d'un enfant déborde sur la question suivante. Regarder
+  aussi le bilan et le corrigé, pas seulement la fiche : leur grille en colonnes
+  resserre les items. Cas d'origine : les égalités à trous CM1 (#826).
 
 # Contexte projet à charger
 

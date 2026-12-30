@@ -152,6 +152,13 @@ concrets** (quel attribut, quelle valeur de contraste, quel sélecteur).
   pauses, prononciation). Demander une écoute sur la tablette (Firefox Android) avant la
   release. Cas d'origine : les parenthèses d'un calcul, « 6 fois ouvre la parenthèse 4
   plus 3 ferme la parenthèse » (#825).
+- **Signe dessiné à la place d'un glyphe** (la case `□` de #826, `dessinerCasesInconnues`) :
+  - le chercher aussi dans les écrans qui **réaffichent l'énoncé du journal** (récapitulatif
+    de bilan, espace encadrant, résultat partagé) et dans les `aria-label` qui le citent :
+    le stockage garde le caractère brut, chaque affichage doit le dessiner ;
+  - posé dans un **conteneur flex**, l'énoncé qui le contient est enveloppé dans un seul
+    élément, sinon chaque morceau de texte devient une colonne (panneau d'aide et
+    correction du sprint, relecture accessibilité de #826, 30/12/2026).
 
 # Contexte projet à charger
 

@@ -18,7 +18,6 @@
    ============================================================ */
 import { describe, it, expect } from 'vitest';
 import {
-	BOITE,
 	cellulesTaille,
 	correctionMotifs,
 	decrireMotif,
@@ -226,8 +225,9 @@ function decrire(cs: Cellule[], forme: FormeMotif): string {
 	if (dessus.every((r) => r.length === 1 && r[0] === dessus[0][0])) {
 		const col = dessus[0][0];
 		const cote = col === bas[0] ? 'à gauche' : col === bas[bas.length - 1] ? 'à droite' : '';
-		if (cote)
-			return `${nom}, ${bas.length} en bas et ${dessus.length} en colonne au-dessus, ${cote}`;
+		// L2 (relectures du 30/12) : une seule forme au-dessus n'est pas « en colonne ».
+		const dessusDit = dessus.length === 1 ? '1 au-dessus' : `${dessus.length} en colonne au-dessus`;
+		if (cote) return `${nom}, ${bas.length} en bas et ${dessusDit}, ${cote}`;
 	}
 	let s = `${nom}, ${bas.length} en bas, puis ${enumerer(dessus.map((r) => r.length))} au-dessus`;
 	if (rangees.every((r) => r[0] === 0)) s += ', à gauche';
@@ -247,7 +247,8 @@ function essayer<T>(f: () => T): T | string {
 	}
 }
 
-const RE_SAISIE = /^Combien de formes à l'étape (\d+) \? Réponse : @ formes$/;
+/** Textes arrêtés du 30/12 : « Réponse : » retiré. */
+const RE_SAISIE = /^Combien de formes à l'étape (\d+) \? @ formes$/;
 const RE_QCM = /^Quel dessin vient à l'étape (\d+) \?$/;
 
 function specSuite(f: SafeHtml | undefined): SpecSuite {
@@ -352,15 +353,17 @@ interface AnalyseSaisie {
 }
 function analyserSaisie(ex: Exercise): AnalyseSaisie {
 	if (ex.type !== 'text') return { ecarts: [`format « ${ex.type} », saisie attendue`] };
+	// Une question qui n'a pas le texte arrêté est un écart, pas un arrêt : la suite dessinée
+	// reste lue (étape demandée = la suivante), pour que seuls les tests du texte rougissent.
 	const m = RE_SAISIE.exec(sansInsecable(ex.question));
-	if (!m) return { ecarts: [`question illisible : « ${ex.question} »`] };
+	const ecartQuestion = m ? [] : [`question « ${ex.question} », texte arrêté non tenu`];
 	const lecture = essayer(() => {
 		const spec = specSuite(ex.figure);
-		return { spec, lu: lire(spec, Number(m[1])) };
+		return { spec, lu: lire(spec, m ? Number(m[1]) : spec.etapes.length + 1) };
 	});
-	if (typeof lecture === 'string') return { ecarts: [lecture] };
+	if (typeof lecture === 'string') return { ecarts: [...ecartQuestion, lecture] };
 	const { spec, lu } = lecture;
-	const ecarts = ecartsSuite(lu, spec, 'saisie');
+	const ecarts = [...ecartQuestion, ...ecartsSuite(lu, spec, 'saisie')];
 	if (ex.answer !== String(lu.N))
 		ecarts.push(`réponse stockée « ${ex.answer} », ${lu.N} attendu : ${nom(lu)}`);
 	return { lu, ecarts };
@@ -468,7 +471,8 @@ function analyserQcm(ex: Exercise): AnalyseQcm {
 		ec.push(`erreur visée introuvable (${sortes.join(', ')}) : ${n}`);
 	else if (!(TROISIEMES[cleDe(lu)] ?? []).includes(troisieme))
 		ec.push(`troisième « ${troisieme} » impossible pour ${cleDe(lu)}`);
-	const fin = `Le bon dessin reprend celui de l'étape ${lu.K}, à la même place. Il a ${lu.N - dernierCompte(lu)} formes de plus.`;
+	// Textes arrêtés du 30/12 : une seule phrase de place après la générale.
+	const fin = `Le bon dessin garde celui de l'étape ${lu.K} à la même place.`;
 	const explication = sansInsecable(ex.explication ?? '');
 	if (explication !== `${generaleAttendue(lu)} ${fin}`)
 		ec.push(`explication « ${explication} » : ${n}`);
@@ -631,8 +635,13 @@ const part = <T>(xs: T[], pred: (x: T) => boolean): number => xs.filter(pred).le
    ============================================================ */
 
 describe('représentation : tailles qui s’emboîtent, boîte 5 × 5 (B1)', () => {
-	it('BOITE vaut 5 dans les deux modes', () => {
-		expect(BOITE).toEqual({ saisie: 5, qcm: 5 });
+	it('la boîte affichée vaut 5 dans les deux modes, étapes comme propositions (B1)', () => {
+		const saisie = exerciceMotifsSaisie(suite('equerre', 0));
+		const qcm = exerciceMotifsQcm(tirerQcmMotifs(suite('equerre', 0), prng(1)));
+		if (qcm.type !== 'qcm' || saisie.type !== 'text') throw new Error('format inattendu');
+		expect(specSuite(saisie.figure).boite).toBe(5);
+		expect(specSuite(qcm.figure).boite).toBe(5);
+		expect((qcm.choicesView ?? []).map((v) => specPropose(v.html).boite)).toEqual([5, 5, 5]);
 	});
 
 	it('cellulesTaille suit le tableau des familles, de la taille 1 à 6', () => {
@@ -715,10 +724,8 @@ describe('saisie : trois étapes (quatre pour l’escalier), puis le nombre de f
 		const ex = exerciceMotifsSaisie(suite(f, d));
 		expect(ex.type).toBe('text');
 		if (ex.type !== 'text') return;
-		expect(sansInsecable(ex.question)).toBe(
-			`Combien de formes à l'étape ${etape} ? Réponse : @ formes`,
-		);
-		expect(ex.question).toContain('Réponse\u00a0:');
+		// Textes arrêtés du 30/12 : « Réponse : » retiré, le champ suivi de « formes ».
+		expect(sansInsecable(ex.question)).toBe(`Combien de formes à l'étape ${etape} ? @ formes`);
 		expect(ex.answer).toBe(reponse);
 	});
 
@@ -859,6 +866,21 @@ describe('QCM : trois propositions, une juste, deux erreurs visées, même boît
 		expect(plusGrand, 'items où l’intrus est plus grand').toBeGreaterThan(0);
 	});
 
+	it('Q7 : sans proposition juste, l’exercice lève une erreur au lieu de désigner A en silence', () => {
+		const q = tirerQcmMotifs(suite('equerre', 0), prng(1), 'partielle', 1);
+		const [a, b, c] = q.propositions;
+		const sansJuste = (p: typeof a): typeof a =>
+			p.sorte === 'juste' ? { ...p, sorte: 'disposition' } : p;
+		// Le jumeau valide passe : seul le retrait de la juste fait lever.
+		expect(() => exerciceMotifsQcm({ suite: q.suite, propositions: [a, b, c] })).not.toThrow();
+		expect(() =>
+			exerciceMotifsQcm({
+				suite: q.suite,
+				propositions: [sansJuste(a), sansJuste(b), sansJuste(c)],
+			}),
+		).toThrow();
+	});
+
 	it('la bonne lettre est acceptée, une autre refusée', () => {
 		const l = lecon();
 		const r = prng(9);
@@ -884,9 +906,9 @@ describe('libellé accessible : le nombre ET la disposition des formes', () => {
 		[mesCellules('deuxRangees', 4), 'carre', '8 carrés, 2 rangées de 4'],
 		[mesCellules('deuxTours', 4), 'carre', '8 carrés, 2 colonnes de 4'],
 		[mesCellules('carre', 4), 'carre', '16 carrés, 4 rangées de 4'],
-		[mesCellules('equerre', 2), 'carre', '3 carrés, 2 en bas et 1 en colonne au-dessus, à gauche'],
+		[mesCellules('equerre', 2), 'carre', '3 carrés, 2 en bas et 1 au-dessus, à gauche'],
 		[mesCellules('equerre', 4), 'carre', '7 carrés, 4 en bas et 3 en colonne au-dessus, à gauche'],
-		[mesCellules('escalier', 2), 'carre', '3 carrés, 2 en bas et 1 en colonne au-dessus, à droite'],
+		[mesCellules('escalier', 2), 'carre', '3 carrés, 2 en bas et 1 au-dessus, à droite'],
 		[
 			mesCellules('escalier', 4),
 			'triangle',
@@ -930,6 +952,61 @@ describe('libellé accessible : le nombre ET la disposition des formes', () => {
 			const libelles = [...lu.etapes, lu.solution].map((e) => decrireMotif(e, lu.forme));
 			expect(new Set(libelles).size, libelles.join(' | ')).toBe(libelles.length);
 		}
+	});
+});
+
+/* ============================================================
+   Gates des relectures du 30/12 (826-corrections-B.md) : L2, A6
+   ============================================================ */
+
+/** Les `aria-label` de la figure d'un exercice (étapes montrées, carte à trouver, solution). */
+function ariaDe(ex: Exercise): string[] {
+	const f: SafeHtml | undefined = ex.type === 'text' || ex.type === 'qcm' ? ex.figure : undefined;
+	if (!f) throw new Error(`exercice « ${ex.type} » sans figure`);
+	return [...f.balisage.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]);
+}
+/** Tout le domaine du QCM : chaque intrus possible, chaque place, quelques tirages. */
+function qcmDuDomaine(graines = 4): Exercise[] {
+	const exs: Exercise[] = [];
+	for (const s of domaine('qcm'))
+		for (const troisieme of TROISIEMES[cleSuite(s.famille, s.decalage)] ?? [])
+			for (const position of [0, 1, 2] as const)
+				for (let g = 1; g <= graines; g++)
+					exs.push(exerciceMotifsQcm(tirerQcmMotifs(s, prng(g), troisieme, position)));
+	return exs;
+}
+
+describe('relectures du 30/12 : libellés accessibles', () => {
+	it('L2 : aucun libellé ne dit « 1 en colonne » (toutes familles, décalages, étapes, solutions et propositions)', () => {
+		const libelles: string[] = [];
+		for (const f of FAMILLES)
+			for (let m = 1; m <= 6; m++)
+				for (const forme of FORMES) libelles.push(decrireMotif(mesCellules(f, m), forme));
+		for (const s of domaine('saisie')) libelles.push(...ariaDe(exerciceMotifsSaisie(s)));
+		for (const ex of qcmDuDomaine(2)) {
+			libelles.push(...ariaDe(ex));
+			if (ex.type === 'qcm') libelles.push(...(ex.choicesView ?? []).map((v) => v.label));
+		}
+		const fautifs = libelles.filter((l) => sansInsecable(l).includes(' 1 en colonne'));
+		expect(premiers([...new Set(fautifs)]), `${fautifs.length} libellé(s)`).toEqual([]);
+		// Le cas que L2 corrige est bien rencontré, sinon le balayage ne garderait rien.
+		expect(
+			libelles.filter((l) => sansInsecable(l).includes(' et 1 au-dessus, ')).length,
+		).toBeGreaterThan(0);
+	});
+
+	it('A6 : les trois libellés d’un QCM sont deux à deux distincts (tout le domaine, chaque intrus, chaque place, échantillons)', () => {
+		const exs = [...qcmDuDomaine(), ...ech.moduleQcm(), ...ech.catalogueQcm()];
+		const ecarts: string[] = [];
+		for (const ex of exs) {
+			if (ex.type !== 'qcm') {
+				ecarts.push(`format ${ex.type}`);
+				continue;
+			}
+			const libelles = (ex.choicesView ?? []).map((v) => sansInsecable(v.label).trim());
+			if (libelles.length !== 3 || new Set(libelles).size !== 3) ecarts.push(libelles.join(' | '));
+		}
+		expect(premiers(ecarts), `${ecarts.length} écart(s) sur ${exs.length}`).toEqual([]);
 	});
 });
 
@@ -1071,11 +1148,11 @@ describe('corrections ciblées (B4) : la réponse visée reçoit son texte, tout
 		expect(premiers(ecarts), `${ecarts.length} écart(s)`).toEqual([]);
 	});
 
-	it('QCM : l’explication est la générale, puis « Le bon dessin reprend celui de l’étape K… » (B4)', () => {
+	it('QCM : l’explication est la générale, puis « Le bon dessin garde celui de l’étape K à la même place. » (textes arrêtés)', () => {
 		const ex = exerciceMotifsQcm(tirerQcmMotifs(suite('equerre', 0), prng(4)));
 		if (ex.type !== 'qcm') throw new Error(`format ${ex.type}`);
 		expect(sansInsecable(ex.explication ?? '')).toBe(
-			"Compte les formes : 1, puis 3, puis 5. Il y en a 2 de plus à chaque étape. À l'étape 4, il y en a 7. Le bon dessin reprend celui de l'étape 3, à la même place. Il a 2 formes de plus.",
+			"Compte les formes : 1, puis 3, puis 5. Il y en a 2 de plus à chaque étape. À l'étape 4, il y en a 7. Le bon dessin garde celui de l'étape 3 à la même place.",
 		);
 	});
 
@@ -1351,6 +1428,14 @@ describe('série : clés sans doublon, non linéaires exactes, formes et lettres
 /* ============================================================
    Étayage (contrat § 11, B4) : un exemple qu'aucune suite ne montre (#490)
    ============================================================ */
+
+describe('consigne du type (textes arrêtés du 30/12, L1)', () => {
+	it('mot pour mot, la même pour les deux modes (elle ne parle ni de nombre ni de dessin à choisir)', () => {
+		expect(lecon().exerciseType.consigne).toBe(
+			"Regarde comment les dessins grandissent pour trouver l'étape suivante.",
+		);
+	});
+});
 
 describe('étayage : 2, 5, 8, puis 11, hors du domaine', () => {
 	it('titre, règle (B4 mot pour mot) et trois étapes (contrat § 11)', () => {

@@ -928,9 +928,21 @@ export function afterStart() {
 	// jamais de focus automatique sur une retenue → la première case à calculer.
 	const grilleCm1 = grilleCm1De(first);
 	const cible = (grilleCm1 && premiereCaseCm1(grilleCm1)) || first;
-	// Suite de dessins (#826, B6) au-dessus du premier champ : jamais de focus automatique,
-	// le clavier de la tablette couvrirait les dessins à observer avant de répondre.
-	if (cible && !dessinsAvant(cible)) focaliserSansDefiler(cible);
+	// Suite de dessins (#826, B6) au-dessus du premier champ : jamais de focus automatique sur
+	// un champ, le clavier de la tablette couvrirait les dessins à observer avant de répondre.
+	// Le focus va alors au titre de la fiche (A2) : le bouton de mode touché a disparu, et le
+	// laisser sur `body` renverrait le clavier et le lecteur d'écran en haut du document.
+	if (!cible) return;
+	if (dessinsAvant(cible)) focaliserTitreFiche();
+	else focaliserSansDefiler(cible);
+}
+
+/** Titre de la fiche focalisable par programme seulement (`tabindex="-1"`), sans défiler. */
+function focaliserTitreFiche(): void {
+	const titre = document.querySelector<HTMLElement>('#sheets .fiche-title');
+	if (!titre) return;
+	titre.tabIndex = -1;
+	titre.focus({ preventScroll: true });
 }
 
 /** Une suite de dessins (`.motifs`) précède-t-elle ce champ dans la feuille ? Condition sur

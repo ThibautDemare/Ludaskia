@@ -1,0 +1,97 @@
+/* ============================================================
+   Choisir un dessin (suite de motifs, #826) : la mise en page « étapes + trois propositions
+   de dessins », UNE fois pour les trois écrans qui la posent (Q2 des relectures du 30/12) :
+   le runner de la leçon (`lecon-mode.scss`), la révision (`revision.scss`) et le bilan guidé
+   (`bilan-parcours.scss`). Chaque écran l'appelle avec ses propres noms de conteneur.
+
+   Ce que la mise en page garantit : un dessin d'étape et un dessin proposé ont la même
+   largeur, donc des formes à la même échelle (même boîte 5 × 5 partout, B1), à toute
+   largeur d'écran.
+   - Téléphone (< 560 px, B1) : trois propositions sur une rangée, les étapes en deux
+     colonnes à la largeur de deux propositions ; l'escalier (cinq cartes) sur trois
+     colonnes. Marge du cadre réduite à 12 px, question en 22 px et suite sans marge propre
+     (E6) : exceptions locales, pour la densité de la figure (à 360 × 740, la dernière
+     proposition de l'escalier reste visible sans défiler ; la question en 22 px seule
+     laissait 5 px dehors).
+   - Dès 560 px (E2) : toutes les étapes sur une rangée, et la rangée de propositions
+     réduite à la même échelle. Calcul : quatre cartes (12 px d'écart, 14 px de cadre) et
+     trois boutons (10 px d'écart, 16 px de cadre) donnent la même largeur de dessin quand
+     les boutons occupent 75 % de la largeur, moins 1 px ; cinq cartes, 60 % moins 3 px. Les
+     plafonds (420 px, 333 px) suivent celui de la suite (`.motifs`, 560 px de large).
+   - Sous 340 px : propositions sur deux colonnes.
+   L'explication d'après la réponse s'aligne à gauche (E4) : centrée sur plusieurs lignes,
+   elle se lit mal.
+
+   Paramètres : `$scene`, la carte qui porte la question (sélecteur, éventuellement
+   composé) ; `$choix`, la grille des propositions ; `$bouton`, un bouton-choix ;
+   `$question`, l'énoncé ; `$fige` (facultatif), l'état où le nombre de formes de chaque
+   dessin s'affiche, une fois la question tranchée.
+   ============================================================ */
+@mixin etapes-et-dessins($scene, $choix, $bouton, $question, $fige: null) {
+	#{$scene} #{$choix}:has(.motif-choix) {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 10px;
+		width: 100%;
+		max-width: 420px;
+		margin-inline: auto;
+	}
+	#{$scene} #{$bouton}:has(.motif-choix) {
+		min-width: 0;
+		min-height: 0;
+		padding: 6px;
+	}
+	#{$scene}:has(.motifs) .lqcm-expl {
+		text-align: left;
+	}
+	@if $fige {
+		#{$fige} .motif-choix-compte {
+			display: block;
+		}
+	}
+	@media (max-width: 559px) {
+		#{$scene}:has(.motifs) {
+			padding-inline: 12px;
+		}
+		#{$scene}:has(.motifs) #{$question} {
+			font-size: 22px;
+		}
+		#{$scene} .figure:has(> .motifs) {
+			margin-block: 0;
+		}
+		#{$scene} #{$choix}:has(.motif-choix) {
+			gap: 8px;
+		}
+		#{$scene} #{$bouton}:has(.motif-choix) {
+			padding: 4px;
+		}
+		/* Deux cartes de la largeur d'une proposition (rangée de trois, 8 px d'écart ; carte
+		   et bouton ont deux pixels de cadre d'écart). */
+		#{$scene} .motifs {
+			max-width: calc((100% - 16px) * 2 / 3 + 12px);
+			gap: 8px;
+		}
+		#{$scene} .motifs:has(> :nth-child(5)) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			max-width: none;
+		}
+	}
+	@media (max-width: 339px) {
+		#{$scene} #{$choix}:has(.motif-choix) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 560px) {
+		#{$scene} .motifs {
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(0, 1fr);
+		}
+		#{$scene} #{$choix}:has(.motif-choix) {
+			max-width: min(420px, calc(75% - 1px));
+		}
+		#{$scene}:has(.motifs > :nth-child(5)) #{$choix}:has(.motif-choix) {
+			max-width: min(333px, calc(60% - 3px));
+		}
+	}
+}

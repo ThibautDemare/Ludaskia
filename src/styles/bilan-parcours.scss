@@ -1,3 +1,5 @@
+@use 'choix-dessins' as *;
+
 /* ============================================================
    Bilan en PARCOURS guidé (#777) — ui/bilan-parcours.ts.
    Spécification de rendu arrêtée (designer-ux-enfant, arbitrages du rédacteur) :
@@ -237,6 +239,19 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
+}
+/* Choisir un dessin (suite de motifs, #826) : la mise en page du runner de la leçon et de la
+   révision (mixin commun, `_choix-dessins.scss`), pour que les propositions gardent l'échelle
+   des étapes (Q2). Le bilan ne révèle rien avant la fin : pas d'état figé. Choix retenu :
+   la bordure passe à 3 px, le rembourrage perd 1 px, rien ne bouge. */
+@include etapes-et-dessins('.bp-stage', '.bp-choix', '.bp-choice', '.bp-enonce');
+.bp-stage .bp-choice:has(.motif-choix):is([aria-checked='true'], :active) {
+	padding: 5px;
+}
+@media (max-width: 559px) {
+	.bp-stage .bp-choice:has(.motif-choix):is([aria-checked='true'], :active) {
+		padding: 3px;
+	}
 }
 @media (min-width: 600px) {
 	.bp-stage {

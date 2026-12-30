@@ -78,6 +78,18 @@ quelle capture, quel défaut, qui corrige). Pas de code.
   moins de 3 mm, où le chiffre d'un enfant déborde sur la question suivante. Regarder
   aussi le bilan et le corrigé, pas seulement la fiche : leur grille en colonnes
   resserre les items. Cas d'origine : les égalités à trous CM1 (#826).
+- **Fiche longue qui tient de justesse** : calculer les mm par item et la marge laissée
+  sous la dernière ligne de chaque page. Sous 10 mm, le signaler : une police ou un
+  moteur un peu différent (Firefox) ajoute une page. Cas d'origine : la suite de dessins
+  CM1 (#826), page 1 pleine à 2-4 mm près.
+- **Ligne de réponse décrochée de son libellé** : le trait à remplir se pose sur la ligne
+  de base du texte qui le précède (« Réponse : », « … ? »), pas 4 ou 5 mm dessous.
+  Comparer la feuille et le corrigé : le corrigé, qui écrit la réponse, masque le défaut.
+  Cas d'origine : la hauteur tactile de `.ans` reprise à l'impression (#826).
+- **Bloc de bilan insécable de plus d'un tiers de page** : s'il n'a pas la place, il
+  saute en entier et laisse un grand blanc. Le vérifier dans un bilan à plusieurs
+  leçons (l'outil capture leçon par leçon : le dire si tu le déduis de la règle). Rendre
+  insécables les items, pas le bloc entier. Cas d'origine : la suite de dessins CM1 (#826).
 
 # Contexte projet à charger
 

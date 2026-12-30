@@ -72,6 +72,13 @@ la récompense à l'écran.
   est une grande grille (opération posée CM1, potence), estime le nombre de pages A4 de
   la fiche (aujourd'hui `QUESTIONS_PAR_FICHE` items) et signale-le au-delà de 2,5 pages.
   Cas d'origine : la multiplication posée CM1 (#800), environ 3,2 pages pour 8 opérations.
+- **Texte centré de plus de deux lignes** (explication après réponse, message de fin) :
+  il se lit mal, chaque ligne repart d'un point différent. L'aligner à gauche. Cas
+  d'origine : l'explication du QCM « Je continue les dessins » (#826), six lignes centrées.
+- **Même figure à deux endroits d'un écran, même échelle à toutes les largeurs.** Quand
+  les étapes d'une suite et les propositions du QCM dessinent la même boîte, vérifier
+  le rapport de taille à 360, 600, 768 et 1024 px, pas à une seule largeur : une grille
+  qui change de nombre de colonnes à un seuil peut doubler l'une sans l'autre (#826).
 - **Cohérence.** Tu réutilises le système existant plutôt que d'inventer : les
   **tokens de couleur** (`--blue`, `--ink`, `--ok`, `--ko`, `--warn`…) et les
   polices (`--ui` = Nunito, `--serif` = feuilles) déclarés dans

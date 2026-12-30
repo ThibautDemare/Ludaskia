@@ -124,6 +124,9 @@ export function texteParle(raw: string): string {
 		.replace(/&amp;/g, '&')
 		.replace(/[·—–]/g, ' ') // séparateurs purement visuels (puce, tirets longs)
 		.replace(/→/g, ' ') // flèche « devient » : muette (souvent suivie du trou)
+		// Case d'une égalité à trous (#826) : « □ + 25 = 80 » se dit « combien plus 25 égale
+		// 80 ». Sans règle, le moteur reçoit le caractère U+25A1 (« carré blanc », ou rien).
+		.replace(/□/g, ' combien ')
 		.replace(/@/g, ' '); // le trou à remplir : silence, pas « arobase »
 	// Grands nombres (#240) : les classes sont RECOLLÉES avant de parler, sinon le moteur
 	// vocal épelle les groupes au lieu de lire un entier. Règle partagée avec les régions

@@ -286,6 +286,141 @@
 	}
 }
 
+/* ---- Algèbre (#826) : case d'une égalité, égalité à trous, programme de calcul ----
+   Markup : `dessinerCasesInconnues`, `egaliteHTML` et `programmeHTML` (core/items.ts).
+   Arbitrages du 30/12/2026 (designer-ux-enfant, relecteur accessibilité).
+
+   Case « □ » dessinée (D4) : un cadre vide à la taille du texte, en BORDURE couleur du
+   texte (un fond ne s'imprime pas ; `currentColor` suit le thème et l'encre du papier).
+   Caché au lecteur d'écran, qui entend « case » (`.sr-only` voisin). */
+.case-inconnue {
+	display: inline-block;
+	box-sizing: border-box;
+	width: 0.8em;
+	height: 0.8em;
+	margin: 0 0.05em;
+	border: 0.11em solid currentColor;
+	border-radius: 0.1em;
+	vertical-align: baseline;
+}
+
+/* Égalité à trous (D2, D3) : UN bloc sur toute la largeur de la ligne d'item (`.conj-op`
+   est un flex-wrap : sans `flex-basis: 100%`, il se rangerait à côté de l'icône d'écoute).
+   L'égalité ne se coupe jamais. Leçon à lettre : « n = [case] » à la ligne sous l'égalité
+   (côte à côte sur papier, print.scss) ; la lettre en graisse 800, sans italique ni
+   couleur (le gras est le seul indice : il tient en noir et blanc). */
+.egalite {
+	flex-basis: 100%;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 0.6em;
+	row-gap: 0.4em;
+	font-size: 1.25rem;
+	font-variant-numeric: tabular-nums;
+}
+.egalite-eq,
+.egalite-ligne {
+	white-space: nowrap;
+}
+.egalite-case {
+	display: inline-flex;
+	align-items: center;
+	margin: 0 0.25em;
+}
+.egalite-case--tete {
+	margin-left: 0;
+}
+.egalite--lettre {
+	flex-direction: column;
+	align-items: flex-start;
+}
+.lettre-inconnue {
+	font-weight: 800;
+}
+/* Bilan guidé et révision : une question par écran, centrée ; le champ y garde son style
+   d'écran, réduit à la largeur d'un nombre jusqu'à 1 000 pour que l'égalité tienne sur
+   une ligne à 360 px. */
+.bp-enonce .egalite,
+.rev-q .egalite {
+	justify-content: center;
+}
+.bp-enonce .egalite--lettre,
+.rev-q .egalite--lettre {
+	align-items: center;
+}
+.egalite .rev-input,
+.egalite .bp-input {
+	width: 4.5ch;
+	min-width: 64px;
+}
+@media screen {
+	/* Le champ EST la case (D2) : case pleine, même style que la case d'une décomposition
+	   (contour `--field-line` sur `--paper`, couple tenu par tests/contraste-tokens.test.ts),
+	   assez large pour 1 000, cible tactile de 64 × 44 px au moins. */
+	.egalite .ans {
+		width: 4.5ch;
+		min-width: 64px;
+		min-height: 44px;
+		font-size: inherit;
+		border: 2px solid var(--field-line);
+		border-radius: 8px;
+		background: var(--paper);
+	}
+	/* Verdicts APRÈS le focus (même règle que sheets.scss, #312), sur les quatre côtés. */
+	.egalite .ans:focus {
+		border-color: var(--accent);
+	}
+	.egalite .ans.correct {
+		border-color: var(--ok);
+	}
+	.egalite .ans.wrong {
+		border-color: var(--ko);
+		background: var(--ko-soft);
+	}
+	.egalite .ans.a-corriger {
+		border-color: var(--warn);
+		background: var(--warn-bg);
+	}
+}
+
+/* Programme de calcul (D5) : une colonne, jamais dans un `<p>` (le markup est un `<div>`).
+   Le départ, les étapes en liste aux numéros natifs, la question, puis « Réponse : » et le
+   champ sur leur propre ligne. Le bouton d'écoute reste hors de la liste (il est posé par
+   la ligne d'item, à côté du bloc). */
+.programme {
+	flex-basis: 100%;
+	display: flex;
+	flex-direction: column;
+	border-left: 3px solid var(--accent);
+	padding-left: 12px;
+	text-align: left;
+}
+.programme p {
+	margin: 0;
+}
+.programme-etapes {
+	padding-left: 1.6em;
+	margin: 6px 0;
+	line-height: 1.6;
+}
+.programme-question {
+	margin-top: 8px;
+}
+@media screen {
+	.programme {
+		font-size: 1.1rem;
+	}
+	.conj-op:has(.programme) {
+		padding-block: 16px;
+	}
+	.programme .ans {
+		min-width: 88px;
+		min-height: 44px;
+		font-size: inherit;
+	}
+}
+
 /* ---- Opérations posées (#97) : grille en colonnes ----
    Tailles (#800, critère 9, TOUTE grille posée, CE2 compris) : au moins 44 px de haut sur
    tablette, 36 px sur un smartphone de 360 px, sans défilement horizontal pour la plus large

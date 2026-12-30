@@ -72,6 +72,9 @@ import { DECIMAUX_ARRONDI_LESSONS } from '../data/maths/decimaux-arrondi';
 import { DECIMAUX_FRACTIONS_USUELLES_LESSONS } from '../data/maths/decimaux-fractions-usuelles';
 import { DECIMAUX_10_100_LESSONS } from '../data/maths/decimaux-10-100';
 import { CALCUL_PARENTHESES_LESSONS } from '../data/maths/calcul-parentheses';
+import { EGALITES_TROUS_LESSONS } from '../data/maths/egalites-trous';
+import { PROGRAMME_CALCUL_LESSONS } from '../data/maths/programme-calcul';
+import { SUITES_NOMBRES_LESSONS } from '../data/maths/suites-nombres';
 import { FRACTIONS_LESSONS } from '../data/maths/fractions';
 import { FRACTION_GRANDEUR_LESSONS } from '../data/maths/fraction-grandeur';
 import { POSEE_LESSONS } from '../data/maths/posee';
@@ -368,6 +371,26 @@ export const CATEGORIES: Category[] = [
 		subject: 'math',
 		icon: 'brain',
 		motsCles: ['calcul de tête', 'tables', 'de tête', 'astuces', 'calcul rapide'],
+	},
+	// Algèbre (#826, décision du mainteneur du 30/12/2026) : le nom du chapitre des manuels
+	// CM1 2025, qui y regroupent nombre manquant, lettre, programme de calcul et suites. Le
+	// domaine continue au CM2. N'a de leçons qu'en CM1 → « Bientôt disponible » sous un
+	// profil CE2 (automatique, catalogue vide, comme `math-donnees`). Icône `puzzle-piece` :
+	// la pièce qui manque, prise dans le jeu Phosphor déjà présent (aucun picto « x » ni
+	// « fonction » n'y est).
+	{
+		id: 'math-algebre',
+		label: 'Algèbre',
+		subject: 'math',
+		icon: 'puzzle-piece',
+		motsCles: [
+			'nombre caché',
+			'nombre manquant',
+			'lettre',
+			'suites',
+			'suite de nombres',
+			'programme de calcul',
+		],
 	},
 	{
 		id: 'math-grandeurs-mesures',
@@ -937,6 +960,23 @@ const CALCUL_MENTAL_CM1_LESSONS_DEFS: LessonDef[] = toLessonDefs(CALCUL_MENTAL_C
 	excludeFromSprint: (d) => d.excludeFromSprint,
 });
 
+/* ---------- Algèbre (#826, CM1) ----------
+   Initiation à l'algèbre (programme CM1 § 1.7) : le nombre manquant d'une égalité (case,
+   puis lettre), le programme de calcul, la suite de nombres. Saisies numériques sur le
+   chemin générique (aucun runner dédié). Seul le nombre manquant entre au sprint :
+   l'exclusion est transmise depuis l'entrée. */
+const ALGEBRE_INPUTS: (LessonInput & { excludeFromSprint?: boolean })[] = [
+	...EGALITES_TROUS_LESSONS,
+	...PROGRAMME_CALCUL_LESSONS,
+	...SUITES_NOMBRES_LESSONS,
+];
+const ALGEBRE_LESSONS_DEFS: LessonDef[] = toLessonDefs(ALGEBRE_INPUTS, {
+	subject: 'math',
+	category: 'math-algebre',
+	levels: ['cm1'],
+	excludeFromSprint: (d) => d.excludeFromSprint,
+});
+
 /* ---------- Catalogue des leçons français (conjugaison) ----------
    Seule famille hors `toLessonDefs` : l'exerciseType n'est pas porté par l'entrée
    mais CALCULÉ (`conjugationType(verbId, tense)`) — le descripteur `ConjLessonDesc`
@@ -1304,6 +1344,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...MATH_LESSONS,
 	...MATH_LESSONS_CM1,
 	...CALCUL_MENTAL_CM1_LESSONS_DEFS,
+	...ALGEBRE_LESSONS_DEFS,
 	...NUMERATION_LESSONS_DEFS,
 	...DECIMAUX_LESSONS_DEFS,
 	...DECIMAUX_ECRITURES_LESSONS_DEFS,
@@ -1884,6 +1925,11 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 	// les DEUX retours. La perdre ne casserait rien de visible en test, l'énoncé
 	// retomberait juste dans le rendu d'un bloc qui coupait les termes en fin de ligne.
 	const decomposition = ex.type === 'text' ? ex.decomposition : undefined;
+	// Égalité à trous et programme de calcul (#826) : mêmes indices de présentation, même
+	// règle de propagation dans les DEUX retours. Les perdre ne casserait rien en test de
+	// correction : l'énoncé retomberait sur la ligne « □ + 25 = 80, donc □ = ___ ».
+	const egalite = ex.type === 'text' ? ex.egalite : undefined;
+	const programme = ex.type === 'text' ? ex.programme : undefined;
 	// Clavier à virgule et opération de changement de rang (#756) : même règle de
 	// propagation dans les DEUX retours. Les perdre ne casserait rien en test de
 	// correction : le clavier soufflerait juste « résultat entier », et la correction
@@ -1917,6 +1963,8 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			intervalle,
 			saisieRomaine,
 			decomposition,
+			egalite,
+			programme,
 			saisieDecimale,
 			changementRang,
 			correction,
@@ -1935,6 +1983,8 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 		intervalle,
 		saisieRomaine,
 		decomposition,
+		egalite,
+		programme,
 		saisieDecimale,
 		changementRang,
 		correction,

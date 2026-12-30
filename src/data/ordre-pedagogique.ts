@@ -177,6 +177,14 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// réinvestit à chaque étape (q × d), et bien après la division euclidienne (sens du
 			// quotient et du reste, l'égalité 618 = 3 × 206 + 0), plus haut dans la liste.
 			'calc-division-posee',
+			// Initiation à l'algèbre (#826) : le nombre manquant d'une égalité, écrit par une
+			// case puis par une lettre, réinvestit tout le calcul de début d'année (les quatre
+			// opérations, et leurs inverses) ; le programme de calcul vient après les
+			// parenthèses (enchaîner des opérations dans l'ordre). Première leçon de la
+			// catégorie « Algèbre » : pas de leçon prérequise dans le panneau d'aide.
+			'math-nombre-manquant',
+			'math-lettre-inconnue',
+			'math-programme-calcul',
 			'num-decompose-10000',
 			'num-decompose-multiplicative',
 			'num-situer-10000',
@@ -205,6 +213,10 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// fractions → placées ici, en clôture du bloc numération / lecture de données.
 			'donnees-barres-lire',
 			'donnees-tableau-lire',
+			// Suite de nombres (#826) : repérer une régularité et la prolonger, après la lecture
+			// de données (autre bloc, sans dépendance) et avant la géométrie. La suite de motifs
+			// (tranche B) se placera juste avant elle.
+			'math-suite-nombres',
 			'geo-cm1-triangles',
 			'geo-cm1-triangles-prop',
 			'geo-cm1-quadrilateres',

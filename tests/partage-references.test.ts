@@ -123,6 +123,8 @@ const FIGURES = {
 	angleNomme: true,
 	diagrammeBarres: true,
 	tableauDonnees: true,
+	suiteMotifs: true,
+	motifPropose: true,
 } satisfies Record<FigureSpec['kind'], true>;
 
 /* ---------- Envois de référence ---------- */
@@ -1512,6 +1514,131 @@ const ENVOIS: Reference<EnvoiJson>[] = [
 			],
 		},
 		code: 'AUWcqLYVpZQ9b9swEIb_yuGWLJQhuWmKaknTtFtQo0OnQANNXRSi_LD5kcoI_F-yte7cpbP-WEDKH3HQAik6ibzjkfe-D6l7lC3WOJeKm6Ij--b1KTJUck5KEdb4PiWgJQ83souOPDI0PERHuypkeMed5CakEPULRz6vknfEI9YodIUM58oKj_X1PSoS1mCNHdnCrzQFJ6ngveSKkCH15IQUNK4Nq0XadSk0MlxG8kHm2iuC4LgMQAYWVpoglRo2QD4UUkE0wHuClsCv9LBJB8A5MuTGfyOHNX6yqW1xa7cH4SxKZDncMByVYn2PX7HezRj6BYkclCZZ5lf6os9-3FinU5eOROCmyzKcDXzsdVoyzL1ija3kXTnF9XrN_q7t0uq5JAPtCe_JH6sQFAJtUQAvQpEwHWt7daysRIbJ_ymynDr9H4Uhce4UfVxGqXggx9WR1nK9XjdJ2xPGuhDkxL-xHSuSdEEmOIIZ8ETV8ZVNtxGqKQg9gSsa6cNFQg_DA7wFoaGN-7oJzIbfOakOa4_8Gh5AnUgTho2TFB0Dz42HYKO4JZeq9u0_cfXlRT4ez3Ml9bvKl9M47EidJpOuU7YjPVc-J4U1ZldSo1k81jjD50A0-WJBTqZnR4WwIfP9I5hAfXhOxoMYfoVh40Fzt4xp0BIoDnr4qQlu-PDdGrAmHGLKmi5SdBP4HEntUST9eviRIJ3Du7HvPZNpuq0vs2Vh1aqzhi5tSNmMOMm4LllVlg27rqa70VnJyqbZ2pUxVuV48Nn4STCyrmxEySpWNamrTpH_4KzMGzcMW_ICa_xiYPcgoE2aW4r93iCfIgeX4taOBQUZxp_XZKTTrB8B',
+	},
+	{
+		// #826 tranche B : les deux sortes de figure de la suite de motifs (contrat § 7.1,
+		// § 7.3). JSON écrit avant le code ; code produit par le codec contre un schéma témoin
+		// conforme au contrat : il se relit dès que le vrai schéma accepte ces deux sortes.
+		nom: 'leçon qcm : suite de dessins, choix en dessins proposés',
+		json: {
+			id: 'motifs-equ01',
+			libelle: 'Je continue les dessins',
+			nature: 'lecon',
+			niveau: 'cm1',
+			blocs: [
+				{
+					lecon: 'math-suite-motifs',
+					mode: 'qcm',
+					exercices: [
+						{
+							type: 'qcm',
+							question: "Quel dessin vient à l'étape 4 ?",
+							answer: 'le dessin A',
+							choices: ['le dessin A', 'le dessin B', 'le dessin C'],
+							choicesView: [
+								{
+									html: {
+										k: 'figure',
+										spec: {
+											kind: 'motifPropose',
+											forme: 'carre',
+											boite: 5,
+											cellules: [
+												[0, 0],
+												[1, 0],
+												[2, 0],
+												[3, 0],
+												[0, 1],
+												[0, 2],
+												[0, 3],
+											],
+											lettre: 'A',
+										},
+									},
+									label: 'Dessin A\u00a0: 7 carrés, 4 en bas et 3 en colonne au-dessus, à gauche',
+								},
+								{
+									html: {
+										k: 'figure',
+										spec: {
+											kind: 'motifPropose',
+											forme: 'carre',
+											boite: 5,
+											cellules: [
+												[0, 0],
+												[1, 0],
+												[2, 0],
+												[3, 0],
+												[0, 1],
+												[0, 2],
+											],
+											lettre: 'B',
+										},
+									},
+									label: 'Dessin B\u00a0: 6 carrés, 4 en bas et 2 en colonne au-dessus, à gauche',
+								},
+								{
+									html: {
+										k: 'figure',
+										spec: {
+											kind: 'motifPropose',
+											forme: 'carre',
+											boite: 5,
+											cellules: [
+												[0, 0],
+												[1, 0],
+												[2, 0],
+												[3, 0],
+												[0, 1],
+												[1, 1],
+												[2, 1],
+											],
+											lettre: 'C',
+										},
+									},
+									label: 'Dessin C\u00a0: 7 carrés, 4 en bas, puis 3 au-dessus, à gauche',
+								},
+							],
+							figure: {
+								k: 'figure',
+								spec: {
+									kind: 'suiteMotifs',
+									forme: 'carre',
+									boite: 5,
+									etapes: [
+										[[0, 0]],
+										[
+											[0, 0],
+											[1, 0],
+											[0, 1],
+										],
+										[
+											[0, 0],
+											[1, 0],
+											[2, 0],
+											[0, 1],
+											[0, 2],
+										],
+									],
+									solution: [
+										[0, 0],
+										[1, 0],
+										[2, 0],
+										[3, 0],
+										[0, 1],
+										[0, 2],
+										[0, 3],
+									],
+								},
+							},
+							explication:
+								"Compte les formes\u00a0: 1, puis 3, puis 5. Il y en a 2 de plus à chaque étape. À l'étape 4, il y en a 7. Le bon dessin reprend celui de l'étape 3, à la même place. Il a 2 formes de plus.",
+						},
+					],
+				},
+			],
+		},
+		code: 'AUWT6VQvzZS9btswEMdf5XBLF9qw7KQBtASxu7RogXbpYmig6HNM9ETKIpkPGAL6KFnTx6hfrCAlOXbhoOjULieRvK_fXzruUK8wx8p6vXYj2oZJhgJZl8RMmOMHAmWN1yYQMDlYkXPaOBRopA9NdGFS1sQNfUcyYI6qijlKtsphvtz1DjlW0m9GLmhPo64eCqzsKubYqgoF0gM1Sivqwvxj_XK0DeS8Tmm-BOK-D7jTZDzsn4Df7J-9rAku4BoFSuPuqUnNDa43KFBtbJ_-t4OX1fxktcDiEPVV031qbOMrxnyH3zDHtb6NKgh0Nam0qc1B0M-Nra2Lp2vbVBFGySZ5l1Z7wvxSoCLmwKmn5URMCrHMkp0mO0t2IrJkp8nOiiK26H1S_wbbViDLkhhzfNcj_XzK4Qpitf2zE3ABZKCUDsjDLL4ry9YYAhlGkTQ4EUW8lUFtCFvxTxmP6ebn6OaR7u15uun_TJclOxXZCePiHOPilS8ooA7awewVtkIMPH-gS2P4aZjC1-EoDlVCS2yFOGWcJJZz3EffsxDoLIdufP_iL4-y0EPNWsl-9Be2qn13EaWWXVQpGzTpn5djeM_wGAWTMIUVQc3BRZXURm4DQXdTjGH__ejaEKAPQVdj-EhQWjNcAw3VDZkVKOKgY8ZD3CzJzxKq_Y8qVpKKUv1Yuutx6GCMbdEW7S8',
 	},
 ];
 

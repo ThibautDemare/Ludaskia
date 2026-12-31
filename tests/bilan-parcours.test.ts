@@ -154,6 +154,28 @@ function cleQuestion(q: QuestionRevision): string {
 			].join('¦');
 		case 'clicMot':
 			return ['clicMot', q.actionConsigne, q.tokens.join(' '), q.cibleIndices.join(',')].join('¦');
+		case 'deplacement': {
+			// Ce que l'enfant voit : la grille (taille, départ, sens, cases interdites, dont
+			// l'ORDRE ne se voit pas) et la tâche. En « programmer », le chemin d'exemple n'en
+			// fait pas partie : il n'est montré qu'après coup, et tout chemin valable est juste.
+			const ex = q.exercice;
+			const interdites = ex.interdites
+				.map((c) => `${c.col},${c.lig}`)
+				.sort()
+				.join('|');
+			const tache =
+				ex.tache.nature === 'suivre'
+					? `suivre:${ex.tache.suite.join(',')}`
+					: `programmer:${ex.tache.cible.col},${ex.tache.cible.lig}/${ex.tache.max}`;
+			return [
+				'deplacement',
+				ex.famille,
+				`${ex.colonnes}x${ex.lignes}`,
+				`${ex.depart.col},${ex.depart.lig}:${ex.orientation}`,
+				interdites,
+				tache,
+			].join('¦');
+		}
 	}
 }
 
@@ -725,6 +747,83 @@ function defautsPasse(c: Correction): string[] {
 	return d;
 }
 
+/* ---------- Grille de déplacement (#762) : oracle local, sans le moteur ----------
+   Conventions de l'issue : colonne A à gauche (`col` 0), ligne 1 en haut (`lig` 0) ;
+   tourner à droite = un quart de tour dans le sens des aiguilles d'une montre. */
+type ExDpl = Extract<QuestionRevision, { kind: 'deplacement' }>['exercice'];
+type CaseDpl = ExDpl['depart'];
+type SensDpl = ExDpl['orientation'];
+type ReponseDpl = Extract<ReponseQuestion, { kind: 'deplacement' }>['reponse'];
+type InstrDpl = Extract<ReponseDpl, { nature: 'programmer' }>['suite'][number];
+
+const PAS_DPL: Record<SensDpl, readonly [number, number]> = {
+	haut: [0, -1],
+	bas: [0, 1],
+	gauche: [-1, 0],
+	droite: [1, 0],
+};
+const A_DROITE: Record<SensDpl, SensDpl> = {
+	haut: 'droite',
+	droite: 'bas',
+	bas: 'gauche',
+	gauche: 'haut',
+};
+const A_GAUCHE: Record<SensDpl, SensDpl> = {
+	haut: 'gauche',
+	gauche: 'bas',
+	bas: 'droite',
+	droite: 'haut',
+};
+
+function pasDpl(c: CaseDpl, s: SensDpl, i: InstrDpl): { c: CaseDpl; s: SensDpl } {
+	if (i === 'tourneDroite') return { c, s: A_DROITE[s] };
+	if (i === 'tourneGauche') return { c, s: A_GAUCHE[s] };
+	const [dc, dl] = PAS_DPL[i === 'avance' ? s : i];
+	return { c: { col: c.col + dc, lig: c.lig + dl }, s };
+}
+
+const memeCase = (a: CaseDpl, b: CaseDpl): boolean => a.col === b.col && a.lig === b.lig;
+
+/** Case libre : dans la grille et pas interdite. */
+const libreDpl = (ex: ExDpl, c: CaseDpl): boolean =>
+	c.col >= 0 &&
+	c.col < ex.colonnes &&
+	c.lig >= 0 &&
+	c.lig < ex.lignes &&
+	!ex.interdites.some((x) => memeCase(x, c));
+
+/** « Suivre » : la case où le trajet mène, instruction par instruction. */
+function arriveeDpl(ex: ExDpl, suite: readonly InstrDpl[]): CaseDpl {
+	let etat = { c: ex.depart, s: ex.orientation };
+	for (const i of suite) etat = pasDpl(etat.c, etat.s, i);
+	return etat.c;
+}
+
+/** Hors leçon, la grille se rejoue en « suivre » seulement (D14 : sans mode, `generate`
+    tire un « suivre »). Un « programmer » dans l'inventaire n'a pas d'oracle ici : le
+    test casse en le disant, plutôt que de passer sur un helper jamais exercé. */
+function suivreDpl(ex: ExDpl): Extract<ExDpl['tache'], { nature: 'suivre' }> {
+	if (ex.tache.nature !== 'suivre')
+		throw new Error('« programmer » rejoué hors leçon : écrire son oracle dans ce fichier');
+	return ex.tache;
+}
+
+function bonneDpl(ex: ExDpl): ReponseDpl {
+	return { nature: 'suivre', case: arriveeDpl(ex, suivreDpl(ex).suite) };
+}
+
+/** Une case POSÉE et fausse, jamais une réponse vide : le départ d'abord (l'erreur « je
+    n'ai pas bougé »), sinon la première case libre qui n'est pas l'arrivée. */
+function mauvaiseDpl(ex: ExDpl): ReponseDpl | null {
+	const juste = arriveeDpl(ex, suivreDpl(ex).suite);
+	const cases = Array.from({ length: ex.colonnes * ex.lignes }, (_, k) => ({
+		col: k % ex.colonnes,
+		lig: Math.floor(k / ex.colonnes),
+	}));
+	const autre = [ex.depart, ...cases].find((c) => libreDpl(ex, c) && !memeCase(c, juste));
+	return autre === undefined ? null : { nature: 'suivre', case: autre };
+}
+
 /** La bonne réponse, telle que l'enfant la donnerait dans le widget de la question. */
 function bonneReponse(q: QuestionRevision): ReponseQuestion {
 	switch (q.kind) {
@@ -756,6 +855,8 @@ function bonneReponse(q: QuestionRevision): ReponseQuestion {
 			return { kind: 'probleme', saisies: q.etapes.map((e) => nombreFr(e.answer)) };
 		case 'clicMot':
 			return { kind: 'clicMot', indices: [...q.cibleIndices] };
+		case 'deplacement':
+			return { kind: 'deplacement', reponse: bonneDpl(q.exercice) };
 	}
 }
 
@@ -814,6 +915,10 @@ function mauvaiseReponse(q: QuestionRevision): ReponseQuestion | null {
 			const hors = q.tokens.findIndex((_, i) => !q.cibleIndices.includes(i));
 			return hors < 0 ? null : { kind: 'clicMot', indices: [...q.cibleIndices.slice(1), hors] };
 		}
+		case 'deplacement': {
+			const r = mauvaiseDpl(q.exercice);
+			return r === null ? null : { kind: 'deplacement', reponse: r };
+		}
 	}
 }
 
@@ -845,6 +950,7 @@ const FORMATS: Record<QuestionRevision['kind'], true> = {
 	appariement: true,
 	probleme: true,
 	clicMot: true,
+	deplacement: true,
 };
 
 /** Applique une règle à l'inventaire, une faute par leçon (la première). */
@@ -1402,7 +1508,8 @@ function rangsResultat(spec: PosedSpec): number[] {
 }
 
 /** La bonne réponse amputée d'UNE partie, celle que l'enfant n'a pas donnée ; `null` pour un
-    format qui n'a pas de partie à laisser (saisie, choix, tuile, ordre, mots à toucher). */
+    format qui n'a pas de partie à laisser (saisie, choix, tuile, ordre, mots à toucher,
+    grille de déplacement : une seule case touchée). */
 function reponseAmputee(q: QuestionRevision): { reponse: ReponseQuestion; manque: string } | null {
 	const r = bonneReponse(q);
 	// Multiplication CM1 (#800) : un résultat à moitié écrit est une TENTATIVE (erreur

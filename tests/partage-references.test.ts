@@ -1648,7 +1648,7 @@ const ENVOIS: Reference<EnvoiJson>[] = [
 		// champs que le « suivre » n'a pas (cases interdites, étoile, N, exemple).
 		nom: 'leçon deplacement : programmer le robot (instructions relatives)',
 		json: {
-			id: 'dpl-avancer-p1',
+			id: 'dpl-avtrn-p1',
 			libelle: 'Avancer et tourner',
 			nature: 'lecon',
 			niveau: 'cm1',
@@ -1687,7 +1687,7 @@ const ENVOIS: Reference<EnvoiJson>[] = [
 				},
 			],
 		},
-		code: 'AUVFHt-fbVDLasNADPyVMOfNwWl76N4KhX5E8EFZq8nCvtjIJiXsvxfZrttAb2I0M5rRHX6AxVDCniZKjuu-dDAI_sQhMCzeFnjHspM81sQVBolkrLoN7HJSwE9MIyxcVPkpZHeFPd5XgsWZ897Fbrvy6xXzoE6l5nOlGGeMb1ydd7x4yFdRxsAlkOPISWDwSdEvCSsHEj8xDFwOOSWVvWiH8884cKEqsHdlwHbzEva5GeTqOQmJn2NeaFRzn4Tr4GUN8CA6NLMihw3pDYTchfXC9puHRs6fAm8BnlZl1wwi3WBf586xKOeI5TnvNXvRVsvP_g4L4YNGvfkfYR361vrWt28',
+		code: 'AUXZDUoLbVDLasNADPyVoPP64LQ9dG-FQj8i-CCvVWdhXyiySTH770W26zbQmxjNjGa0gB_AwlBCg7NwakoLBoLvKQQCC28zJkd8IjlJnjgRg4GEMrFuA7mcFPAz4QQWXFR5H7K7gb0sO8HCSLlxsW1ws2t-vWIe1KlwHhljXDG6EzvvaPOQr6KMgUpAR5GSgIFPjH5LyBRQ_ExgwOWQU1LZi3YYf8aBCrKAXZQBtl2XYJ-rgcyekqD4NeYVJzX3SYgHL3uAB9G5mh05H0hnQNBdSS8cv3lo5Hwf6AjwtCvbaiDiHezr2jkW5Vxge847Zy_aavvZ32EjfOCkN_8j7ENXa1e7-g0',
 	},
 	{
 		// #762 : le bilan envoyé, chemin de la grille « suivre » (D14). Même méthode que la

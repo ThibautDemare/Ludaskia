@@ -183,7 +183,7 @@ export function hoteDeplacementHTML(ex: ExerciceDeplacement, prefixe: string): S
 	const resultat = html`<div class="dpl-resultat"></div>`;
 	if (estSuivre(ex)) {
 		const cartes = joindre(ex.tache.suite.map((i) => carteHTML(i, 'dpl-carte')));
-		return html`<div class="dpl-widget dpl-widget--suivre" data-nature="suivre">${depart}<ol class="dpl-instructions" aria-label="Les instructions">${cartes}</ol>${plateauHTML(ex, prefixe)}${description}${resultat}</div>`;
+		return html`<div class="dpl-widget dpl-widget--suivre" data-nature="suivre">${depart}<ol class="dpl-instructions" role="list" aria-label="Les instructions">${cartes}</ol>${plateauHTML(ex, prefixe)}${description}${resultat}</div>`;
 	}
 	if (!estProgrammer(ex)) return VIDE;
 	const max = ex.tache.max;
@@ -194,11 +194,11 @@ export function hoteDeplacementHTML(ex: ExerciceDeplacement, prefixe: string): S
 	return html`<div class="dpl-widget dpl-widget--programmer" data-nature="programmer">${depart}<div class="dpl-zone">${plateauHTML(ex, prefixe)}<div class="dpl-composition">
 <ol class="dpl-suite" role="list" aria-label="Ta suite">${emplacements}</ol>
 <p class="dpl-compteur">${compteurTexte(0, max)}</p>
-<p class="dpl-plein" hidden>${ANNONCES.pleine(max)}</p>
+<p class="dpl-plein"${attribut('id', `${prefixe}-plein`)} hidden>${ANNONCES.pleine(max)}</p>
 <div${attribut('class', `dpl-palette dpl-palette--${ex.famille}`)} role="group" aria-label="Ajouter une instruction">${palette}</div>
 <p class="dpl-aide">${AIDE_FAMILLE[ex.famille]}</p>
 <div class="dpl-effacements"><button type="button" class="dpl-effacer" aria-disabled="true">Effacer la dernière</button><button type="button" class="dpl-tout-effacer" aria-disabled="true">Tout effacer</button></div>
-</div></div>${description}${resultat}</div>`;
+</div></div>${resultat}</div>`;
 }
 
 /** Écrit une annonce dans une région live : on la vide, puis on la réécrit à la frame
@@ -283,6 +283,9 @@ export function bindDeplacement(
 			if (c) choisir(c);
 		});
 		grille?.addEventListener('keydown', (e) => {
+			// Alt, Méta et Ctrl appartiennent au navigateur (Alt + Flèche gauche = page
+			// précédente), sauf Ctrl + Début / Fin, raccourcis de la grille (A9).
+			if (e.altKey || e.metaKey || (e.ctrlKey && e.key !== 'Home' && e.key !== 'End')) return;
 			const { col, lig } = itinerante;
 			const derniereCol = ex.colonnes - 1;
 			const derniereLig = ex.lignes - 1;
@@ -346,8 +349,13 @@ export function bindDeplacement(
 		const plein = suite.length >= max;
 		const message = widget.querySelector<HTMLElement>('.dpl-plein');
 		if (message) message.hidden = !plein;
-		for (const b of widget.querySelectorAll<HTMLButtonElement>('button.dpl-cmd'))
+		// Commande inactive : elle dit POURQUOI (le message visible), et plus rien dès qu'on
+		// efface (A7).
+		for (const b of widget.querySelectorAll<HTMLButtonElement>('button.dpl-cmd')) {
 			b.setAttribute('aria-disabled', String(plein));
+			if (plein && message?.id) b.setAttribute('aria-describedby', message.id);
+			else b.removeAttribute('aria-describedby');
+		}
 		for (const b of widget.querySelectorAll<HTMLButtonElement>(
 			'button.dpl-effacer, button.dpl-tout-effacer',
 		))
@@ -430,7 +438,7 @@ export function bindDeplacement(
 			),
 		);
 		resultat.innerHTML =
-			html`<ul class="dpl-legende">${lis}</ul><ol class="dpl-trajet">${joindre(etapes.map((e) => html`<li>${e}</li>`))}</ol><p class="dpl-conclusion">${conclusion}</p>${complement ? html`<p class="dpl-complement">${complement}</p>` : VIDE}`.balisage;
+			html`<ul class="dpl-legende" role="list">${lis}</ul><ol class="dpl-trajet">${joindre(etapes.map((e) => html`<li>${e}</li>`))}</ol><p class="dpl-conclusion">${conclusion}</p>${complement ? html`<p class="dpl-complement">${complement}</p>` : VIDE}`.balisage;
 	}
 
 	/** Noms des cases après validation : l'arrivée, et la case choisie si elle est fausse. */
@@ -484,7 +492,14 @@ export function bindDeplacement(
 					[arret.index]?.classList.add('dpl-emplacement--fautive');
 		}
 		if (!res.juste) {
-			traces.push(trace(ex.tache.exemple, 'exemple'));
+			// Avec le trajet de l'enfant : décalé, sans numéros (A3). Les deux passent souvent
+			// par les mêmes cases, et leurs numéros se recouvriraient.
+			const avecEnfant = traces.length > 0;
+			traces.push({
+				...trace(ex.tache.exemple, 'exemple'),
+				numeros: !avecEnfant,
+				decale: avecEnfant,
+			});
 			legendes.push({ texte: LEGENDES.exemple, style: 'exemple' });
 		}
 		dessiner(traces, []);
@@ -498,6 +513,9 @@ export function bindDeplacement(
 
 	function reveler(): void {
 		if (estSuivre(ex)) {
+			// La case posée n'a pas été validée : elle perd son apparence « choisie », que son
+			// nom ne dirait plus après le figeage (A11).
+			for (const b of boutons()) b.classList.remove('dpl-case--choisie');
 			montrerSuivre(null);
 			return;
 		}

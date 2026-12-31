@@ -55,7 +55,14 @@ export interface TraceGrille {
 	arret?: Arret;
 	/** Suite d'où viennent les états : sert à numéroter par instruction (virages compris). */
 	suite?: readonly Instruction[];
+	/** Décalé d'un coin de case (A3, SC 1.4.1) : le chemin d'exemple dessiné AVEC le trajet
+	 *  de l'enfant passe souvent par les mêmes cases ; superposés, les deux ne se
+	 *  distingueraient plus que par la couleur et le pointillé. */
+	decale?: boolean;
 }
+
+/** Décalage d'un tracé `decale`, en unités du viewBox (côté de case : 40). */
+export const DECALAGE_TRACE = 6;
 
 export interface SpecGrilleDeplacement {
 	colonnes: number;
@@ -290,7 +297,8 @@ function trace(t: TraceGrille): string {
 					'</g>',
 			);
 		}
-	return `<g class="dpl-trace-${t.style}">${out.join('')}</g>`;
+	const decalage = t.decale ? ` transform="translate(${-DECALAGE_TRACE} ${-DECALAGE_TRACE})"` : '';
+	return `<g class="dpl-trace-${t.style}"${decalage}>${out.join('')}</g>`;
 }
 
 function marque(c: CaseGrille, type: 'juste' | 'faux'): string {

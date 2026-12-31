@@ -31,6 +31,17 @@
 		padding-inline: 12px;
 	}
 }
+/* Fiche (bilan partagé) : la marge « cahier » de `.page` ne laisse qu'environ 200 px à un
+   smartphone de 360 px, soit des cases de 36 px (A2, SC 2.5.5). Même allègement que la
+   grille posée (`lessons.scss`) : 360 − 2 × 4 − 2 × 12 = 328 px. Écran seulement. */
+@media screen and (max-width: 699.98px) {
+	.sheets:has(.dpl-widget) {
+		padding-inline: 4px;
+	}
+	.page:has(.dpl-widget) {
+		padding-inline: 12px;
+	}
+}
 .dpl-col {
 	position: relative;
 	width: 100%;
@@ -187,8 +198,15 @@
 .dpl-case--choisie {
 	box-shadow: inset 0 0 0 4px var(--accent);
 }
+/* Choisie ET focalisée : l'anneau `--accent` se confondrait avec la bordure de même couleur
+   (A1, SC 2.4.7). Anneau à l'encre, posé à l'intérieur de la bordure. */
+.dpl-case--choisie:focus-visible {
+	outline: 3px solid var(--ink);
+	outline-offset: -8px;
+}
 .dpl-case--choisie::after {
 	content: '?';
+	content: '?' / '';
 	position: absolute;
 	top: 2px;
 	right: 2px;
@@ -285,6 +303,7 @@
 }
 .dpl-emplacement--fautive::after {
 	content: '✗';
+	content: '✗' / '';
 	position: absolute;
 	right: -0.45em;
 	bottom: -0.55em;

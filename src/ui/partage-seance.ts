@@ -443,7 +443,13 @@ function itemHTML(ip: ItemPassage, rang: number, ctx: RenderContext): SafeHtml {
 	// Nom de la case : l'énoncé, pas un numéro que rien n'affiche. Sur un bilan, un lecteur
 	// d'écran entendrait sinon trente fois « Je ne sais pas » sans savoir de quelle question.
 	// Une case d'égalité à trous (#826) y est dite « case », pas « carré blanc » (R3 du 30/12).
-	const nom = `Je ne sais pas : ${nommerCasesInconnues(ip.capture.enonce) || `question ${rang + 1}`}`;
+	// Une grille (#762, A10) fait exception : son énoncé est celui du journal, une description
+	// complète écrite pour l'encadrant. Lu sur chaque case à cocher, il noierait le choix ; la
+	// grille juste au-dessus dit déjà de quoi il s'agit.
+	const quoi = grille
+		? `question ${rang + 1}`
+		: nommerCasesInconnues(ip.capture.enonce) || `question ${rang + 1}`;
+	const nom = `Je ne sais pas : ${quoi}`;
 	return html`<div class="conj-op partage-item"${attribut('data-index', rang)}>
       ${corps}
       <label class="partage-jnsp"><input type="checkbox"${attribut('aria-label', nom)}><span>Je ne sais pas</span></label>

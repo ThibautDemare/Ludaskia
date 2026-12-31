@@ -313,10 +313,12 @@
 }
 .tc-cell.correct::after {
 	content: '✓';
+	content: '✓' / '';
 	background: var(--ok);
 }
 .tc-cell.wrong::after {
 	content: '✗';
+	content: '✗' / '';
 	background: var(--ko);
 }
 
@@ -413,10 +415,12 @@
 }
 .tc-fente--juste::before {
 	content: '✓';
+	content: '✓' / '';
 	background: var(--ok);
 }
 .tc-fente--fausse::before {
 	content: '✗';
+	content: '✗' / '';
 	background: var(--ko);
 }
 /* Où elle aurait dû aller : montré SEULEMENT après une erreur, quand la réponse est de

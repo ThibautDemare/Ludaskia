@@ -322,9 +322,11 @@ html.anim-reduced .sprint-choice.correct {
 }
 .sprint-choice.correct .motif-choix-pastille::before {
 	content: '✓';
+	content: '✓' / '';
 }
 .sprint-choice.wrong .motif-choix-pastille::before {
 	content: '✗';
+	content: '✗' / '';
 }
 .lqcm-ok {
 	color: var(--ok);

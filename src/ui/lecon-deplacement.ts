@@ -26,7 +26,7 @@ import {
 } from '../core/deplacement-lecon';
 import { entreeTentativePassee } from '../core/erreur-representation';
 import { ttsAttr } from '../core/tts-text';
-import { brut, html, type SafeHtml } from '../core/html';
+import { attribut, brut, html, type SafeHtml } from '../core/html';
 import { bindConsigneTts } from './consigne-tts';
 import { goHome } from './navigation';
 import {
@@ -165,7 +165,7 @@ function renderQuestion(): void {
     <div class="sprint sprint-lecon dpl-runner">
       ${leconProgressHTML(idx, questions.length)}
       <div class="sprint-stage dpl-scene">
-        <div class="dpl-col">
+        <div class="dpl-col" role="group" tabindex="-1"${attribut('aria-label', `Question ${idx + 1} sur ${questions.length}`)}>
           ${leconTitreHTML(lesson, s?.niveau)}
           <p class="dpl-consigne" id="dplConsigne"${ttsAttr(`${consigne} ${parleExercice(ex)}`)}>${consigne}</p>
           ${hoteDeplacementHTML(ex, 'dpl')}
@@ -197,6 +197,11 @@ function renderQuestion(): void {
 		wirePasser(sheets(), passer);
 	}
 	bindConsigneTts(sheets());
+	// Après « Continuer », le bouton qui avait le focus a disparu avec la question : le focus
+	// irait sur <body>. On le pose sur la nouvelle question, qui se nomme (A4). La première
+	// question garde le focus d'ouverture du runner ; la séance partagée garde le sien.
+	if (!s && idx > 0)
+		sheets().querySelector<HTMLElement>('.dpl-col')?.focus({ preventScroll: true });
 	window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

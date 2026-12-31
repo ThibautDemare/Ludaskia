@@ -785,7 +785,7 @@ Leçon **« plus dur »** et **exclue du sprint**.
 #### `francais/homophones.ts` (#110)
 
 catégorie **Orthographe**, rubrique « Les
-homophones » — 5 leçons (a/à, et/est, on/ont, son/sont, ou/où), une par paire.
+homophones » — une leçon par paire ; 5 paires au CE2 (a/à, et/est, on/ont, son/sont, ou/où).
 `homophoneType(paire)` fabrique un `ExerciseType` **QCM mono-mode** : phrase à trou
 (`@`), **2 options** = les deux graphies (jamais une forme fautive), et un champ
 **`explication`** (critère de substitution) affiché après la réponse par le runner
@@ -799,7 +799,7 @@ sans changer la tâche. Placées en reprise de début d'année, après les accor
 
 **Paires du CM1 (#828)** : `HOMOPHONE_PAIRS_CM1` (ce/se, leur/leurs, ces/ses) → trois
 leçons **CM1 seulement** (`HOMOPHONE_LESSONS_CM1`, `levels: ['cm1']`), même fabrique, même
-rubrique, 60 à 70 phrases par paire. Textes (explication, règle, étapes, mots-clés) arrêtés
+rubrique, 67 à 71 phrases par paire. Textes (explication, règle, étapes, mots-clés) arrêtés
 par `pedagogue-primaire` ; règles de construction des banques en commentaire du fichier
 (pas de trou en tête, pas d'élision possible pour ce/se, pas de distributif pour leur/leurs,
 noms pluriels et possession imposée par le sens pour ces/ses). La substitution « mot à mot,

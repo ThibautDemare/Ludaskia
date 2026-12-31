@@ -1160,3 +1160,11 @@ ou 2e personne, au moins six « ces » à la 3e personne, mot-signal dans la moi
   grands-parents ») : distracteur accepté. C'est ce qu'on attend d'un distracteur.
 - *Nom homographe d'un verbe derrière le trou* (« la maîtresse qui @ lit une histoire ») :
   accepté quand l'accord exclut l'autre lecture (« leurs lit » est impossible).
+
+## Rejet écrit : un nombre et son nom peuvent se séparer dans une colonne de bilan (#760)
+
+Dans le bilan imprimé à deux colonnes, une question peut couper « 3 rouges, 1 / bleue » ou
+« de 1 à / 6 » en fin de ligne. Assumé : on ne pose pas d'insécable systématique entre un
+nombre et le mot qui le suit dans les énoncés. La lecture reste sûre, et l'insécable n'est
+exigée que là où une coupure trompe : entre un nombre et son unité (`nombre-unite-insecable`),
+et avant une ponctuation haute, qui ne doit jamais commencer une ligne.

@@ -2251,8 +2251,9 @@ rapporteur (degrés) toujours **différée**.
 
 ### Résolution de problèmes
 
-Catégorie `math-problemes`, **6 leçons** de structure (`maths/problemes.ts`, plus 2 leçons
-CM1 de proportionnalité décrites plus bas, `maths/proportionnalite.ts`), une par structure de
+Catégorie `math-problemes`, **6 leçons** de structure (`maths/problemes.ts`, plus 3 leçons
+CM1 décrites plus bas : 2 de proportionnalité, `maths/proportionnalite.ts`, et 1 de
+dénombrement, `maths/denombrement.ts`), une par structure de
 Vergnaud, dans l'ordre du concret à l'abstrait : **« Parties et tout »**
 (`math-prob-composition`), **« Gagner ou perdre »** (`math-prob-transformation`),
 **« Des groupes égaux »** (`math-prob-multiplication`), **« Partager et grouper »**
@@ -2340,11 +2341,33 @@ Le journal encadrant d'une sous-question de ces problèmes porte l'**énoncé co
 [Logique pure](core.md), `enonceEtapeLisible`) : sans les données, un adulte ne distingue
 pas une erreur de calcul d'une erreur de raisonnement.
 
+**Dénombrement et optimisation CM1 (#760).** **« Problèmes : compter et trouver le mieux »**
+(`math-prob-denombrement`, `maths/denombrement.ts`), runner « problème », **une**
+sous-question à réponse entière, dernière de `ORDRE_LECONS.math.cm1`. Cinq familles :
+- **associations** (tenues, menus, glaces) : `simple` (a × b), `interdit` (a × b − 1),
+  `limite` ((a − 1) × b + 1). Dans les deux dernières, multiplier les deux nombres de
+  l'énoncé est faux ; aucune réponse n'égale a + b ;
+- **pièces et billets** : payer une somme exacte (6 à 49 €) avec le moins possible ;
+- **boîtes** : ranger des œufs dans des boîtes **pleines** de 6 et de 4, le moins possible
+  (`TOTAUX_BOITES`).
+
+Séries (`tirerSerieDenombrement`) : 3/4/3 (simples, avec contrainte, optimisations) au plus
+fort reste, habillages en rotation, énoncés distincts. Aucune sous-question ne porte de
+`calcul` : le déroulé d'étayage montrerait « 3 × 2 = 6 », le réflexe que la leçon déjoue.
+L'**étayage suit la méthode** de l'item (`familleEtayage` : `menus`, `glaces`, `pieces`,
+`boites`) ; les tenues prennent l'entrée générale, celle du bouton d'en-tête.
+
+*Rejet écrit (#760).* Pour les boîtes, « total ÷ 6 arrondi au-dessus » donne toujours la
+bonne réponse. Assumé : avec des boîtes de 4 et de 6 et un total pair, ce minorant est
+toujours atteint, le raisonnement est donc juste. Les totaux 18 et 24 visent la règle
+fausse « ÷ 6 puis + 1 ».
+
 ### Organisation et gestion de données
 
-Catégorie `math-donnees` (icône `table`), **2 leçons CM1-only** (`maths/donnees.ts`,
-programme 2025 §4.1 « lire et interpréter les données ») de **LECTURE de données en
-saisie chiffrée** : **« Je lis un diagramme en barres »** (`donnees-barres-lire`) et
+Catégorie `math-donnees` (icône `table`), **3 leçons CM1-only**, toutes **exclues du
+sprint** : 2 de lecture de données et 1 de probabilités (ci-dessous). Les deux premières
+(`maths/donnees.ts`, programme 2025 §4.1 « lire et interpréter les données ») sont de la
+**LECTURE de données en saisie chiffrée** : **« Je lis un diagramme en barres »** (`donnees-barres-lire`) et
 **« Je lis un tableau à double entrée »** (`donnees-tableau-lire`). Ce sont de **simples
 exercices `text` portant une `figure`** (variants `FigureSpec` `diagrammeBarres` /
 `tableauDonnees`, moteur `figures/graphiques.ts`) : **aucun runner ni `exerciseKind`
@@ -2361,3 +2384,21 @@ de leçons qu'en CM1, elle affiche **« Bientôt disponible »** sous un profil 
 (automatique). Les 2 ids sont insérés dans `ORDRE_LECONS.math.cm1` juste après la
 droite graduée entiers (la lecture d'une hauteur sur un axe gradué prolonge « lire une
 valeur sur une graduation »).
+
+**« Le hasard et les chances »** (`donnees-hasard`, #760, `maths/probabilites.ts`) : **QCM**
+(mode unique), inséré juste après `donnees-tableau-lire`. Une expérience (dé, pièce, sac de
+jetons, roue de couleurs avec sa figure `roue`) et trois sortes de questions : la liste des
+**issues** possibles, le **classement** d'un événement sur l'échelle « Impossible … Certain »
+(cinq choix dans l'ordre, jamais mélangés), la **comparaison** de deux événements. Jamais de
+probabilité chiffrée. La réponse est **calculée** en entiers depuis la composition
+(`etiquetteDe`), jamais recopiée. Un événement non classable (une chance sur trois) ne sert
+qu'à la comparaison. Séries (`tirerSerieProba`) : 2/5/3 (issues, classement, comparaison),
+étiquettes équilibrées, et dès deux classements un « piège » (deux issues inégales).
+Étayage rédigé unique.
+
+*Rejet écrit (#760), équiprobabilité.* La garantie « un item à deux issues égales » vaut
+pour la **leçon** (environ la moitié des cases « Une chance sur deux »), pas pour chaque
+série : sinon « Une chance sur deux » devenait la réponse réflexe devant une pièce.
+
+*Rejet écrit (#760), étayage.* Pas d'étape « Pour comparer, compte pour chaque événement » :
+la règle « Plus il y a de façons… » couvre la comparaison, et l'étape est déjà longue.

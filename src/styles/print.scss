@@ -260,7 +260,9 @@
 	}
 	/* QCM de bilan (#760) : les questions sont des `.bop`, pas des `.conj-op` (la règle
 	   ci-dessus ne les touche pas). Leur écart de 4 px collait le dernier choix d'une
-	   question à l'énoncé de la suivante ; un vrai blanc les sépare. */
+	   question à l'énoncé de la suivante ; un vrai blanc les sépare. Rejet écrit (relecture
+	   impression) : la PREMIÈRE question reste accolée à la consigne en italique, qui s'en
+	   distingue par son style. */
 	.bloc .bop:has(.qcm-print-choices) + .bop {
 		margin-top: 14px;
 	}

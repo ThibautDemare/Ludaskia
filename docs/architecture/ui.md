@@ -1258,7 +1258,8 @@ pas en fiche.
 - **`revelation-neutre.ts`** (#467) — **fond commun de « Je ne sais pas, montre-moi »**,
   partagé par le mode leçon (`lecon-passer.ts`) et le mode Révision (`revision.ts`) : le
   libellé du lien (`PASSER_LABEL`, `lienPasserHTML(classe, id)` — un `<button>`, jamais un
-  `<a>`), le ton du verdict (`REVEAL_LAB`, `ligneRevelation(libelle, solutionHTML?)`,
+  `<a>`), le ton du verdict (`REVEAL_LAB`, `ligneRevelation(libelle, solutionHTML?, point?)` — `point` vide quand la solution est déjà
+  une phrase finie, `pointFinal` de `core/utils`, #760 —,
   `REVELATION_EN_PLACE`), un **3ᵉ état de verdict NEUTRE** — ni ✓ ni ✗, aucune animation,
   l'enfant n'a pas échoué, il a demandé à voir (`.lecon-reveal` côté leçon,
   `.rev-feedback.reveal` côté révision) —, l'entrée de journal marquée « n'a pas essayé »
@@ -1734,7 +1735,14 @@ pas en fiche.
   1re manche** (`aideDuGeste`, #272) : `'appariement'` par défaut, `'appariementEtiquettes'`
   quand `colonneDroite === 'etiquettes'` (#731).
 - **`lecon-probleme.ts`** — runner **« Résolution de problèmes »** (#199), un
-  problème à la fois. L'énoncé (`Exercise` `type: 'probleme'` : `enonce`, `etapes[]`,
+  problème à la fois. La série vient de **`genQuestionsProbleme`** (exportée, testable sans
+  DOM) : `ExerciseType.generateSession` quand la fabrique le propose (#760, garanties sur la
+  série entière, ordre conservé), sinon `generate()` en boucle. Après une erreur, l'étayage
+  ouvert est celui de la `familleEtayage` du problème. *Rejets écrits (#760)* : le bilan ne
+  reprend pas la consigne « Tu peux faire une liste sur ton brouillon » du dénombrement
+  (l'énoncé porte sa question) ; « Je ne sais pas » n'ouvre pas l'étayage dans ce runner,
+  comportement antérieur commun à toutes les leçons de problèmes. L'énoncé (`Exercise`
+  `type: 'probleme'` : `enonce`, `etapes[]`,
   `parle`, `figure?` #95) reste visible avec **son bouton « Écouter »** (#42, `data-tts` = `parle`) ;
   **une** sous-question (problème simple) ou **deux** (problème à deux étapes —
   l'item multi-`@` arbitré par l'issue : sous-questions affichées d'emblée, étape 1 =
@@ -2317,7 +2325,7 @@ pas en fiche.
   (`core/prerequis.ts:prerequisOuverts`), travaillé ou non — nommé par son libellé de
   SA classe, sans jamais dire laquelle à l'enfant (`niveauActifMatiere` fournit la
   classe suivie, `loadCartesBrutes()` les cartes brutes).
-  **`etayageDisponible(lesson, niveau, mode?)`** conditionne tout affichage — jamais
+  **`etayageDisponible(lesson, niveau, mode?, famille?)`** conditionne tout affichage — jamais
   sous chronomètre (sprint/express/complet, comme l'aide au geste), jamais sans
   entrée `etayagePour` pour la leçon. Sans contenu pour cette leçon, `ouvrirEtayage`
   n'ouvre RIEN mais appelle quand même `onFerme` : l'appelant n'a pas à savoir si le

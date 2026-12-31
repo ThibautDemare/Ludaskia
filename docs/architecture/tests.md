@@ -45,7 +45,9 @@ Les trois autres verrouillent la **forme affichée** (réponse révélée, corri
 imprimé, journal d'erreurs de l'espace encadrant). Exemption documentée : l'espace
 fine U+202F **entre deux chiffres** reste légale — c'est le séparateur de milliers
 de `formatNombre`, et le mode « tuiles » de la numération stocke volontairement sa
-réponse groupée pour qu'elle corresponde au libellé de la tuile. Le texte
+réponse groupée pour qu'elle corresponde au libellé de la tuile. Seconde exemption
+(#760) : l'insécable U+00A0 **juste avant « ; : ! ? »**, typographie d'une liste choisie
+en QCM. Le texte
 **affiché** (énoncés, explications) n'est pas concerné : il est lu, pas tapé.
 
 **Hors périmètre, volontairement** : le plancher « 50-100 items distincts par

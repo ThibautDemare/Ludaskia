@@ -109,6 +109,34 @@ test('propriétés des figures (QCM) : le bouton persistant du runner ouvre le m
 	expect(errors).toEqual([]);
 });
 
+test('runner QCM : le bouton persistant survit au passage à la question suivante', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await gotoHash(page, 'lecon-geo-figures-proprietes');
+	const btn = page.locator('.etayage-btn');
+	const titre = page.locator('#etayTitle');
+	await btn.click();
+	await verifierFormeRedigee(page);
+	const titreLecon = (await titre.textContent()) ?? '';
+	expect(titreLecon).not.toBe('');
+	await page.keyboard.press('Escape');
+
+	// Deux passages : le bouton revient à chaque question, sans jamais se dédoubler.
+	for (const rang of [2, 3]) {
+		await page.locator('#lqcmChoices .sprint-choice').first().click();
+		await page.locator('#lqcmActions button').click();
+		await expect(page.locator('.lqcm-progress-lab')).toContainText(`${rang} `);
+		await expect(btn, `question ${rang}`).toHaveCount(1);
+		await btn.click();
+		await verifierFormeRedigee(page);
+		await expect(titre).toHaveText(titreLecon);
+		await page.keyboard.press('Escape');
+		await expect(page.locator('#etayageOverlay')).toHaveCount(0);
+	}
+	expect(errors).toEqual([]);
+});
+
 /* ================================================================
    3. Fiche CM1 avec figure (donnees-tableau-lire) — la forme rédigée ne
       dépend pas du niveau. Même amorçage CM1 que donnees.spec.ts.

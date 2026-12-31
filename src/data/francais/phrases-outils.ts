@@ -21,12 +21,6 @@ export function sansPointFinal(phrase: string): string {
 	return phrase.replace(/\s*[.?!]$/, '');
 }
 
-/** La phrase avec sa première lettre en minuscule (« Il aime » → « il aime »), pour la
-    placer derrière un mot qui l'introduit. */
-export function minusculeInitiale(phrase: string): string {
-	return phrase.charAt(0).toLowerCase() + phrase.slice(1);
-}
-
 /** Un début en « que » (« Est-ce que », « Que ») suivi de la phrase, élidé devant une
     voyelle : « Est-ce que tu viens », « Est-ce qu'il vient », « Qu'il fait beau ». */
 export function avecQue(debut: 'Est-ce que' | 'Que', suite: string): string {

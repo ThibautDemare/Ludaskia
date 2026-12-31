@@ -26,8 +26,8 @@
    ============================================================ */
 import { MODE_QCM_CHECK, etayageRedige, type LessonInput } from '../_shared';
 import { checkAnswer, type Exercise, type ExerciseType } from '../../core/exercise';
-import { piocher, randFloat, sample } from '../../core/utils';
-import { avecQue, minusculeInitiale, sansPointFinal } from './phrases-outils';
+import { minusculeInitiale, piocher, randFloat, sample } from '../../core/utils';
+import { avecQue, sansPointFinal } from './phrases-outils';
 
 /* ---------- Leçon 3 : « Exclamative ou non ? » ---------- */
 

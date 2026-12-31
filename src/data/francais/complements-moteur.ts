@@ -18,7 +18,7 @@
    ============================================================ */
 import type { Exercise } from '../../core/exercise';
 import { estPonctuation, joindrePhrase } from '../../core/phrase';
-import { majusculeInitiale, sample } from '../../core/utils';
+import { majusculeInitiale, minusculeInitiale, sample } from '../../core/utils';
 import { GESTE_SEGMENT, phraseSegment, type PhraseClicMot } from './grammaire-clic-mot-moteur';
 import {
 	ciblesPossibles,
@@ -56,7 +56,6 @@ export type {
 };
 
 const VOYELLE_INITIALE = /^[aeiouyéèêëàâäîïôöûüœæ]/iu;
-const minusculeInitiale = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /* ---------- Transformations (critère 8, matériau §5) ---------- */
 

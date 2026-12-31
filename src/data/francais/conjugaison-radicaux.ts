@@ -9,11 +9,15 @@
      autres prennent un accent grave (j'appelle, je jette, je lève, j'achète, je cède), au
      présent.
 
-   Environ un tiers des formes ne change PAS (nous mangions, vous lanciez, nous nettoyons,
-   vous appelez, nous levons), dans la même leçon (décision du 31/12) : sans elles, on
-   réussirait en appliquant la transformation partout (« nous mangeions »). Le tirage
-   choisit donc d'abord entre forme qui change (deux fois sur trois) et forme qui ne
-   change pas (une fois sur trois), puis la forme.
+   Environ un tiers des formes ne change PAS (nous mangions, vous lanciez, vous mangez,
+   nous nettoyons, vous appelez, nous levons), dans la même leçon (décision du 31/12) :
+   sans elles, on réussirait en appliquant la transformation partout (« nous mangeions »).
+   Ces formes sont des PIÈGES, donc seulement celles dont la terminaison s'entend
+   (relecture du 31/12) : « je mange » ou « ils lancent » ne testent rien. Restent
+   l'imparfait avec nous et vous et le présent avec vous pour -ger/-cer, le présent avec
+   nous et vous pour les deux autres leçons. Le tirage choisit d'abord entre forme qui
+   change (deux fois sur trois) et piège sans changement (une fois sur trois), puis la
+   forme.
 
    Les formes se CALCULENT par la règle de la leçon (`formeRadical`), qui est aussi celle
    de l'étayage. Critère 20 : seulement des formes qui s'écrivent de même dans les deux
@@ -21,29 +25,19 @@
    et acheter, aucun futur. Corpus du pédagogue, sauf « appuyer » (geste d'écran),
    remplacé par « vouvoyer » : il n'existe pas d'autre verbe courant en -uyer.
 
-   Corrections (A5) : une phrase générale par item, qui montre la forme juste ; aucune
-   correction ciblée par faute, aucune notation phonétique entre crochets.
+   Corrections (A5) : une phrase générale par item, « On écrit « forme » : raison. », qui
+   montre la forme juste et dit ce qu'on fait au radical, ou pourquoi on n'y touche pas ;
+   aucune correction ciblée par faute, aucune notation phonétique entre crochets.
    ============================================================ */
-import { etayageRedige, type LessonInput } from '../_shared';
-import {
-	checkAnswer,
-	type Exercise,
-	type ExerciseType,
-	type ModeOption,
-} from '../../core/exercise';
+import { etayageRedige } from '../_shared';
+import { checkAnswer, type Exercise, type ExerciseType } from '../../core/exercise';
 import { piocher, randFloat } from '../../core/utils';
-import { PRONOUNS, displayPronoun } from './conjugaison';
+import { CONJ_MODE_OPTIONS, PRONOUNS, displayPronoun } from './conjugaison';
+import type { ConjugaisonCm1LessonInput } from './conjugaison-marques';
 
 /* ---------- Types ---------- */
 
 type Temps = 'present' | 'imparfait';
-
-/** Une leçon de radical : la rubrique de sa catégorie, et le sprint ouvert (une saisie
-    d'un mot, comme les leçons verbe × temps). */
-export interface RadicauxLessonInput extends LessonInput {
-	rubrique: string;
-	excludeFromSprint: boolean;
-}
 
 /** Une forme à écrire : infinitif, temps, personne (0 à 5). */
 interface FormeDemandee {
@@ -139,26 +133,28 @@ const sansChangement = (f: FormeDemandee): boolean =>
 const avecPronom = (f: FormeDemandee, forme: string): string =>
 	`${displayPronoun(f.p, forme)}${forme}`;
 
-/** Pourquoi la forme s'écrit ainsi, selon le verbe et la terminaison. Le son se nomme
+/** Pourquoi la forme s'écrit ainsi, selon le verbe et la terminaison (relecture du
+    31/12) : ce qu'on fait au radical, ou ce qui dispense d'y toucher. Le son se nomme
     « je » ou « se », jamais entre crochets (alphabet phonétique). */
 function raison(f: FormeDemandee): string {
 	const t = terminaisonDe(f);
 	const change = !sansChangement(f);
 	if (f.inf.endsWith('ger'))
 		return change
-			? `le e garde le son « je » devant ${t[0]}.`
+			? `devant ${t[0]}, on ajoute un e après le g pour garder le son « je ».`
 			: `devant ${t[0]}, le g fait déjà le son « je ».`;
 	if (f.inf.endsWith('cer'))
 		return change
-			? `la cédille garde le son « se » devant ${t[0]}.`
+			? `devant ${t[0]}, on met une cédille sous le c pour garder le son « se ».`
 			: `devant ${t[0]}, le c fait déjà le son « se ».`;
 	if (/[ou]yer$/.test(f.inf))
 		return change
-			? 'devant le e muet, le y devient i.'
-			: `on entend la terminaison « -${t} », le y reste.`;
-	if (!change) return `on entend la terminaison « -${t} », le radical ne change pas.`;
+			? `on n'entend pas la terminaison « -${t} », donc le y devient i.`
+			: `on entend la terminaison « -${t} », donc le y reste.`;
+	if (!change) return `on entend la terminaison « -${t} », donc le radical ne change pas.`;
 	const base = baseDe(f.inf);
-	if (VERBES_DOUBLEMENT.includes(f.inf)) return `le ${base.slice(-1)} est doublé pour faire « è ».`;
+	if (VERBES_DOUBLEMENT.includes(f.inf))
+		return `on double le ${base.slice(-1)} pour faire le son « è ».`;
 	return base[voyelleChangeante(base)] === 'é' ? 'le é devient è.' : 'le e prend un accent grave.';
 }
 
@@ -181,19 +177,25 @@ export function exerciceRadical(inf: string, temps: Temps, p: number): Exercise 
 	};
 }
 
-/** Les formes d'une leçon, rangées en deux tas : celles où le radical change, celles où
-    il reste. */
+/** Les formes d'une leçon, rangées en deux tas : celles où le radical change, et les
+    pièges où il reste. */
 interface TasDeFormes {
 	changent: FormeDemandee[];
 	restent: FormeDemandee[];
 }
+
+/** Une forme sans changement n'est un piège que si sa terminaison s'entend (-ons, -ez,
+    -ions, -iez), comme celles où le radical change : « je mange » ne teste rien. */
+const estPiege = (f: FormeDemandee): boolean =>
+	sansChangement(f) && !MUETTES.includes(terminaisonDe(f));
+
 function tasDeFormes(verbes: readonly string[], temps: readonly Temps[]): TasDeFormes {
 	const toutes = verbes.flatMap((inf) =>
 		temps.flatMap((t) => [0, 1, 2, 3, 4, 5].map((p) => ({ inf, temps: t, p }))),
 	);
 	return {
 		changent: toutes.filter((f) => !sansChangement(f)),
-		restent: toutes.filter(sansChangement),
+		restent: toutes.filter(estPiege),
 	};
 }
 
@@ -205,19 +207,19 @@ export function tirageRadical(tas: TasDeFormes, r: () => number = randFloat): Ex
 	return exerciceRadical(f.inf, f.temps, f.p);
 }
 
-const MODE_SAISIE: ModeOption = {
-	id: 'saisie',
-	label: "J'écris le verbe",
-	icon: 'pencil',
-	recommended: true,
-};
+/** Le seul mode des leçons de radical : la saisie des leçons verbe × temps (« J'écris le
+    verbe »), reprise telle quelle. Retrouvée par son id, pas par sa place dans la liste. */
+const MODES_SAISIE = CONJ_MODE_OPTIONS.filter((m) => m.id === 'saisie');
 
 function radicalType(verbes: readonly string[], temps: readonly Temps[]): ExerciseType {
 	const tas = tasDeFormes(verbes, temps);
 	return {
-		modes: [MODE_SAISIE],
+		modes: MODES_SAISIE,
 		levels: ['cm1'],
 		consigne: 'Écris le verbe au temps demandé.',
+		// L'énoncé « manger · présent — nous ____ » ne dit pas seul quoi écrire : la consigne
+		// s'imprime aussi au bilan (relecture impression du 31/12).
+		consigneAuBilan: true,
 		generate: () => tirageRadical(tas),
 		check: checkAnswer,
 	};
@@ -247,8 +249,8 @@ const ETAYAGE_E_OUVERT = etayageRedige(
 	"Devant une terminaison qu'on n'entend pas, le radical change pour faire le son « è ».",
 	[
 		"Si la terminaison est -ons ou -ez, garde le radical de l'infinitif.",
-		'Sinon, appeler et jeter doublent la consonne.',
-		'Les autres verbes de la leçon prennent un accent grave.',
+		'Sinon, pour appeler et jeter, double la consonne.',
+		'Pour les autres verbes, mets un accent grave.',
 	],
 );
 
@@ -256,7 +258,7 @@ const ETAYAGE_E_OUVERT = etayageRedige(
 
 const RUBRIQUE = 'Le radical qui change';
 
-export const RADICAUX_LESSONS: RadicauxLessonInput[] = [
+export const RADICAUX_LESSONS: ConjugaisonCm1LessonInput[] = [
 	{
 		id: 'fr-conj-radical-ger-cer',
 		label: 'Les verbes en -ger et -cer',

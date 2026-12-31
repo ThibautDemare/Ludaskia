@@ -33,9 +33,11 @@ type Temps = 'present' | 'imparfait' | 'futur';
 const TEMPS: readonly Temps[] = ['present', 'imparfait', 'futur'];
 const PERSONNES = [0, 1, 2, 3, 4, 5] as const;
 
-/** Une leçon descriptive des marques : la rubrique de sa catégorie, et le sprint exclu
-    (choix entre étiquettes proches à lire sous le chrono). */
-export interface MarquesLessonInput extends LessonInput {
+/** Une leçon de conjugaison CM1 de #759 (marques ici, radicaux dans
+    `conjugaison-radicaux.ts`) : la rubrique de sa catégorie, et le sprint, exclu pour les
+    marques (choix entre étiquettes proches à lire sous le chrono), ouvert pour les radicaux
+    (une saisie d'un mot, comme les leçons verbe × temps). */
+export interface ConjugaisonCm1LessonInput extends LessonInput {
 	rubrique: string;
 	excludeFromSprint: boolean;
 }
@@ -128,45 +130,52 @@ const AUCUNE = 'aucune';
 const etiquette = (marque: string): string => `-${marque}-`;
 const terminaison = (fin: string): string => `-${fin}`;
 
-/** Étiquettes proposées, la juste en tête (pédagogue, §5 et 6). Distracteurs : la marque
-    de personne, la terminaison collée (« -ions », « -rons »), une autre vraie marque ;
-    « -er- » au futur du 1er palier (décision « futur ») ; « -iss- » et « -issi- » dans
-    TOUTE question du 2e palier (critère 13). */
+/** Citation entre guillemets, espaces insécables à l'intérieur : au bilan imprimé, un
+    « » » ou un « ? » ne part plus seul à la ligne (relecture impression du 31/12). */
+const cite = (s: string): string => `«\u00a0${s}\u00a0»`;
+
+/** Étiquettes proposées, la juste en tête (table des distracteurs, relecture du 31/12).
+    « aucune » est proposée à TOUS les temps : sinon elle n'apparaît qu'au présent, où elle
+    est toujours juste. Les autres distracteurs : la marque de personne, la terminaison
+    collée (« -ions », « -rons »), une autre vraie marque, « -er- » au futur du 1er palier
+    (décision « futur »), « -ir- » au futur du 2e. « -iss- » et « -issi- » ne sont proposés
+    que là où « iss » est dans le radical (présent pluriel et imparfait du 2e palier) :
+    ailleurs, ils s'éliminent sans réfléchir. Le critère 13 est tenu là. */
 function etiquettesTemps(palier: Palier, temps: Temps, morceaux: string[], p: number): string[] {
 	const fin = morceaux[morceaux.length - 1];
-	if (palier === 2) {
-		const pieges = [etiquette('iss'), etiquette('issi')];
-		if (temps === 'present') return [AUCUNE, ...pieges, terminaison(fin)];
-		if (temps === 'futur') return [etiquette('r'), ...pieges, etiquette('ir')];
-		return [etiquette(morceaux[1]), ...pieges, terminaison(morceaux[1] + fin)];
-	}
-	if (temps === 'present')
-		return [AUCUNE, terminaison(fin), etiquette(marqueImparfait(p)), etiquette('r')];
 	if (temps === 'futur')
-		return [etiquette('r'), etiquette('er'), terminaison(`r${fin}`), terminaison(fin)];
-	const autre = morceaux[1] === 'ai' ? 'i' : 'ai';
-	return [
-		etiquette(morceaux[1]),
-		terminaison(morceaux[1] + fin),
-		terminaison(fin),
-		etiquette(autre),
-	];
+		return [etiquette('r'), etiquette(palier === 1 ? 'er' : 'ir'), terminaison(`r${fin}`), AUCUNE];
+	if (temps === 'imparfait') {
+		const marque = morceaux[1];
+		// Le piège : l'autre marque de l'imparfait au 1er palier ; au 2e, la marque collée au
+		// « iss » du radical (« -iss- » devant -ai-, « -issi- » devant -i-).
+		const piege = palier === 1 ? (marque === 'ai' ? 'i' : 'ai') : marque === 'ai' ? 'iss' : 'issi';
+		return [etiquette(marque), terminaison(marque + fin), etiquette(piege), AUCUNE];
+	}
+	if (palier === 1)
+		return [AUCUNE, terminaison(fin), etiquette(marqueImparfait(p)), etiquette('r')];
+	// Présent du 2e palier : « -i- » vise le radical en « i » (choisi- + -s), « -iss- » le
+	// radical en « iss » (choisiss- + -ons).
+	return p < 3
+		? [AUCUNE, terminaison(fin), etiquette('i'), etiquette('r')]
+		: [AUCUNE, etiquette('iss'), terminaison(fin), etiquette('i')];
 }
 
-/** Correction (pédagogue, §5 et 6), le découpage en tête. */
+/** Correction (pédagogue, §5 et 6), le découpage en tête. Le radical cité garde son trait
+    d'union (« choisiss- »), comme dans le découpage. */
 function explicationTemps(inf: string, palier: Palier, temps: Temps, p: number): string {
 	const morceaux = decoupage(inf, palier, temps, p);
-	const debut = `« ${morceaux.join('')} » = ${noter(morceaux)} :`;
+	const debut = `${cite(morceaux.join(''))} = ${noter(morceaux)} :`;
 	const fin = morceaux[morceaux.length - 1];
 	if (palier === 2) {
-		const radical = `« ${morceaux[0]} » est le radical`;
+		const radical = `${cite(`${morceaux[0]}-`)} est le radical`;
 		return temps === 'present'
 			? `${debut} ${radical} ; au présent, il n'y a pas de marque de temps.`
-			: `${debut} ${radical} ; la marque de temps est seulement « -${morceaux[1]}- ».`;
+			: `${debut} ${radical} ; la marque de temps est seulement ${cite(`-${morceaux[1]}-`)}.`;
 	}
 	if (temps === 'present') return `${debut} au présent, il n'y a pas de marque de temps.`;
-	if (temps === 'futur') return `${debut} « -r- » marque le futur.`;
-	return `${debut} « -${morceaux[1]}- » marque l'imparfait, « -${fin} » la ${PERSONNE_LABELS[p]}.`;
+	if (temps === 'futur') return `${debut} ${cite('-r-')} marque le futur.`;
+	return `${debut} ${cite(`-${morceaux[1]}-`)} marque l'imparfait, ${cite(`-${fin}`)} la ${PERSONNE_LABELS[p]}.`;
 }
 
 export function exerciceMarqueTemps(
@@ -183,7 +192,7 @@ export function exerciceMarqueTemps(
 		type: 'qcm',
 		// Le sujet accompagne la forme : la question porte sur le temps, et le pronom lève
 		// l'ambiguïté de « chante » ou « chantais » pour la correction.
-		question: `Quelle est la marque de temps dans « ${displayPronoun(p, forme)}${forme} » ?`,
+		question: `Quelle est la marque de temps dans ${cite(displayPronoun(p, forme) + forme)}\u00a0?`,
 		answer: choix[0],
 		choices: sample(choix, choix.length, r),
 		explication: explicationTemps(inf, palier, temps, p),
@@ -215,26 +224,30 @@ export function exercicePersonne(
 	const fin = morceaux[morceaux.length - 1];
 	return {
 		type: 'qcm',
-		question: `Quelle personne la fin du verbe « ${forme} » indique-t-elle ?`,
+		question: `Quelle personne la fin du verbe ${cite(forme)} indique-t-elle\u00a0?`,
 		answer: PERSONNE_LABELS[p],
 		choices: etiquettesPersonne(p, r),
-		explication: `« ${forme} » = ${noter(morceaux)} : « -${fin} » marque la ${PERSONNE_LABELS[p]}.`,
+		explication: `${cite(forme)} = ${noter(morceaux)} : ${cite(`-${fin}`)} marque la ${PERSONNE_LABELS[p]}.`,
 	};
 }
 
 /* ---------- Tirage ---------- */
 
 /** Un verbe du palier, puis une question sur deux de chaque sorte. Marque de temps : un
-    temps et une personne au hasard. Personne : une forme dont la terminaison ne vaut que
-    pour une personne (« je » et « tu » passent par le futur au 2e palier). */
+    temps et une personne au hasard. Personne : la personne D'ABORD, parmi celles qui ont
+    une forme sans ambiguïté, puis le temps parmi ses formes (relecture du 31/12) ; chaque
+    personne sort ainsi à 1/6, au lieu d'être pondérée par son nombre de formes. Au 2e
+    palier, « je » et « tu » ne passent que par le futur. */
 export function tirageMarque(palier: Palier, r: () => number = randFloat): Exercise {
 	const inf = piocher(r, VERBES[palier]);
 	if (r() < 0.5) return exerciceMarqueTemps(inf, palier, piocher(r, TEMPS), indice(r, 6), r);
-	const formes = TEMPS.flatMap((temps) =>
-		PERSONNES.filter((p) => !personneAmbigue(inf, palier, temps, p)).map((p) => ({ temps, p })),
+	const tempsSansAmbiguite = (p: number): Temps[] =>
+		TEMPS.filter((temps) => !personneAmbigue(inf, palier, temps, p));
+	const p = piocher(
+		r,
+		PERSONNES.filter((q) => tempsSansAmbiguite(q).length > 0),
 	);
-	const { temps, p } = piocher(r, formes);
-	return exercicePersonne(inf, palier, temps, p, r);
+	return exercicePersonne(inf, palier, piocher(r, tempsSansAmbiguite(p)), p, r);
 }
 
 function marquesType(palier: Palier): ExerciseType {
@@ -242,18 +255,18 @@ function marquesType(palier: Palier): ExerciseType {
 		modes: [MODE_QCM_CHECK],
 		levels: ['cm1'],
 		consigne:
-			'Pour chaque verbe, écris ce qui est demandé : la marque de temps (ou « aucune »), ou la personne.',
+			"Écris la marque de temps ou la personne demandée. S'il n'y a pas de marque de temps, écris « aucune ».",
 		generate: () => tirageMarque(palier),
 		check: checkAnswer,
 	};
 }
 
-/* ---------- Étayages (pédagogue, §5 et 6) ----------
+/* ---------- Étayages (pédagogue, §5 et 6, relecture du 31/12) ----------
    La convention et son exemple en trois morceaux (critère 11) ; l'exemple (« aimer »,
-   « finir ») est hors corpus. Au 2e palier, la quatrième étape du pédagogue (« iss » fait
-   partie du radical) rejoint la troisième : le panneau admet trois étapes au plus
-   (`tests/etayage-redige.test.ts`). « -iss- » s'écrit en affixe, comme l'étiquette du
-   QCM qu'il désamorce. */
+   « finir ») est hors corpus. Au 2e palier, la troisième étape dit les deux radicaux : en
+   « iss » quand il y en a un, en « i » au futur et au présent singulier (« choisi- + -s »).
+   Le panneau admet trois étapes au plus (`tests/etayage-redige.test.ts`). « -iss- »
+   s'écrit en affixe, comme l'étiquette du QCM qu'il désamorce. */
 
 const ETAPES_COMMUNES = [
 	'Trouve la marque de personne, tout à la fin.',
@@ -265,7 +278,7 @@ const ETAYAGE_MARQUES_1ER = etayageRedige(
 	'On découpe le verbe en radical + marque de temps + marque de personne : nous aimions = aim- + -i- + -ons.',
 	[
 		...ETAPES_COMMUNES,
-		'Ce qui reste devant est le radical ; au futur, il garde la voyelle placée avant le r.',
+		'Ce qui reste devant est le radical ; au futur, il garde le e placé avant le r.',
 	],
 );
 
@@ -274,13 +287,13 @@ const ETAYAGE_MARQUES_2E = etayageRedige(
 	'On découpe le verbe en radical + marque de temps + marque de personne : nous finissions = finiss- + -i- + -ons.',
 	[
 		...ETAPES_COMMUNES,
-		'Ce qui reste devant est le radical, « -iss- » compris ; au futur, il garde le i placé avant le r.',
+		'Ce qui reste devant est le radical, avec « -iss- » quand il y en a un. Au futur, et au présent avec je, tu, il, le radical finit par i.',
 	],
 );
 
 /* ---------- Les leçons ---------- */
 
-export const MARQUES_LESSONS: MarquesLessonInput[] = [
+export const MARQUES_LESSONS: ConjugaisonCm1LessonInput[] = [
 	{
 		id: 'fr-conj-marques-1er-groupe',
 		label: 'Les marques du verbe (1er groupe)',

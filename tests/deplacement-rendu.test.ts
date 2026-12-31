@@ -508,3 +508,31 @@ describe('G10 : jamais deux pastilles au même endroit quand le trajet repasse s
 		expect(p5.cy > p3.cy, 'pastille 5 plus bas que la 3').toBe(true);
 	});
 });
+
+/* ---------- G12 (seconde lecture du designer) ---------- */
+
+describe('G12 : les pastilles de l’enfant passent au-dessus du pointillé de l’exemple', () => {
+	/* En SVG, ce qui vient plus tard dans le document est peint par-dessus. Exigence : chaque
+	   pastille du trajet de l'enfant suit, dans le document, tout le tracé de l'exemple. Vrai
+	   si le groupe de l'exemple précède celui de l'enfant, ou si les pastilles passent sur un
+	   calque final : le test ne choisit pas. Exemple seul : rien à vérifier sur l'ordre. */
+	it('G12 : trajet faux validé → pastilles de l’enfant après le tracé de l’exemple', () => {
+		const { hote, ctl } = monter(PROGRAMMER);
+		ctl.poser({ nature: 'programmer', suite: SUITE_FAUSSE });
+		expect(ctl.verify().juste, 'précondition : la suite est fausse').toBe(false);
+		const enfant = hote.querySelector('svg .dpl-trace-enfant');
+		const exemple = hote.querySelector('svg .dpl-trace-exemple');
+		if (!enfant || !exemple) throw new Error('précondition : les deux tracés sont dessinés');
+		const pastillesEnfant = [...enfant.querySelectorAll('circle')];
+		const traitsExemple = [...exemple.querySelectorAll(FORMES)];
+		// Le nombre exact de pastilles (virage sur place compris ou non) n'est pas l'objet de G12.
+		expect(pastillesEnfant.length, 'précondition : pastilles de l’enfant').toBeGreaterThan(0);
+		expect(traitsExemple.length, 'précondition : tracé de l’exemple').toBeGreaterThan(0);
+		const dessous = pastillesEnfant.filter((p) =>
+			traitsExemple.some(
+				(t) => (p.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+			),
+		);
+		expect(dessous.length, 'pastilles de l’enfant peintes sous le pointillé').toBe(0);
+	});
+});

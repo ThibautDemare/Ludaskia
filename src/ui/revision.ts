@@ -86,6 +86,14 @@ import { bindTuileInteraction } from './tuile-interaction';
 import { bindAppariement } from './appariement';
 import { bindClicMot } from './clic-mot-interaction';
 import { bindSegmentMot } from './segment-mot-interaction';
+import { annoncerDans, bindDeplacement, hoteDeplacementHTML } from './deplacement-vue';
+import {
+	attendueDeplacement,
+	consigneEcran,
+	enonceJournal as enonceDeplacement,
+	figureGrille,
+	parleExercice,
+} from '../core/deplacement-lecon';
 import {
 	renderProblemeBoardHTML,
 	corrigerEtapesProbleme,
@@ -143,7 +151,7 @@ import {
 } from '../core/erreur-representation';
 import { reponseLisible } from '../core/signes';
 import { joindrePhrase, libelleCible } from '../data/francais/grammaire-clic-mot';
-import { html, type SafeHtml, VIDE, joindre, drapeau, attribut } from '../core/html';
+import { html, type SafeHtml, VIDE, joindre, drapeau, attribut, brut } from '../core/html';
 import { estDessinPropose } from '../core/figures';
 import { formatReponseRevelee } from '../core/nombres';
 import { attenduEtapeTexte } from '../core/probleme-etapes';
@@ -364,6 +372,7 @@ function renderCurrent() {
 	else if (it.kind === 'appariement') renderAppariement(it);
 	else if (it.kind === 'probleme') renderProbleme(it);
 	else if (it.kind === 'clicMot') renderClicMot(it);
+	else if (it.kind === 'deplacement') renderDeplacement(it);
 	else if (it.item.kind === 'posed') renderPosed(it);
 	else if (it.item.division) renderDivision(it, it.item.division);
 	else renderNum(it);
@@ -1425,6 +1434,49 @@ function renderClicMot(it: Extract<RevItem, { kind: 'clicMot' }>) {
 		capterPasse({ text: enonceJournal, attendue: solution, lessonId: it.lessonId });
 		figerCarte(stage);
 		passerItem({ cible: 'after', correct: solution, extra: explicationHTML(it.explication) });
+	});
+}
+
+/* Déplacements sur grille (#762, D14) : la vraie grille, montée par le widget partagé
+   (`deplacement-vue.ts`). La révision tire sans mode, donc en « suivre » : l'enfant touche la
+   case d'arrivée. « Valider » trace le trajet, pose coche et croix (`verify()`), puis la carte
+   est figée. « Je ne sais pas, montre-moi » révèle le trajet, sans croix. */
+function renderDeplacement(it: Extract<RevItem, { kind: 'deplacement' }>) {
+	const stage = document.getElementById('revStage')!;
+	const ex = it.exercice;
+	const consigne = consigneEcran(ex);
+	stage.innerHTML = html`${consigneHTML(it)}
+    <p class="rev-q dpl-consigne"${ttsAttr(`${consigne} ${parleExercice(ex)}`)}>${consigne}</p>
+    ${hoteDeplacementHTML(ex, 'rev')}
+    <div id="revAfter">${decideHTML(true)}</div>`.balisage;
+	const verif = document.getElementById('revValidate') as HTMLButtonElement;
+	const ctrl = bindDeplacement(stage, ex, {
+		onState: (pret) => (verif.disabled = !pret),
+		annoncer: annoncerDans(document.getElementById('revStatus')),
+	});
+	// Figure du journal : la grille sans trajet (fragment du moteur de figures, sans saisie).
+	const figure = brut(figureGrille(ex));
+	const text = enonceDeplacement(ex);
+	const attendue = attendueDeplacement(ex);
+	verif.addEventListener('click', () => {
+		if (verif.disabled) return;
+		const r = ctrl.verify(); // marque la grille ; le figeage suit, après ce rendu
+		if (r.vide) return;
+		figerCarte(stage);
+		if (!r.juste) capterRev({ text, figure, donnee: r.donnee, attendue, lessonId: it.lessonId });
+		recordGrade(r.juste);
+		direStatut(r.resume);
+		document.getElementById('revAfter')!.innerHTML = verdictHTML({
+			etat: r.juste ? 'ok' : 'ko',
+			extra: html`<p class="lqcm-expl">${r.message}</p>`,
+		}).balisage;
+		wireRevNext();
+	});
+	wireGiveUp(() => {
+		capterPasse({ text, figure, attendue, lessonId: it.lessonId });
+		ctrl.reveler();
+		figerCarte(stage);
+		passerItem({ cible: 'after', correct: attendue });
 	});
 }
 

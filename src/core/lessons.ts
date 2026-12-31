@@ -593,7 +593,13 @@ export interface PrintScope {
 // Au-delà de ce volume, on prévient (gros PDF) et on suggère l'impression par catégorie.
 const PRINT_PAGES_WARN = 20;
 // Leçons à lignes longues : elles occupent leur propre page à l'impression.
-const LONG_FICHE_LESSONS = new Set(['math-decompo-60', 'math-decomposer-multiplication']);
+const LONG_FICHE_LESSONS = new Set([
+	'math-decompo-60',
+	'math-decomposer-multiplication',
+	// Une grille par exercice (#762) : huit grilles ne tiennent pas sur une demi-page.
+	'geo-cm1-deplacer-fleches',
+	'geo-cm1-avancer-tourner',
+]);
 
 /* Page de garde dynamique : titre du périmètre, nombre réel de fiches/leçons,
    consigne générique (« je prends le temps qu'il me faut »). Pas de « 15

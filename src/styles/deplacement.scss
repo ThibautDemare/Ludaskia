@@ -1,0 +1,583 @@
+/* ============================================================
+   Déplacements sur grille (#762) — `ui/deplacement-vue.ts`, `ui/lecon-deplacement.ts`,
+   faces papier de `core/deplacement-lecon.ts`.
+   Le widget est le même dans les quatre hôtes (leçon, révision, parcours de bilan,
+   bilan partagé) : ses planchers de taille valent partout.
+   - Cases de 44 à 64 px : 6 colonnes tiennent à 360 px. Sous 360 px, 6 × 6 descend sous
+     44 px (exception acceptée, D17.8).
+   - Commandes d'au moins 44 px, espacées de 8 px ; flèches en croix (≥ 64 × 52 px),
+     instructions relatives en rangée (≈ 96 × 64 px).
+   - Case choisie : fond, bordure épaisse et marqueur « ? » (la couleur n'est jamais seule).
+   - Aucune animation (D8).
+   Jetons (couples tenus par `tests/contraste-tokens.test.ts`) : texte `--ink` / `--grey`
+   sur `--paper` ; contour des commandes et des emplacements `--control-line` sur `--paper` ;
+   case choisie et focus `--accent` sur `--paper` et sur `--accent-soft` ; marqueur « ? »
+   `--on-accent` sur `--accent` ; emplacement fautif `--ko` sur `--paper`.
+   ============================================================ */
+
+/* ---------- Hôte de la leçon ---------- */
+.dpl-scene.sprint-stage {
+	align-items: stretch;
+	justify-content: flex-start;
+}
+/* Téléphone : 6 colonnes de 44 px demandent 295 px ; les marges de l'écran (16 px) et de la
+   carte (26 px) n'en laissent que 256 à 360 px. On les ramène à 8 et 12 px pour ce runner
+   (300 px utiles, mesuré). */
+@media (max-width: 420px) {
+	.sprint.dpl-runner {
+		padding-inline: 8px;
+	}
+	.dpl-scene.sprint-stage {
+		padding-inline: 12px;
+	}
+}
+.dpl-col {
+	position: relative;
+	width: 100%;
+	max-width: 46rem;
+	margin: 0 auto;
+	text-align: center;
+}
+.dpl-consigne {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	margin: 0.4rem 0 0.8rem;
+	font-family: var(--ui);
+	font-size: 1.15rem;
+	font-weight: 700;
+	color: var(--ink);
+}
+
+/* ---------- Widget ---------- */
+.dpl-widget {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	min-width: 0;
+	margin: 0.4rem 0 1rem;
+	color: var(--ink);
+	font-family: var(--ui);
+}
+/* Révision, parcours et bilan partagé posent le widget dans une colonne flex centrée : toute
+   la largeur de la carte, sinon il se cale sur sa grille et déborde au lieu de rétrécir. */
+.conj-op > .dpl-widget,
+#revStage > .dpl-widget {
+	align-self: stretch;
+	flex-basis: 100%;
+}
+.dpl-depart {
+	margin: 0;
+	font-size: 1.05rem;
+	font-weight: 700;
+}
+
+/* Instructions à suivre : cartes numérotées, non cliquables. */
+.dpl-instructions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: dpl-instruction;
+}
+.dpl-carte {
+	counter-increment: dpl-instruction;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	padding: 4px 10px 4px 6px;
+	background: var(--paper);
+	border: 2px solid var(--control-line);
+	border-radius: 10px;
+	font-weight: 700;
+}
+.dpl-carte::before {
+	content: counter(dpl-instruction);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.6em;
+	height: 1.6em;
+	border-radius: 50%;
+	background: var(--accent-soft);
+	color: var(--ink);
+	font-size: 0.9rem;
+}
+.dpl-picto-boite {
+	display: inline-flex;
+	flex: 0 0 auto;
+}
+.dpl-picto {
+	display: block;
+	width: 24px;
+	height: 24px;
+}
+
+/* ---------- Grille et superposition des cases ---------- */
+.dpl-grille {
+	display: flex;
+	justify-content: center;
+	width: 100%;
+	min-width: 0;
+}
+/* Largeur bornée par la taille des cases : 1,1 px à 1,6 px par unité du viewBox, soit des
+   cases de 44 à 64 px (côté 40). */
+.dpl-plateau {
+	position: relative;
+	width: min(100%, calc(var(--dpl-largeur) * 1.5px));
+	min-width: min(100%, calc(var(--dpl-largeur) * 1.1px));
+}
+.dpl-plateau .dpl-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.dpl-cases {
+	position: absolute;
+	left: var(--dpl-zone-gauche);
+	top: var(--dpl-zone-haut);
+	width: var(--dpl-zone-largeur);
+	height: var(--dpl-zone-hauteur);
+	display: flex;
+	flex-direction: column;
+}
+.dpl-rangee {
+	display: flex;
+	flex: 1 1 0;
+}
+.dpl-cellule {
+	display: flex;
+	flex: 1 1 0;
+	min-width: 0;
+}
+.dpl-case {
+	position: relative;
+	flex: 1 1 auto;
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+.dpl-case:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: -3px;
+}
+/* Case choisie : fond teinté (voile, pour laisser voir le robot ou les hachures dessous),
+   bordure épaisse ET marqueur « ? ». La classe double `aria-pressed`, retiré au figeage. */
+.dpl-case--choisie::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--accent-soft);
+	opacity: 0.6;
+	pointer-events: none;
+}
+.dpl-case--choisie {
+	box-shadow: inset 0 0 0 4px var(--accent);
+}
+.dpl-case--choisie::after {
+	content: '?';
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: var(--accent);
+	color: var(--on-accent);
+	font-family: var(--ui);
+	font-size: 0.8rem;
+	font-weight: 800;
+	line-height: 1;
+	pointer-events: none;
+}
+
+/* Grille corrigée (après `verify()` ou `reveler()`) : la coche, la croix et le robot doivent
+   se lire ; le voile et le « ? » partent, la bordure reste (« ta réponse », aussi dans le nom
+   de la case). */
+.dpl-widget--corrige .dpl-case--choisie::before,
+.dpl-widget--corrige .dpl-case--choisie::after {
+	content: none;
+}
+
+/* ---------- Programmer : suite, compteur, palette ---------- */
+.dpl-zone {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	min-width: 0;
+}
+.dpl-composition {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+}
+.dpl-suite {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: dpl-emplacement;
+}
+.dpl-emplacement {
+	counter-increment: dpl-emplacement;
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	box-sizing: border-box;
+	background: var(--paper);
+	border: 2px dashed var(--control-line);
+	border-radius: 8px;
+}
+.dpl-emplacement::before {
+	content: counter(dpl-emplacement);
+	position: absolute;
+	top: -0.55em;
+	left: 3px;
+	padding: 0 2px;
+	background: var(--paper);
+	color: var(--grey);
+	font-size: 0.7rem;
+	font-weight: 700;
+	line-height: 1;
+}
+.dpl-emplacement[data-instruction] {
+	border-style: solid;
+	border-color: var(--accent);
+}
+/* Le mot reste lu (la suite est une liste), le picto suffit à l'œil dans 44 px. */
+.dpl-emplacement .dpl-mot {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+/* Instruction fautive (sortie ou case interdite) : bordure épaisse ET croix. */
+.dpl-emplacement--fautive {
+	border: 3px solid var(--ko);
+}
+.dpl-emplacement--fautive::after {
+	content: '✗';
+	position: absolute;
+	right: -0.45em;
+	bottom: -0.55em;
+	color: var(--ko);
+	font-size: 0.95rem;
+	font-weight: 800;
+	line-height: 1;
+}
+.dpl-compteur {
+	margin: 0;
+	color: var(--grey);
+	font-weight: 700;
+}
+.dpl-plein {
+	margin: 0;
+	font-weight: 700;
+}
+.dpl-plein[hidden] {
+	display: none;
+}
+
+.dpl-cmd,
+.dpl-effacer,
+.dpl-tout-effacer {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 44px;
+	margin: 0;
+	padding: 6px 12px;
+	background: var(--paper);
+	color: var(--ink);
+	border: 2px solid var(--control-line);
+	border-radius: 10px;
+	font-family: var(--ui);
+	font-size: 1rem;
+	font-weight: 700;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+.dpl-cmd:focus-visible,
+.dpl-effacer:focus-visible,
+.dpl-tout-effacer:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 2px;
+}
+@media (hover: hover) {
+	.dpl-cmd:not([aria-disabled='true']):hover,
+	.dpl-effacer:not([aria-disabled='true']):hover,
+	.dpl-tout-effacer:not([aria-disabled='true']):hover {
+		border-color: var(--accent);
+	}
+}
+.dpl-cmd[aria-disabled='true'],
+.dpl-effacer[aria-disabled='true'],
+.dpl-tout-effacer[aria-disabled='true'] {
+	opacity: 0.55;
+	cursor: default;
+}
+
+/* Flèches en croix. */
+.dpl-palette--absolue {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(64px, auto));
+	grid-template-areas:
+		'. haut .'
+		'gauche . droite'
+		'. bas .';
+	gap: 8px;
+}
+.dpl-palette--absolue .dpl-cmd {
+	flex-direction: column;
+	gap: 2px;
+	min-width: 64px;
+	min-height: 52px;
+	padding: 4px 8px;
+}
+.dpl-palette--absolue .dpl-cmd[data-instruction='haut'] {
+	grid-area: haut;
+}
+.dpl-palette--absolue .dpl-cmd[data-instruction='bas'] {
+	grid-area: bas;
+}
+.dpl-palette--absolue .dpl-cmd[data-instruction='gauche'] {
+	grid-area: gauche;
+}
+.dpl-palette--absolue .dpl-cmd[data-instruction='droite'] {
+	grid-area: droite;
+}
+/* Relatif : « Tourne à gauche » / « Avance » / « Tourne à droite », en rangée. */
+/* Toujours sur UNE rangée (gauche, avance, droite : l'ordre dit le sens) : le libellé passe
+   à la ligne plutôt que la rangée. */
+.dpl-palette--relative {
+	display: flex;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	max-width: 26rem;
+}
+.dpl-palette--relative .dpl-cmd {
+	flex: 1 1 0;
+	flex-direction: column;
+	gap: 2px;
+	/* 96 px visés ; sur un téléphone de 360 px, la carte n'en laisse que 256 pour trois :
+	   chaque bouton prend alors son tiers (≈ 80 px, toujours plus de 44 px de cible). */
+	min-width: min(96px, calc((100% - 16px) / 3));
+	max-width: 9rem;
+	min-height: 64px;
+	padding: 4px 6px;
+	line-height: 1.15;
+	text-align: center;
+}
+.dpl-sur-place {
+	color: var(--grey);
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+.dpl-aide {
+	max-width: 32rem;
+	margin: 0;
+	color: var(--ink);
+	font-size: 0.95rem;
+}
+.dpl-effacements {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+}
+
+/* Paysage assez large : la grille à gauche, la composition à droite. La grille se borne
+   par la hauteur (plancher des cases : 44 px). Seuil à 820 px et non 700 (écart au contrat,
+   mesuré) : la carte du runner plafonne à 600 px, où la grille et la rangée relative
+   (3 × 96 px) ne tiennent pas côte à côte ; on relève ce plafond pour CE runner, comme
+   le tableau de conversion (`.sprint.tc-runner`), et il faut 820 px pour que les deux
+   tiennent. En dessous, la disposition portrait. */
+@media (min-width: 820px) and (orientation: landscape) {
+	.sprint.dpl-runner {
+		max-width: 820px;
+	}
+	.dpl-zone {
+		flex-direction: row;
+		align-items: flex-start;
+		justify-content: center;
+	}
+	/* La grille ne rétrécit pas sous sa largeur calculée (plancher 44 px par case) : c'est
+	   la composition qui cède la place. */
+	.dpl-zone .dpl-grille {
+		width: auto;
+		flex: 0 0 auto;
+	}
+	.dpl-zone .dpl-plateau {
+		width: max(
+			calc(var(--dpl-largeur) * 1.1px),
+			min(
+				calc(var(--dpl-largeur) * 1.5px),
+				calc((100vh - 240px) * var(--dpl-largeur) / var(--dpl-hauteur))
+			)
+		);
+	}
+	.dpl-zone .dpl-composition {
+		flex: 1 1 16rem;
+		min-width: 0;
+		max-width: 26rem;
+	}
+}
+
+/* ---------- Résultat (après « Vérifier » ou « Je ne sais pas ») ---------- */
+.dpl-resultat:empty {
+	display: none;
+}
+.dpl-resultat {
+	width: 100%;
+	max-width: 34rem;
+	text-align: left;
+}
+.dpl-legende {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 16px;
+	margin: 0 0 6px;
+	padding: 0;
+	list-style: none;
+	font-weight: 700;
+}
+.dpl-legende-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+/* Échantillon de trait : la FORME (plein / tirets) double la couleur. */
+.dpl-legende-item::before {
+	content: '';
+	width: 28px;
+	height: 0;
+	border-top: 4px solid var(--accent);
+}
+.dpl-legende-item--exemple::before {
+	border-top: 4px dashed var(--ok);
+}
+.dpl-legende-item--solution::before {
+	border-top-color: var(--ok);
+}
+.dpl-trajet {
+	margin: 0 0 6px;
+	padding-left: 1.6em;
+}
+.dpl-trajet li {
+	margin: 2px 0;
+}
+.dpl-conclusion,
+.dpl-complement {
+	margin: 4px 0 0;
+	font-weight: 700;
+}
+
+/* ---------- Scène figée (leçon, révision) ---------- */
+.lecon-fige .dpl-cases,
+.rev-stage--fige .dpl-cases,
+.lecon-fige .dpl-composition button,
+.rev-stage--fige .dpl-composition button {
+	pointer-events: none;
+}
+
+/* ---------- Faces papier (fiche imprimée, bilan imprimé) ---------- */
+.dpl-papier {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 4mm 6mm;
+	width: 100%;
+	break-inside: avoid;
+}
+.dpl-papier-grille {
+	flex: 0 0 auto;
+}
+.dpl-papier-grille .dpl-svg {
+	display: block;
+	width: 62mm;
+	height: auto;
+}
+.dpl-papier-texte {
+	flex: 1 1 60mm;
+	min-width: 0;
+}
+.dpl-papier-consigne {
+	margin: 0 0 3mm;
+	line-height: 1.4;
+}
+.dpl-reponses-papier,
+.dpl-instructions-papier {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2mm 3mm;
+	margin: 0 0 3mm;
+	padding: 0;
+	list-style: none;
+}
+.dpl-reponse-papier,
+.dpl-instruction-papier {
+	display: inline-flex;
+	align-items: center;
+	gap: 1.5mm;
+}
+.dpl-num-papier {
+	font-size: 0.85em;
+	font-weight: 700;
+}
+.dpl-instruction-papier {
+	padding: 1mm 2mm;
+	border: 0.8pt solid currentColor;
+	border-radius: 2mm;
+}
+.cloze-box.dpl-case-papier {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 10mm;
+	height: 10mm;
+	box-sizing: border-box;
+	border: 1pt solid currentColor;
+	border-radius: 1.5mm;
+}
+.dpl-case-papier .dpl-picto {
+	width: 6mm;
+	height: 6mm;
+}
+.dpl-arrivee-papier .cloze-box {
+	width: 14mm;
+	height: 8mm;
+}
+.dpl-corrige-papier {
+	margin: 0;
+	line-height: 1.4;
+}

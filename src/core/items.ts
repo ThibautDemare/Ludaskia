@@ -18,9 +18,15 @@ import { estSigneComparaison, paveSignesHTML } from './signes';
 import { attendueItem, corrigeIntercalation, libelleChoix } from './erreur-representation';
 import { normaliserRomain } from './chiffres-romains';
 import type { OperationRang } from './changement-rang';
-import { separateurSuite, type ChoiceView, type CorrectionSaisie } from './exercise';
+import {
+	separateurSuite,
+	type ChoiceView,
+	type CorrectionSaisie,
+	type ExerciceDeplacement,
+} from './exercise';
 import { REPONSES_OUI_NON } from './qcm-liste';
 import { potencePapierHTML } from './division-papier';
+import { papierDeplacementHTML } from './deplacement-lecon';
 import { separateurAvant } from './phrase';
 import {
 	dispositionMultiplicationCm1,
@@ -170,6 +176,10 @@ export interface Item {
 	// les bilans, #816) comme sur PAPIER, vide sur la feuille et complète au corrigé
 	// (`renderItem`, `potencePapierHTML`). `text` et `answer` n'en sont que le repli.
 	division?: { dividende: number; diviseur: number };
+	// Déplacement sur grille (#762) : la vraie grille à l'écran (`ui/deplacement-vue.ts`, montée
+	// par le bilan partagé) comme sur PAPIER (`renderItem`, `papierDeplacementHTML`). `text` et
+	// `answer` n'en sont que le repli (énoncé du journal, invariants du catalogue).
+	deplacement?: { exercice: ExerciceDeplacement };
 }
 
 /* Un item est-il un QCM ? (source unique #289 : rendu PAPIER en cases à cocher dans
@@ -938,6 +948,9 @@ export function renderItem(it: Item, ctx: RenderContext, extra = ''): SafeHtml {
 	// elle est montée par son hôte (cf. `Item.division`).
 	if (it.division && ctx.printMode)
 		return potencePapierHTML(it.division.dividende, it.division.diviseur, ctx.corrigeMode);
+	// Déplacement sur grille (#762) : la face papier, grille et zone d'écriture.
+	if (it.deplacement && ctx.printMode)
+		return papierDeplacementHTML(it.deplacement.exercice, ctx.corrigeMode);
 	// Opération posée : déployée en grille de colonnes (plusieurs champs .ans).
 	if (it.kind === 'posed' && it.posed) return posedGridHTML(it.posed, ctx);
 	// Liste à cocher repliée (#802) : la liste entière sur papier, une question oui/non à

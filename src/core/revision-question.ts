@@ -18,6 +18,7 @@ import type {
 	ProbLexique,
 	NatureOrdre,
 	ColonneDroiteAppariement,
+	ExerciceDeplacement,
 } from './exercise';
 import type { Item } from './items';
 import type { SafeHtml } from './html';
@@ -113,6 +114,9 @@ export type QuestionRevision = { lessonId: string } & (
 			// que la leçon lui interdit précisément.
 			segment?: boolean;
 	  }
+	// Déplacement sur grille (#762, D14) : la vraie grille, toujours en « suivre » (tirage
+	// sans mode). L'exercice voyage entier : le widget et la correction en ont besoin.
+	| { kind: 'deplacement'; exercice: ExerciceDeplacement }
 );
 
 /* Une comparaison tirée en TUILES (#770). Le mode tuiles tire sa propre question, qui
@@ -217,6 +221,8 @@ export function questionDeRevision(lesson: LessonDef, level: SchoolLevel): Quest
 			explicationNommeCible: ex.explicationNommeCible,
 			segment: ex.segment,
 		};
+	// Déplacement sur grille (#762, D14) : le widget de la leçon, pas un nom de case à taper.
+	if (ex.type === 'deplacement') return { kind: 'deplacement', lessonId, exercice: ex };
 	// Liste à cocher (#802) : la révision ne monte pas la grille du runner. Elle pose le
 	// repli de la liste (`itemDepuisExercice`) : une question oui/non sur un de ses nombres,
 	// en QCM, avec la consigne de ce repli et non celle de la leçon (« Coche…, puis

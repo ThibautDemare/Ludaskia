@@ -238,6 +238,11 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// aigu/droit/obtus en consolidation. Pas de dépendance forte aux figures planes ;
 			// placée après elles comme prolongement visuel naturel.
 			'geo-angles',
+			// Déplacements sur grille (#762) : les flèches absolues d'abord (se repérer sur
+			// un quadrillage), puis « avancer et tourner », qui réinvestit le quart de tour
+			// des angles juste au-dessus (la droite du robot n'est pas celle de l'enfant).
+			'geo-cm1-deplacer-fleches',
+			'geo-cm1-avancer-tourner',
 			// Nombres décimaux (#246) : premier contact avec le nombre décimal général,
 			// placé tard (capstone de la numération, suppose la valeur de position et la
 			// comparaison des entiers solides). Ordre interne : numération de position

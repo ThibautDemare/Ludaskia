@@ -35,6 +35,14 @@ import {
 	type Division,
 	type SaisieDivision,
 } from '../division-posee';
+import {
+	attendueDeplacement,
+	corrigerDeplacement,
+	enonceJournal as enonceDeplacement,
+	estProgrammer,
+	type ReponseDeplacement,
+} from '../deplacement-lecon';
+import type { ExerciceDeplacement } from '../exercise';
 import { addXP, recordActivitePartage } from '../progress';
 import { lsGet, lsGetRaw, lsSet } from '../storage';
 import { enonceJournalOrtho } from '../orthographe/exercise';
@@ -151,6 +159,11 @@ export function preparerPassage(envoi: Envoi): Passage {
 			if (jeu !== 'fiche') runner = { type: jeu, mode };
 			enRunner = jeu !== 'fiche';
 		}
+		// Grille « programmer » dans un bilan (#762, § 5.2) : la consigne du bloc est celle du
+		// geste « suivre », et la fiche n'a pas d'écran de composition. `composerBilan` n'en
+		// tire jamais ; un lien forgé qui en porte une est refusé plutôt que mal posé.
+		else if (bloc.exercices.some((ex) => ex.type === 'deplacement' && estProgrammer(ex)))
+			return { ok: false, raison: 'format' };
 		// Liste à cocher jouée en fiche (bilan) : chaque liste y devient une question oui/non
 		// (#802), que la consigne de la leçon (« Coche…, puis valide ») ne décrit pas.
 		const repli =
@@ -210,6 +223,8 @@ function itemPassage(
 /* La bonne réponse telle que l'encadrant la lira : une potence (#816) attend un quotient ET
    un reste, pas le seul quotient de son item. */
 function attenduePassage(item: Item): string {
+	// Une grille (#762) attend « Case C3 », comme son journal sur tous les chemins (D17.11).
+	if (item.deplacement) return attendueDeplacement(item.deplacement.exercice);
 	return item.division
 		? attendueDivision(item.division.dividende, item.division.diviseur)
 		: attendueLisibleItem(item);
@@ -247,6 +262,8 @@ function enonceRunner(ex: Exercise): string {
 	// Une liste sans ses nombres ne dit pas sur quoi portait la consigne (#802).
 	if (estListe(ex)) return questionPourJournal(enonceListeJournal(ex));
 	if (ex.type === 'droiteGraduee') return questionPourJournal(enonceDroiteJournal(ex), true);
+	// Une grille (#762) : l'énoncé de son journal, la grille signalée.
+	if (ex.type === 'deplacement') return questionPourJournal(enonceDeplacement(ex), true);
 	// La division posée (#801) se raconte par son opération, comme dans son journal.
 	if (ex.type === 'divisionPosee')
 		return questionPourJournal(operationDivision(ex.dividende, ex.diviseur));
@@ -302,6 +319,20 @@ export function statutPotence(
 		saisie: donneeDivisionFausse(division, saisie),
 		lignes: c.erreurs.map((e) => e.journal),
 	};
+}
+
+/** Statut d'une grille d'un bilan envoyé (#762), par la correction de la leçon. La saisie
+ *  est la donnée du journal (« Case B2 ») ; « je ne sais pas » l'emporte sur la case posée,
+ *  et une réponse d'une autre nature compte comme vide. */
+export function statutDeplacement(
+	ex: ExerciceDeplacement,
+	r: ReponseDeplacement,
+	jnsp: boolean,
+): { statut: StatutReponse; saisie: string } {
+	if (jnsp) return { statut: 'jnsp', saisie: '' };
+	const c = corrigerDeplacement(ex, r);
+	if (c.vide) return { statut: 'vide', saisie: '' };
+	return { statut: c.juste ? 'juste' : 'faux', saisie: c.donnee };
 }
 
 /** Le passage est-il terminé ? Même seuil que l'enregistrement d'une fiche ordinaire,

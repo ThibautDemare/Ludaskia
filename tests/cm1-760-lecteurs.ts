@@ -23,6 +23,28 @@ export const norm = (s: string): string => s.replace(/\s+/g, ' ').trim();
 export const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 export const mod360 = (x: number): number => ((x % 360) + 360) % 360;
 
+/** Espaces insécables admises : U+00A0, et l'insécable fine U+202F. */
+const INSECABLE = /[\u00A0\u202F]/;
+/**
+ * Écarts typographiques d'un texte IMPRIMÉ (correction A6 : le « : » de « Événement : « … » »
+ * partait seul en début de ligne). Chaque « : ; ? ! » et chaque « » » sont précédés d'une
+ * espace INSÉCABLE, chaque « « » en est suivi. Une espace sécable (ou rien du tout) à ces
+ * places est un écart : coller la ponctuation n'est pas plus juste que la laisser se couper.
+ * Ne lit pas `norm()` : il écrase justement les insécables en espaces ordinaires.
+ */
+export function espacesSecables(texte: string): string[] {
+	const ecarts: string[] = [];
+	const chars = [...texte];
+	const voir = (i: number): string => `« ${chars.slice(Math.max(0, i - 12), i + 12).join('')} »`;
+	chars.forEach((c, i) => {
+		if (/[:;?!»]/.test(c) && !INSECABLE.test(chars[i - 1] ?? ''))
+			ecarts.push(`pas d'insécable avant « ${c} » : ${voir(i)}`);
+		if (c === '«' && !INSECABLE.test(chars[i + 1] ?? ''))
+			ecarts.push(`pas d'insécable après « « » : ${voir(i)}`);
+	});
+	return ecarts;
+}
+
 /* ============================================================
    PROBABILITÉS : textes fixés
    ============================================================ */
@@ -461,6 +483,19 @@ export const CORPUS_CLASSEMENT: [string, string, Etiquette, string][] = [
 		'Peu probable',
 		"Il y a 1 jeton vert et 7 jetons d'une autre couleur : c'est peu probable.",
 	],
+	// Correction A3 : un événement à « ou » n'est pas toujours certain.
+	[
+		'sac:bleu2,rouge4,vert2',
+		'rouge+vert',
+		'Probable',
+		"Il y a 6 jetons rouges ou verts et 2 jetons bleus : c'est probable, mais pas certain.",
+	],
+	[
+		'sac:bleu1,jaune6,vert1',
+		'bleu+vert',
+		'Peu probable',
+		"Il y a 2 jetons bleus ou verts et 6 jetons jaunes : c'est peu probable.",
+	],
 	[
 		'roue4:bleu1,rouge3',
 		'rouge',
@@ -537,43 +572,45 @@ export function corpusClassement(
 
 const PLUS_ROUGES =
 	'Il y a plus de jetons rouges que de jetons bleus : tirer un rouge est plus probable.';
+const PLUS_BLEUS =
+	'Il y a plus de jetons bleus que de jetons rouges : tirer un bleu est plus probable.';
 /** [expérience, événement A, événement B (ordre indifférent), explication validée]. */
 export const CORPUS_COMPARAISON: [string, string, string, string][] = [
 	[
 		'de',
 		'On obtient 6.',
 		'On obtient 1.',
-		'Le 6 et le 1 sont chacun sur une seule face : ils ont autant de chances.',
+		'Le 6 et le 1 sont chacun sur une seule face : les deux ont autant de chances.',
 	],
 	[
 		'de',
 		'On obtient un nombre pair.',
 		'On obtient un nombre impair.',
-		'Il y a 3 faces paires et 3 faces impaires : ils ont autant de chances.',
+		'Il y a 3 faces paires et 3 faces impaires : les deux ont autant de chances.',
 	],
 	[
 		'de',
 		'On obtient un nombre plus grand que 4.',
 		'On obtient un nombre plus petit que 3.',
-		'5 et 6 font 2 faces, 1 et 2 font aussi 2 faces : ils ont autant de chances.',
+		'5 et 6 font 2 faces, 1 et 2 font aussi 2 faces : les deux ont autant de chances.',
 	],
 	[
 		'piece',
 		'On obtient pile.',
 		'On obtient face.',
-		'La pièce a un côté pile et un côté face : ils ont autant de chances.',
+		'La pièce a un côté pile et un côté face : les deux ont autant de chances.',
 	],
 	[
 		'sac:bleu2,rouge2',
 		'rouge',
 		'bleu',
-		'Il y a autant de jetons rouges que de jetons bleus : ils ont autant de chances.',
+		'Il y a autant de jetons rouges que de jetons bleus : les deux ont autant de chances.',
 	],
 	[
 		'roue8:bleu2,jaune4,vert2',
 		'vert',
 		'bleu',
-		'Il y a 2 parts vertes et 2 parts bleues : ils ont autant de chances.',
+		'Il y a 2 parts vertes et 2 parts bleues : les deux ont autant de chances.',
 	],
 	[
 		'de',
@@ -587,15 +624,26 @@ export const CORPUS_COMPARAISON: [string, string, string, string][] = [
 		'On obtient un nombre plus grand que 4.',
 		'3 faces sont paires, 2 portent un nombre plus grand que 4 : obtenir un nombre pair est plus probable.',
 	],
+	// Correction A2 : « pair » doit pouvoir perdre une comparaison.
+	[
+		'de',
+		'On obtient un nombre plus grand que 2.',
+		'On obtient un nombre pair.',
+		'3, 4, 5 et 6 font 4 faces, et il y a 3 faces paires : obtenir un nombre plus grand que 2 est plus probable.',
+	],
+	[
+		'de',
+		'On obtient un nombre impair.',
+		'On obtient 2.',
+		'3 faces sont impaires, 1 seule porte le 2 : obtenir un nombre impair est plus probable.',
+	],
 	['sac:bleu1,rouge3', 'rouge', 'bleu', PLUS_ROUGES],
 	['sac:bleu1,rouge5', 'rouge', 'bleu', PLUS_ROUGES],
 	['sac:bleu2,rouge3', 'rouge', 'bleu', PLUS_ROUGES],
-	[
-		'sac:bleu7,rouge1',
-		'rouge',
-		'bleu',
-		'Il y a plus de jetons bleus que de jetons rouges : tirer un bleu est plus probable.',
-	],
+	['sac:bleu7,rouge1', 'rouge', 'bleu', PLUS_BLEUS],
+	// Correction A4 : en comparaison de sacs, le bleu gagne aussi.
+	['sac:bleu3,rouge2', 'rouge', 'bleu', PLUS_BLEUS],
+	['sac:bleu5,rouge1', 'rouge', 'bleu', PLUS_BLEUS],
 	['sac:bleu2,rouge4,vert2', 'rouge', 'bleu', PLUS_ROUGES],
 	[
 		'sac:bleu1,jaune6,vert1',
@@ -981,12 +1029,16 @@ function ecartsComparaison(ex: ExQcm, exp: Experience, a: Set<string>, b: Set<st
 	const attendue = A.f > B.f ? ex.choices[0] : B.f > A.f ? ex.choices[1] : EGALITE;
 	if (ex.answer !== attendue) ecarts.push(`réponse « ${ex.answer} », « ${attendue} » attendu`);
 	const expl = norm(ex.explication ?? '');
+	// Égalité : « les deux ont autant de chances », comme le choix (correction A5 : « ils »
+	// n'avait pas de référent, un événement n'est ni masculin ni pluriel).
 	const marqueur =
 		A.f === B.f
-			? expl.includes('autant de chances')
+			? expl.includes('les deux ont autant de chances') && !/\bils\b/i.test(expl)
 			: expl.includes('plus probable') && !expl.includes('autant de chances');
 	if (!marqueur)
-		ecarts.push(`explication sans « autant de chances » / « plus probable » : « ${expl} »`);
+		ecarts.push(
+			`explication sans « les deux ont autant de chances » / « plus probable » : « ${expl} »`,
+		);
 	const valide = corpusComparaison(exp, ta, tb, a, b);
 	if (!valide) ecarts.push(`paire hors du corpus validé : « ${ta} » / « ${tb} »`);
 	else if (expl !== valide) ecarts.push(`explication « ${expl} », attendu « ${valide} »`);
@@ -1092,13 +1144,14 @@ const GABARITS: Record<HabillageLu, GabaritAssociation> = {
 	},
 };
 
-/** « 1 € et 2 € » ; « 5 €, 10 € et 20 € » → les valeurs, ponctuation française vérifiée. */
+/** « 1 € et de 2 € » ; « 5 €, de 10 € et de 20 € » → les valeurs. Correction B4 (convention
+ *  #722) : la préposition se répète devant chaque valeur après la première. */
 function lireValeurs(texte: string): number[] {
-	const morceaux = texte.split(/, | et /);
+	const morceaux = texte.split(/, de | et de /);
 	const reecrit =
 		morceaux.length === 1
 			? morceaux[0]
-			: `${morceaux.slice(0, -1).join(', ')} et ${morceaux[morceaux.length - 1]}`;
+			: `${morceaux.slice(0, -1).join(', de ')} et de ${morceaux[morceaux.length - 1]}`;
 	if (reecrit !== texte || !morceaux.every((m) => /^\d+ €$/.test(m)))
 		throw new Error(`liste de valeurs illisible : « ${texte} »`);
 	return morceaux.map((m) => Number(m.slice(0, -2)));
@@ -1122,7 +1175,7 @@ export function lireProbleme(enonce: string, question: string): ProblemeLu {
 		throw new Error(`contrainte non validée (ou plusieurs) : « ${contrainte} »`);
 	}
 	const p =
-		/^Tu veux payer (\d+) € exactement avec des pièces de (.+?) et des billets de (.+?)\. Tu en as autant que tu veux\.$/.exec(
+		/^Tu veux payer (\d+) € exactement avec des pièces de (.+?), et des billets de (.+?)\. Tu en as autant que tu veux\.$/.exec(
 			enonce,
 		);
 	if (p) {
@@ -1201,12 +1254,25 @@ export function boitesOptimales(total: number): { grandes: number; petites: numb
 	const min = Math.min(...sols.map((s) => s.grandes + s.petites));
 	return sols.filter((s) => s.grandes + s.petites === min);
 }
-/** Domaine des boîtes (bornes du pédagogue) : total pair ≤ 30, et TOUTE solution optimale
- *  utilise les deux tailles. Calculé ici, pas recopié. */
-export const DOMAINE_BOITES: number[] = Array.from({ length: 31 }, (_, t) => t).filter((t) => {
-	const opt = boitesOptimales(t);
-	return t % 2 === 0 && opt.length > 0 && opt.every((s) => s.grandes > 0 && s.petites > 0);
-});
+/** Totaux pairs ≤ 30 dont TOUTE solution optimale utilise les deux tailles : le domaine des
+ *  bornes du pédagogue avant la correction B2. Calculé ici, pas recopié. */
+export const DOMAINE_BOITES_DEUX_TAILLES: number[] = Array.from({ length: 31 }, (_, t) => t).filter(
+	(t) => {
+		const opt = boitesOptimales(t);
+		return t % 2 === 0 && opt.length > 0 && opt.every((s) => s.grandes > 0 && s.petites > 0);
+	},
+);
+/** Correction B2 : 18 et 24 (3 et 4 boîtes de 6, une seule taille) rejoignent le domaine,
+ *  contre-exemples à « diviser par 6 puis ajouter 1 ». Seuls ces deux totaux sont cités : 12
+ *  ou 30 (une seule taille aussi) restent hors du domaine tant que le pédagogue ne les ajoute
+ *  pas. */
+export const TOTAUX_UNE_TAILLE = [18, 24];
+export const DOMAINE_BOITES: number[] = [...DOMAINE_BOITES_DEUX_TAILLES, ...TOTAUX_UNE_TAILLE].sort(
+	(x, y) => x - y,
+);
+/** La règle fausse que les contre-exemples B2 doivent démentir : le quotient entier de
+ *  total ÷ 6, plus 1. Elle tombe juste sur tout total dont le reste par 6 n'est pas nul. */
+export const regleDivisePar6Plus1 = (total: number): number => Math.floor(total / 6) + 1;
 /** La méthode de l'étayage des boîtes : le plus de grandes, puis UNE grande de moins si le
  *  reste ne remplit pas exactement des petites. `undefined` si l'étape 2 ne suffit pas. */
 export function methodeBoites(total: number): number | undefined {
@@ -1299,7 +1365,12 @@ export function explicationAttendue(p: ProblemeLu): string {
 			billets ? `${billets} billet${billets > 1 ? 's' : ''}` : '',
 			pieces ? `${pieces} pièce${pieces > 1 ? 's' : ''}` : '',
 		].filter(Boolean);
-		return `${p.somme} € = ${d.map((v) => `${v} €`).join(' + ')} : ${morceaux.join(' et ')}, donc ${d.length}.`;
+		const somme = `${p.somme} € = ${d.map((v) => `${v} €`).join(' + ')}`;
+		// Correction B3 : un seul type, « il faut 2 billets. » (« 2 billets, donc 2 » répétait
+		// le nombre) ; les deux types gardent « 1 billet et 1 pièce, donc 2. ».
+		return morceaux.length === 1
+			? `${somme} : il faut ${morceaux[0]}.`
+			: `${somme} : ${morceaux.join(' et ')}, donc ${d.length}.`;
 	}
 	if (p.famille === 'boites') {
 		const [s] = boitesOptimales(p.total);
@@ -1323,8 +1394,8 @@ export function explicationAttendue(p: ProblemeLu): string {
    DÉNOMBREMENT : bornes et interdits
    ============================================================ */
 
-/** Bornes du pédagogue (§ 7), critère 9 (au plus 30 cas) et textes validés (glaces : 2 ou 3
- *  cornets ; `simple` sans a = b = 2). */
+/** Bornes du pédagogue (§ 7), critère 9 (au plus 30 cas), textes validés (glaces : 2 ou 3
+ *  cornets) et corrections du 31/12 (B1 : réponse ≠ a + b ; B2 : boîtes de 18 et 24). */
 export function ecartsBornes(p: ProblemeLu): string[] {
 	const e: string[] = [];
 	if (p.famille === 'pieces') {
@@ -1335,9 +1406,7 @@ export function ecartsBornes(p: ProblemeLu): string[] {
 	}
 	if (p.famille === 'boites') {
 		if (!DOMAINE_BOITES.includes(p.total))
-			e.push(
-				`${p.total} œufs : total pair ≤ 30 dont toute solution optimale utilise les deux tailles attendu`,
-			);
+			e.push(`${p.total} œufs : hors du domaine (${DOMAINE_BOITES.join(', ')})`);
 		return e;
 	}
 	const { a, b } = p;
@@ -1345,8 +1414,10 @@ export function ecartsBornes(p: ProblemeLu): string[] {
 	if (a * b > 30) e.push(`${a * b} cas à lister (critère 9 : au plus 30)`);
 	if (p.habillage === 'glaces' && b > 3) e.push(`${b} cornets (2 ou 3 seulement)`);
 	const r = compterAssociations(p.famille, a, b);
-	if (p.famille === 'simple' && (r > 24 || (a === 2 && b === 2)))
-		e.push(`association simple ${a} × ${b} (résultat ≤ 24, et pas 2 et 2)`);
+	if (p.famille === 'simple' && r > 24) e.push(`association simple ${a} × ${b} (résultat ≤ 24)`);
+	// Correction B1 : additionner les deux nombres ne doit jamais tomber juste (simple 2 et 2,
+	// interdit 2 et 3 ou 3 et 2, limite 3 et 2).
+	if (r === a + b) e.push(`${p.famille} ${a} et ${b} : ${a} + ${b} = ${r} donne la réponse`);
 	if (p.famille !== 'simple' && r > 20) e.push(`résultat ${r} > 20 avec une contrainte`);
 	return e;
 }

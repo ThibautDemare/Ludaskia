@@ -62,6 +62,7 @@ import {
 	cleEvenement,
 	clePaire,
 	ecartsExerciceProba,
+	espacesSecables,
 	estEquiprobable,
 	estPiege,
 	etiquetteAttendue,
@@ -158,7 +159,7 @@ const ITEM_COMPARAISON_DE: ItemProba = {
 	experience: { kind: 'de' },
 	a: { texte: 'On obtient 6.', issues: ['6'] },
 	b: { texte: 'On obtient 1.', issues: ['1'] },
-	explication: 'Le 6 et le 1 sont chacun sur une seule face : ils ont autant de chances.',
+	explication: 'Le 6 et le 1 sont chacun sur une seule face : les deux ont autant de chances.',
 };
 const ITEM_CLASSEMENT_ROUE: ItemProba = {
 	sorte: 'classement',
@@ -580,15 +581,17 @@ describe('séries tirées : garanties des critères 8 et 16, et du dédoublonnag
 					ecarts.push(
 						`${ou} : étiquettes déséquilibrées ${[...b.etiquettes].map(([k, v]) => `${k} ${v}`).join(', ')}`,
 					);
-				if (plan.classement >= 2 && (b.pieges < 1 || b.equis < 1))
-					ecarts.push(`${ou} : ${b.pieges} piège(s), ${b.equis} équiprobable(s) (critère 8)`);
+				// Correction A1 : seule la garantie du PIÈGE reste par série ; l'équiprobable
+				// devient une garantie de leçon (test « une chance sur deux en série » plus bas).
+				if (plan.classement >= 2 && b.pieges < 1)
+					ecarts.push(`${ou} : aucun piège (deux issues non équiprobables)`);
 				if (plan.comparaison >= 1 && b.egalites < 1) ecarts.push(`${ou} : aucune égalité`);
 				if (plan.comparaison >= 2 && b.inegalites < 1) ecarts.push(`${ou} : que des égalités`);
 			}
 		expect(premiers(ecarts), `${ecarts.length} écart(s)`).toEqual([]);
 	});
 
-	it('série de 8 (validée) : 2 issues, 4 classements aux quatre étiquettes DISTINCTES, 2 comparaisons dont UNE égalité ; piège et équiprobable', () => {
+	it('série de 8 (validée) : 2 issues, 4 classements aux quatre étiquettes DISTINCTES, 2 comparaisons dont UNE égalité ; un piège', () => {
 		for (let g = 1; g <= 300; g++) {
 			const b = bilanSerie(serie(8, prng(g)));
 			expect(b.ecarts, `graine ${g}`).toEqual([]);
@@ -599,7 +602,6 @@ describe('séries tirées : garanties des critères 8 et 16, et du dédoublonnag
 			).toHaveLength(4);
 			expect(b.egalites, `graine ${g}`).toBe(1);
 			expect(b.pieges, `graine ${g}`).toBeGreaterThanOrEqual(1);
-			expect(b.equis, `graine ${g}`).toBeGreaterThanOrEqual(1);
 		}
 	});
 
@@ -674,6 +676,242 @@ describe('séries tirées : garanties des critères 8 et 16, et du dédoublonnag
 			}
 		}
 		expect(premiers(ecarts)).toEqual([]);
+	});
+});
+
+/* ============================================================
+   Corrections du 31/12 après relectures (A1 à A8, fichier de corrections)
+   ============================================================ */
+
+const lireOuRien = (ex: ExQcm): Lu | undefined => {
+	try {
+		return lireItem(ex);
+	} catch {
+		return undefined; // illisible : signalé par les tests de banque et d'échantillon
+	}
+};
+const classements = (): ExQcm[] =>
+	BANQUE_CLASSEMENT.map((e) => enQcm(exerciceProba({ sorte: 'classement', ...e })));
+const comparaisons = (): ExQcm[] =>
+	BANQUE_COMPARAISON.map((e) => enQcm(exerciceProba({ sorte: 'comparaison', ...e })));
+const PAIR = 'On obtient un nombre pair.';
+
+describe('corrections A2 à A5 : les banques', () => {
+	it('A2 : sur la banque, l’événement « un nombre pair » perd au moins une comparaison', () => {
+		let rencontres = 0;
+		let perdues = 0;
+		for (const ex of comparaisons()) {
+			const lu = lireOuRien(ex);
+			if (lu?.sorte !== 'comparaison') continue;
+			const A = chances(lu.exp, lu.a).f;
+			const B = chances(lu.exp, lu.b).f;
+			if (norm(ex.choices[0]) === PAIR) {
+				rencontres++;
+				if (B > A) perdues++;
+			}
+			if (norm(ex.choices[1]) === PAIR) {
+				rencontres++;
+				if (A > B) perdues++;
+			}
+		}
+		expect(rencontres, '« pair » absent des comparaisons').toBeGreaterThan(0);
+		expect(perdues, `« pair » ne perd jamais (${rencontres} comparaisons)`).toBeGreaterThanOrEqual(
+			1,
+		);
+	});
+
+	it('A2 : les deux comparaisons au dé ajoutées, avec leur explication mot pour mot', () => {
+		const attendues: [string, string, string][] = [
+			[
+				'On obtient un nombre plus grand que 2.',
+				PAIR,
+				'3, 4, 5 et 6 font 4 faces, et il y a 3 faces paires : obtenir un nombre plus grand que 2 est plus probable.',
+			],
+			[
+				'On obtient un nombre impair.',
+				'On obtient 2.',
+				'3 faces sont impaires, 1 seule porte le 2 : obtenir un nombre impair est plus probable.',
+			],
+		];
+		const vues = comparaisons().filter((ex) => lireOuRien(ex)?.exp.kind === 'de');
+		for (const [a, b, x] of attendues) {
+			const ex = vues.find((v) => {
+				const paire = [norm(v.choices[0]), norm(v.choices[1])].sort().join('/');
+				return paire === [a, b].sort().join('/');
+			});
+			expect(ex, `absente : « ${a} » / « ${b} »`).toBeDefined();
+			expect(norm(ex?.explication ?? '')).toBe(x);
+			expect(ex?.answer).toBe(a);
+		}
+	});
+
+	it('A3 : les événements à « ou » de la banque de classement ne sont pas tous « Certain »', () => {
+		const ou = classements().filter((ex) => {
+			const lu = lireOuRien(ex);
+			return lu?.sorte === 'classement' && lu.issues.size >= 2 && / ou /.test(lu.evenement);
+		});
+		expect(ou.length, 'aucun événement à « ou »').toBeGreaterThan(0);
+		expect(
+			ou.filter((ex) => ex.answer !== 'Certain').length,
+			`${ou.length} événement(s) à « ou », tous « Certain »`,
+		).toBeGreaterThan(0);
+	});
+
+	it('A3 : « rouge ou vert » (sac 4 R, 2 B, 2 V) probable, « bleu ou vert » (sac 6 J, 1 B, 1 V) peu probable, explications mot pour mot', () => {
+		const attendus: [string, string, string, string][] = [
+			[
+				'sac:bleu2,rouge4,vert2',
+				'rouge+vert',
+				'Probable',
+				"Il y a 6 jetons rouges ou verts et 2 jetons bleus : c'est probable, mais pas certain.",
+			],
+			[
+				'sac:bleu1,jaune6,vert1',
+				'bleu+vert',
+				'Peu probable',
+				"Il y a 2 jetons bleus ou verts et 6 jetons jaunes : c'est peu probable.",
+			],
+		];
+		for (const [cle, ev, et, x] of attendus) {
+			const ex = classements().find((c) => {
+				const lu = lireOuRien(c);
+				return (
+					lu?.sorte === 'classement' &&
+					lu.exp.cle === cle &&
+					cleEvenement(lu.exp, lu.evenement, lu.issues) === ev
+				);
+			});
+			expect(ex, `absent : ${cle} « ${ev} »`).toBeDefined();
+			expect(ex?.answer).toBe(et);
+			expect(norm(ex?.explication ?? '')).toBe(x);
+		}
+	});
+
+	it('A4 : en comparaison de sacs, le bleu gagne dans au moins 3 entrées (2 R 3 B et 1 R 5 B ajoutés)', () => {
+		const gagnants: string[] = [];
+		for (const ex of comparaisons()) {
+			const lu = lireOuRien(ex);
+			if (lu?.sorte !== 'comparaison' || lu.exp.kind !== 'sac') continue;
+			const A = chances(lu.exp, lu.a).f;
+			const B = chances(lu.exp, lu.b).f;
+			if (A === B) continue;
+			gagnants.push([...(A > B ? lu.a : lu.b)].join('+'));
+		}
+		expect(gagnants.filter((c) => c === 'bleu').length, gagnants.join(', ')).toBeGreaterThanOrEqual(
+			3,
+		);
+		const cles = comparaisons()
+			.map(lireOuRien)
+			.filter((lu) => lu?.sorte === 'comparaison')
+			.map((lu) => lu?.exp.cle);
+		expect(cles).toEqual(expect.arrayContaining(['sac:bleu3,rouge2', 'sac:bleu5,rouge1']));
+	});
+
+	it('A5 : chaque explication d’égalité dit « les deux ont autant de chances », jamais « ils »', () => {
+		const fautes: string[] = [];
+		let egalites = 0;
+		for (const ex of comparaisons()) {
+			if (ex.answer !== EGALITE) continue;
+			egalites++;
+			const x = norm(ex.explication ?? '');
+			if (!x.includes('les deux ont autant de chances') || /\bils\b/i.test(x)) fautes.push(x);
+		}
+		expect(egalites, 'égalités effondrées').toBeGreaterThanOrEqual(6);
+		expect(fautes).toEqual([]);
+	});
+});
+
+describe('correction A6 : insécables dans les questions imprimées', () => {
+	it('aucune question (banques, tirages isolés, séries) n’a d’espace sécable avant « : ; ? ! », après « « » ni avant « » »', () => {
+		const questions = new Set<string>();
+		for (const ex of classements()) questions.add(ex.question);
+		for (const e of BANQUE_COMPARAISON) {
+			questions.add(exerciceProba({ sorte: 'comparaison', ...e }).question);
+			questions.add(exerciceProba({ sorte: 'comparaison', ...e, a: e.b, b: e.a }).question);
+		}
+		for (const experience of BANQUE_ISSUES)
+			for (const r of [...R_CONSTANTS.map(([, x]) => x), prng(5)])
+				questions.add(exerciceProba({ sorte: 'issues', experience }, r).question);
+		for (const ex of [...isoles(), ...parCatalogue()]) questions.add(ex.question);
+		for (let g = 1; g <= 20; g++) for (const ex of serie(10, prng(g))) questions.add(ex.question);
+		const ecarts = [...questions].flatMap(espacesSecables);
+		expect(premiers(ecarts), `${ecarts.length} écart(s) sur ${questions.size} questions`).toEqual(
+			[],
+		);
+	});
+});
+
+describe('corrections A1, A7, A8 : les séries', () => {
+	it.each([8, 10, 20])(
+		'A1, série de %i : la case « Une chance sur deux » tombe sur deux issues égales ET sur les autres cas, chacun entre 30 % et 70 %',
+		(n) => {
+			let equis = 0;
+			let autres = 0;
+			for (let g = 1; g <= 400; g++)
+				for (const ex of serie(n, prng(7600 + 31 * n + g))) {
+					const lu = lireOuRien(ex);
+					if (lu?.sorte !== 'classement' || ex.answer !== 'Une chance sur deux') continue;
+					if (estEquiprobable(lu.exp, lu.issues)) equis++;
+					else autres++;
+				}
+			const total = equis + autres;
+			expect(total, 'aucune case « Une chance sur deux »').toBeGreaterThan(200);
+			const bilan = `${equis} à deux issues égales, ${autres} autres`;
+			expect(equis / total, bilan).toBeGreaterThanOrEqual(0.3);
+			expect(equis / total, bilan).toBeLessThanOrEqual(0.7);
+		},
+	);
+
+	it('A7, série de 10 : le piège ne tombe pas toujours sur la même case ; « Peu probable » comme « Probable » en sont privées dans au moins 5 % des séries', () => {
+		// Le piège garanti est sur « Peu probable » ou sur « Probable » ; l'autre case peut en
+		// porter un par hasard (beaucoup d'entrées « Probable » sont à deux issues inégales).
+		// Témoin observable : des séries où une case n'a AUCUN piège, pour chacune des deux.
+		const series = 400;
+		const sansPiege = new Map([
+			['Probable', 0],
+			['Peu probable', 0],
+		]);
+		for (let g = 1; g <= series; g++) {
+			const porteurs = new Set<string>();
+			for (const ex of serie(10, prng(9100 + g))) {
+				const lu = lireOuRien(ex);
+				if (lu?.sorte === 'classement' && estPiege(lu.exp, lu.issues)) porteurs.add(ex.answer);
+			}
+			for (const [et, v] of sansPiege) if (!porteurs.has(et)) sansPiege.set(et, v + 1);
+		}
+		const bilan = [...sansPiege].map(([et, v]) => `« ${et} » sans piège : ${v}`).join(', ');
+		for (const v of sansPiege.values())
+			expect(v / series, `${bilan}, sur ${series}`).toBeGreaterThanOrEqual(0.05);
+	});
+
+	it.each([8, 10])(
+		'A8, série de %i : les deux questions d’issues portent sur deux sortes d’épreuves différentes (dé, sac, roue)',
+		(n) => {
+			const ecarts: string[] = [];
+			for (let g = 1; g <= 300; g++) {
+				const sortes = serie(n, prng(4400 + 13 * n + g))
+					.map(lireOuRien)
+					.filter((lu) => lu?.sorte === 'issues')
+					.map((lu) => lu?.exp.kind);
+				if (sortes.length !== 2) ecarts.push(`graine ${g} : ${sortes.length} question(s) d’issues`);
+				else if (sortes[0] === sortes[1]) ecarts.push(`graine ${g} : deux fois « ${sortes[0]} »`);
+			}
+			expect(premiers(ecarts), `${ecarts.length} série(s) sur 300`).toEqual([]);
+		},
+	);
+
+	it('A8, de 1 à 40 items : dès deux questions d’issues, au moins deux sortes d’épreuves', () => {
+		const ecarts: string[] = [];
+		for (let n = 1; n <= 40; n++)
+			for (let g = 1; g <= 20; g++) {
+				const sortes = serie(n, prng(5500 + 100 * n + g))
+					.map(lireOuRien)
+					.filter((lu) => lu?.sorte === 'issues')
+					.map((lu) => lu?.exp.kind);
+				if (sortes.length >= 2 && new Set(sortes).size < 2)
+					ecarts.push(`n = ${n}, graine ${g} : ${sortes.length} fois « ${sortes[0]} »`);
+			}
+		expect(premiers(ecarts), `${ecarts.length} série(s)`).toEqual([]);
 	});
 });
 

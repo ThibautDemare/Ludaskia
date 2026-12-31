@@ -2,7 +2,13 @@
    Helpers de `src/core/utils.ts` — logique pure.
    ============================================================ */
 import { describe, it, expect } from 'vitest';
-import { cleRecherche, elisionDe, normalizeText } from '../src/core/utils';
+import {
+	cleRecherche,
+	cloreParPoint,
+	elisionDe,
+	normalizeText,
+	repartirAuPlusFort,
+} from '../src/core/utils';
 
 /* Règle « tranchée une fois, testée une fois » : l'élision de « de » → « d' » est un helper
    PARTAGÉ (données, géométrie…). Attendus dérivés de la règle linguistique (élision devant
@@ -115,5 +121,166 @@ describe('cleRecherche', () => {
 		expect(normalizeText('été')).toBe('été'); // la correction distingue « ete » de « été »
 		expect(cleRecherche('été')).toBe('ete'); // la recherche, non — et c'est voulu
 		expect(cleRecherche('cote')).toBe(cleRecherche('côté'));
+	});
+});
+
+/* Correction C1 (#760) : « La bonne réponse était On obtient 6.. ». Le verdict clôt la
+   réponse par un point ; une réponse qui est déjà une phrase finie ne doit pas en recevoir
+   un second. Attendus tirés de la typographie française, pas du code : on ne double pas une
+   ponctuation finale (. ! ? …), et le point d'une citation qui finit la phrase reste dans
+   les guillemets. Choix tranchés ici (le fichier de corrections ne les fixe pas) :
+   - les blancs de fin (insécables comprises) sont retirés avant de juger ;
+   - une chaîne vide, ou faite de blancs, donne '' (pas de point orphelin) ;
+   - une citation finie par une ponctuation, puis « » », est close telle quelle. */
+describe('cloreParPoint (correction C1)', () => {
+	const NBSP = '\u00A0';
+	const FINE = '\u202F';
+
+	it('ajoute le point à une réponse sans ponctuation finale', () => {
+		expect(cloreParPoint('Probable')).toBe('Probable.');
+		expect(cloreParPoint('12')).toBe('12.');
+		expect(cloreParPoint('3,5')).toBe('3,5.');
+		expect(cloreParPoint(`12${NBSP}€`)).toBe(`12${NBSP}€.`);
+	});
+
+	it.each([
+		['un point', 'On obtient 6.'],
+		['l’égalité des chances', 'Les deux ont autant de chances.'],
+		['un point d’exclamation', `Quel temps${NBSP}!`],
+		['un point d’interrogation (insécable)', `Vraiment${NBSP}?`],
+		['un point d’interrogation (insécable fine)', `Vraiment${FINE}?`],
+		['un point d’interrogation collé', 'Vraiment?'],
+		['des points de suspension (un caractère)', 'Et puis…'],
+		['des points de suspension (trois points)', 'Et puis...'],
+	])('ne double pas %s', (_n, s) => {
+		expect(cloreParPoint(s)).toBe(s);
+	});
+
+	it('retire les blancs de fin avant de juger, insécables comprises', () => {
+		expect(cloreParPoint('Probable  ')).toBe('Probable.');
+		expect(cloreParPoint('On obtient 6. ')).toBe('On obtient 6.');
+		expect(cloreParPoint(`On obtient 6.${NBSP}`)).toBe('On obtient 6.');
+		expect(cloreParPoint('Probable\n')).toBe('Probable.');
+	});
+
+	it('chaîne vide ou faite de blancs : rien (pas de point orphelin)', () => {
+		expect(cloreParPoint('')).toBe('');
+		expect(cloreParPoint('   ')).toBe('');
+		expect(cloreParPoint(NBSP)).toBe('');
+	});
+
+	it('citation finale : le point déjà dans les guillemets suffit ; sans ponctuation, le point vient après « » »', () => {
+		expect(cloreParPoint(`Il a dit${NBSP}: «${NBSP}oui.${NBSP}»`)).toBe(
+			`Il a dit${NBSP}: «${NBSP}oui.${NBSP}»`,
+		);
+		expect(cloreParPoint('Il a dit : « Vraiment ? »')).toBe('Il a dit : « Vraiment ? »');
+		expect(cloreParPoint(`Le mot «${NBSP}chat${NBSP}»`)).toBe(`Le mot «${NBSP}chat${NBSP}».`);
+	});
+
+	it('un point AU MILIEU ne compte pas : seule la fin décide', () => {
+		expect(cloreParPoint('3.5 cm')).toBe('3.5 cm.');
+		expect(cloreParPoint('Oui. Non')).toBe('Oui. Non.');
+		expect(cloreParPoint('« Oui. » ou non')).toBe('« Oui. » ou non.');
+	});
+
+	it('idempotente, et ne touche pas au reste du texte', () => {
+		for (const s of ['Probable', 'On obtient 6.', 'Vraiment ?', 'Le mot « chat »', '', 'x  ']) {
+			const une = cloreParPoint(s);
+			expect(cloreParPoint(une), s).toBe(une);
+			expect(une.startsWith(s.trimEnd()), s).toBe(true);
+		}
+	});
+});
+
+/* Correction C2 (#760) : un seul algorithme de répartition des séries, « au plus fort
+   reste ». Attendus calculés à la main (quotas n × poids / somme, partie entière, puis le
+   reste aux plus forts restes ; à reste égal, l'ordre du tableau départage). */
+describe('repartirAuPlusFort (correction C2)', () => {
+	const VECTEURS: number[][] = [
+		[5, 3, 2],
+		[4, 3, 3],
+		[1, 1, 1],
+		[2, 1],
+		[1],
+		[7, 0, 3],
+		[1, 2, 3, 4],
+	];
+
+	it('de 0 à 40 : autant de parts que de poids, la somme fait n, chaque part à moins de 1 de son quota', () => {
+		for (const poids of VECTEURS) {
+			const total = poids.reduce((a, b) => a + b, 0);
+			for (let n = 0; n <= 40; n++) {
+				const parts: number[] = repartirAuPlusFort(n, poids);
+				const ou = `n = ${n}, poids ${poids.join('/')}`;
+				expect(parts, ou).toHaveLength(poids.length);
+				expect(
+					parts.reduce((a, b) => a + b, 0),
+					ou,
+				).toBe(n);
+				parts.forEach((x, i) => {
+					expect(Number.isInteger(x) && x >= 0, `${ou} : part ${x}`).toBe(true);
+					expect(Math.abs(x - (n * poids[i]) / total), ou).toBeLessThan(1);
+				});
+			}
+		}
+	});
+
+	it('à reste égal, l’ordre du tableau départage', () => {
+		expect(repartirAuPlusFort(1, [1, 1, 1])).toEqual([1, 0, 0]);
+		expect(repartirAuPlusFort(2, [1, 1, 1])).toEqual([1, 1, 0]);
+		expect(repartirAuPlusFort(1, [1, 1])).toEqual([1, 0]);
+		// Quotas 0,5 / 0,5 / 1 : l'unité restante va au PREMIER des deux restes égaux.
+		expect(repartirAuPlusFort(2, [1, 1, 2])).toEqual([1, 0, 1]);
+	});
+
+	it('le reste va au plus fort reste, pas au premier poids', () => {
+		// Quotas 2 / 1,2 / 0,8 : l'unité restante va au troisième (0,8), pas au premier.
+		expect(repartirAuPlusFort(4, [5, 3, 2])).toEqual([2, 1, 1]);
+		// Quotas 0 / 0,5 / 0,5 : un poids nul ne prend jamais l'unité restante.
+		expect(repartirAuPlusFort(1, [0, 1, 1])).toEqual([0, 1, 0]);
+	});
+
+	it('n = 0 : que des zéros', () => {
+		expect(repartirAuPlusFort(0, [5, 3, 2])).toEqual([0, 0, 0]);
+		expect(repartirAuPlusFort(0, [1])).toEqual([0]);
+	});
+
+	it('un poids nul reçoit 0', () => {
+		expect(repartirAuPlusFort(5, [0, 1])).toEqual([0, 5]);
+		expect(repartirAuPlusFort(3, [1, 0, 1])).toEqual([2, 0, 1]);
+		for (let n = 0; n <= 40; n++) expect(repartirAuPlusFort(n, [7, 0, 3])[1], `n = ${n}`).toBe(0);
+	});
+
+	it('ne dépend que des proportions, et ne modifie pas le tableau des poids', () => {
+		const poids = Object.freeze([10, 6, 4]);
+		for (let n = 0; n <= 40; n++)
+			expect(repartirAuPlusFort(n, poids), `n = ${n}`).toEqual(repartirAuPlusFort(n, [5, 3, 2]));
+		expect(poids).toEqual([10, 6, 4]);
+	});
+
+	it('tableaux du contrat, probabilités : poids [classement 5, comparaison 3, issues 2]', () => {
+		const contrat: [number, number[]][] = [
+			[1, [1, 0, 0]],
+			[2, [1, 1, 0]],
+			[3, [1, 1, 1]],
+			[4, [2, 1, 1]],
+			[5, [3, 1, 1]],
+			[8, [4, 2, 2]],
+			[10, [5, 3, 2]],
+			[40, [20, 12, 8]],
+		];
+		for (const [n, attendu] of contrat)
+			expect(repartirAuPlusFort(n, [5, 3, 2]), `série de ${n}`).toEqual(attendu);
+	});
+
+	it('tableaux du contrat, dénombrement : poids [contrainte 4, optimisation 3, simple 3]', () => {
+		const contrat: [number, number[]][] = [
+			[3, [1, 1, 1]],
+			[8, [3, 3, 2]],
+			[10, [4, 3, 3]],
+			[40, [16, 12, 12]],
+		];
+		for (const [n, attendu] of contrat)
+			expect(repartirAuPlusFort(n, [4, 3, 3]), `série de ${n}`).toEqual(attendu);
 	});
 });

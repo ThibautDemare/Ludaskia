@@ -49,6 +49,8 @@ import { consignePourNiveau } from '../src/core/exercise';
 import type { Exercise } from '../src/core/exercise';
 import { checkItemAnswer } from '../src/core/items';
 import { ordreLecons } from '../src/core/ordre';
+import { questionDeRevision } from '../src/core/revision-question';
+import type { QuestionRevision } from '../src/core/revision-question';
 import { initProfiles, touchActiveProfile } from '../src/core/profiles';
 import { setOnDataWrite } from '../src/core/storage';
 import { commKey, randFloat, withSeed } from '../src/core/utils';
@@ -67,6 +69,7 @@ import {
 	methodeBoites,
 	minPiecesDP,
 	norm,
+	regleDivisePar6Plus1,
 	reponseAttendue,
 } from './cm1-760-lecteurs';
 import type { ExProbleme, FamilleLue, GroupeLu, HabillageLu, ProblemeLu } from './cm1-760-lecteurs';
@@ -319,10 +322,11 @@ const TEMOINS: [ProblemeDenombrement, number, string][] = [
 		6,
 		'Chacun des 3 hauts va avec 2 bas : 2 + 2 + 2 = 6 tenues.',
 	],
+	// Correction B1 : plus d'interdit 3 et 2 (3 + 2 = 5 tombait juste) ; mêmes textes.
 	[
-		{ famille: 'interdit', habillage: 'tenues', a: 3, b: 2 },
-		5,
-		`On peut former 6 tenues, mais une est interdite : 6 ${MOINS} 1 = 5.`,
+		{ famille: 'interdit', habillage: 'tenues', a: 3, b: 3 },
+		8,
+		`On peut former 9 tenues, mais une est interdite : 9 ${MOINS} 1 = 8.`,
 	],
 	[
 		{ famille: 'limite', habillage: 'tenues', a: 3, b: 3 },
@@ -340,9 +344,9 @@ const TEMOINS: [ProblemeDenombrement, number, string][] = [
 		'Chacune des 4 entrées va avec 3 desserts : 3 + 3 + 3 + 3 = 12 menus.',
 	],
 	[
-		{ famille: 'interdit', habillage: 'menus', a: 3, b: 2 },
-		5,
-		`On peut former 6 menus, mais un est interdit : 6 ${MOINS} 1 = 5.`,
+		{ famille: 'interdit', habillage: 'menus', a: 4, b: 3 },
+		11,
+		`On peut former 12 menus, mais un est interdit : 12 ${MOINS} 1 = 11.`,
 	],
 	[
 		{ famille: 'limite', habillage: 'menus', a: 3, b: 3 },
@@ -360,9 +364,9 @@ const TEMOINS: [ProblemeDenombrement, number, string][] = [
 		'Chacun des 5 parfums va avec 2 cornets : 2 + 2 + 2 + 2 + 2 = 10 glaces.',
 	],
 	[
-		{ famille: 'interdit', habillage: 'glaces', a: 3, b: 2 },
-		5,
-		`On peut former 6 glaces, mais une est interdite : 6 ${MOINS} 1 = 5.`,
+		{ famille: 'interdit', habillage: 'glaces', a: 4, b: 2 },
+		7,
+		`On peut former 8 glaces, mais une est interdite : 8 ${MOINS} 1 = 7.`,
 	],
 	[
 		{ famille: 'limite', habillage: 'glaces', a: 3, b: 3 },
@@ -375,7 +379,9 @@ const TEMOINS: [ProblemeDenombrement, number, string][] = [
 		"Le citron donne 1 glace. L'autre parfum en donne 3 : 1 + 3 = 4.",
 	],
 	[{ famille: 'pieces', somme: 7 }, 2, '7 € = 5 € + 2 € : 1 billet et 1 pièce, donc 2.'],
-	[{ famille: 'pieces', somme: 30 }, 2, '30 € = 20 € + 10 € : 2 billets, donc 2.'],
+	// Correction B3 : un seul type, « il faut 2 billets. ».
+	[{ famille: 'pieces', somme: 30 }, 2, '30 € = 20 € + 10 € : il faut 2 billets.'],
+	[{ famille: 'pieces', somme: 45 }, 3, '45 € = 20 € + 20 € + 5 € : il faut 3 billets.'],
 	[
 		{ famille: 'pieces', somme: 49 },
 		5,
@@ -383,6 +389,10 @@ const TEMOINS: [ProblemeDenombrement, number, string][] = [
 	],
 	[{ famille: 'boites', total: 22 }, 4, '6 + 6 + 6 + 4 = 22 : il faut 4 boîtes.'],
 	[{ famille: 'boites', total: 10 }, 2, '6 + 4 = 10 : il faut 2 boîtes.'],
+	// Correction B2 : une seule taille. Explication sur le modèle validé des boîtes (le
+	// fichier de corrections ne la cite pas).
+	[{ famille: 'boites', total: 18 }, 3, '6 + 6 + 6 = 18 : il faut 3 boîtes.'],
+	[{ famille: 'boites', total: 24 }, 4, '6 + 6 + 6 + 6 = 24 : il faut 4 boîtes.'],
 ];
 
 describe('textes validés : énoncé, question, réponse et explication', () => {
@@ -432,7 +442,7 @@ describe('textes validés : énoncé, question, réponse et explication', () => 
 		expect(norm(glaces.etapes[0].question)).toBe('Combien de glaces différentes peut-on choisir ?');
 		const pieces = enProbleme(exerciceDenombrement({ famille: 'pieces', somme: 7 }));
 		expect(norm(pieces.enonce)).toBe(
-			'Tu veux payer 7 € exactement avec des pièces de 1 € et 2 € et des billets de 5 €, 10 € et 20 €. Tu en as autant que tu veux.',
+			'Tu veux payer 7 € exactement avec des pièces de 1 € et de 2 €, et des billets de 5 €, de 10 € et de 20 €. Tu en as autant que tu veux.',
 		);
 		expect(norm(pieces.etapes[0].question)).toBe(
 			'Combien de pièces et de billets te faut-il au minimum ?',
@@ -466,7 +476,7 @@ describe('textes validés : énoncé, question, réponse et explication', () => 
    ============================================================ */
 
 describe('bornes : estAdmissibleDenombrement, recalculées par le test', () => {
-	it('aucun problème admis hors des bornes (2 à 6 par catégorie, au plus 30 cas, glaces à 2 ou 3 cornets, pas 2 et 2, pièces 6 à 49 € en 2 à 5, boîtes du domaine)', () => {
+	it('aucun problème admis hors des bornes (2 à 6 par catégorie, au plus 30 cas, glaces à 2 ou 3 cornets, réponse ≠ a + b, pièces 6 à 49 € en 2 à 5, boîtes du domaine)', () => {
 		const ecarts = candidats()
 			.filter((p) => estAdmissibleDenombrement(p))
 			.flatMap((p) => ecartsBornes(versLu(p)).map((x) => `${decrire(versLu(p))} admis : ${x}`));
@@ -484,18 +494,34 @@ describe('bornes : estAdmissibleDenombrement, recalculées par le test', () => {
 		const admis: ProblemeDenombrement[] = [
 			{ famille: 'simple', habillage: 'tenues', a: 3, b: 2 },
 			{ famille: 'simple', habillage: 'menus', a: 6, b: 4 },
-			{ famille: 'interdit', habillage: 'tenues', a: 3, b: 2 },
+			{ famille: 'interdit', habillage: 'tenues', a: 3, b: 3 },
+			{ famille: 'interdit', habillage: 'menus', a: 2, b: 4 },
 			{ famille: 'limite', habillage: 'tenues', a: 3, b: 3 },
+			{ famille: 'limite', habillage: 'tenues', a: 2, b: 3 },
 			{ famille: 'limite', habillage: 'menus', a: 4, b: 6 },
 			{ famille: 'simple', habillage: 'glaces', a: 6, b: 3 },
 			{ famille: 'pieces', somme: 7 },
 			{ famille: 'pieces', somme: 49 },
 			{ famille: 'boites', total: 22 },
+			{ famille: 'boites', total: 18 },
+			{ famille: 'boites', total: 24 },
 		];
 		const refuses: [ProblemeDenombrement, string][] = [
 			[
 				{ famille: 'simple', habillage: 'tenues', a: 2, b: 2 },
 				'2 + 2 = 2 × 2 : additionner suffirait',
+			],
+			[
+				{ famille: 'interdit', habillage: 'tenues', a: 3, b: 2 },
+				'3 + 2 = 3 × 2 − 1 : additionner suffirait (B1)',
+			],
+			[
+				{ famille: 'interdit', habillage: 'menus', a: 2, b: 3 },
+				'2 + 3 = 2 × 3 − 1 : additionner suffirait (B1)',
+			],
+			[
+				{ famille: 'limite', habillage: 'glaces', a: 3, b: 2 },
+				'3 + 2 = 2 × 2 + 1 : additionner suffirait (B1)',
 			],
 			[{ famille: 'simple', habillage: 'tenues', a: 5, b: 6 }, 'résultat 30 > 24'],
 			[{ famille: 'interdit', habillage: 'menus', a: 5, b: 5 }, 'résultat 24 > 20'],
@@ -507,10 +533,8 @@ describe('bornes : estAdmissibleDenombrement, recalculées par le test', () => {
 			[{ famille: 'pieces', somme: 20 }, '1 seul billet'],
 			[{ famille: 'pieces', somme: 5 }, 'moins de 6 €'],
 			[{ famille: 'pieces', somme: 50 }, 'plus de 49 €'],
-			[{ famille: 'boites', total: 12 }, 'deux grandes boîtes suffisent'],
-			[{ famille: 'boites', total: 18 }, 'trois grandes boîtes suffisent'],
-			[{ famille: 'boites', total: 24 }, 'quatre grandes boîtes suffisent'],
-			[{ famille: 'boites', total: 30 }, 'cinq grandes boîtes suffisent'],
+			[{ famille: 'boites', total: 12 }, 'deux grandes boîtes suffisent (seuls 18 et 24 ajoutés)'],
+			[{ famille: 'boites', total: 30 }, 'cinq grandes boîtes suffisent (seuls 18 et 24 ajoutés)'],
 			[{ famille: 'boites', total: 32 }, 'plus de 30 œufs'],
 			[{ famille: 'boites', total: 11 }, 'impair : aucune solution'],
 		];
@@ -586,8 +610,147 @@ describe('critère 11 : le minimum, recalculé sans glouton', () => {
 		expect(premiers(ecarts)).toEqual([]);
 	});
 
-	it('TOTAUX_BOITES : exactement les totaux pairs ≤ 30 dont toute solution optimale utilise les deux tailles', () => {
+	it('TOTAUX_BOITES : les totaux à deux tailles, plus 18 et 24 (correction B2)', () => {
+		expect([...TOTAUX_BOITES]).toEqual(expect.arrayContaining([18, 24]));
 		expect([...TOTAUX_BOITES].sort((a, b) => a - b)).toEqual(DOMAINE_BOITES);
+	});
+
+	it('B2 : « diviser par 6 puis ajouter 1 » se trompe sur au moins un total de la banque', () => {
+		const dementis = [...TOTAUX_BOITES].filter(
+			(t) => regleDivisePar6Plus1(t) !== minBoitesOracle(t),
+		);
+		expect(dementis, 'la règle tombe juste sur toute la banque').not.toEqual([]);
+	});
+});
+
+/** Le nombre minimal de boîtes, par recherche exhaustive. */
+const minBoitesOracle = (t: number): number => {
+	const [s] = boitesOptimales(t);
+	return s ? s.grandes + s.petites : NaN;
+};
+
+/* ============================================================
+   Corrections B1 et B3 (fichier de corrections du 31/12)
+   ============================================================ */
+
+describe('corrections B1 et B3', () => {
+	it('B1 : pour tout problème d’association admissible, la réponse diffère de a + b (additionner ne réussit jamais)', () => {
+		const fautes = candidats()
+			.filter((p) => estAdmissibleDenombrement(p))
+			.flatMap((p) =>
+				p.famille === 'simple' || p.famille === 'interdit' || p.famille === 'limite'
+					? reponseDenombrement(p) === p.a + p.b
+						? [`${decrire(versLu(p))} : ${p.a} + ${p.b} = ${reponseDenombrement(p)}`]
+						: []
+					: [],
+			);
+		expect(fautes).toEqual([]);
+	});
+
+	it('B1 : ni dans les tirages isolés ni dans les séries, une association dont la réponse vaut a + b', () => {
+		const exs = [...isoles(), ...parCatalogue()];
+		for (let g = 1; g <= 50; g++) exs.push(...serie(10, prng(8800 + g)));
+		const fautes = relus(exs).flatMap((p) =>
+			'habillage' in p && reponseAttendue(p) === p.a + p.b ? [decrire(p)] : [],
+		);
+		expect(premiers(fautes), `${fautes.length} problème(s)`).toEqual([]);
+	});
+
+	it('B3 : aucune explication ne contient « N billets, donc N » ni « N pièces, donc N »', () => {
+		const explications = new Set<string>();
+		for (const p of candidats().filter((q) => estAdmissibleDenombrement(q)))
+			explications.add(norm(enProbleme(exerciceDenombrement(p)).explication ?? ''));
+		for (const ex of [...isoles(), ...parCatalogue()]) explications.add(norm(ex.explication ?? ''));
+		const fautes = [...explications].filter((x) =>
+			/(?:^|[^\d])(\d+) (?:billets?|pièces?), donc \1\./.test(x),
+		);
+		expect(premiers(fautes), `${fautes.length} explication(s)`).toEqual([]);
+	});
+
+	it('B3 : le motif cherché voit bien la faute, et laisse passer les deux types', () => {
+		const motif = /(?:^|[^\d])(\d+) (?:billets?|pièces?), donc \1\./;
+		expect(motif.test('30 € = 20 € + 10 € : 2 billets, donc 2.')).toBe(true);
+		expect(motif.test('4 € = 2 € + 2 € : 2 pièces, donc 2.')).toBe(true);
+		expect(motif.test('30 € = 20 € + 10 € : il faut 2 billets.')).toBe(false);
+		expect(motif.test('7 € = 5 € + 2 € : 1 billet et 1 pièce, donc 2.')).toBe(false);
+		expect(
+			motif.test('49 € = 20 € + 20 € + 5 € + 2 € + 2 € : 3 billets et 2 pièces, donc 5.'),
+		).toBe(false);
+	});
+});
+
+/* ============================================================
+   C5 : la révision recopie la famille d'étayage
+   ============================================================ */
+
+/** La méthode d'un problème, reconnue à son seul sujet : C5 ne doit pas dépendre du mot à
+ *  mot des énoncés (B4 change celui des pièces), que `lireProbleme` vérifie ailleurs. */
+function methodeDeLEnonce(enonce: string): CleEtayage | undefined {
+	const e = norm(enonce);
+	if (e.startsWith('Tu veux payer ')) return 'pieces';
+	if (e.startsWith('On range ') && e.includes(' œufs ')) return 'boites';
+	if (/ \d+ hauts différents /.test(e)) return 'tenues';
+	if (/ \d+ entrées différentes /.test(e)) return 'menus';
+	if (/ \d+ parfums différents /.test(e)) return 'glaces';
+	return undefined;
+}
+
+/** Écarts d'une question de révision à la famille d'étayage attendue pour son problème. */
+function ecartsRevision(q: QuestionRevision | null): string[] {
+	if (q?.kind !== 'probleme') return [`question de révision « ${q?.kind ?? 'null'} »`];
+	const cle = methodeDeLEnonce(q.enonce);
+	if (!cle) return [`méthode non reconnue : « ${norm(q.enonce)} »`];
+	// Les tenues n'ont pas de famille : elles ouvrent l'entrée générale de la leçon.
+	if (cle === 'tenues')
+		return 'familleEtayage' in q
+			? [`tenues : familleEtayage « ${String(q.familleEtayage)} » (clé à omettre)`]
+			: [];
+	if (q.familleEtayage !== cle)
+		return [`${cle} : familleEtayage « ${String(q.familleEtayage)} », « ${cle} » attendu`];
+	const ouvert = contenuLu(etayagePour(lecon(), 'cm1', undefined, q.familleEtayage));
+	return JSON.stringify(ouvert) === JSON.stringify(contenuAttendu(cle))
+		? []
+		: [`${cle} : l'étayage ouvert n'est pas le sien`];
+}
+
+describe('C5 : questionDeRevision recopie familleEtayage (menus, glaces, pièces, boîtes), l’omet pour les tenues', () => {
+	it('300 graines : chaque question de révision porte la famille de son problème, et les cinq méthodes sortent', () => {
+		const ecarts: string[] = [];
+		const vues = new Set<string>();
+		for (let g = 1; g <= 300; g++) {
+			const q = withSeed(g, () => questionDeRevision(lecon(), 'cm1'));
+			ecarts.push(...ecartsRevision(q).map((x) => `graine ${g} : ${x}`));
+			const cle = q?.kind === 'probleme' ? methodeDeLEnonce(q.enonce) : undefined;
+			if (cle) vues.add(cle);
+		}
+		expect(premiers(ecarts), `${ecarts.length} écart(s)`).toEqual([]);
+		expect([...vues].sort()).toEqual(['boites', 'glaces', 'menus', 'pieces', 'tenues']);
+	});
+
+	it('le contrôle voit les deux défauts possibles : famille perdue, ou clé posée sur des tenues', () => {
+		const tenues = enProbleme(
+			exerciceDenombrement({ famille: 'simple', habillage: 'tenues', a: 3, b: 2 }),
+		);
+		const boites = enProbleme(exerciceDenombrement({ famille: 'boites', total: 22 }));
+		const revision = (
+			ex: ExProbleme,
+			famille?: string,
+		): Extract<QuestionRevision, { kind: 'probleme' }> => ({
+			kind: 'probleme',
+			lessonId: ID,
+			enonce: ex.enonce,
+			etapes: ex.etapes,
+			parle: ex.parle,
+			...(famille === undefined ? {} : { familleEtayage: famille }),
+		});
+		expect(ecartsRevision(revision(boites, 'boites'))).toEqual([]);
+		expect(ecartsRevision(revision(tenues))).toEqual([]);
+		// Le spread conditionnel retiré : la famille ne suit plus.
+		expect(ecartsRevision(revision(boites))).not.toEqual([]);
+		// Recopie inconditionnelle : la clé existe, à undefined, sur des tenues.
+		expect(ecartsRevision({ ...revision(tenues), familleEtayage: undefined })).not.toEqual([]);
+		// Mauvaise famille.
+		expect(ecartsRevision(revision(boites, 'pieces'))).not.toEqual([]);
 	});
 });
 

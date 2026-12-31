@@ -1670,6 +1670,35 @@ const ENVOIS: Reference<EnvoiJson>[] = [
 		},
 		code: 'AUVyTQ54XVPLjhMxEPyVVl9ymURiL0hz4YA4IK0ECHFCOXg8tbMWnvbEjyUoygfwJwS-AHHb-THUnmSz2qPb5erqqvaBXc8t35tkYr-OoeAVN-xdB-_BLd-CljtCJo9E9t6IReKGxeQSFeNhg2jBPcAUbtmOStL5YBO3Xw9nQMt9EAHSemHkhrFHtE7pFJZ_TEq3syM3vCtI2dVnt4ZUGCFlmkzMZphPIAjd1GMiJ_NpMKqupSKgHOdfiYZopEeF6PsBOoJeT8guny86j4INfRC6My5TDiUKIvlLy0xBSEKGlmwoHiVSmP-S-kNpZWKcf2dsaP75MJ8EIyRTS49_6KL6CUOpxKX_s8aP_-hTUUklr4NQ7yKoB1lkmk9XxjfcsJH0HZFb_ohCUwyd6Ty4YXsfzhby-3EKKbml_gL2RXAOrwrpUfYKugLeImbjhLdPlO_GyXkodY4FDd-5oSZ-4G_cXk4Npwm2Fp3oLunU3HCNRkVV7-s-oCj5Yj-3r2-OR12ByTtrrlFf3amBdw5Cky_pEtuu1CyexdqSBclqWY9ULX4x6IY-X1KItehRWywrdbasodE4bXO1baP2BklukPoZXFr0-BX203yKDmLR0FScfozgkkuUDcX5NAVJ2PBxe9we_wM',
 	},
+	{
+		// C5 (#760) : la famille d'étayage voyage avec le problème ; sans elle, l'enfant qui
+		// ouvre l'aide sur un lien reçu tomberait sur l'étayage général des associations.
+		nom: 'leçon probleme : boîtes pleines, famille d’étayage « boites » (#760)',
+		json: {
+			id: 'denomb-boite',
+			libelle: 'Problèmes compter et trouver le mieux',
+			nature: 'lecon',
+			niveau: 'cm1',
+			blocs: [
+				{
+					lecon: 'math-prob-denombrement',
+					exercices: [
+						{
+							type: 'probleme',
+							enonce:
+								'On range 22 œufs dans des boîtes de 6 et des boîtes de 4. Toutes les boîtes utilisées doivent être pleines.',
+							etapes: [{ question: 'Combien de boîtes faut-il au minimum ?', answer: 4 }],
+							parle:
+								'On range 22 œufs dans des boîtes de 6 et des boîtes de 4. Toutes les boîtes utilisées doivent être pleines. Combien de boîtes faut-il au minimum ?',
+							explication: '6 + 6 + 6 + 4 = 22 : il faut 4 boîtes.',
+							familleEtayage: 'boites',
+						},
+					],
+				},
+			],
+		},
+		code: 'AUXNBtOixVK7TgMxEPyV1bbcRSI6pTgJUSBqKOhQCvtuE1Za24e9Domi-wp-Aij4iRP_hZyHhKjoKCzZ49nZmdXukXtssScfnK1tYCWsUNiSCGGL9zFYmd4cJeiCG5QikILGkDcUQQgcU95ihd5ojqVCqAu-ALwhk7HFzl1ihVZCl7B93J8ILTqjT_UQg62P3SM58ooV0pZixx0d6bobimwhCrnijnzwXcHuPETj1wTzOXy95lWC3vgEPSWwYfpUKndYFMe_sGYGDyGXh_z4yMrCaXovnMAb8grTh0aCQYg9pVlprmY4OXvOlJQPWW6Cs0y-SJ_FViZrzQImg2PPLju4xgqNTy8UsW3GZYWDifIvQeDvhmk7CHfmFHQBF3A-DVwVwy2wHIqhOWuVQa2MYxG6VbMz6xLysFwJx-W4HL8B',
+	},
 ];
 
 /* ---------- Résultat de référence ---------- */

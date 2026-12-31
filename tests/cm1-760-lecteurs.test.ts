@@ -20,6 +20,7 @@ import {
 	CORPUS_CLASSEMENT,
 	CORPUS_COMPARAISON,
 	DOMAINE_BOITES,
+	DOMAINE_BOITES_DEUX_TAILLES,
 	EGALITE,
 	EXPLICATION_ISSUES_DE,
 	MOINS,
@@ -40,6 +41,7 @@ import {
 	ecartsProbleme,
 	ecartsSeparateur,
 	epreuveInterdite,
+	espacesSecables,
 	etiquetteAttendue,
 	explicationAttendue,
 	feminin,
@@ -54,6 +56,7 @@ import {
 	motsQuiSoufflent,
 	norm,
 	probaChiffree,
+	regleDivisePar6Plus1,
 	reponseAttendue,
 } from './cm1-760-lecteurs';
 import type { Couleur, Etiquette, ExProbleme, ExQcm, ProblemeLu } from './cm1-760-lecteurs';
@@ -444,7 +447,7 @@ describe('critère 17 : demarcheInterdite', () => {
 			'Combien de tenues différentes peut-elle faire ?',
 			"À la cantine, il y a 4 entrées différentes et 3 desserts différents. Un menu, c'est une entrée et un dessert. Avec la salade, on peut seulement prendre la compote.",
 			"Le glacier propose 5 parfums différents et 2 cornets différents. Une glace, c'est un parfum dans un cornet. Le glacier ne met pas le citron dans le cornet au chocolat.",
-			'Tu veux payer 7 € exactement avec des pièces de 1 € et 2 € et des billets de 5 €, 10 € et 20 €. Tu en as autant que tu veux.',
+			'Tu veux payer 7 € exactement avec des pièces de 1 € et de 2 €, et des billets de 5 €, de 10 € et de 20 €. Tu en as autant que tu veux.',
 			Q_PIECES,
 			'On range 22 œufs dans des boîtes de 6 et des boîtes de 4. Toutes les boîtes utilisées doivent être pleines.',
 			Q_BOITES,
@@ -580,6 +583,16 @@ describe('ecartsExerciceProba : chaque faute connue est vue', () => {
 		['roue inégale : petite part de 45°', inegale('rouge', 'Probable', X_GRANDE, 45)],
 		['comparaison : mauvaise réponse', { ...COMPARAISON_SAC, answer: EGALITE }],
 		[
+			'comparaison : égalité en « ils ont autant de chances » (correction A5)',
+			comparaison(
+				'piece',
+				'On obtient pile.',
+				'On obtient face.',
+				'La pièce a un côté pile et un côté face : ils ont autant de chances.',
+				'egalite',
+			),
+		],
+		[
 			'comparaison : égalité absente des choix',
 			{ ...COMPARAISON_SAC, choices: COMPARAISON_SAC.choices.slice(0, 2) },
 		],
@@ -630,6 +643,42 @@ describe('ecartsExerciceProba : chaque faute connue est vue', () => {
 	});
 });
 
+describe('espacesSecables : insécable avant « : ; ? ! » et « » », après « « » (correction A6)', () => {
+	const FINE = '\u202F';
+	it.each([
+		[
+			'classement juste',
+			`Événement${NBSP}: «${NBSP}On tire un jeton rouge.${NBSP}» Que peut-on dire de cet événement${NBSP}?`,
+		],
+		['insécable fine avant « ? »', `Quel événement est le plus probable${FINE}?`],
+		['liste d’issues', `rouge${NBSP}; bleu`],
+		['sans ponctuation haute', 'On lance un dé. Ses 6 faces sont numérotées de 1 à 6.'],
+	])('juste : %s', (_n, t) => {
+		expect(espacesSecables(t)).toEqual([]);
+	});
+
+	it.each([
+		['espace ordinaire avant « : »', `Événement : «${NBSP}X${NBSP}»`],
+		['espace ordinaire après « « »', `Événement${NBSP}: « X${NBSP}»`],
+		['espace ordinaire avant « » »', `Événement${NBSP}: «${NBSP}X »`],
+		['espace ordinaire avant « ? »', 'Que peut-on dire de cet événement ?'],
+		['espace ordinaire avant « ; »', 'rouge ; bleu'],
+		['espace ordinaire avant « ! »', 'Bravo !'],
+		['« ? » collé', 'Que peut-on dire de cet événement?'],
+		['« « » collé', `Événement${NBSP}: «X${NBSP}»`],
+	])('fautif : %s', (_n, t) => {
+		expect(espacesSecables(t).length).toBeGreaterThan(0);
+	});
+
+	it('la question de classement tout en espaces ordinaires : quatre écarts', () => {
+		expect(
+			espacesSecables(
+				'Événement : « On tire un jeton rouge. » Que peut-on dire de cet événement ?',
+			),
+		).toHaveLength(4);
+	});
+});
+
 describe('ecartsSeparateur : insécable avant « ; », espace après', () => {
 	it('juste : insécable avant, espace ordinaire après', () => {
 		expect(ecartsSeparateur(sep('rouge', 'bleu', 'vert'))).toEqual([]);
@@ -676,7 +725,7 @@ describe('lireProbleme : les gabarits validés, et rien d’autre', () => {
 			{ famille: 'limite', habillage: 'glaces', a: 5, b: 2 },
 		],
 		[
-			'Tu veux payer 7 € exactement avec des pièces de 1 € et 2 € et des billets de 5 €, 10 € et 20 €. Tu en as autant que tu veux.',
+			'Tu veux payer 7 € exactement avec des pièces de 1 € et de 2 €, et des billets de 5 €, de 10 € et de 20 €. Tu en as autant que tu veux.',
 			Q_PIECES,
 			{ famille: 'pieces', somme: 7 },
 		],
@@ -707,7 +756,22 @@ describe('lireProbleme : les gabarits validés, et rien d’autre', () => {
 		],
 		[
 			'valeurs disponibles incomplètes',
-			'Tu veux payer 7 € exactement avec des pièces de 1 € et 2 € et des billets de 5 € et 10 €. Tu en as autant que tu veux.',
+			'Tu veux payer 7 € exactement avec des pièces de 1 € et de 2 €, et des billets de 5 € et de 10 €. Tu en as autant que tu veux.',
+			Q_PIECES,
+		],
+		[
+			'pièces : l’ancien énoncé, sans « de » répété (correction B4)',
+			'Tu veux payer 7 € exactement avec des pièces de 1 € et 2 € et des billets de 5 €, 10 € et 20 €. Tu en as autant que tu veux.',
+			Q_PIECES,
+		],
+		[
+			'pièces : « de » répété, mais sans virgule avant « et des billets »',
+			'Tu veux payer 7 € exactement avec des pièces de 1 € et de 2 € et des billets de 5 €, de 10 € et de 20 €. Tu en as autant que tu veux.',
+			Q_PIECES,
+		],
+		[
+			'pièces : « de » oublié devant une valeur',
+			'Tu veux payer 7 € exactement avec des pièces de 1 € et de 2 €, et des billets de 5 €, 10 € et de 20 €. Tu en as autant que tu veux.',
 			Q_PIECES,
 		],
 		[
@@ -758,12 +822,28 @@ describe('oracles : énumération, programmation dynamique, recherche exhaustive
 		expect(boitesOptimales(12)).toEqual([{ grandes: 2, petites: 0 }]);
 	});
 
-	it('domaine des boîtes : 10, 14, 16, 20, 22, 26, 28 ; la méthode de l’étayage y suffit partout', () => {
-		expect(DOMAINE_BOITES).toEqual([10, 14, 16, 20, 22, 26, 28]);
+	it('domaine des boîtes : les sept totaux à deux tailles, plus 18 et 24 ; la méthode de l’étayage y suffit partout', () => {
+		expect(DOMAINE_BOITES_DEUX_TAILLES).toEqual([10, 14, 16, 20, 22, 26, 28]);
+		expect(DOMAINE_BOITES).toEqual([10, 14, 16, 18, 20, 22, 24, 26, 28]);
+		expect(boitesOptimales(18)).toEqual([{ grandes: 3, petites: 0 }]);
+		expect(boitesOptimales(24)).toEqual([{ grandes: 4, petites: 0 }]);
 		for (const t of DOMAINE_BOITES) {
 			const [s] = boitesOptimales(t);
 			expect(methodeBoites(t), `${t} œufs`).toBe(s.grandes + s.petites);
 		}
+	});
+
+	it('« diviser par 6 puis ajouter 1 » : juste sur les sept totaux à deux tailles, faux sur 18 et 24', () => {
+		const optimum = (t: number): number => {
+			const [s] = boitesOptimales(t);
+			return s.grandes + s.petites;
+		};
+		for (const t of DOMAINE_BOITES_DEUX_TAILLES)
+			expect(regleDivisePar6Plus1(t), `${t} œufs`).toBe(optimum(t));
+		expect(regleDivisePar6Plus1(18)).toBe(4);
+		expect(optimum(18)).toBe(3);
+		expect(regleDivisePar6Plus1(24)).toBe(5);
+		expect(optimum(24)).toBe(4);
 	});
 
 	it('réponses attendues des exemples validés', () => {
@@ -829,7 +909,11 @@ describe('explicationAttendue : les textes validés, mot pour mot', () => {
 			"Le citron donne 1 glace. L'autre parfum en donne 3 : 1 + 3 = 4.",
 		],
 		[{ famille: 'pieces', somme: 7 }, '7 € = 5 € + 2 € : 1 billet et 1 pièce, donc 2.'],
-		[{ famille: 'pieces', somme: 30 }, '30 € = 20 € + 10 € : 2 billets, donc 2.'],
+		// Correction B3 : un seul type, « il faut N … » ; les deux types gardent « donc N ».
+		[{ famille: 'pieces', somme: 30 }, '30 € = 20 € + 10 € : il faut 2 billets.'],
+		[{ famille: 'pieces', somme: 45 }, '45 € = 20 € + 20 € + 5 € : il faut 3 billets.'],
+		[{ famille: 'pieces', somme: 4 }, '4 € = 2 € + 2 € : il faut 2 pièces.'],
+		[{ famille: 'pieces', somme: 27 }, '27 € = 20 € + 5 € + 2 € : 2 billets et 1 pièce, donc 3.'],
 		[{ famille: 'boites', total: 22 }, '6 + 6 + 6 + 4 = 22 : il faut 4 boîtes.'],
 	] as [ProblemeLu, string][])('%j', (p, x) => {
 		expect(explicationAttendue(p)).toBe(x);
@@ -850,14 +934,22 @@ describe('ecartsBornes : bornes du pédagogue', () => {
 		[{ famille: 'simple', habillage: 'tenues', a: 3, b: 2 }],
 		[{ famille: 'simple', habillage: 'menus', a: 6, b: 4 }],
 		[{ famille: 'limite', habillage: 'menus', a: 4, b: 6 }],
+		[{ famille: 'interdit', habillage: 'tenues', a: 3, b: 3 }],
+		[{ famille: 'limite', habillage: 'tenues', a: 2, b: 3 }],
 		[{ famille: 'pieces', somme: 49 }],
 		[{ famille: 'boites', total: 28 }],
+		[{ famille: 'boites', total: 18 }],
+		[{ famille: 'boites', total: 24 }],
 	] as [ProblemeLu][])('admis : %j', (p) => {
 		expect(ecartsBornes(p)).toEqual([]);
 	});
 
 	it.each([
 		[{ famille: 'simple', habillage: 'tenues', a: 2, b: 2 }],
+		// Correction B1 : a + b tombe juste.
+		[{ famille: 'interdit', habillage: 'tenues', a: 3, b: 2 }],
+		[{ famille: 'interdit', habillage: 'menus', a: 2, b: 3 }],
+		[{ famille: 'limite', habillage: 'glaces', a: 3, b: 2 }],
 		[{ famille: 'simple', habillage: 'tenues', a: 5, b: 6 }],
 		[{ famille: 'interdit', habillage: 'tenues', a: 5, b: 5 }],
 		[{ famille: 'limite', habillage: 'tenues', a: 6, b: 4 }],
@@ -877,10 +969,10 @@ describe('ecartsBornes : bornes du pédagogue', () => {
 const PROBLEME_JUSTE: ExProbleme = {
 	type: 'probleme',
 	enonce:
-		"Lina a 3 hauts différents et 2 bas différents. Une tenue, c'est un haut et un bas. Elle refuse de mettre le haut rouge avec le bas vert.",
-	etapes: [{ question: 'Combien de tenues différentes peut-elle faire ?', answer: 5 }],
+		"Lina a 4 hauts différents et 3 bas différents. Une tenue, c'est un haut et un bas. Elle refuse de mettre le haut rouge avec le bas vert.",
+	etapes: [{ question: 'Combien de tenues différentes peut-elle faire ?', answer: 11 }],
 	parle: '',
-	explication: `On peut former 6 tenues, mais une est interdite : 6 ${MOINS} 1 = 5.`,
+	explication: `On peut former 12 tenues, mais une est interdite : 12 ${MOINS} 1 = 11.`,
 };
 
 describe('ecartsProbleme : juste sans écart, fautes vues', () => {
@@ -889,19 +981,28 @@ describe('ecartsProbleme : juste sans écart, fautes vues', () => {
 	});
 
 	it.each([
-		['réponse a × b', { ...PROBLEME_JUSTE, etapes: [{ ...PROBLEME_JUSTE.etapes[0], answer: 6 }] }],
+		['réponse a × b', { ...PROBLEME_JUSTE, etapes: [{ ...PROBLEME_JUSTE.etapes[0], answer: 12 }] }],
 		[
 			'sous-question avec calcul',
 			{
 				...PROBLEME_JUSTE,
-				etapes: [{ ...PROBLEME_JUSTE.etapes[0], calcul: { op: 'x', a: 3, b: 2 } }],
+				etapes: [{ ...PROBLEME_JUSTE.etapes[0], calcul: { op: 'x', a: 4, b: 3 } }],
+			},
+		],
+		[
+			'interdit 3 et 2 : 3 + 2 = 5 donne la réponse (correction B1)',
+			{
+				...PROBLEME_JUSTE,
+				enonce: PROBLEME_JUSTE.enonce.replace('4 hauts', '3 hauts').replace('3 bas', '2 bas'),
+				etapes: [{ ...PROBLEME_JUSTE.etapes[0], answer: 5 }],
+				explication: `On peut former 6 tenues, mais une est interdite : 6 ${MOINS} 1 = 5.`,
 			},
 		],
 		[
 			'unité sur un nombre d’objets',
 			{ ...PROBLEME_JUSTE, etapes: [{ ...PROBLEME_JUSTE.etapes[0], unite: 'euro' }] },
 		],
-		['explication non validée', { ...PROBLEME_JUSTE, explication: '3 × 2 − 1 = 5.' }],
+		['explication non validée', { ...PROBLEME_JUSTE, explication: '4 × 3 − 1 = 11.' }],
 		[
 			'deux sous-questions',
 			{ ...PROBLEME_JUSTE, etapes: [PROBLEME_JUSTE.etapes[0], PROBLEME_JUSTE.etapes[0]] },

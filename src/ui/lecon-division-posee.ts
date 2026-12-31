@@ -49,6 +49,7 @@ import { html, VIDE } from '../core/html';
 import { goHome } from './navigation';
 import {
 	demarrerRunner,
+	remonterEtayage,
 	finishLeconRun,
 	leconProgressHTML,
 	leconTitreHTML,
@@ -211,6 +212,7 @@ function renderQuestion(): void {
         </div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	const pot = brancherPotence(sheets().querySelector<HTMLElement>('#divPotence')!, q, {
 		onChange: surGeste,
 		// Entrée sur une potence incomplète mène à la case vide (#816, critère 17) ; le bouton,

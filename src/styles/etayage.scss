@@ -452,8 +452,10 @@
 }
 /* Cohabitation avec l'ampoule : on se décale de la largeur de cible PLUS un vrai écart
    (12 px), pas juste de quoi ne pas se superposer — deux cercles de 44 px collés à 8 px
-   l'un de l'autre se visent mal avec un doigt d'enfant. */
-.aide-btn ~ .etayage-btn {
+   l'un de l'autre se visent mal avec un doigt d'enfant. Sélecteur indépendant de l'ORDRE
+   des deux boutons dans le DOM (#760) : un frère suivant (`.aide-btn ~ .etayage-btn`)
+   superposait les deux cercles dès que le runner remontait l'étayage avant l'aide. */
+.a-etayage:has(> .aide-btn) > .etayage-btn {
 	right: 66px;
 }
 .etayage-btn .ph-icon {

@@ -31,6 +31,7 @@ import {
 	renderLeconResult,
 	wireNext,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -340,6 +341,7 @@ function renderQuestion(): void {
         </div>
       </div>
     </div>`.balisage;
+	remonterEtayage(q.familleEtayage); // méthode du problème AFFICHÉ (#760)
 	bindConsigneTts(sheets()); // bouton « Écouter » en tête de l'énoncé (#42)
 	bindBrouillon(sheets()); // ardoise de dessin repliable (#199)
 	if (s) {

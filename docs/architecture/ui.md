@@ -2339,7 +2339,14 @@ pas en fiche.
     `ui/navigation.ts:runLecon` (leçon en fiche, ancré sur `#sheets .fiche`) et par
     `ui/lecon-runner-shared.ts` (les runners d'écran dédié, ancré sur
     `#sheets .sprint-stage`, cf. « Runners d'exercice » ci-dessus) — rouvre la
-    méthode à tout moment de la série, pour l'enfant qui a oublié dès la 2ᵉ question ;
+    méthode à tout moment de la série, pour l'enfant qui a oublié dès la 2ᵉ question.
+    Chaque runner réécrivant `#sheets` à chaque question, il appelle
+    **`remonterEtayage(famille?)`** (`lecon-runner-shared.ts`) à la fin de son rendu, qui
+    remonte le bouton dans l'écran neuf (#760 ; avant, le bouton disparaissait dès la
+    question 2 dans tous les runners). Le runner de problèmes lui passe la famille du
+    problème affiché, si bien que l'ampoule ouvre SA méthode. Gate :
+    `tests/etayage-bouton-gate.test.ts` (tout module qui appelle `demarrerRunner` appelle
+    aussi `remonterEtayage`) ;
   - l'**exemple d'avant-série** (`maybeEtayageAvantSerie`, posé aux MÊMES deux
     endroits) : SEUL point d'entrée AUTOMATIQUE, donc seul à porter une mémoire
     (`core/progress.ts:loadEtayagesVus`/`marquerEtayageVu`) et une borne

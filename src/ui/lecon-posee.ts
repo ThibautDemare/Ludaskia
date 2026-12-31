@@ -50,6 +50,7 @@ import { attribut, brut, html, VIDE, type SafeHtml } from '../core/html';
 import { goHome } from './navigation';
 import {
 	demarrerRunner,
+	remonterEtayage,
 	finishLeconRun,
 	leconProgressHTML,
 	leconTitreHTML,
@@ -247,6 +248,7 @@ function renderQuestion(): void {
         </div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	brancherGrille(zoneGrille());
 	bindConsigneTts(sheets()); // bouton « Écouter » sur la consigne (#42)
 	if (s) {

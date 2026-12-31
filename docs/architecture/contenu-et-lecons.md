@@ -2355,7 +2355,8 @@ Séries (`tirerSerieDenombrement`) : 3/4/3 (simples, avec contrainte, optimisati
 fort reste, habillages en rotation, énoncés distincts. Aucune sous-question ne porte de
 `calcul` : le déroulé d'étayage montrerait « 3 × 2 = 6 », le réflexe que la leçon déjoue.
 L'**étayage suit la méthode** de l'item (`familleEtayage` : `menus`, `glaces`, `pieces`,
-`boites`) ; les tenues prennent l'entrée générale, celle du bouton d'en-tête.
+`boites`) ; les tenues prennent l'entrée générale. L'ampoule d'en-tête ouvre la méthode du
+problème affiché, comme le lien sous le verdict.
 
 *Rejet écrit (#760).* Pour les boîtes, « total ÷ 6 arrondi au-dessus » donne toujours la
 bonne réponse. Assumé : avec des boîtes de 4 et de 6 et un total pair, ce minorant est

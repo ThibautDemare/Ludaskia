@@ -77,6 +77,7 @@ import {
 	VERDICT_OK,
 	verdictKo,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -408,6 +409,7 @@ function renderQuestion(): void {
         <p class="sr-only" id="tcVerdict" role="status" aria-live="polite" aria-atomic="true"></p>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	wireInteraction();
 	paintAll();
 	cadrerSurLaQuestion();

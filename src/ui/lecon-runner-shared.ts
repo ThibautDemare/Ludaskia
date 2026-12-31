@@ -27,6 +27,7 @@ import { maybeAutoAide } from './aide-exercice';
 import {
 	brancherEtayageEcran,
 	etayageDisponible,
+	monterBoutonEtayage,
 	lienEtayageHTML,
 	ouvrirEtayage,
 	type EtayageDemande,
@@ -86,6 +87,29 @@ export function leconTitreHTML(lesson: LessonDef, niveau?: SchoolLevel): SafeHtm
     `<body>`. Faute de skip-link, un enfant au clavier devrait alors re-tabuler depuis la
     barre d'outils pour atteindre sa question. On pose donc le focus sur le conteneur
     d'exercice (`#sheets`, `tabindex="-1"`), qui est stable d'un rendu à l'autre. */
+/* Leçon du runner en cours, pour remonter le bouton d'étayage à chaque question (#760).
+   Chaque runner réécrit `#sheets` en rendant sa question : le bouton monté par
+   `brancherEtayageEcran` au démarrage disparaissait donc dès la question 2, alors qu'il
+   promet de rouvrir la méthode « à tout moment pendant la série ». `null` en séance
+   partagée (pas d'étayage) et hors runner. */
+let etayageRunner: { lesson: LessonDef; mode?: string } | null = null;
+
+/** À appeler à la fin du rendu de CHAQUE question d'un runner (gate
+ *  `tests/etayage-bouton-gate.test.ts`) : remonte le bouton persistant d'étayage dans
+ *  l'écran neuf. `famille` : celle de l'item affiché (#760, problèmes à plusieurs
+ *  méthodes). Idempotent ; ne fait rien en séance partagée ni sans contenu d'étayage. */
+export function remonterEtayage(famille?: string): void {
+	if (!etayageRunner) return;
+	const { lesson, mode } = etayageRunner;
+	monterBoutonEtayage(
+		document.querySelector<HTMLElement>('#sheets .sprint-stage'),
+		lesson,
+		niveauLecon(lesson),
+		mode,
+		famille,
+	);
+}
+
 export function demarrerRunner(o: {
 	runner: string; // nom stable dans le registre de reprise
 	lesson: LessonDef;
@@ -103,10 +127,12 @@ export function demarrerRunner(o: {
 	partage?: SeanceRunner;
 }): void {
 	if (o.partage) {
+		etayageRunner = null;
 		hideMenus();
 		o.render();
 		return;
 	}
+	etayageRunner = { lesson: o.lesson, ...(o.mode ? { mode: o.mode } : {}) };
 	setCurrentMode('lecon');
 	setCurrentLessonId(o.lesson.id);
 	hideMenus();

@@ -29,6 +29,7 @@ import {
 	VERDICT_OK,
 	verdictKo,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -195,6 +196,7 @@ function renderQuestion(): void {
         <div class="sprint-actions" id="ltuiActions" hidden></div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	const verif = sheets().querySelector('#ltuiVerif') as HTMLButtonElement;
 	// Le widget « tuiles » mutualisé (#345) rend l'énoncé + le bac, gère tap/glisser
 	// et l'enveloppe .bignum (#240) ; il (dé)active « Vérifier » via onState. En séance

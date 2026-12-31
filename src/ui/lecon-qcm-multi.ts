@@ -57,6 +57,7 @@ import {
 	VERDICT_OK,
 	verdictKo,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -292,6 +293,7 @@ function renderQuestion(): void {
         <div class="sprint-actions" id="lqmActions" hidden></div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	sheets()
 		.querySelectorAll<HTMLButtonElement>('#lqmChoices .lqcm-multi-choice')
 		.forEach((btn) => btn.addEventListener('click', () => toggle(Number(btn.dataset.i), btn)));

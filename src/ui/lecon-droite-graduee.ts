@@ -46,6 +46,7 @@ import {
 	renderLeconResult,
 	wireNext,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -252,6 +253,7 @@ function renderQuestion(): void {
         </div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	const verif = sheets().querySelector('#dgVerify') as HTMLButtonElement;
 	const svg = svgEl();
 	hitEls().forEach((el) =>

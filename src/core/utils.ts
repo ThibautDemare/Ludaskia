@@ -244,12 +244,20 @@ export const pointFinal = (s: string): string =>
    (#760) : chaque part reçoit la partie entière de son quota n × poids / somme, puis les
    unités restantes vont aux plus forts restes ; à reste égal, l'ordre du tableau départage.
    Un poids nul reçoit toujours 0. Calcul en entiers (restes de division exacts), donc ne
-   dépend que des proportions. Ne modifie pas `poids`. Pur. */
+   dépend que des proportions. Ne modifie pas `poids`. Pur.
+   Entrées contrôlées AVANT tout calcul, série vide comprise : un poids négatif ou non
+   entier, un effectif négatif ou non entier (NaN, infini) lèvent ; une table de poids
+   fausse ne passe donc pas inaperçue derrière une série vide. Des poids de somme nulle ne
+   lèvent que s'il y a quelque chose à répartir (n > 0). */
 export function repartirAuPlusFort(n: number, poids: readonly number[]): number[] {
-	const total = poids.reduce((s, p) => s + p, 0);
-	if (n <= 0) return poids.map(() => 0);
-	if (total <= 0 || poids.some((p) => p < 0 || !Number.isInteger(p)))
+	if (poids.some((p) => !Number.isInteger(p) || p < 0))
 		throw new Error(`repartirAuPlusFort : poids invalides (${poids.join(', ')})`);
+	if (!Number.isInteger(n) || n < 0)
+		throw new Error(`repartirAuPlusFort : effectif invalide (${n})`);
+	if (n === 0) return poids.map(() => 0);
+	const total = poids.reduce((s, p) => s + p, 0);
+	if (total === 0)
+		throw new Error(`repartirAuPlusFort : poids de somme nulle (${poids.join(', ')})`);
 	const parts = poids.map((p) => Math.floor((n * p) / total));
 	let reste = n - parts.reduce((s, x) => s + x, 0);
 	const ordre = poids

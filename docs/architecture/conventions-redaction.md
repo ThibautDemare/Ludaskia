@@ -1198,3 +1198,52 @@ sens changé ; une seule réunit les deux. Checklist de **jugement** (#585), rel
 - *« Le point final est caché » alors que le signe caché peut être « ! » ou « ? »* : gardé.
   Les trois signes sont des « points » (point d'exclamation, point d'interrogation), et la
   consigne est celle du `pedagogue-primaire`.
+
+## Corriger ou étayer une conjugaison : la cause dite, la même personne, tous les cas (#759)
+
+Checklist de **jugement** (#585), relue par `redacteur-contenu-francais` et
+`pedagogue-primaire` (leçons « Les marques du verbe » et « Le radical qui change ») :
+
+- **Une correction dit le lien de cause.** « on entend la terminaison « -ons », donc le y
+  reste », et non deux propositions juxtaposées (« …, le y reste »), où la règle, qui est la
+  leçon, reste implicite.
+- **Un étayage garde la même personne d'une étape à l'autre.** Après « garde le radical de
+  l'infinitif », on écrit « Sinon, pour appeler et jeter, double la consonne. Pour les autres
+  verbes, mets un accent grave. », et non « appeler et jeter doublent la consonne ».
+- **Une règle d'étayage vaut pour chaque temps que la leçon tire.** Au 2e groupe, le radical
+  finit par i au futur, mais aussi au présent avec je, tu, il (« choisi- + -s »). L'étape qui
+  ne parlait que du futur était fausse au présent. Une étape fusionnée (le panneau en admet
+  trois) ne perd aucun cas : on la confronte à chaque case du tableau de conjugaison.
+- **Un radical cité garde son trait d'union**, comme dans le découpage qui précède
+  (« « choisiss- » est le radical »). Sans lui, « choisi » se lit comme un participe passé.
+  Tenu par `tests/cm1-759-conjugaison.test.ts`.
+
+**Rejets écrits (#759)**, à ne pas re-remonter :
+
+- *« le son « s » » plutôt que « le son « se » »* : écarté. « se » répond à « je » (le g) ;
+  les deux nomment une syllabe qu'on prononce, alors que « s » seul se lit « esse ». Les
+  crochets phonétiques restent exclus.
+- *« Tout le début est le radical »* : écarté. L'étape suit l'ordre de l'étayage (la marque de
+  personne, puis la marque de temps, puis « ce qui reste devant »).
+- *Une gate « pas de « Écris » dans la consigne d'une leçon QCM seule »* : écartée. Cinq leçons
+  QCM seules l'emploient, dont trois gelées par le critère 22 de #759 ; voir « « Écris » reste
+  légitime dans une consigne de leçon à mode QCM (#756) ». La consigne des marques garde
+  « Écris », sans deux « ou » de suite.
+
+## Distracteurs d'un QCM d'analyse : aucun choix ne se devine sans regarder la forme (#759)
+
+Checklist de **jugement** (#585) pour toute banque de QCM dont les choix sont des étiquettes
+(marque, nature, fonction). Le cas de #759 est tenu par `tests/cm1-759-conjugaison.test.ts`.
+
+- **Une étiquette qui n'apparaît qu'avec la bonne réponse se devine.** « aucune » n'était
+  proposée qu'au présent : l'enfant qui la cochait dès qu'il la voyait avait toujours juste.
+  Elle est proposée à tous les temps.
+- **Un piège n'est proposé que là où il est plausible.** « -iss- » trompe sur « nous
+  choisissons », pas sur « il choisit » ni « nous choisirons », où il s'élimine sans réfléchir
+  et laisse deux réponses au lieu de quatre.
+- **Un tirage équilibre ce qu'on demande, pas les formes disponibles.** En tirant parmi les
+  formes sans ambiguïté, « je » ne sortait qu'une fois sur quatorze, et les cas faciles
+  (-ons, -ez, -ent) dominaient. On tire la personne, puis la forme.
+- **Dans une leçon de radical, une forme « sans changement » est un piège**, celle où l'enfant
+  appliquerait la transformation à tort (« nous mangions », « vous lanciez »). Une forme que
+  personne ne rate (« je mange ») ne teste rien.

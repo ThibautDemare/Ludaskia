@@ -1792,3 +1792,14 @@ invisible.
 vert à vide : on pose un **plancher sur la taille de l'inventaire** (ici ≥ 10 types), plus un
 témoin qui nomme quelques entrées récentes pour qu'on ne re-fige pas la liste en silence. Le
 plancher attrape l'effondrement de la détection, pas le retrait d'une entrée.
+
+## Rejet écrit : un fichier de test long n'est pas découpé pour sa seule longueur (#759)
+
+`tests/cm1-759-conjugaison.test.ts` dépasse 1800 lignes, dont près de 600 de lecteurs et
+d'oracles (lire une question de marque, analyser une forme contre le lexique, refaire une
+forme de radical). `relecteur-qualite` proposait de les sortir dans un module, sur le modèle
+de `tests/cm1-755-lecture.ts`. **Écarté** : ce module existe parce que plusieurs fichiers de
+test le partagent (#755, puis #759 pour les phrases), alors que ces lecteurs n'ont qu'un seul
+consommateur. Les sortir déplacerait la longueur sans rien partager, et éloignerait chaque
+oracle des tests qui en dépendent. Le découpage se fera le jour où un second fichier en aura
+besoin.

@@ -819,6 +819,24 @@ describe('#759 critères 5 et 6 : transformer une déclarative en question', () 
 		}
 	});
 
+	/* Relecture `redacteur-contenu-francais` du 31/12 : « vous » peut être le vouvoiement de la
+	   personne qu'on tutoie. Une proposition « tu → vous » garde alors le sens de la
+	   déclarative, et deux propositions dans la tournure demandée se défendent (critère 5 :
+	   une seule juste). Le sujet changé de la grille passe donc par une autre personne. */
+	it('critère 5 : aucune proposition ne passe de « tu » à « vous », ni de « vous » à « tu »', () => {
+		const aMot = (s: string, mot: string): boolean =>
+			new RegExp(`(?<!\\p{L})${mot}(?!\\p{L})`, 'iu').test(net(s));
+		const ecarts: string[] = [];
+		for (const v of echantillon(TRANSFO_INTERRO)) {
+			const decl = phraseDe(v.brut);
+			const sujet = net(decl).split(/\s+/)[0]?.toLowerCase();
+			const autre = sujet === 'tu' ? 'vous' : sujet === 'vous' ? 'tu' : null;
+			if (!autre) continue;
+			for (const c of v.choix ?? []) if (aMot(c, autre)) ecarts.push(`« ${decl} » → « ${c} »`);
+		}
+		sansEcart([...new Set(ecarts)], 'tutoiement devenu vouvoiement (ou l’inverse)');
+	});
+
 	it('critère 5 : la phrase à transformer est une déclarative à sujet pronom (ni « je », ni nom)', () => {
 		sansEcart(
 			echantillon(TRANSFO_INTERRO).flatMap((v) => fautesDeclarativeAPronom(phraseDe(v.brut))),

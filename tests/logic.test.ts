@@ -4374,6 +4374,7 @@ describe('exerciseKind — classification déclarative (#348)', () => {
 		'clicMot',
 		'droiteGraduee',
 		'divisionPosee',
+		'deplacement', // #762, runner dans ses deux modes
 	];
 
 	test("l'étiquette déclarée == le type produit par generate() (invariant)", () => {

@@ -77,6 +77,7 @@ const FORMATS = {
 	droiteGraduee: true,
 	posed: true,
 	divisionPosee: true,
+	deplacement: true,
 	tableauConversion: true,
 	probleme: true,
 	motCache: true,
@@ -1639,6 +1640,109 @@ const ENVOIS: Reference<EnvoiJson>[] = [
 			],
 		},
 		code: 'AUWT6VQvzZS9btswEMdf5XBLF9qw7KQBtASxu7RogXbpYmig6HNM9ETKIpkPGAL6KFnTx6hfrCAlOXbhoOjULieRvK_fXzruUK8wx8p6vXYj2oZJhgJZl8RMmOMHAmWN1yYQMDlYkXPaOBRopA9NdGFS1sQNfUcyYI6qijlKtsphvtz1DjlW0m9GLmhPo64eCqzsKubYqgoF0gM1Sivqwvxj_XK0DeS8Tmm-BOK-D7jTZDzsn4Df7J-9rAku4BoFSuPuqUnNDa43KFBtbJ_-t4OX1fxktcDiEPVV031qbOMrxnyH3zDHtb6NKgh0Nam0qc1B0M-Nra2Lp2vbVBFGySZ5l1Z7wvxSoCLmwKmn5URMCrHMkp0mO0t2IrJkp8nOiiK26H1S_wbbViDLkhhzfNcj_XzK4Qpitf2zE3ABZKCUDsjDLL4ry9YYAhlGkTQ4EUW8lUFtCFvxTxmP6ebn6OaR7u15uun_TJclOxXZCePiHOPilS8ooA7awewVtkIMPH-gS2P4aZjC1-EoDlVCS2yFOGWcJJZz3EffsxDoLIdufP_iL4-y0EPNWsl-9Be2qn13EaWWXVQpGzTpn5djeM_wGAWTMIUVQc3BRZXURm4DQXdTjGH__ejaEKAPQVdj-EhQWjNcAw3VDZkVKOKgY8ZD3CzJzxKq_Y8qVpKKUv1Yuutx6GCMbdEW7S8',
+	},
+	{
+		// #762 : le déplacement sur grille (contrat § 5.3). JSON écrit avant le code ; code
+		// produit par le codec (qui ne valide pas le schéma) : il se relit dès que le vrai
+		// schéma accepte le format. Séance « leçon » en « programmer » relatif : elle porte les
+		// champs que le « suivre » n'a pas (cases interdites, étoile, N, exemple).
+		nom: 'leçon deplacement : programmer le robot (instructions relatives)',
+		json: {
+			id: 'dpl-avancer-p1',
+			libelle: 'Avancer et tourner',
+			nature: 'lecon',
+			niveau: 'cm1',
+			blocs: [
+				{
+					lecon: 'geo-cm1-avancer-tourner',
+					mode: 'programmer',
+					exercices: [
+						{
+							type: 'deplacement',
+							famille: 'relative',
+							colonnes: 5,
+							lignes: 5,
+							depart: { col: 1, lig: 4 },
+							orientation: 'haut',
+							interdites: [
+								{ col: 1, lig: 2 },
+								{ col: 2, lig: 2 },
+							],
+							tache: {
+								nature: 'programmer',
+								cible: { col: 3, lig: 1 },
+								max: 9,
+								exemple: [
+									'tourneDroite',
+									'avance',
+									'avance',
+									'tourneGauche',
+									'avance',
+									'avance',
+									'avance',
+								],
+							},
+						},
+					],
+				},
+			],
+		},
+		code: 'AUVFHt-fbVDLasNADPyVMOfNwWl76N4KhX5E8EFZq8nCvtjIJiXsvxfZrttAb2I0M5rRHX6AxVDCniZKjuu-dDAI_sQhMCzeFnjHspM81sQVBolkrLoN7HJSwE9MIyxcVPkpZHeFPd5XgsWZ897Fbrvy6xXzoE6l5nOlGGeMb1ydd7x4yFdRxsAlkOPISWDwSdEvCSsHEj8xDFwOOSWVvWiH8884cKEqsHdlwHbzEva5GeTqOQmJn2NeaFRzn4Tr4GUN8CA6NLMihw3pDYTchfXC9puHRs6fAm8BnlZl1wwi3WBf586xKOeI5TnvNXvRVsvP_g4L4YNGvfkfYR361vrWt28',
+	},
+	{
+		// #762 : le bilan envoyé, chemin de la grille « suivre » (D14). Même méthode que la
+		// référence précédente. Porte les champs propres au « suivre » (suite, arrivée), dans
+		// les deux familles. Flèches : B5, haut ×2, droite ×2 → D3. Relatif : C1 tourné vers
+		// le bas, avance ×2, tourne à gauche (il regarde à droite), avance → D3.
+		nom: 'bilan deplacement : suivre le trajet (flèches, puis avancer et tourner)',
+		json: {
+			id: 'dpl-bilan-s1',
+			libelle: 'Bilan des déplacements',
+			nature: 'bilan',
+			variante: 'express',
+			niveau: 'cm1',
+			blocs: [
+				{
+					lecon: 'geo-cm1-deplacer-fleches',
+					exercices: [
+						{
+							type: 'deplacement',
+							famille: 'absolue',
+							colonnes: 5,
+							lignes: 5,
+							depart: { col: 1, lig: 4 },
+							orientation: 'haut',
+							interdites: [],
+							tache: {
+								nature: 'suivre',
+								suite: ['haut', 'haut', 'droite', 'droite'],
+								arrivee: { col: 3, lig: 2 },
+							},
+						},
+					],
+				},
+				{
+					lecon: 'geo-cm1-avancer-tourner',
+					exercices: [
+						{
+							type: 'deplacement',
+							famille: 'relative',
+							colonnes: 5,
+							lignes: 5,
+							depart: { col: 2, lig: 0 },
+							orientation: 'bas',
+							interdites: [],
+							tache: {
+								nature: 'suivre',
+								suite: ['avance', 'avance', 'tourneGauche', 'avance'],
+								arrivee: { col: 3, lig: 2 },
+							},
+						},
+					],
+				},
+			],
+		},
+		code: 'AUWa7F65nVC7bsMwDPyVgLMMNH0sGrv0IwIPtMQkBGTJoCQjReAP6nf0xwrajjtkKNJJBHV3vLsrsAcLfghNxwFjk_dgIHBHIRBYeNflzlPe-e-vIaCjnmLJYCBiqaKQmQcGRhTGWHRFl0EozygeCStYcL0KdyG5DPZwhUAuRbBwotS4ft94mtWlOQZyZ1IuXUgcO1oI5XNQ6RWnLsDAEXtejGKXU6gEBlwKKUZlvWmS0230NKAUsFdFgN3Pn2BfJwNJmGLBwrOlM1bV5lhIPJf5fmugoDuT0rfkufIoejJX1tyHG3V9vCTdb0NrAEV4JNpcvKwunqdpaidz3wuOGLWWkqpEkkdrEQpYeHygl-fV0dNdLx3mf9ayhADzOyxxPrAqedv_WVA7_QA',
 	},
 ];
 

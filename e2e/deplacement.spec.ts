@@ -341,3 +341,125 @@ test('A11 : « Je ne sais pas » après un choix, aucune case n’a l’air choi
 	).toBe(true);
 	expect(errors).toEqual([]);
 });
+
+/* ============================================================
+   Gates de la relecture designer
+   ============================================================ */
+
+/* Suite la plus courte qui fait sortir le robot de la grille ou l'envoie sur une case
+   interdite, lue sur les attributs de la grille, complétée jusqu'à `max` instructions (la
+   simulation s'arrête à la faute) pour que le message « plein » soit lui aussi affiché. */
+async function suiteFautive(page: Page, max: number): Promise<string[]> {
+	const g = page.locator('.dpl-grille');
+	const lire = async (a: string) => (await g.getAttribute(a)) ?? '';
+	const colonnes = Number(await lire('data-colonnes'));
+	const lignes = Number(await lire('data-lignes'));
+	const depart = await lire('data-depart');
+	const interdites = (await lire('data-interdites')).split(' ');
+	const orientation = await lire('data-orientation');
+	const relatif = (await page.locator('button.dpl-cmd[data-instruction="avance"]').count()) > 0;
+
+	const sens = ['haut', 'droite', 'bas', 'gauche'];
+	const pas: Record<string, [number, number]> = {
+		haut: [0, -1],
+		droite: [1, 0],
+		bas: [0, 1],
+		gauche: [-1, 0],
+	};
+	const jusquaLaFaute = (direction: string): number => {
+		let col = depart.charCodeAt(0) - 65;
+		let lig = Number(depart.slice(1)) - 1;
+		for (let n = 1; ; n++) {
+			col += pas[direction][0];
+			lig += pas[direction][1];
+			const nom = `${String.fromCharCode(65 + col)}${lig + 1}`;
+			if (col < 0 || lig < 0 || col >= colonnes || lig >= lignes || interdites.includes(nom))
+				return n;
+		}
+	};
+	const virages: Record<number, string[]> = {
+		0: [],
+		1: ['tourneDroite'],
+		2: ['tourneDroite', 'tourneDroite'],
+		3: ['tourneGauche'],
+	};
+	const candidates = sens.map((d) => {
+		const n = jusquaLaFaute(d);
+		if (!relatif) return Array<string>(n).fill(d);
+		const quarts = (sens.indexOf(d) - sens.indexOf(orientation) + 4) % 4;
+		return [...virages[quarts], ...Array<string>(n).fill('avance')];
+	});
+	const [courte] = candidates.sort((a, b) => a.length - b.length);
+	expect(courte.length, 'une faute est atteignable en N instructions').toBeLessThanOrEqual(max);
+	return [...courte, ...Array<string>(max - courte.length).fill(courte[courte.length - 1])];
+}
+
+for (const lecon of LECONS) {
+	test(`G3 : ${lecon} — après le verdict, les commandes disparaissent, la suite et sa case fautive restent`, async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await ouvrirLecon(page, lecon, 'programmer');
+		const max = await page.locator('li.dpl-emplacement').count();
+		await composer(page, await suiteFautive(page, max));
+		const commandes = [
+			'.dpl-palette',
+			'.dpl-aide',
+			'.dpl-effacements',
+			'.dpl-compteur',
+			'.dpl-plein',
+		];
+		for (const s of commandes) await expect(page.locator(s)).toBeVisible();
+
+		await page.locator('#dplVerify').click();
+		await expect(page.locator('#dplFeedback .lqcm-ko')).toBeVisible();
+		await expect(page.locator('.dpl-suite')).toBeVisible();
+		await expect(page.locator('li.dpl-emplacement[data-instruction]')).toHaveCount(max);
+		await expect(page.locator('li.dpl-emplacement--fautive')).toBeVisible();
+		for (const s of commandes)
+			await expect.soft(page.locator(s), `${s} encore visible après le verdict`).toBeHidden();
+		expect(errors).toEqual([]);
+	});
+}
+
+/* La couleur d'un jeton CSS, telle que le navigateur la calcule. */
+const couleurDe = (page: Page, jeton: string): Promise<string> =>
+	page.evaluate((j) => {
+		const e = document.body.appendChild(document.createElement('span'));
+		e.style.color = `var(${j})`;
+		const c = getComputedStyle(e).color;
+		e.remove();
+		return c;
+	}, jeton);
+
+test('G5 : « suivre », une case choisie fausse est bordée en --ko après validation', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrirLecon(page, FLECHES, 'suivre');
+	const nom = await choisirCase(page, false);
+	await page.locator('#dplVerify').click();
+	await expect(page.locator('.dpl-trajet')).toBeVisible();
+	const c = caseDe(page, nom);
+	const ombre = await c.evaluate((e) => getComputedStyle(e).boxShadow);
+	expect.soft(ombre, 'bordure de la réponse fausse').toContain(await couleurDe(page, '--ko'));
+	expect.soft(ombre).not.toContain(await couleurDe(page, '--accent'));
+	await expect(c).toHaveClass(/dpl-case--fausse/);
+	expect(errors).toEqual([]);
+});
+
+test('G5 (garde) : « suivre », une case choisie juste n’est jamais marquée fausse', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrirLecon(page, FLECHES, 'suivre');
+	const nom = await choisirCase(page, true);
+	await page.locator('#dplVerify').click();
+	await expect(page.locator('.dpl-trajet')).toBeVisible();
+	const c = caseDe(page, nom);
+	await expect(c).toHaveClass(/dpl-case--choisie/);
+	await expect(c).not.toHaveClass(/dpl-case--fausse/);
+	const ombre = await c.evaluate((e) => getComputedStyle(e).boxShadow);
+	expect(ombre).not.toContain(await couleurDe(page, '--ko'));
+	expect(errors).toEqual([]);
+});

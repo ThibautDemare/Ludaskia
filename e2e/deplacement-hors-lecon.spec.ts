@@ -13,6 +13,7 @@ import {
 	choisirCase,
 	exigerCibles44,
 	exigerJournal,
+	exigerPasDeDefilementHorizontal,
 	exigerRienDevoile,
 	ouvrirLecon,
 	preparer,
@@ -229,5 +230,28 @@ test('A2 : bilan partagé, cases d’au moins 44 px à 360 px', async ({ page })
 	await page.setViewportSize(A360);
 	const items = await ouvrirEnvoi(page);
 	await exigerCibles44(items.locator('.dpl-case'));
+	expect(errors).toEqual([]);
+});
+
+/* ---------- Gate de la relecture designer ---------- */
+
+test('G8 : bilan partagé à 360 px, au moins deux cartes d’instruction sur une même ligne', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await page.setViewportSize(A360);
+	const items = await ouvrirEnvoi(page);
+	for (const i of [0, 1]) {
+		const hauts = await items
+			.nth(i)
+			.locator('.dpl-carte')
+			.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+		expect(hauts).toHaveLength(4);
+		expect(
+			new Set(hauts).size,
+			`grille ${i + 1} : une carte par ligne (hauts : ${hauts.join(', ')})`,
+		).toBeLessThan(hauts.length);
+	}
+	await exigerPasDeDefilementHorizontal(page);
 	expect(errors).toEqual([]);
 });

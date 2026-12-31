@@ -1453,6 +1453,7 @@ function renderDeplacement(it: Extract<RevItem, { kind: 'deplacement' }>) {
 	const ctrl = bindDeplacement(stage, ex, {
 		onState: (pret) => (verif.disabled = !pret),
 		annoncer: annoncerDans(document.getElementById('revStatus')),
+		retourAffiche: true, // le verdict écrit le retour : la conclusion du trajet le redirait
 	});
 	// Figure du journal : la grille sans trajet (fragment du moteur de figures, sans saisie).
 	const figure = brut(figureGrille(ex));

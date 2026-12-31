@@ -5,14 +5,15 @@
    bilan partagé) : ses planchers de taille valent partout.
    - Cases de 44 à 64 px : 6 colonnes tiennent à 360 px. Sous 360 px, 6 × 6 descend sous
      44 px (exception acceptée, D17.8).
-   - Commandes d'au moins 44 px, espacées de 8 px ; flèches en croix (≥ 64 × 52 px),
+   - Commandes d'au moins 44 px, espacées de 8 px ; flèches en T inversé (≥ 64 × 52 px),
      instructions relatives en rangée (≈ 96 × 64 px).
    - Case choisie : fond, bordure épaisse et marqueur « ? » (la couleur n'est jamais seule).
    - Aucune animation (D8).
    Jetons (couples tenus par `tests/contraste-tokens.test.ts`) : texte `--ink` / `--grey`
    sur `--paper` ; contour des commandes et des emplacements `--control-line` sur `--paper` ;
    case choisie et focus `--accent` sur `--paper` et sur `--accent-soft` ; marqueur « ? »
-   `--on-accent` sur `--accent` ; emplacement fautif `--ko` sur `--paper`.
+   `--on-accent` sur `--accent` ; emplacement fautif et case choisie fausse `--ko` sur
+   `--paper` ; échantillon du chemin d'exemple `--ink` sur `--paper`.
    ============================================================ */
 
 /* ---------- Hôte de la leçon ---------- */
@@ -48,6 +49,11 @@
 	max-width: 46rem;
 	margin: 0 auto;
 	text-align: center;
+}
+/* Focus posé par le code sur la nouvelle question (A4) : pas d'anneau après un toucher ou
+   un clic, l'anneau reste au clavier. */
+.dpl-col:focus:not(:focus-visible) {
+	outline: none;
 }
 .dpl-consigne {
 	display: flex;
@@ -232,6 +238,10 @@
 .dpl-widget--corrige .dpl-case--choisie::after {
 	content: none;
 }
+/* Case choisie fausse, après validation (G5) : bordure `--ko`, et la croix du SVG dessous. */
+.dpl-case--choisie.dpl-case--fausse {
+	box-shadow: inset 0 0 0 4px var(--ko);
+}
 
 /* ---------- Programmer : suite, compteur, palette ---------- */
 .dpl-zone {
@@ -324,6 +334,11 @@
 .dpl-plein[hidden] {
 	display: none;
 }
+/* Après le verdict, les commandes ne répondent plus : elles disparaissent (G3). La suite
+   reste, avec sa case fautive. */
+.dpl-widget--corrige :is(.dpl-palette, .dpl-aide, .dpl-effacements, .dpl-compteur, .dpl-plein) {
+	display: none;
+}
 
 .dpl-cmd,
 .dpl-effacer,
@@ -365,14 +380,13 @@
 	cursor: default;
 }
 
-/* Flèches en croix. */
+/* Flèches en T inversé, comme les touches d'un clavier : deux rangées au lieu de trois. */
 .dpl-palette--absolue {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(64px, auto));
 	grid-template-areas:
 		'. haut .'
-		'gauche . droite'
-		'. bas .';
+		'gauche bas droite';
 	gap: 8px;
 }
 .dpl-palette--absolue .dpl-cmd {
@@ -471,6 +485,13 @@
 		max-width: 26rem;
 	}
 }
+/* Paysage court (téléphone couché, 500 px de haut au plus) : la grille prend son plancher
+   (cases de 44 px) pour ne pas pousser les commandes hors de l'écran. */
+@media (orientation: landscape) and (max-height: 500px) {
+	.dpl-plateau {
+		width: min(100%, calc(var(--dpl-largeur) * 1.1px));
+	}
+}
 
 /* ---------- Résultat (après « Vérifier » ou « Je ne sais pas ») ---------- */
 .dpl-resultat:empty {
@@ -502,8 +523,9 @@
 	height: 0;
 	border-top: 4px solid var(--accent);
 }
+/* Le chemin d'exemple : ni la couleur de l'enfant ni celle du juste (G6). */
 .dpl-legende-item--exemple::before {
-	border-top: 4px dashed var(--ok);
+	border-top: 4px dashed var(--ink);
 }
 .dpl-legende-item--solution::before {
 	border-top-color: var(--ok);

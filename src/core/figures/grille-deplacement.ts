@@ -6,6 +6,11 @@
    en pointillé, l'étoile encadrée, le robot vu de dessus (pointe dans le sens
    de son orientation), puis, après validation, des tracés et des marques.
 
+   Ordre des couches (relecture designer, #762) : le robot, puis la marque « juste »
+   (cadre et petite coche, au-dessus du robot), puis les tracés et leurs pastilles de
+   numéro (jamais masquées), puis les croix. Un tracé qui finit (ou part) sous le robot
+   s'arrête à son bord, pour ne pas le barrer.
+
    Juste et faux se distinguent par la FORME, jamais par la seule couleur : trait
    plein / tirets, coche / croix, et une légende posée par l'hôte. Aucune
    animation (D8). Couleurs par tokens (`var(--…)`), jamais en dur.
@@ -49,7 +54,9 @@ export type StyleTrace = 'enfant' | 'exemple' | 'solution';
 export interface TraceGrille {
 	etats: readonly EtatRobot[];
 	style: StyleTrace;
-	/** Numéro de l'instruction sur chaque case atteinte (jamais sur papier : le texte de la feuille et du corrigé doit être le même). */
+	/** Numéro de l'instruction sur chaque case atteinte (jamais sur papier : le texte de la feuille et du corrigé doit être le même).
+	 *  Une case atteinte plusieurs fois reçoit une pastille par passage, chacune à sa place
+	 *  (`PLACES_PASTILLE`) : deux pastilles ne se posent jamais au même endroit (G10). */
 	numeros: boolean;
 	/** Arrêt de la simulation : une sortie ou une case interdite est marquée d'une croix. */
 	arret?: Arret;
@@ -71,7 +78,9 @@ export interface SpecGrilleDeplacement {
 	orientation: Direction;
 	interdites: readonly CaseGrille[];
 	cible?: CaseGrille;
-	/** Robot affiché (par défaut : sur la case de départ, dans son orientation). */
+	/** Robot affiché (par défaut : sur la case de départ, dans son orientation). Après
+	 *  validation, l'hôte le pose sur le dernier état du trajet montré (G1) ; le départ
+	 *  reste marqué en pointillé. Aucune animation (D8). */
 	robot?: EtatRobot;
 	traces?: readonly TraceGrille[];
 	marques?: readonly { case: CaseGrille; type: 'juste' | 'faux' }[];
@@ -223,11 +232,54 @@ function robot(e: EtatRobot): string {
 	);
 }
 
+/* Le chemin d'exemple n'a ni la couleur de l'enfant (`--accent`) ni celle du juste
+   (`--ok`) : ce n'est ni sa réponse ni LA réponse, seulement un chemin possible (G6). */
 const STYLE_TRACE: Readonly<Record<StyleTrace, Record<string, string | number>>> = {
 	enfant: { stroke: 'var(--accent)', 'stroke-width': 4.5 },
-	exemple: { stroke: 'var(--ok)', 'stroke-width': 3.5, 'stroke-dasharray': '8 6' },
+	exemple: { stroke: 'var(--ink)', 'stroke-width': 3.5, 'stroke-dasharray': '8 6' },
 	solution: { stroke: 'var(--ok)', 'stroke-width': 4.5 },
 };
+
+/** Demi-encombrement du robot (pointe 14, base 13), en unités du viewBox. */
+const RAYON_ROBOT = 13;
+
+/** Places des pastilles de numéro sur une case, par passage : en haut à droite, en haut à
+ *  gauche, en bas à droite, en bas à gauche, puis au milieu des bords (G10). La coche de
+ *  la marque « juste » occupe le coin bas gauche : il ne sert qu'au quatrième passage. Une
+ *  suite de 10 instructions repasse au plus 5 fois sur une case. */
+const PLACES_PASTILLE: readonly (readonly [number, number])[] = [
+	[11, -11],
+	[-11, -11],
+	[11, 11],
+	[-11, 11],
+	[11, 0],
+	[-11, 0],
+	[0, 11],
+	[0, -11],
+];
+
+const memePoint = (a: readonly [number, number], b: readonly [number, number]): boolean =>
+	a[0] === b[0] && a[1] === b[1];
+
+/** Un tracé qui part ou finit au centre du robot s'arrête à son bord : il ne le barre pas. */
+function rogner(
+	points: readonly [number, number][],
+	sous: readonly [number, number],
+): Array<[number, number]> {
+	const out = points.map((p): [number, number] => [p[0], p[1]]);
+	if (out.length < 2) return out;
+	const approcher = (de: [number, number], vers: [number, number]): [number, number] => {
+		const dx = vers[0] - de[0];
+		const dy = vers[1] - de[1];
+		const k = Math.min(RAYON_ROBOT, Math.hypot(dx, dy) / 2) / Math.hypot(dx, dy);
+		return [r2(de[0] + dx * k), r2(de[1] + dy * k)];
+	};
+	const n = points.length - 1;
+	if (memePoint(points[0], sous)) out[0] = approcher(out[0], [points[1][0], points[1][1]]);
+	if (memePoint(points[n], sous))
+		out[n] = approcher([points[n][0], points[n][1]], [points[n - 1][0], points[n - 1][1]]);
+	return out;
+}
 
 /** Sens du pas d'une case à sa voisine (pour une case interdite heurtée). */
 function sensEntre(de: CaseGrille, vers: CaseGrille): Direction {
@@ -246,17 +298,23 @@ function croix(cx: number, cy: number, demi: number, classe: string): string {
 	);
 }
 
-function trace(t: TraceGrille): string {
+function trace(t: TraceGrille, sousRobot: CaseGrille): string {
 	const points: Array<[number, number]> = [];
-	const numeros: { pos: [number, number]; n: number }[] = [];
+	const numeros: { pos: [number, number]; n: number; passage: number }[] = [];
+	const passages = new Map<string, number>();
 	t.etats.forEach((e, k) => {
 		const p = centre(e.case);
 		const dernier = points[points.length - 1];
 		if (!dernier || dernier[0] !== p[0] || dernier[1] !== p[1]) {
 			points.push(p);
-			if (k > 0) numeros.push({ pos: p, n: k });
+			if (k > 0) {
+				const passage = passages.get(nom(e.case)) ?? 0;
+				passages.set(nom(e.case), passage + 1);
+				numeros.push({ pos: p, n: k, passage });
+			}
 		}
 	});
+	const robotIci = centre(sousRobot);
 	const out: string[] = [];
 	const style = {
 		fill: 'none',
@@ -264,7 +322,7 @@ function trace(t: TraceGrille): string {
 		'stroke-linejoin': 'round',
 		...STYLE_TRACE[t.style],
 	};
-	if (points.length > 1) out.push(polyline(points, style));
+	if (points.length > 1) out.push(polyline(rogner(points, robotIci), style));
 	// Arrêt sur une sortie ou une case interdite : un bout de trait vers le pas tenté, et une croix.
 	if (t.arret && t.arret.type !== 'fin') {
 		const dernier = t.etats[t.etats.length - 1];
@@ -274,20 +332,23 @@ function trace(t: TraceGrille): string {
 		const demi = GEOM_GRILLE.cote / 2;
 		const fx = cx + dc * demi;
 		const fy = cy + dl * demi;
-		out.push(line(cx, cy, fx, fy, style));
+		const depuis = memePoint([cx, cy], robotIci) ? RAYON_ROBOT : 0;
+		out.push(line(cx + dc * depuis, cy + dl * depuis, fx, fy, style));
 		out.push(croix(fx, fy, 6, 'dpl-marque-faux'));
 	}
 	if (t.numeros)
-		for (const { pos, n } of numeros) {
-			const [x, y] = pos;
+		for (const { pos, n, passage } of numeros) {
+			const [ox, oy] = PLACES_PASTILLE[passage % PLACES_PASTILLE.length];
+			const x = pos[0] + ox;
+			const y = pos[1] + oy;
 			out.push(
 				`<g class="dpl-num">` +
-					circle(x + 11, y - 11, 8, {
+					circle(x, y, 8, {
 						fill: 'var(--paper)',
 						stroke: 'var(--ink)',
 						'stroke-width': 1.5,
 					}) +
-					text(x + 11, y - 7, String(n), {
+					text(x, y + 4, String(n), {
 						fill: 'var(--ink)',
 						'font-size': 11,
 						'font-weight': 700,
@@ -301,25 +362,29 @@ function trace(t: TraceGrille): string {
 	return `<g class="dpl-trace-${t.style}"${decalage}>${out.join('')}</g>`;
 }
 
+/* Marque « juste » (G2) : un cadre `--ok` sur la case et une petite coche dans le coin bas
+   gauche. La pastille du numéro est en haut à droite, le centre reste au robot ; la coche,
+   qui peut mordre sur un coin du robot, est détourée de papier pour rester lisible. */
 function marque(c: CaseGrille, type: 'juste' | 'faux'): string {
 	const [cx, cy] = centre(c);
 	if (type === 'faux') return croix(cx, cy, 9, 'dpl-marque-faux');
+	const [x, y] = coin(c);
+	const retrait = 3.5;
+	const coche: Array<[number, number]> = [
+		[cx - 13.5, cy + 10],
+		[cx - 10, cy + 13.5],
+		[cx - 4, cy + 6.5],
+	];
+	const trait = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
 	return (
 		`<g class="dpl-marque-juste">` +
-		polyline(
-			[
-				[cx - 10, cy],
-				[cx - 3, cy + 8],
-				[cx + 11, cy - 9],
-			],
-			{
-				fill: 'none',
-				stroke: 'var(--ok)',
-				'stroke-width': 4.5,
-				'stroke-linecap': 'round',
-				'stroke-linejoin': 'round',
-			},
-		) +
+		polyline(coche, { ...trait, stroke: 'var(--paper)', 'stroke-width': 6.5 }) +
+		rect(x + retrait, y + retrait, GEOM_GRILLE.cote - 2 * retrait, GEOM_GRILLE.cote - 2 * retrait, {
+			fill: 'none',
+			stroke: 'var(--ok)',
+			'stroke-width': 3,
+		}) +
+		polyline(coche, { ...trait, stroke: 'var(--ok)', 'stroke-width': 3.5 }) +
 		'</g>'
 	);
 }
@@ -328,15 +393,22 @@ function marque(c: CaseGrille, type: 'juste' | 'faux'): string {
 export function renderGrilleDeplacement(spec: SpecGrilleDeplacement): string {
 	const g = geometrieGrille(spec.colonnes, spec.lignes);
 	const papier = !!spec.papier;
+	const etatRobot = spec.robot ?? { case: spec.depart, orientation: spec.orientation };
+	const marques = (type: 'juste' | 'faux'): string =>
+		(spec.marques ?? [])
+			.filter((m) => m.type === type)
+			.map((m) => marque(m.case, m.type))
+			.join('');
 	const corps =
 		quadrillage(spec.colonnes, spec.lignes, papier) +
 		reperes(spec.colonnes, spec.lignes) +
 		spec.interdites.map(caseInterdite).join('') +
 		caseDepart(spec.depart) +
 		(spec.cible ? etoile(spec.cible) : '') +
-		(spec.traces ?? []).map(trace).join('') +
-		robot(spec.robot ?? { case: spec.depart, orientation: spec.orientation }) +
-		(spec.marques ?? []).map((m) => marque(m.case, m.type)).join('');
+		robot(etatRobot) +
+		marques('juste') +
+		(spec.traces ?? []).map((t) => trace(t, etatRobot.case)).join('') +
+		marques('faux');
 	return enveloppeSvg(
 		{
 			w: g.largeur,
@@ -351,7 +423,8 @@ export function renderGrilleDeplacement(spec: SpecGrilleDeplacement): string {
 	);
 }
 
-/** Petit pictogramme DÉCORATIF d'une instruction (bouton de palette, carte de la suite). */
+/** Petit pictogramme DÉCORATIF d'une instruction (bouton de palette, carte de la suite).
+ *  « Avance » est relative : jamais l'icône d'une direction absolue comme « haut » (G4). */
 export function pictoInstruction(i: Instruction): string {
 	const fleche = (angle: number) =>
 		`<g transform="rotate(${angle} 12 12)">` +
@@ -390,6 +463,38 @@ export function pictoInstruction(i: Instruction): string {
 		);
 		return tige + quart + pointe;
 	};
+	// « Avance » : la silhouette du robot (la « maison » à pointe de la grille), surmontée
+	// d'un chevron, lisible dans 24 px.
+	const avance = () =>
+		polyline(
+			[
+				[6.5, 9],
+				[12, 3.5],
+				[17.5, 9],
+			],
+			{
+				fill: 'none',
+				stroke: 'currentColor',
+				'stroke-width': 3,
+				'stroke-linecap': 'round',
+				'stroke-linejoin': 'round',
+			},
+		) +
+		polygon(
+			[
+				[12, 10.5],
+				[18, 15.5],
+				[18, 21.5],
+				[6, 21.5],
+				[6, 15.5],
+			],
+			{
+				fill: 'currentColor',
+				stroke: 'currentColor',
+				'stroke-width': 1,
+				'stroke-linejoin': 'round',
+			},
+		);
 	let corps: string;
 	switch (i) {
 		case 'tourneGauche':
@@ -399,7 +504,7 @@ export function pictoInstruction(i: Instruction): string {
 			corps = virage(1);
 			break;
 		case 'avance':
-			corps = fleche(0);
+			corps = avance();
 			break;
 		default:
 			corps = fleche(ANGLE[i]);

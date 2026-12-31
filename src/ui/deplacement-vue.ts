@@ -13,8 +13,10 @@
      flèches en 2D sans bouclage, Début / Fin). Toucher une case la choisit, une
      autre déplace le choix, la case choisie le libère.
    - « programmer » : la grille (SVG `role="img"`), la suite à N emplacements, le
-     compteur, la palette de la famille, l'aide et les effacements. Les commandes
+     compteur, la palette de la famille, les effacements, puis l'aide. Les commandes
      inactives passent par `aria-disabled` : le focus reste où il est, à N comme à 0.
+     Après le verdict, les commandes disparaissent (styles) : la suite reste, avec sa case
+     fautive.
 
    Classes et non id (un bilan partagé monte plusieurs grilles sur une page) : le seul
    id, celui de la description, porte le préfixe de l'hôte.
@@ -63,6 +65,10 @@ export interface OptionsDeplacement {
 	onChange?(): void;
 	/** Annonces de composition (programmer) : chaque hôte les écrit dans sa région. */
 	annoncer?(message: string): void;
+	/** L'hôte affiche le retour de la correction (`message`, `resume`) : `verify()` n'écrit
+	 *  pas la conclusion du trajet, qui le redirait (#762). « Je ne sais pas » la garde, et un
+	 *  hôte sans retour écrit (bilan partagé) aussi. */
+	retourAffiche?: boolean;
 }
 
 export interface DeplacementController {
@@ -100,6 +106,9 @@ function svgGrille(
 	traces: readonly TraceGrille[] = [],
 	marques: { case: CaseGrille; type: 'juste' | 'faux' }[] = [],
 ): SafeHtml {
+	// Après validation, le robot est au bout du trajet montré en premier (celui de l'enfant,
+	// sinon l'exemple ou le trajet réel) ; avant, au départ (G1).
+	const fin = traces[0]?.etats[traces[0].etats.length - 1];
 	return brut(
 		renderGrilleDeplacement({
 			colonnes: ex.colonnes,
@@ -108,6 +117,7 @@ function svgGrille(
 			orientation: ex.orientation,
 			interdites: ex.interdites,
 			cible: estProgrammer(ex) ? ex.tache.cible : undefined,
+			robot: fin,
 			traces,
 			marques,
 			titre: TITRE_GRILLE,
@@ -196,8 +206,8 @@ export function hoteDeplacementHTML(ex: ExerciceDeplacement, prefixe: string): S
 <p class="dpl-compteur">${compteurTexte(0, max)}</p>
 <p class="dpl-plein"${attribut('id', `${prefixe}-plein`)} hidden>${ANNONCES.pleine(max)}</p>
 <div${attribut('class', `dpl-palette dpl-palette--${ex.famille}`)} role="group" aria-label="Ajouter une instruction">${palette}</div>
-<p class="dpl-aide">${AIDE_FAMILLE[ex.famille]}</p>
 <div class="dpl-effacements"><button type="button" class="dpl-effacer" aria-disabled="true">Effacer la dernière</button><button type="button" class="dpl-tout-effacer" aria-disabled="true">Tout effacer</button></div>
+<p class="dpl-aide">${AIDE_FAMILLE[ex.famille]}</p>
 </div></div>${resultat}</div>`;
 }
 
@@ -427,7 +437,7 @@ export function bindDeplacement(
 	function ecrireResultat(
 		legendes: { texte: string; style: TraceGrille['style'] }[],
 		etapes: string[],
-		conclusion: string,
+		conclusion: string | null,
 		complement?: string,
 	): void {
 		if (!resultat) return;
@@ -438,10 +448,11 @@ export function bindDeplacement(
 			),
 		);
 		resultat.innerHTML =
-			html`<ul class="dpl-legende" role="list">${lis}</ul><ol class="dpl-trajet">${joindre(etapes.map((e) => html`<li>${e}</li>`))}</ol><p class="dpl-conclusion">${conclusion}</p>${complement ? html`<p class="dpl-complement">${complement}</p>` : VIDE}`.balisage;
+			html`<ul class="dpl-legende" role="list">${lis}</ul><ol class="dpl-trajet">${joindre(etapes.map((e) => html`<li>${e}</li>`))}</ol>${conclusion === null ? VIDE : html`<p class="dpl-conclusion">${conclusion}</p>`}${complement ? html`<p class="dpl-complement">${complement}</p>` : VIDE}`.balisage;
 	}
 
-	/** Noms des cases après validation : l'arrivée, et la case choisie si elle est fausse. */
+	/** Noms des cases après validation : l'arrivée, et la case choisie si elle est fausse
+	 *  (alors bordée de `--ko` et non plus de `--accent`, G5). */
 	function nommerCases(arrivee: CaseGrille, choix: CaseGrille | null): void {
 		for (const b of boutons()) {
 			const c = caseDeNom(b.getAttribute('data-case'));
@@ -454,10 +465,15 @@ export function bindDeplacement(
 			else if (estChoix) nom = `${base}, ta réponse, ce n'est pas l'arrivée`;
 			else if (estArrivee) nom = `${base}, case d'arrivée`;
 			b.setAttribute('aria-label', nom);
+			b.classList.toggle('dpl-case--fausse', estChoix && !estArrivee);
 		}
 	}
 
-	function montrerSuivre(choix: CaseGrille | null): void {
+	/** Conclusion du trajet en texte : tue après un verdict que l'hôte affiche déjà. */
+	const conclusionApres = (verdict: boolean, conclusion: string): string | null =>
+		verdict && opts.retourAffiche ? null : conclusion;
+
+	function montrerSuivre(choix: CaseGrille | null, verdict: boolean): void {
 		if (!estSuivre(ex)) return;
 		const { suite: s, arrivee } = ex.tache;
 		const marques: { case: CaseGrille; type: 'juste' | 'faux' }[] = [
@@ -467,14 +483,18 @@ export function bindDeplacement(
 		dessiner([trace(s, 'solution')], marques);
 		nommerCases(arrivee, choix);
 		const t = trajetLisible(ex, s);
-		ecrireResultat([{ texte: LEGENDES.solution, style: 'solution' }], t.etapes, t.conclusion);
+		ecrireResultat(
+			[{ texte: LEGENDES.solution, style: 'solution' }],
+			t.etapes,
+			conclusionApres(verdict, t.conclusion),
+		);
 	}
 
 	function verify(): ResultatDeplacement {
 		const r = reponse();
 		const res = corrigerDeplacement(ex, r);
 		if (estSuivre(ex)) {
-			montrerSuivre(choisie);
+			montrerSuivre(choisie, true);
 			return res;
 		}
 		if (!estProgrammer(ex)) return res;
@@ -507,7 +527,7 @@ export function bindDeplacement(
 		const exemple = res.juste
 			? undefined
 			: `${LEGENDES.exemple} : ${ex.tache.exemple.map(motInstruction).join(', ')}.`;
-		ecrireResultat(legendes, t.etapes, t.conclusion, exemple);
+		ecrireResultat(legendes, t.etapes, conclusionApres(true, t.conclusion), exemple);
 		return res;
 	}
 
@@ -516,7 +536,7 @@ export function bindDeplacement(
 			// La case posée n'a pas été validée : elle perd son apparence « choisie », que son
 			// nom ne dirait plus après le figeage (A11).
 			for (const b of boutons()) b.classList.remove('dpl-case--choisie');
-			montrerSuivre(null);
+			montrerSuivre(null, false);
 			return;
 		}
 		if (!estProgrammer(ex)) return;

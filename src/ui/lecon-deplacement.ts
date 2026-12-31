@@ -184,6 +184,7 @@ function renderQuestion(): void {
 			else verif.disabled = !pret;
 		},
 		annoncer: annoncerDans(sheets().querySelector<HTMLElement>('#dplStatus')),
+		retourAffiche: true, // #dplFeedback écrit le retour : la conclusion du trajet le redirait
 	});
 	if (s) {
 		const c = ctrl;

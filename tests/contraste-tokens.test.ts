@@ -544,12 +544,18 @@ const PAIRES_NON_TEXTE: Paire[] = [
 	},
 	// Déplacements sur grille (#762). Les autres couples de la grille sont déjà tenus plus
 	// haut : quadrillage `--control-line`, hachures et croix des cases interdites `--grey`,
-	// tracé de l'enfant et robot `--accent`, tracés juste et exemple `--ok`, sur `--paper`.
-	// Deux couples nouveaux comme objets graphiques porteurs de sens :
+	// tracé de l'enfant et robot `--accent`, tracé juste, cadre et coche « juste » `--ok`,
+	// sur `--paper`. Couples nouveaux comme objets graphiques porteurs de sens :
 	{
 		avant: '--ko',
 		arriere: '--paper',
-		ou: 'core/figures/grille-deplacement.ts .dpl-marque-faux (croix de la case fausse, arrêt du trajet) ; deplacement.scss .dpl-emplacement--fautive (bordure et croix de l’instruction fautive, #762)',
+		ou: 'core/figures/grille-deplacement.ts .dpl-marque-faux (croix de la case fausse, arrêt du trajet) ; deplacement.scss .dpl-emplacement--fautive (bordure et croix de l’instruction fautive), .dpl-case--choisie.dpl-case--fausse (bordure de la case choisie fausse, après validation, relecture designer G5, #762)',
+	},
+	{
+		// Mesuré aussi comme texte (rampe de gris) ; ici, le TRAIT du chemin d'exemple.
+		avant: '--ink',
+		arriere: '--paper',
+		ou: 'core/figures/grille-deplacement.ts .dpl-trace-exemple (chemin d’exemple en tirets, sur le fond des cases) ; deplacement.scss .dpl-legende-item--exemple (son échantillon de légende en tirets), relecture designer G6, #762',
 	},
 	{
 		avant: '--accent',

@@ -1054,21 +1054,32 @@ describe('#759 critères 12 et 13 : second palier — « iss » fait partie du r
 		sansEcart(ecarts, MARQUES_2);
 	});
 
-	it('critère 13 : « -iss- » et « -issi- » figurent parmi les choix de toute question de marque, et check les refuse', async () => {
+	/* Relecture du 31/12 : « -iss- » proposé sur « il choisit » ou « nous choisirons » s'élimine
+	   sans réfléchir. Le critère 13 tient toujours (le piège, quand il est proposé, est
+	   refusé) ; seule la lecture « dans toute question » tombe. Où il est proposé : table des
+	   distracteurs, fin de fichier. */
+	it('critère 13 : « -iss- » et « -issi- », proposés là où le radical finit par « iss », sont refusés', async () => {
 		const l = lecon(MARQUES_2);
 		const ecarts: string[] = [];
 		const lus = (await lusMarques(MARQUES_2, 2)).filter((x) => x.sorte === 'temps');
 		expect(lus.length).toBeGreaterThan(0);
+		const proposes = new Map<string, number>([
+			['iss', 0],
+			['issi', 0],
+		]);
 		for (const x of lus) {
-			for (const piege of ['iss', 'issi']) {
+			for (const piege of proposes.keys()) {
 				const choix = x.ex.choices.find((c) => marqueDeLabel(c) === piege);
-				if (choix === undefined) ecarts.push(`« -${piege}- » absent : ${x.ex.choices.join(' | ')}`);
-				else if (l.exerciseType.check(x.ex, choix))
+				if (choix === undefined) continue;
+				proposes.set(piege, (proposes.get(piege) ?? 0) + 1);
+				if (l.exerciseType.check(x.ex, choix))
 					ecarts.push(`« ${choix} » accepté pour « ${x.forme} »`);
 			}
 			if (!l.exerciseType.check(x.ex, x.ex.answer))
 				ecarts.push(`réponse stockée refusée : « ${x.ex.answer} »`);
 		}
+		for (const [piege, n] of proposes)
+			if (n === 0) ecarts.push(`« -${piege}- » n'est jamais proposé`);
 		sansEcart(ecarts, MARQUES_2);
 	});
 
@@ -1819,4 +1830,334 @@ describe('#759 témoins : lecteurs et oracles éprouvés hors des leçons', () =
 			null,
 		]);
 	});
+});
+
+/* ============================================================
+   Relectures du 31/12 (pédagogue, impression, qualité) — décisions prises APRÈS
+   l'implémentation : ces tests décrivent ce qui doit changer, ils sont rouges tant que le
+   code ne suit pas.
+   ============================================================ */
+/** Personne lisible dans un message d'échec. */
+const NOM_PERSONNE = ['je', 'tu', 'il', 'nous', 'vous', 'ils'];
+const nomMarque = (m: string | null): string => (m === null ? '?' : m === '' ? 'aucune' : `-${m}-`);
+
+/** Table des distracteurs de la marque de temps : les marques de TOUTES les étiquettes
+    proposées, la juste comprise. « fin » = marque de personne du découpage. « aucune » ('')
+    est proposée à tous les temps ; « -iss- » / « -issi- » seulement là où le radical finit
+    par « iss » (présent pluriel, imparfait). */
+function marquesProposeesAttendues(g: Groupe, inf: string, t: Temps, p: number): string[] {
+	const d = decoupageAttendu(inf, g, t, p);
+	const fin = d[d.length - 1];
+	if (g === 1) {
+		if (t === 'present') return ['', fin, marqueAttendue('imparfait', p), 'r'];
+		if (t === 'futur') return ['r', 'er', `r${fin}`, ''];
+		const m = marqueAttendue('imparfait', p);
+		return [m, m + fin, m === 'ai' ? 'i' : 'ai', ''];
+	}
+	if (t === 'present') return p < 3 ? ['', fin, 'i', 'r'] : ['', 'iss', fin, 'i'];
+	if (t === 'imparfait')
+		return p === 3 || p === 4 ? ['i', 'issi', `i${fin}`, ''] : ['ai', 'iss', `ai${fin}`, ''];
+	return ['r', 'ir', `r${fin}`, ''];
+}
+
+describe('#759 relecture du 31/12 : les distracteurs de la marque de temps', () => {
+	for (const [id, g] of PALIERS) {
+		it(`palier ${g} : les marques proposées suivent la table des distracteurs`, async () => {
+			const ecarts: string[] = [];
+			const lus = (await lusMarques(id, g)).filter((x) => x.sorte === 'temps');
+			expect(lus.length).toBeGreaterThan(0);
+			for (const x of lus) {
+				const { inf, temps, personnes } = x.analyse;
+				if (personnes.length !== 1) {
+					ecarts.push(`« ${x.forme} » : personne indécidable`);
+					continue;
+				}
+				const p = personnes[0];
+				// Comparées sous leur nom (injectif), triées : l'ordre d'affichage ne compte pas.
+				const attendu = marquesProposeesAttendues(g, inf, temps, p).map(nomMarque).sort();
+				const vu = x.ex.choices.map((c) => nomMarque(marqueDeLabel(c))).sort();
+				if (vu.join(' | ') !== attendu.join(' | '))
+					ecarts.push(
+						`${temps}, ${NOM_PERSONNE[p]} : ${vu.join(' | ')} au lieu de ${attendu.join(' | ')}`,
+					);
+			}
+			sansEcart(ecarts, id);
+		});
+
+		it(`biais « aucune » (palier ${g}) : « aucune » est proposée à tous les temps, pas seulement quand elle est juste`, async () => {
+			const ecarts: string[] = [];
+			const lus = (await lusMarques(id, g)).filter((x) => x.sorte === 'temps');
+			for (const t of TEMPS) {
+				const duTemps = lus.filter((x) => x.analyse.temps === t);
+				const avec = duTemps.filter((x) => x.ex.choices.some((c) => marqueDeLabel(c) === ''));
+				if (duTemps.length === 0) ecarts.push(`${t} : aucune question tirée`);
+				else if (avec.length !== duTemps.length)
+					ecarts.push(
+						`${t} : « aucune » proposée dans ${avec.length} question(s) sur ${duTemps.length}`,
+					);
+			}
+			sansEcart(ecarts, id);
+		});
+	}
+});
+
+describe('#759 relecture du 31/12 : radical, personnes, formes sans changement', () => {
+	it("relecture du 31/12 : l'explication du palier 2 écrit le radical avec son trait d'union (« choisiss- »)", async () => {
+		const ecarts: string[] = [];
+		const lus = (await lusMarques(MARQUES_2, 2)).filter((x) => x.sorte === 'temps');
+		expect(lus.length).toBeGreaterThan(0);
+		for (const x of lus) {
+			const { inf, temps, personnes } = x.analyse;
+			const radical = decoupageAttendu(inf, 2, temps, personnes[0])[0];
+			const expl = net(x.ex.explication ?? '');
+			if (new RegExp(`«\\s*${echapper(radical)}\\s*»`, 'iu').test(expl))
+				ecarts.push(`« ${radical} » sans trait d'union : « ${expl} »`);
+		}
+		sansEcart(ecarts, MARQUES_2);
+	});
+
+	for (const [id, g] of PALIERS)
+		it(`relecture du 31/12 (palier ${g}) : chaque personne fait au moins 12 % des questions de personne`, async () => {
+			const ecarts: string[] = [];
+			const comptes = [0, 0, 0, 0, 0, 0];
+			for (const x of await lusMarques(id, g)) {
+				if (x.sorte !== 'personne') continue;
+				const p = personneDeLabel(x.ex.answer);
+				if (p === null) ecarts.push(`réponse illisible : « ${x.ex.answer} »`);
+				else comptes[p]++;
+			}
+			const total = comptes.reduce((a, b) => a + b, 0);
+			expect(total).toBeGreaterThan(0);
+			comptes.forEach((n, p) => {
+				const s = part(n, total);
+				if (s < 0.12)
+					ecarts.push(`${NOM_PERSONNE[p]} : ${(100 * s).toFixed(1)} % (${n} sur ${total})`);
+			});
+			sansEcart(ecarts, id);
+		});
+
+	it('relecture du 31/12 : -ger/-cer — les formes sans changement sont l’imparfait avec nous ou vous, et le présent avec vous', () => {
+		const permises = ['imparfait|3', 'imparfait|4', 'present|4'];
+		const tirees = new Set<string>();
+		const horsPieges = new Map<string, string>();
+		for (const x of lusRadicaux(GER_CER)) {
+			if (!sansChangement(x.inf, x.temps, x.personne)) continue;
+			const k = `${x.temps}|${x.personne}`;
+			if (permises.includes(k)) tirees.add(k);
+			else if (!horsPieges.has(k))
+				horsPieges.set(k, `${x.temps}, ${NOM_PERSONNE[x.personne]} (ex. « ${x.reponse} »)`);
+		}
+		const ecarts = [
+			...[...horsPieges.values()].map((v) => `sans changement hors des pièges : ${v}`),
+			...permises.filter((k) => !tirees.has(k)).map((k) => `${k} n'est jamais tiré`),
+		];
+		sansEcart(ecarts, GER_CER);
+	});
+});
+
+describe('#759 relecture impression du 31/12 : la consigne et la question imprimées', () => {
+	for (const id of RADICAUX)
+		it(`relecture impression du 31/12 : ${id} — la consigne s'imprime au bilan (consigneAuBilan)`, () => {
+			expect(lecon(id).exerciseType.consigneAuBilan, `${id} : consigneAuBilan`).toBe(true);
+		});
+
+	/* Le `question` BRUT : `net` réduit l'insécable à une espace et effacerait la différence.
+	   Au bilan, « ? » ou « » ? » partait seul à la ligne. */
+	for (const id of MARQUES)
+		it(`relecture impression du 31/12 : ${id} — pas d'espace sécable après « ni avant », ? ou !`, () => {
+			const exemples = new Map<string, string>();
+			const qcms = tirage(id).filter((e): e is Qcm => e.type === 'qcm');
+			expect(qcms.length).toBeGreaterThan(0);
+			for (const ex of qcms)
+				for (const m of ex.question.matchAll(/«\u0020|\u0020[»?!]/g)) {
+					const ou = m[0].startsWith('«') ? 'après «' : `avant ${m[0].trim()}`;
+					if (!exemples.has(ou)) exemples.set(ou, ex.question);
+				}
+			sansEcart(
+				[...exemples].map(([ou, q]) => `espace sécable ${ou} (ex. ${JSON.stringify(q)})`),
+				id,
+			);
+		});
+});
+
+/* La correction générale vaut « On écrit « … » : <raison> ». Pas d'égalité de chaîne : des
+   marqueurs qui distinguent les familles, pour qu'une raison prise à la mauvaise famille se
+   voie (« double » ↔ « accent grave », « je » ↔ « se »). */
+describe('#759 relecture qualité du 31/12 : la correction dit la bonne raison', () => {
+	type Lu = ReturnType<typeof lusRadicaux>[number];
+	type Cas = '-ger' | '-cer' | '-oyer/-uyer' | 'doublement' | 'é' | 'e muet';
+	function casDe(inf: string): Cas | null {
+		const f = familleDe(inf);
+		if (f === '-ger' || f === '-cer') return f;
+		if (f === '-oyer' || f === '-uyer') return '-oyer/-uyer';
+		if (/(?:appeler|jeter)$/.test(inf)) return 'doublement';
+		if (f === 'é') return 'é';
+		if (f === 'e muet' || f === '-eler' || f === '-eter') return 'e muet';
+		return null;
+	}
+	const estPresentOuImparfait = (t: string): t is 'present' | 'imparfait' =>
+		t === 'present' || t === 'imparfait';
+	/** Ce qui suit « On écrit « … » : ». */
+	const raisonDe = (correction: string): string | null =>
+		/^On écrit «[^«»]*»\s*:\s*(.+)$/u.exec(net(correction))?.[1] ?? null;
+	const sonNomme = (raison: string, son: string): boolean =>
+		new RegExp(`«\\s*${son}\\s*»`, 'u').test(raison);
+	const lettreApresDevant = (raison: string): string | null =>
+		/devant\s+(\p{L}+)/u.exec(raison)?.[1] ?? null;
+	const terminaisonCitee = (raison: string): string | null =>
+		/«\s*-(\p{L}+)\s*»/u.exec(raison)?.[1] ?? null;
+
+	interface CasRaison {
+		nom: string;
+		id: string;
+		cas: Cas[];
+		change: boolean;
+		/** Problèmes de la raison, pour une forme de terminaison `t`. */
+		pb: (raison: string, t: string, x: Lu) => string[];
+	}
+	const si = (cond: boolean, pb: string): string[] => (cond ? [pb] : []);
+	const lettre = (raison: string, t: string): string[] => {
+		const l = lettreApresDevant(raison);
+		return si(l !== t[0], `lettre après « devant » : ${l ?? 'aucune'} au lieu de ${t[0]}`);
+	};
+	const terminaison = (raison: string, t: string): string[] => {
+		const c = terminaisonCitee(raison);
+		return si(c !== t, `terminaison citée : ${c === null ? 'aucune' : `-${c}`} au lieu de -${t}`);
+	};
+	const CAS: CasRaison[] = [
+		{
+			nom: '-ger, le radical change (« nous mangeons », « je mangeais »)',
+			id: GER_CER,
+			cas: ['-ger'],
+			change: true,
+			pb: (r, t) => [
+				...si(!sonNomme(r, 'je'), 'le son « je » n’est pas nommé'),
+				...si(sonNomme(r, 'se') || /cédille/.test(r), 'raison du -cer (« se », cédille)'),
+				...si(!/ajoute un e après le g/.test(r), '« ajoute un e après le g » manque'),
+				...lettre(r, t),
+			],
+		},
+		{
+			nom: '-ger, le radical ne change pas',
+			id: GER_CER,
+			cas: ['-ger'],
+			change: false,
+			pb: (r, t) => [
+				...si(!sonNomme(r, 'je'), 'le son « je » n’est pas nommé'),
+				...si(sonNomme(r, 'se') || /cédille/.test(r), 'raison du -cer (« se », cédille)'),
+				...si(!/fait déjà/.test(r), '« fait déjà » manque'),
+				...lettre(r, t),
+			],
+		},
+		{
+			nom: '-cer, le radical change (« nous lançons », « je lançais »)',
+			id: GER_CER,
+			cas: ['-cer'],
+			change: true,
+			pb: (r, t) => [
+				...si(!sonNomme(r, 'se'), 'le son « se » n’est pas nommé'),
+				...si(sonNomme(r, 'je'), 'raison du -ger (« je »)'),
+				...si(!/cédille sous le c/.test(r), '« cédille sous le c » manque'),
+				...lettre(r, t),
+			],
+		},
+		{
+			nom: '-cer, le radical ne change pas',
+			id: GER_CER,
+			cas: ['-cer'],
+			change: false,
+			pb: (r, t) => [
+				...si(!sonNomme(r, 'se'), 'le son « se » n’est pas nommé'),
+				...si(sonNomme(r, 'je'), 'raison du -ger (« je »)'),
+				...si(!/fait déjà/.test(r), '« fait déjà » manque'),
+				...lettre(r, t),
+			],
+		},
+		{
+			nom: '-oyer/-uyer, le radical change (« je nettoie »)',
+			id: OYER_UYER,
+			cas: ['-oyer/-uyer'],
+			change: true,
+			pb: (r, t) => [
+				...si(!/donc le y devient i/.test(r), '« donc le y devient i » manque'),
+				...terminaison(r, t),
+			],
+		},
+		{
+			nom: '-oyer/-uyer, le radical ne change pas (« nous nettoyons »)',
+			id: OYER_UYER,
+			cas: ['-oyer/-uyer'],
+			change: false,
+			pb: (r, t) => [
+				...si(!/donc le y reste/.test(r), '« donc le y reste » manque'),
+				...terminaison(r, t),
+			],
+		},
+		{
+			nom: 'appeler, jeter : la consonne doublée (« j’appelle »)',
+			id: E_OUVERT,
+			cas: ['doublement'],
+			change: true,
+			pb: (r, _t, x) => {
+				const c = baseDe(x.inf).slice(-1);
+				const dit = /double le (\p{L})/u.exec(r)?.[1] ?? null;
+				return [
+					...si(dit !== c, `« double le ${c} » manque (lu : ${dit ?? 'rien'})`),
+					...si(!sonNomme(r, 'è'), 'le son « è » n’est pas nommé'),
+					...si(/accent/.test(r), 'raison de l’accent grave'),
+				];
+			},
+		},
+		{
+			nom: 'é → è (« je cède »)',
+			id: E_OUVERT,
+			cas: ['é'],
+			change: true,
+			pb: (r) => [
+				...si(!/le é devient è/.test(r), '« le é devient è » manque'),
+				...si(/doubl/.test(r), 'raison du doublement'),
+			],
+		},
+		{
+			nom: 'e muet → è (« je lève »)',
+			id: E_OUVERT,
+			cas: ['e muet'],
+			change: true,
+			pb: (r) => [
+				...si(!/accent grave/.test(r), '« accent grave » manque'),
+				...si(/doubl/.test(r), 'raison du doublement'),
+			],
+		},
+		{
+			nom: 'verbes « è », le radical ne change pas (« nous levons »)',
+			id: E_OUVERT,
+			cas: ['doublement', 'é', 'e muet'],
+			change: false,
+			pb: (r, t) => [
+				...si(!/donc le radical ne change pas/.test(r), '« donc le radical ne change pas » manque'),
+				...terminaison(r, t),
+			],
+		},
+	];
+
+	for (const c of CAS)
+		it(`relecture qualité du 31/12 : ${c.nom}`, () => {
+			const ecarts: string[] = [];
+			let vus = 0;
+			for (const x of lusRadicaux(c.id)) {
+				const cas = casDe(x.inf);
+				if (cas === null || !c.cas.includes(cas) || !estPresentOuImparfait(x.temps)) continue;
+				if (sansChangement(x.inf, x.temps, x.personne) === c.change) continue;
+				vus++;
+				const t = TERMINAISONS[1][x.temps][x.personne];
+				const raison = raisonDe(x.correction);
+				if (raison === null) {
+					ecarts.push(`pas de la forme « On écrit « … » : … » : « ${net(x.correction)} »`);
+					continue;
+				}
+				for (const pb of c.pb(raison, t, x)) ecarts.push(`${pb} — « ${raison} »`);
+			}
+			expect(vus, `${c.nom} : aucune forme tirée`).toBeGreaterThan(0);
+			sansEcart(ecarts, c.nom);
+		});
 });

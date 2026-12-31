@@ -31,6 +31,7 @@ import { genLessonItem, getLessonsByCategory, type LessonDef } from '../src/core
 import { consignePourNiveau } from '../src/core/exercise';
 import type { Item } from '../src/core/items';
 import { withSeed } from '../src/core/utils';
+import { PHRASES_EXCLAMATIVE_OU_NON } from '../src/data/francais/phrases-exclamative';
 import { ORDRE_LECONS } from '../src/data/ordre-pedagogique';
 import { fab, lecon, modesDe, sansBalises, tirer, vueDe, type Vue } from './cm1-755-lecture';
 
@@ -1348,5 +1349,125 @@ describe('#759 témoins : les détecteurs attrapent ce qu’il faut, et seulemen
 		expect(
 			famillesDemandees(texteImprimable({ ...exclam, text: '« Ce jardin est beau. »' })),
 		).toEqual([]);
+	});
+});
+
+/* ============================================================
+   Relecture qualité du 31/12 — les corrections (non-régression)
+   ============================================================ */
+/** Citations « … » d'un texte, contenu nettoyé. */
+const citationsDe = (s: string): string[] =>
+	[...net(s).matchAll(/«\s*([^«»]+?)\s*»/g)].map((m) => m[1].trim());
+/** Le texte sans la citation de `cite` (la réponse recopiée dans la correction). */
+const sansCitationDe = (s: string, cite: string): string =>
+	net(s).replace(/«\s*([^«»]+?)\s*»/g, (m, c: string) => (c.trim() === cite ? ' ' : m));
+
+/* « Exclamative ou non ? » cache le point final (A1) : rien de ce qui s'affiche ne dit si la
+   phrase stockée finit par « ? » ou par « . ». Seule exception à l'accès par le catalogue :
+   la banque, lue comme vérité sur le signe, jamais pour recopier une correction. */
+const SIGNE_STOCKE = (() => {
+	const m = new Map<string, string | null>();
+	for (const p of PHRASES_EXCLAMATIVE_OU_NON) {
+		const visible = net(p).replace(/\s*[.!?]$/, '');
+		const signe = net(p).slice(-1);
+		m.set(visible, m.has(visible) && m.get(visible) !== signe ? null : signe);
+	}
+	return m;
+})();
+
+function ecartsCorrectionTransfoInterro(v: Vue): string[] {
+	const reponse = net(v.reponse);
+	const porte = reponse.includes('-t-');
+	const dit = sansCitationDe(v.explication, reponse).includes('-t-');
+	if (porte === dit) return [];
+	return [
+		porte
+			? `« ${reponse} » porte « -t- », la correction ne l'explique pas`
+			: `« ${reponse} » sans « -t- », la correction en parle : « ${net(v.explication)} »`,
+	];
+}
+
+function ecartsCorrectionExclam(v: Vue): string[] {
+	const visible = phraseDe(v.brut);
+	const signe = SIGNE_STOCKE.get(visible);
+	const expl = net(v.explication);
+	if (signe === undefined) return [`« ${visible} » : absente de la banque`];
+	if (signe === null) return [`« ${visible} » : deux signes possibles dans la banque`];
+	if (signe === '!') {
+		const mot = citationsDe(expl)[0];
+		const suite = mot === undefined ? '' : visible.slice(mot.length);
+		const premier =
+			mot !== undefined &&
+			visible.startsWith(mot) &&
+			(mot.endsWith("'") || /^(?:$|[\s,;:])/.test(suite));
+		return premier
+			? []
+			: [`« ${visible} » : mot cité ${mot ? `« ${mot} »` : 'aucun'} — « ${expl} »`];
+	}
+	if (signe === '?')
+		return expl.includes("C'est une question") ? [] : [`« ${visible} ? » : « ${expl} »`];
+	return expl.includes("n'est pas exclamative") && !/question/i.test(expl)
+		? []
+		: [`« ${visible}. » : « ${expl} »`];
+}
+
+function ecartsCorrectionTournure(v: Vue): string[] {
+	const t = tournureDeEtiquette(v.reponse);
+	const phrase = phraseDe(v.brut);
+	const expl = net(v.explication);
+	if (t === 'inversion') {
+		const sujet = citationsDe(expl)[0];
+		const apresVerbe = inversions(phrase).some(
+			(m) => sujet !== undefined && m[3].toLowerCase() === sujet.toLowerCase(),
+		);
+		return apresVerbe ? [] : [`« ${phrase} » : sujet cité ${sujet ?? 'aucun'} — « ${expl} »`];
+	}
+	if (t === 'est-ce que')
+		return /«\s*Est-ce que\s*»/.test(expl) ? [] : [`« ${phrase} » : « ${expl} »`];
+	if (t === 'point') return /«\s*\?\s*»/.test(expl) ? [] : [`« ${phrase} » : « ${expl} »`];
+	return [`étiquette illisible : « ${v.reponse} »`];
+}
+
+function ecartsCorrectionTransfoExclam(v: Vue): string[] {
+	const demandes = citationsDe(v.brut).filter((c) => !/[.!?…]$/.test(c));
+	if (demandes.length !== 1) return [`mot demandé illisible : « ${net(v.brut)} »`];
+	const cites = citationsDe(v.explication);
+	const pb: string[] = [];
+	if (!cites.includes(demandes[0])) pb.push(`« ${demandes[0]} » non cité`);
+	if (!cites.includes(net(v.reponse))) pb.push(`« ${net(v.reponse)} » non citée`);
+	return pb.map((p) => `${p} — « ${net(v.explication)} »`);
+}
+
+describe('#759 relecture qualité du 31/12 : les corrections des phrases', () => {
+	it('« Transforme en question » : la correction parle du « -t- » si et seulement si la réponse le porte', () => {
+		const vues = echantillon(TRANSFO_INTERRO);
+		expect(
+			vues.some((v) => net(v.reponse).includes('-t-')),
+			'réponse en « -t- »',
+		).toBe(true);
+		expect(
+			vues.some((v) => !net(v.reponse).includes('-t-')),
+			'réponse sans « -t- »',
+		).toBe(true);
+		sansEcart(vues.flatMap(ecartsCorrectionTransfoInterro), TRANSFO_INTERRO);
+	});
+
+	it('« Exclamative ou non ? » : la correction suit le signe stocké (mot exclamatif cité tel qu’écrit, question, déclarative)', () => {
+		const vues = echantillon(EXCLAM);
+		const signes = new Set(vues.map((v) => SIGNE_STOCKE.get(phraseDe(v.brut))));
+		for (const s of ['!', '?', '.']) expect(signes.has(s), `phrase stockée en « ${s} »`).toBe(true);
+		sansEcart(vues.flatMap(ecartsCorrectionExclam), EXCLAM);
+	});
+
+	it('« Comment la question est-elle posée ? » : la correction cite le sujet inversé, « Est-ce que » ou « ? »', () => {
+		const vues = echantillon(INTERRO);
+		const tournures = new Set(vues.map((v) => tournureDeEtiquette(v.reponse)));
+		for (const t of ['inversion', 'est-ce que', 'point'] as const)
+			expect(tournures.has(t), t).toBe(true);
+		sansEcart(vues.flatMap(ecartsCorrectionTournure), INTERRO);
+	});
+
+	it('« Transforme en exclamative » : la correction cite le mot demandé et la réponse', () => {
+		sansEcart(echantillon(TRANSFO_EXCLAM).flatMap(ecartsCorrectionTransfoExclam), TRANSFO_EXCLAM);
 	});
 });

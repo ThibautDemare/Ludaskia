@@ -176,6 +176,9 @@ changement d'écran) oublie la séance. Aucune exception ne finit en écran blan
 - `statutPotence` (#816) : la division posée d'un **bilan** se joue dans la fiche avec sa
   potence (`ui/potence.ts`), jugée par la correction de la leçon ; une entrée de journal par
   étape fautive, et l'attendu est « quotient …, reste … ».
+- `statutDeplacement` (#762) : même patron pour la grille de déplacement, montée dans la
+  fiche d'un **bilan** (`ui/deplacement-vue.ts`), en « suivre » seulement : `preparerPassage`
+  refuse un bilan qui contient un « programmer ».
 - `passageTermine` : au moins `SEUIL_REPONDUS` (60 %) d'items non `vide`.
 - `terminerPremierPassage` fige le **premier** passage terminé d'un envoi, par profil,
   sous `ludaskia_partagesRecus` (relue champ par champ via `schemaResultatGarde`, dans une

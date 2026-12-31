@@ -79,6 +79,14 @@ la récompense à l'écran.
   les étapes d'une suite et les propositions du QCM dessinent la même boîte, vérifier
   le rapport de taille à 360, 600, 768 et 1024 px, pas à une seule largeur : une grille
   qui change de nombre de colonnes à un seuil peut doubler l'une sans l'autre (#826).
+- **Après le verdict**, les commandes qui ne répondent plus disparaissent ou se grisent
+  visiblement (#762).
+- **Une instruction relative** (avance) n'a jamais l'icône d'une direction absolue (haut)
+  (#762).
+- **En paysage court** (500 px de haut au plus), une grille ne pousse pas les commandes
+  hors de l'écran (#762).
+- **Une légende de codes** (A, G, D) se lit sur sa propre ligne, jamais au milieu d'une
+  consigne (#762).
 - **Cohérence.** Tu réutilises le système existant plutôt que d'inventer : les
   **tokens de couleur** (`--blue`, `--ink`, `--ok`, `--ko`, `--warn`…) et les
   polices (`--ui` = Nunito, `--serif` = feuilles) déclarés dans

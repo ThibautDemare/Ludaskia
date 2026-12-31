@@ -540,9 +540,9 @@ chaque phrase doit se tenir seule.
 ## Mots-clés de recherche : le vocabulaire de l'enfant, pas celui du programme (#718)
 
 Un `motsCles` (`LessonDef`/`Category`, cf. [Contenu & leçons](contenu-et-lecons.md)) ne
-recopie pas le vocabulaire du programme, ni le libellé déjà affiché — le gate
-(`tests/mots-cles-gate.test.ts`) ne vérifie que la PRÉSENCE d'un mot-clé, jamais son
-utilité. Il porte le mot qu'un CE2 emploierait pour désigner la notion sans en connaître
+recopie pas le vocabulaire du programme, ni le libellé déjà affiché. Le gate
+(`tests/mots-cles-gate.test.ts`) vérifie sa PRÉSENCE et son absence du libellé (#762),
+jamais sa pertinence. Il porte le mot qu'un CE2 emploierait pour désigner la notion sans en connaître
 le nom savant : « fois » plutôt que « multiplication », « a ou à » plutôt que
 « homophones grammaticaux », « les tables » plutôt que « calcul mental ». En minuscules
 (la recherche est déjà insensible à la casse) et absent du libellé affiché — sinon il ne
@@ -1160,3 +1160,23 @@ ou 2e personne, au moins six « ces » à la 3e personne, mot-signal dans la moi
   grands-parents ») : distracteur accepté. C'est ce qu'on attend d'un distracteur.
 - *Nom homographe d'un verbe derrière le trou* (« la maîtresse qui @ lit une histoire ») :
   accepté quand l'accord exclut l'autre lecture (« leurs lit » est impossible).
+
+## Déplacements sur grille (#762, 31 décembre 2026)
+
+**Checklist (jugement, #585)** :
+- Un message de réussite reprend le verbe de la condition de réussite (s'arrêter, pas
+  arriver).
+- Un texte lu à voix haute n'écrit pas « A à E » : il nomme les lettres.
+- Une liste d'instructions citée en cours de texte garde la même casse dans tous les textes
+  (minuscules ; majuscule sur les boutons, les cartes et en tête d'une étape).
+- Un retour ne se répète pas à l'écran : la conclusion du trajet et le verdict ne disent pas
+  la même phrase.
+
+**Rejets écrits**, à ne pas re-remonter :
+- « vers sa gauche ou sa droite **à lui** » (règle d'« Avancer et tourner ») : c'est la
+  notion visée, la gauche du robot et non celle de l'enfant. La règle reste en une phrase
+  (charte de l'étayage), d'où le point-virgule.
+- « Suis le trajet numéro par numéro » : le trajet tracé est numéroté, le mot renvoie à ce
+  que l'enfant voit.
+- Compteur « 3 instructions sur 8 au maximum » : sans « au maximum », « sur 8 » se lit comme
+  une quantité à atteindre, alors que toute suite plus courte qui atteint l'étoile est juste.

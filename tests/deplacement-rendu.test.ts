@@ -536,3 +536,116 @@ describe('G12 : les pastilles de l’enfant passent au-dessus du pointillé de l
 		expect(dessous.length, 'pastilles de l’enfant peintes sous le pointillé').toBe(0);
 	});
 });
+
+/* ---------- G13 (troisième lecture du designer) ---------- */
+
+/** Le chemin d'exemple est-il dessiné entier, sans rognage ? Aucun `clip-path` ni `mask`
+    sur le groupe, ses traits ou ses ancêtres, et ses sommets, décalage constant retiré,
+    sont exactement les centres des cases du chemin, du départ à l'étoile. Rend la liste
+    des défauts (vide si entier). */
+function rognages(groupe: Element, chemin: CaseGrille[]): string[] {
+	const defauts: string[] = [];
+	const portes = [
+		...groupe.querySelectorAll('*'),
+		...(function* ancetres() {
+			for (
+				let n: Element | null = groupe;
+				n && n.tagName.toLowerCase() !== 'svg';
+				n = n.parentElement
+			)
+				yield n;
+		})(),
+	];
+	for (const el of portes)
+		for (const a of ['clip-path', 'mask', 'style'])
+			if (a === 'style' ? /clip-path|mask/.test(el.getAttribute(a) ?? '') : el.hasAttribute(a))
+				defauts.push(`<${el.tagName.toLowerCase()}> porte ${a}`);
+	const sommets = [...groupe.querySelectorAll('polyline, line')].flatMap((el) => {
+		const [dx, dy] = translation(el);
+		const pts =
+			el.tagName.toLowerCase() === 'line'
+				? [
+						[num(el, 'x1'), num(el, 'y1')],
+						[num(el, 'x2'), num(el, 'y2')],
+					]
+				: (el.getAttribute('points') ?? '')
+						.trim()
+						.split(/\s+/)
+						.map((p) => p.split(',').map(Number));
+		return pts.map(([x, y]) => [x + dx, y + dy]);
+	});
+	const attendus = chemin.map(centreCase);
+	if (sommets.length === 0) return [...defauts, 'aucun trait'];
+	const [ox, oy] = [sommets[0][0] - attendus[0][0], sommets[0][1] - attendus[0][1]];
+	const lus = sommets.map(([x, y]) => `${Math.round(x - ox)},${Math.round(y - oy)}`);
+	const voulus = attendus.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`);
+	if (lus.join(' ') !== voulus.join(' '))
+		defauts.push(`sommets ${lus.join(' ')} au lieu de ${voulus.join(' ')}`);
+	return defauts;
+}
+
+describe('G13 : robot, puis chemin d’exemple entier, puis trajet de l’enfant', () => {
+	/* Exemple de PROGRAMMER : B5, B4, C4, D4. L'enfant s'arrête en C4, où est donc le robot :
+	   le dernier pas de l'exemple (C4 → D4) part de sous lui. */
+	const CHEMIN_EXEMPLE: CaseGrille[] = [
+		{ col: 1, lig: 4 },
+		{ col: 1, lig: 3 },
+		{ col: 2, lig: 3 },
+		{ col: 3, lig: 3 },
+	];
+
+	function apresErreur(): Element {
+		const { hote, ctl } = monter(PROGRAMMER);
+		ctl.poser({ nature: 'programmer', suite: SUITE_FAUSSE });
+		expect(ctl.verify().juste, 'précondition : la suite est fausse').toBe(false);
+		expect(robotDe(hote).case, 'précondition : robot au bout du trajet de l’enfant').toBe('C4');
+		return hote;
+	}
+
+	it('G13 : ordre des groupes dans le document : robot, exemple, enfant', () => {
+		const hote = apresErreur();
+		const ordre = [
+			...hote.querySelectorAll('svg .dpl-robot, svg .dpl-trace-exemple, svg .dpl-trace-enfant'),
+		].map((g) =>
+			g.classList.contains('dpl-robot')
+				? 'robot'
+				: g.classList.contains('dpl-trace-exemple')
+					? 'exemple'
+					: 'enfant',
+		);
+		expect(ordre).toEqual(['robot', 'exemple', 'enfant']);
+	});
+
+	it('G13 : témoin, le détecteur de rognage voit un clip, un trait arrêté avant l’étoile', () => {
+		const groupe = (contenu: string, attrs = ''): Element => {
+			const g = svgDe(
+				`<svg xmlns="http://www.w3.org/2000/svg"><g class="t"${attrs}>${contenu}</g></svg>`,
+			).querySelector('.t');
+			if (!g) throw new Error('témoin mal formé');
+			return g;
+		};
+		const pts = (cases: CaseGrille[]) =>
+			cases
+				.map(centreCase)
+				.map(([x, y]) => `${x},${y}`)
+				.join(' ');
+		expect(
+			rognages(groupe(`<polyline points="${pts(CHEMIN_EXEMPLE)}" />`), CHEMIN_EXEMPLE),
+		).toEqual([]);
+		expect(
+			rognages(
+				groupe(`<polyline points="${pts(CHEMIN_EXEMPLE)}" />`, ' clip-path="url(#c)"'),
+				CHEMIN_EXEMPLE,
+			),
+		).toHaveLength(1);
+		expect(
+			rognages(groupe(`<polyline points="${pts(CHEMIN_EXEMPLE.slice(0, 3))}" />`), CHEMIN_EXEMPLE),
+		).toHaveLength(1);
+	});
+
+	it('G13 : le chemin d’exemple est dessiné entier, sans rognage au bord du robot', () => {
+		const exemple = apresErreur().querySelector('svg .dpl-trace-exemple');
+		if (!exemple) throw new Error('précondition : chemin d’exemple dessiné');
+		expect(rognages(exemple, CHEMIN_EXEMPLE)).toEqual([]);
+	});
+});

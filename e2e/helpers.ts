@@ -242,3 +242,10 @@ export async function estAtteignable(page: Page, selector: string): Promise<bool
 		return !!top && (top === el || el.contains(top));
 	}, selector);
 }
+
+/* Glyphe d'un `content` CALCULÉ de pseudo-élément. Les feuilles donnent aux glyphes un texte
+   alternatif vide (`content: '✗' / ''`, gate A6 de #762) : la valeur calculée vaut alors
+   `"✗" / ""`. On rend la seule chaîne affichée ; `none` et `normal` (pseudo-élément non
+   rendu) passent tels quels. Toute comparaison de glyphe doit passer par ici, les négatives
+   surtout : contre la valeur brute, un `not.toBe('"✗"')` est toujours vrai. */
+export const glyphe = (content: string): string => /^"([^"]*)"/.exec(content)?.[1] ?? content;

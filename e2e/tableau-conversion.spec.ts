@@ -5,7 +5,7 @@
    externe (jamais de clavier natif), avec avance automatique.
    ============================================================ */
 import { test, expect, type Page } from '@playwright/test';
-import { watchErrors, gotoHash, seedAideVue } from './helpers';
+import { watchErrors, gotoHash, seedAideVue, glyphe } from './helpers';
 
 /* Le mode « tableau » déclenche l'aide contextuelle au 1er lancement (overlay
    bloquant, cf. numeration.spec.ts) : on la marque comme déjà vue. */
@@ -599,12 +599,15 @@ async function cliquerCaseColonne(page: Page, colIndex: number): Promise<void> {
 	await page.locator('.tc-col').nth(colIndex).locator('.tc-cell').first().click();
 }
 
-/* Contenu CALCULÉ d'un pseudo-élément. `getComputedStyle().content` rend la chaîne ENTRE
-   GUILLEMETS ('"✓"', '""' pour un contenu vide, 'none' si masqué). Vérifier la CLASSE ne
+/* Contenu CALCULÉ d'un pseudo-élément. On en rend le seul glyphe affiché (cf. `glyphe`) :
+   '✓', '' pour un contenu vide, 'none' si masqué. Vérifier la CLASSE ne
    suffit pas : un bug de spécificité (le masquage `.tc-table--virgule-posee .tc-fente::before`
    battait les règles de verdict) laissait la classe posée mais supprimait pastille et liseré. */
 const contenuPseudo = (page: Page, sel: string, pseudo: '::before' | '::after') =>
-	page.locator(sel).evaluate((el, p) => getComputedStyle(el, p).content, pseudo);
+	page
+		.locator(sel)
+		.evaluate((el, p) => getComputedStyle(el, p).content, pseudo)
+		.then(glyphe);
 
 /* Index plats (data-i) des cases dont l'aria-label annonce la virgule. Lecture AU REPOS : la
    virgule est `aria-hidden` sur ses emplacements, seule la case qui la précède la porte. On lit
@@ -795,7 +798,7 @@ test('mes-longueurs (virgule, #711 critère 17) : chiffres justes + virgule mal 
 	// Feedback dédié : « Tes chiffres sont bons » plutôt qu'un échec en bloc.
 	// Rendu réel des marques (pas seulement les classes) : pastille ✗ sur l'emplacement choisi,
 	// liseré rendu (contenu non masqué) sur l'emplacement attendu.
-	expect(await contenuPseudo(page, `.tc-fente[data-apres="${fausse}"]`, '::before')).toBe('"✗"');
+	expect(await contenuPseudo(page, `.tc-fente[data-apres="${fausse}"]`, '::before')).toBe('✗');
 	expect(await contenuPseudo(page, `.tc-fente[data-apres="${cible}"]`, '::before')).not.toBe(
 		'none',
 	);
@@ -839,7 +842,7 @@ test('mes-longueurs (virgule, #711) : chiffres justes + virgule au bon rang → 
 		await expect(page.locator(`.tc-cell[data-i="${i}"]`)).toHaveClass(/correct/);
 	}
 	await expect(page.locator(`.tc-fente[data-apres="${cible}"]`)).toHaveClass(/tc-fente--juste/);
-	expect(await contenuPseudo(page, `.tc-fente[data-apres="${cible}"]`, '::before')).toBe('"✓"');
+	expect(await contenuPseudo(page, `.tc-fente[data-apres="${cible}"]`, '::before')).toBe('✓');
 	await expect(page.locator('#tcFeedback')).toContainText('Bravo');
 
 	expect(errors).toEqual([]);

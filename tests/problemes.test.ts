@@ -131,6 +131,9 @@ describe('problèmes — #258 : les leçons historiques gardent leur statut spri
 			'math-prob-deux-etapes': false,
 			'math-prob-proportion-identifier': true,
 			'math-prob-proportion-resoudre': false,
+			// #760 : problèmes de dénombrement et d'optimisation. Hors sprint par son format
+			// (runner de problèmes), sans `excludeFromSprint` posé.
+			'math-prob-denombrement': false,
 		});
 	});
 });

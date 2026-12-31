@@ -403,10 +403,10 @@ describe('Câblage catalogue (#257)', () => {
 		expect(ordre).toContain(TABLEAU);
 	});
 
-	it('getLessonsByCategory(math-donnees) : 2 leçons en CM1, 0 en CE2', () => {
+	it('getLessonsByCategory(math-donnees) : 3 leçons en CM1 (+ « Le hasard et les chances », #760), 0 en CE2', () => {
 		const cm1 = getLessonsByCategory('math-donnees', 'cm1').map((l) => l.id);
-		expect(new Set(cm1)).toEqual(new Set([BARRES, TABLEAU]));
-		expect(cm1.length).toBe(2);
+		expect(new Set(cm1)).toEqual(new Set([BARRES, TABLEAU, 'donnees-hasard']));
+		expect(cm1.length).toBe(3);
 		expect(getLessonsByCategory('math-donnees', 'ce2')).toEqual([]);
 	});
 

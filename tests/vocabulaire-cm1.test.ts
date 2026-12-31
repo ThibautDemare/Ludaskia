@@ -330,7 +330,8 @@ describe('Vocabulaire CM1 — catalogue & ordre (#244)', () => {
 		// +3 : #757 (compléments du verbe : objet ou circonstanciel, COD ou COI, pronom objet).
 		// +3 : #828 (homophones du CM1 : ce/se, leur/leurs, ces/ses).
 		// +4 : #759 (phrases interrogative et exclamative : reconnaître, transformer).
-		expect(ordre).toHaveLength(95);
+		// +5 : #759 (marques du verbe, deux paliers ; radical qui change, trois leçons).
+		expect(ordre).toHaveLength(100);
 		const i = (id: string) => ordre.indexOf(id);
 		for (const id of [
 			'fr-vocab-contraires-cm1',

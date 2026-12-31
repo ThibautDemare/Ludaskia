@@ -24,6 +24,8 @@ import { operationDivision } from './division-posee';
 import { NON, OUI, type QcmMulti } from './qcm-liste';
 import { CONJ_LESSONS, conjugationType } from '../data/francais/conjugaison';
 import { CONJ_META_LESSONS } from '../data/francais/conjugaison-meta';
+import { MARQUES_LESSONS } from '../data/francais/conjugaison-marques';
+import { RADICAUX_LESSONS } from '../data/francais/conjugaison-radicaux';
 import { VOCAB_LESSONS } from '../data/francais/vocabulaire';
 import { SENS_FIGURE_LESSONS } from '../data/francais/sens-figure';
 import { HOMONYMIE_LESSONS } from '../data/francais/homonymie';
@@ -1018,6 +1020,19 @@ const CONJ_META_LESSONS_DEFS: LessonDef[] = toLessonDefs(CONJ_META_LESSONS, {
 	repere: (d) => (d.id === 'fr-conj-groupe' ? 'plus-difficile' : undefined),
 });
 
+/* ---------- Conjugaison CM1 — marques et radicaux (#759) ----------
+   Les marques du verbe (QCM, deux paliers) rejoignent « Reconnaître les verbes », hors
+   sprint ; le radical qui change (saisie d'une forme, trois leçons) ouvre sa rubrique et
+   reste éligible au sprint, comme les leçons verbe × temps. Rubrique et sprint portés par
+   la donnée. Aucun verbe n'entre dans `VERBS` (critère 21). */
+const CONJ_CM1_LESSONS_DEFS: LessonDef[] = toLessonDefs([...MARQUES_LESSONS, ...RADICAUX_LESSONS], {
+	subject: 'francais',
+	category: 'fr-conjugaison',
+	levels: ['cm1'],
+	rubrique: (d) => d.rubrique,
+	excludeFromSprint: (d) => d.excludeFromSprint,
+});
+
 /* ---------- Catalogue des leçons « Orthographe » sur moteur LessonDef (#109) ----------
    Accords (pluriel & féminin) : exercices de transformation saisie/QCM, dans la
    catégorie Orthographe sous la rubrique « Les accords » (à côté des dictées de
@@ -1397,6 +1412,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...DIVISION_LESSONS_DEFS,
 	...FRENCH_LESSONS,
 	...CONJ_META_LESSONS_DEFS,
+	...CONJ_CM1_LESSONS_DEFS,
 	...ACCORD_LESSONS_DEFS,
 	...ACCORD_CM1_LESSONS_DEFS,
 	...PARTICIPE_LESSONS_DEFS,

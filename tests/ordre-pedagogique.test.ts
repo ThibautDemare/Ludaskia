@@ -80,8 +80,9 @@ describe('core/ordre — helpers', () => {
 		// pronom objet)
 		// + 3 leçons de #828 (homophones du CM1 : ce/se, leur/leurs, ces/ses)
 		// + 4 leçons de #759 (phrases interrogative et exclamative : reconnaître, transformer)
-		// = 95.
-		expect(ordreLecons('francais', 'cm1')).toHaveLength(95);
+		// + 5 leçons de #759 (marques du verbe, deux paliers ; radical qui change, trois leçons)
+		// = 100.
+		expect(ordreLecons('francais', 'cm1')).toHaveLength(100);
 		// Niveau sans ordre défini → liste vide (fallback ordre de déclaration).
 		expect(ordreLecons('math', 'cp')).toEqual([]);
 		expect(ordreLecons('inconnue' as SubjectId, 'ce2')).toEqual([]);

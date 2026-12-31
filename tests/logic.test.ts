@@ -2550,10 +2550,11 @@ describe('Français — Conjugaison', () => {
 	test('catalogue : 52 leçons verbe×temps + 3 QCM méta CM1 (#239)', () => {
 		// La matière Français contient désormais aussi du vocabulaire (#108) : on
 		// compte la conjugaison par sa catégorie, pas par la matière entière. La
-		// catégorie inclut aussi les 3 QCM méta CM1 (#239), hors CONJ_LESSONS.
+		// catégorie inclut aussi les 3 QCM méta CM1 (#239), hors CONJ_LESSONS, et les 5 leçons
+		// CM1 de #759 (marques du verbe, radical qui change).
 		const conj = getLessonsByCategory('fr-conjugaison');
-		expect(conj.length).toBe(CONJ_LESSONS.length + 3);
-		expect(conj.length).toBe(55);
+		expect(conj.length).toBe(CONJ_LESSONS.length + 8);
+		expect(conj.length).toBe(60);
 		const fr = conj;
 		expect(fr.every((l) => l.category === 'fr-conjugaison')).toBe(true);
 		expect(fr.some((l) => l.id === 'fr-conj-etre-present')).toBe(true);
@@ -3657,9 +3658,17 @@ describe('orthographe — accords pluriel/féminin (#109)', () => {
 		const conj = getLessonsByCategory('fr-conjugaison');
 		expect(conj.every((l) => !!l.rubrique)).toBe(true);
 		// Les leçons verbe×temps sont rangées par temps ; les 3 QCM méta CM1 (#239)
-		// forment une rubrique « Reconnaître les verbes ».
+		// forment une rubrique « Reconnaître les verbes », que rejoignent les marques du verbe
+		// (#759) ; les trois leçons de radical (#759) ont la leur, « Le radical qui change ».
 		expect(new Set(conj.map((l) => l.rubrique))).toEqual(
-			new Set(['Présent', 'Futur', 'Imparfait', 'Passé composé', 'Reconnaître les verbes']),
+			new Set([
+				'Présent',
+				'Futur',
+				'Imparfait',
+				'Passé composé',
+				'Reconnaître les verbes',
+				'Le radical qui change',
+			]),
 		);
 	});
 });

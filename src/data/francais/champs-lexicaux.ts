@@ -325,7 +325,7 @@ export const CHAMPS_LESSONS: LessonInput[] = [
 	{
 		id: 'fr-vocab-champs-tri',
 		label: 'Ranger par thème',
-		motsCles: ['trier les mots', 'par thème', 'catégories de mots'],
+		motsCles: ['trier les mots', 'catégories de mots'],
 		exerciseType: triType(),
 		etayage: [ETAYAGE_TRI_THEME],
 	},

@@ -193,7 +193,7 @@ export const VOCAB_LESSONS: LessonInput[] = [
 	{
 		id: 'fr-vocab-alpha-initiale',
 		label: 'Ordre alphabétique — la 1re lettre',
-		motsCles: ['alphabet', "ranger dans l'ordre", 'dictionnaire'],
+		motsCles: ["ranger dans l'ordre", 'dictionnaire'],
 		exerciseType: ordreType(
 			genNiveau1,
 			"Mets ces mots dans l'ordre alphabétique : regarde leur première lettre.",
@@ -203,7 +203,7 @@ export const VOCAB_LESSONS: LessonInput[] = [
 	{
 		id: 'fr-vocab-alpha-deuxieme',
 		label: 'Ordre alphabétique — la 2e lettre',
-		motsCles: ['alphabet', "ranger dans l'ordre", 'dictionnaire'],
+		motsCles: ["ranger dans l'ordre", 'dictionnaire'],
 		exerciseType: ordreType(
 			genNiveau2,
 			"Mets ces mots dans l'ordre alphabétique. Ils commencent par la même lettre : regarde la deuxième.",

@@ -210,7 +210,7 @@ export const POSEE_LESSONS: PoseeLessonInput[] = [
 		id: 'calc-multiplication-posee-cm1',
 		label: 'La multiplication posée : grands nombres',
 		levels: ['cm1'],
-		motsCles: ['fois', 'en colonne', 'retenue', 'décalage', 'grands nombres'],
+		motsCles: ['fois', 'en colonne', 'retenue', 'décalage'],
 		// Même consigne qu'au CE2 : elle ne souffle pas les zéros du décalage.
 		exerciseType: posedType(multiplicationCm1Gen, 'Pose la multiplication et calcule.'),
 		etayage: [

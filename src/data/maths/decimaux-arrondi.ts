@@ -250,7 +250,7 @@ export const DECIMAUX_ARRONDI_LESSONS: LessonInput[] = [
 	{
 		id: 'num-dec-arrondi',
 		label: "La partie entière et l'arrondi",
-		motsCles: ['arrondir', 'arrondi', 'partie entière', 'entier le plus proche', 'virgule'],
+		motsCles: ['arrondir', 'entier le plus proche', 'virgule'],
 		exerciseType: arrondiType(),
 		// Texte du pédagogue (arbitrage 3), repris tel quel. Exemples (6,38 et 6,5) jamais posés.
 		etayage: [

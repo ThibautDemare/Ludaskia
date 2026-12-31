@@ -276,7 +276,7 @@ export const PROGRAMME_CALCUL_LESSONS: (LessonInput & { excludeFromSprint?: bool
 	{
 		id: 'math-programme-calcul',
 		label: "J'applique un programme de calcul",
-		motsCles: ['programme de calcul', 'étapes', 'nombre de départ', 'algèbre'],
+		motsCles: ['étapes', 'nombre de départ', 'algèbre'],
 		exerciseType: programmeType(),
 		// Exemple jamais posé (`estExempleEtayageProgramme`). Règle : formulation T6 du 30/12.
 		etayage: [

@@ -1115,7 +1115,7 @@ export const PROPORTIONNALITE_LESSONS: ProportionnaliteLessonDef[] = [
 	{
 		id: 'math-prob-proportion-identifier',
 		label: 'Est-ce proportionnel ?',
-		motsCles: ['proportionnalité', 'proportionnel', 'deux fois plus', 'double', 'recette'],
+		motsCles: ['proportionnalité', 'deux fois plus', 'double', 'recette'],
 		exerciseType: identifierType(),
 		// Le test de linéarité, sous sa forme CM1 non formelle (repères de progressivité :
 		// « propriétés de linéarité privilégiées, institutionnalisées de façon non
@@ -1137,7 +1137,7 @@ export const PROPORTIONNALITE_LESSONS: ProportionnaliteLessonDef[] = [
 	{
 		id: 'math-prob-proportion-resoudre',
 		label: 'Problèmes de proportionnalité',
-		motsCles: ['proportionnalité', 'problème', 'énoncé', 'fois plus', 'recette', 'prix'],
+		motsCles: ['énoncé', 'fois plus', 'recette', 'prix'],
 		exerciseType: resoudreType(),
 		// Règle seule, comme les autres problèmes : le déroulé se construit sur le problème
 		// raté (calcul de linéarité porté par l'étape). Elle nomme la linéarité, jamais un

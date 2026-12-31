@@ -259,7 +259,7 @@ export const DECIMAUX_10_100_LESSONS: LessonInput[] = [
 		// « Diviser un décimal par 100 » promettait ce que la leçon ne pose pas : ÷ 100 ne porte
 		// que sur des entiers (avis pedagogue-primaire).
 		label: 'Par 10, par 100 avec les nombres à virgule',
-		motsCles: ['fois 10', 'fois 100', 'divisé par', 'virgule', 'décimaux'],
+		motsCles: ['fois 10', 'fois 100', 'divisé par', 'décimaux'],
 		exerciseType: decalageType(),
 		// Le tableau de numération porte la notion : la virgule reste à sa place, ce sont les
 		// chiffres qui changent de colonne. Exemples (3,7 et 46) jamais posés par la leçon.

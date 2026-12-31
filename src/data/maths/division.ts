@@ -425,7 +425,7 @@ export const DIVISION_LESSONS: DivisionLessonDef[] = [
 	{
 		id: 'math-div-reste',
 		label: 'Je découvre le reste',
-		motsCles: ['division', 'reste', 'divisé par'],
+		motsCles: ['division', 'divisé par'],
 		exerciseType: avecConsigne(resteType(), 'Trouve le résultat du partage et ce qui reste.'),
 		// ⚠ La leçon tire DEUX sens (partage en paniers ET groupement par paquets, cf.
 		// `genResteProbleme`). Le contrôle du reste se dit donc par le nombre qui SERT à
@@ -455,7 +455,7 @@ export const DIVISION_EUCLIDIENNE_LESSONS: DivisionLessonDef[] = [
 	{
 		id: 'math-division-euclidienne',
 		label: 'Quotient et reste',
-		motsCles: ['divisé par', 'division', 'reste'],
+		motsCles: ['divisé par', 'division'],
 		exerciseType: avecConsigne(euclidienneType(), 'Trouve le quotient et le reste de la division.'),
 		// Version CM1, abstraite, de `math-div-reste` : mêmes deux champs, mais on nomme les
 		// deux résultats (quotient, reste) et on s'appuie sur la table de multiplication au

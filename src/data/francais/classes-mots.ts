@@ -303,7 +303,7 @@ export const CLASSES_LESSONS: LessonInput[] = [
 		// Le `label` de base reste vrai aux deux niveaux (contrat de `LessonDef.labelNiveau`).
 		label: 'Classes de mots et adverbes',
 		labelNiveau: { ce2: 'Classes de mots, articles, adverbes', cm1: 'Les adverbes' },
-		motsCles: ['nom', 'verbe', 'adjectif', 'déterminant', 'le la les', 'invariable'],
+		motsCles: ['nom', 'adjectif', 'déterminant', 'le la les', 'invariable'],
 		exerciseType: classesMotsType(),
 		etayage: [ETAYAGE_CLASSES, ETAYAGE_ADVERBES_CM1],
 	},

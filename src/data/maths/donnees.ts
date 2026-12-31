@@ -181,7 +181,7 @@ export const DONNEES_LESSONS: LessonInput[] = [
 	{
 		id: 'donnees-tableau-lire',
 		label: 'Je lis un tableau à double entrée',
-		motsCles: ['lire', 'tableau', 'ligne', 'colonne'],
+		motsCles: ['lire', 'ligne', 'colonne'],
 		exerciseType: donneesType(genererTableau, 'Lis le tableau et réponds à la question.'),
 		etayage: [
 			etayageRedige(

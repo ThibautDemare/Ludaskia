@@ -300,7 +300,7 @@ export const DECIMAUX_ECRITURES_LESSONS: LessonInput[] = [
 	{
 		id: 'num-dec-grille',
 		label: 'Une fraction, une écriture à virgule',
-		motsCles: ['dixième', 'centième', 'virgule', 'tableau de conversion'],
+		motsCles: ['dixième', 'centième', 'tableau de conversion'],
 		exerciseType: avecConsigne(
 			qcmType(grilleFact),
 			"Trouve la fraction décimale, ou l'écriture à virgule, qui correspond aux cases coloriées sur la grille de 100.",

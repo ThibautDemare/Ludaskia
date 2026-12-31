@@ -1906,12 +1906,12 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			_lesson: lesson.id,
 		};
 	}
-	// Division posée (#801) : `division` fait monter la potence partout où l'item se joue
-	// (révision, bilans, #816) et l'imprime sur PAPIER (`renderItem`). L'énoncé et le quotient
-	// ne servent qu'à relire une réponse donnée avant #816 (bilan commencé puis repris).
 	// Déplacement sur grille (#762) : `deplacement` fait monter la vraie grille au bilan partagé
 	// et l'imprime sur PAPIER ; `text` (énoncé du journal) et `answer` n'en sont que le repli.
 	if (ex.type === 'deplacement') return { ...itemDeplacement(ex), _lesson: lesson.id };
+	// Division posée (#801) : `division` fait monter la potence partout où l'item se joue
+	// (révision, bilans, #816) et l'imprime sur PAPIER (`renderItem`). L'énoncé et le quotient
+	// ne servent qu'à relire une réponse donnée avant #816 (bilan commencé puis repris).
 	if (ex.type === 'divisionPosee') {
 		const operation = operationDivision(ex.dividende, ex.diviseur);
 		return {

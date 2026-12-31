@@ -18,6 +18,7 @@
    « en L » barrés dès le troisième exercice (critère 4).
    ============================================================ */
 import {
+	caseDepuisNom,
 	memeCase,
 	plusCourtChemin,
 	simuler,
@@ -28,10 +29,10 @@ import {
 	type FamilleInstructions,
 	type Instruction,
 } from '../../core/deplacement';
+import { CONSIGNE_FICHE } from '../../core/deplacement-papier';
 import {
 	CONSIGNE_SUIVRE,
 	ERREURS_VISEES,
-	caseDepuisNom,
 	casesErronees,
 	departDe,
 	estProgrammer,
@@ -375,10 +376,16 @@ function aleaLocal(graine: number): () => number {
 	};
 }
 
+/** Graines essayées par le secours avant d'abandonner (M7) : la première suffit pour chaque
+ *  famille, nature et rang (tenu par les tests du tirage) ; la borne évite une boucle sans
+ *  fin si un calibrage futur rendait un rang impossible. */
+const GRAINES_SECOURS = 50;
+
 /**
  * Exercice de secours, pur et déterministe, valide pour chaque famille, nature et rang :
  * servi si le tirage échoue après un nombre borné d'essais. Il rejoue le même tirage avec un
- * aléa local à graine fixe, sans toucher à l'aléa global.
+ * aléa local à graine fixe, sans toucher à l'aléa global. Au-delà de `GRAINES_SECOURS`
+ * graines sans exercice, il lève une erreur explicite plutôt que de boucler.
  */
 export function secoursDeplacement(
 	famille: FamilleInstructions,
@@ -386,14 +393,17 @@ export function secoursDeplacement(
 	q: number,
 ): ExerciceDeplacement {
 	const base = (famille === 'absolue' ? 1 : 2) * 1000 + (nature === 'suivre' ? 1 : 2) * 100 + q;
-	for (let graine = base; ; graine += 7919) {
-		const r = aleaLocal(graine);
+	for (let n = 0; n < GRAINES_SECOURS; n++) {
+		const r = aleaLocal(base + n * 7919);
 		for (let essai = 0; essai < ESSAIS; essai++) {
 			const ex =
 				nature === 'suivre' ? tenterSuivre(famille, q, r, false) : tenterProgrammer(famille, q, r);
 			if (ex) return ex;
 		}
 	}
+	throw new Error(
+		`Déplacement (#762) : aucun exercice de secours (${famille}, ${nature}, rang ${q}) après ${GRAINES_SECOURS} graines.`,
+	);
 }
 
 /* ---------- Fabrique et leçons ---------- */
@@ -416,10 +426,8 @@ export function deplacementType(famille: FamilleInstructions): ExerciseType {
 		// Consigne du geste « suivre » : seul le bloc d'un bilan partagé la lit encore (la
 		// révision et le parcours prennent `consigneEcran`, le papier `ficheImprimee`).
 		consigne: CONSIGNE_SUIVRE,
-		ficheImprimee: {
-			mode: 'programmer',
-			consigne: "Pour chaque grille, écris les instructions qui amènent le robot sur l'étoile.",
-		},
+		// Les règles et la façon d'écrire la réponse, une fois en tête de fiche (M3).
+		ficheImprimee: { mode: 'programmer', consigne: CONSIGNE_FICHE[famille] },
 		generate(opts?: GenerateOpts): Exercise {
 			return natureDuMode(opts) === 'programmer'
 				? tirerProgrammer(famille, RANG_ISOLE, randFloat)

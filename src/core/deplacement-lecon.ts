@@ -6,7 +6,8 @@
    erreurs de lecture simulées et diagnostic (critère 2), retours, correction
    unique `corrigerDeplacement` (servie à la leçon, à la révision, au parcours de
    bilan, au bilan partagé et à la séance partagée, D14), trajet en texte,
-   annonces de composition, énoncés du journal, item de repli et face papier.
+   annonces de composition, énoncés du journal et item de repli. La face papier vit
+   dans `deplacement-papier.ts`.
 
    Pur : aucun accès au DOM, aucune journalisation (les hôtes journalisent avec
    `enonceJournal`, `donnee` et `attendue`).
@@ -17,8 +18,11 @@
    ============================================================ */
 import {
 	estDeFamille,
+	estVirage,
 	issueVersCible,
+	lettreColonne,
 	memeCase,
+	nomCase,
 	simuler,
 	tourner,
 	type CaseGrille,
@@ -27,17 +31,15 @@ import {
 	type FamilleInstructions,
 	type Grille,
 	type Instruction,
-	type InstructionRelative,
 	type IssueCible,
 } from './deplacement';
 import type { ExerciceDeplacement, TacheDeplacement } from './exercise';
-import {
-	renderGrilleDeplacement,
-	pictoInstruction,
-	type TraceGrille,
-} from './figures/grille-deplacement';
-import { brut, html, joindre, VIDE, type SafeHtml } from './html';
+import { renderGrilleDeplacement, type TraceGrille } from './figures/grille-deplacement';
+import { brut } from './html';
 import type { Item } from './items';
+
+/* Primitives de case : elles vivent dans le moteur, et restent servies d'ici. */
+export { caseDepuisNom, nomCase } from './deplacement';
 
 /* ---------- Exercices restreints à une nature ---------- */
 
@@ -53,28 +55,38 @@ export function estProgrammer(ex: ExerciceDeplacement): ex is ExerciceProgrammer
 	return ex.tache.nature === 'programmer';
 }
 
-/* ---------- Noms de case, instructions, sens ---------- */
-
-const lettre = (col: number): string => String.fromCharCode(65 + col);
-
-/** `{col: 1, lig: 4}` → « B5 » (lettre de colonne, puis numéro de ligne ; ligne 1 en haut). */
-export function nomCase(c: CaseGrille): string {
-	return `${lettre(c.col)}${c.lig + 1}`;
+function natureInconnue(tache: never): never {
+	throw new Error(`Nature de tâche inconnue : ${JSON.stringify(tache)}`);
 }
+
+/**
+ * Aiguillage EXHAUSTIF sur la nature de la tâche (I3) : chaque appelant fournit les deux
+ * branches, et une nature ajoutée à `TacheDeplacement` fait échouer le typecheck ici
+ * (`never`) comme chez chaque appelant (branche manquante), au lieu d'un retour vide.
+ */
+export function selonNature<T>(
+	ex: ExerciceDeplacement,
+	branches: {
+		suivre(ex: ExerciceSuivre): T;
+		programmer(ex: ExerciceProgrammer): T;
+	},
+): T {
+	const { tache } = ex;
+	switch (tache.nature) {
+		case 'suivre':
+			return branches.suivre({ ...ex, tache });
+		case 'programmer':
+			return branches.programmer({ ...ex, tache });
+		default:
+			return natureInconnue(tache);
+	}
+}
+
+/* ---------- Noms de case, instructions, sens ---------- */
 
 /** « colonne B, ligne 5 » : la forme lue à voix haute (jamais « B5 », mal prononcé). */
 export function nomCaseParle(c: CaseGrille): string {
-	return `colonne ${lettre(c.col)}, ligne ${c.lig + 1}`;
-}
-
-/** Case désignée par un nom saisi (espaces et casse ignorés), ou `null` hors grille. */
-export function caseDepuisNom(saisie: string, colonnes: number, lignes: number): CaseGrille | null {
-	const m = /^([a-z])(\d{1,2})$/i.exec(saisie.replace(/\s+/g, ''));
-	if (!m) return null;
-	const col = m[1].toUpperCase().charCodeAt(0) - 65;
-	const lig = Number(m[2]) - 1;
-	if (col < 0 || lig < 0 || col >= colonnes || lig >= lignes) return null;
-	return { col, lig };
+	return `colonne ${lettreColonne(c.col)}, ligne ${c.lig + 1}`;
 }
 
 export function grilleDe(ex: ExerciceDeplacement): Grille {
@@ -105,11 +117,6 @@ export function motInstruction(i: Instruction): string {
 	return LIBELLES[i].toLowerCase();
 }
 
-/** Lettre écrite dans une case de réponse papier (relatif) : A, G, D. */
-export function lettrePapier(i: InstructionRelative): 'A' | 'G' | 'D' {
-	return i === 'avance' ? 'A' : i === 'tourneGauche' ? 'G' : 'D';
-}
-
 const SENS: Readonly<Record<Direction, string>> = {
 	haut: 'vers le haut de la grille',
 	bas: 'vers le bas de la grille',
@@ -138,7 +145,7 @@ function interditesEnOrdre(ex: ExerciceDeplacement): CaseGrille[] {
  * dite (critère 11) ; l'étoile seulement en « programmer » ; jamais la case d'arrivée.
  */
 export function decrireGrille(ex: ExerciceDeplacement, forme: 'ecrit' | 'parle' = 'ecrit'): string {
-	const derniere = lettre(ex.colonnes - 1);
+	const derniere = lettreColonne(ex.colonnes - 1);
 	const interdites = interditesEnOrdre(ex);
 	const phrases: string[] = [];
 	if (forme === 'ecrit') {
@@ -168,11 +175,15 @@ export function decrireGrille(ex: ExerciceDeplacement, forme: 'ecrit' | 'parle' 
 /** Texte lu : la description parlée, puis, en « suivre », une phrase par instruction. */
 export function parleExercice(ex: ExerciceDeplacement): string {
 	const description = decrireGrille(ex, 'parle');
-	if (!estSuivre(ex)) return description;
-	const instructions = ex.tache.suite
-		.map((i, k) => `Instruction ${k + 1} : ${motInstruction(i)}.`)
-		.join(' ');
-	return `${description} ${instructions}`;
+	return selonNature(ex, {
+		suivre: (e) => {
+			const instructions = e.tache.suite
+				.map((i, k) => `Instruction ${k + 1} : ${motInstruction(i)}.`)
+				.join(' ');
+			return `${description} ${instructions}`;
+		},
+		programmer: () => description,
+	});
 }
 
 /** Ligne de départ visible au-dessus de la grille (D17.6). */
@@ -183,9 +194,11 @@ export function ligneDepart(ex: ExerciceDeplacement): string {
 
 /** Consigne d'écran, selon la nature de la tâche (D16). */
 export function consigneEcran(ex: ExerciceDeplacement): string {
-	if (estProgrammer(ex))
-		return `Programme le robot pour qu'il s'arrête sur l'étoile, avec ${ex.tache.max} instructions au maximum. Il doit éviter les cases interdites et rester dans la grille.`;
-	return CONSIGNE_SUIVRE;
+	return selonNature(ex, {
+		suivre: () => CONSIGNE_SUIVRE,
+		programmer: (e) =>
+			`Programme le robot pour qu'il s'arrête sur l'étoile, avec ${e.tache.max} instructions au maximum. Il doit éviter les cases interdites et rester dans la grille.`,
+	});
 }
 
 /** Consigne du geste « suivre » : aussi la consigne du type d'exercice (§ 5.2 du contrat). */
@@ -234,7 +247,6 @@ const ERREURS_A_MESSAGE: readonly ErreurSuivre[] = [
 	'tourneAvance',
 ];
 
-const estVirage = (i: Instruction): boolean => i === 'tourneGauche' || i === 'tourneDroite';
 const inverse = (i: Instruction): Instruction => {
 	switch (i) {
 		case 'gauche':
@@ -480,28 +492,32 @@ export function corrigerDeplacement(
 		donnee: '',
 		attendue,
 	};
-	if (estSuivre(ex)) {
-		if (r.nature !== 'suivre' || r.case === null) return vide;
-		const retour = retourSuivre(ex, r.case);
-		return {
-			vide: false,
-			juste: retour.juste,
-			message: retour.message,
-			resume: retour.resume,
-			donnee: `Case ${nomCase(r.case)}`,
-			attendue,
-		};
-	}
-	if (!estProgrammer(ex) || r.nature !== 'programmer' || r.suite.length === 0) return vide;
-	const retour = retourProgrammer(ex, r.suite);
-	return {
-		vide: false,
-		juste: retour.juste,
-		message: retour.message,
-		resume: retour.resume,
-		donnee: donneeProgrammer(ex, r.suite),
-		attendue,
-	};
+	return selonNature(ex, {
+		suivre: (e) => {
+			if (r.nature !== 'suivre' || r.case === null) return vide;
+			const retour = retourSuivre(e, r.case);
+			return {
+				vide: false,
+				juste: retour.juste,
+				message: retour.message,
+				resume: retour.resume,
+				donnee: `Case ${nomCase(r.case)}`,
+				attendue,
+			};
+		},
+		programmer: (e) => {
+			if (r.nature !== 'programmer' || r.suite.length === 0) return vide;
+			const retour = retourProgrammer(e, r.suite);
+			return {
+				vide: false,
+				juste: retour.juste,
+				message: retour.message,
+				resume: retour.resume,
+				donnee: donneeProgrammer(e, r.suite),
+				attendue,
+			};
+		},
+	});
 }
 
 /* ---------- Trajet en texte (critère 5) ---------- */
@@ -537,13 +553,17 @@ export function trajetLisible(
 			`${libelleInstruction(suite[arret.index])} : le robot sortirait de la grille. Le trajet s'arrête.`,
 		);
 	const fin = nomCase(sim.etats[sim.etats.length - 1].case);
-	if (!estProgrammer(ex)) return { etapes, conclusion: `Le robot arrive en ${fin}.` };
-	const cible = nomCase(ex.tache.cible);
-	const conclusion =
-		issueVersCible(sim, ex.tache.cible).type === 'atteint'
-			? `Le robot s'arrête sur l'étoile, en ${cible}.`
-			: `Le robot s'arrête en ${fin}. L'étoile est en ${cible}.`;
-	return { etapes, conclusion };
+	return selonNature(ex, {
+		suivre: () => ({ etapes, conclusion: `Le robot arrive en ${fin}.` }),
+		programmer: (e) => {
+			const cible = nomCase(e.tache.cible);
+			const conclusion =
+				issueVersCible(sim, e.tache.cible).type === 'atteint'
+					? `Le robot s'arrête sur l'étoile, en ${cible}.`
+					: `Le robot s'arrête en ${fin}. L'étoile est en ${cible}.`;
+			return { etapes, conclusion };
+		},
+	});
 }
 
 /** Légendes des tracés (juste et faux distingués par la forme ET par le mot). */
@@ -583,11 +603,12 @@ const PALETTE_TEXTE: Readonly<Record<FamilleInstructions, string>> = {
  *  Forme finale, sur tous les chemins : `questionPourJournal(enonceJournal(ex), true)`. */
 export function enonceJournal(ex: ExerciceDeplacement): string {
 	const description = decrireGrille(ex, 'ecrit');
-	if (estSuivre(ex))
-		return `${description} Instructions : ${listeMots(ex.tache.suite)}. Sur quelle case arrive le robot ? @`;
-	if (estProgrammer(ex))
-		return `${description} Écrire ${ex.tache.max} instructions au maximum (${PALETTE_TEXTE[ex.famille]}) pour amener le robot sur l'étoile.`;
-	return description;
+	return selonNature(ex, {
+		suivre: (e) =>
+			`${description} Instructions : ${listeMots(e.tache.suite)}. Sur quelle case arrive le robot ? @`,
+		programmer: (e) =>
+			`${description} Écrire ${e.tache.max} instructions au maximum (${PALETTE_TEXTE[e.famille]}) pour amener le robot sur l'étoile.`,
+	});
 }
 
 /** Donnée du journal en « programmer » : la suite, puis ce qui s'est passé. */
@@ -619,12 +640,13 @@ export function donneeProgrammer(ex: ExerciceProgrammer, suite: readonly Instruc
 
 /** Réponse attendue du journal : « Case C3 », ou l'exemple stocké. Partout (D17.11). */
 export function attendueDeplacement(ex: ExerciceDeplacement): string {
-	if (estSuivre(ex)) return `Case ${nomCase(ex.tache.arrivee)}`;
-	if (estProgrammer(ex)) return `Par exemple : ${listeMots(ex.tache.exemple)}`;
-	return '';
+	return selonNature(ex, {
+		suivre: (e) => `Case ${nomCase(e.tache.arrivee)}`,
+		programmer: (e) => `Par exemple : ${listeMots(e.tache.exemple)}`,
+	});
 }
 
-/* ---------- Figure, item de repli, papier ---------- */
+/* ---------- Figure, item de repli ---------- */
 
 /** Titre de la grille (nom accessible de la figure, avant sa description). */
 export const TITRE_GRILLE = 'Grille du robot';
@@ -659,72 +681,11 @@ export function itemDeplacement(ex: ExerciceDeplacement): Item {
 		parle: parleExercice(ex),
 		deplacement: { exercice: ex },
 	};
-	if (estSuivre(ex)) {
-		const nom = nomCase(ex.tache.arrivee);
-		return { ...base, answer: nom, answers: [nom, nom.toLowerCase()] };
-	}
-	return { ...base, answer: attendueDeplacement(ex) };
-}
-
-/** Trace papier d'une suite (sans numéros : le texte de la feuille et du corrigé reste le même). */
-function tracePapier(
-	ex: ExerciceDeplacement,
-	suite: readonly Instruction[],
-	style: 'exemple' | 'solution',
-): TraceGrille {
-	const sim = simuler(grilleDe(ex), departDe(ex), suite);
-	return { etats: sim.etats, style, numeros: false, arret: sim.arret };
-}
-
-/** Une case de réponse papier : vide, ou remplie au corrigé (flèche dessinée, ou lettre). */
-function caseReponsePapier(ex: ExerciceProgrammer, k: number, corrige: boolean): SafeHtml {
-	const i = corrige ? ex.tache.exemple[k] : undefined;
-	let contenu: SafeHtml = VIDE;
-	if (i !== undefined)
-		contenu =
-			i === 'avance' || i === 'tourneGauche' || i === 'tourneDroite'
-				? html`<span class="ans-corrige">${lettrePapier(i)}</span>`
-				: html`<span class="ans-corrige">${brut(pictoInstruction(i))}</span>`;
-	return html`<li class="dpl-reponse-papier"><span class="dpl-num-papier">${k + 1}</span><span class="cloze-box dpl-case-papier">${contenu}</span></li>`;
-}
-
-/** Face papier d'un exercice : « programmer » (fiche imprimée) ou « suivre » (bilan imprimé). */
-export function papierDeplacementHTML(ex: ExerciceDeplacement, corrige: boolean): SafeHtml {
-	if (estProgrammer(ex)) {
-		const { max, cible, exemple } = ex.tache;
-		const relatif = ex.famille === 'relative';
-		const texte = [
-			`Écris une suite d'au plus ${max} instructions pour amener le robot de la case ${nomCase(ex.depart)} à l'étoile (case ${nomCase(cible)}).`,
-			relatif ? `Le robot regarde ${sensDe(ex.orientation)}.` : '',
-			'Il ne doit pas entrer dans les cases hachurées ni sortir de la grille.',
-			relatif
-				? 'Écris une lettre par case : A (avance), G (tourne à gauche sur place), D (tourne à droite sur place).'
-				: 'Dessine une flèche par case de réponse.',
-		]
-			.filter((p) => p !== '')
-			.join(' ');
-		const grille = figureGrille(
-			ex,
-			true,
-			corrige ? [tracePapier(ex, exemple, 'exemple')] : undefined,
-		);
-		const cases = joindre(Array.from({ length: max }, (_, k) => caseReponsePapier(ex, k, corrige)));
-		const corrigeTexte = corrige
-			? html`<p class="dpl-corrige-papier"><span class="ans-corrige">Exemple de réponse : ${listeMots(exemple)}. D'autres réponses sont justes : ${max} instructions au plus, arrivée sur l'étoile, sans case hachurée et sans sortir de la grille.</span></p>`
-			: VIDE;
-		return html`<div class="dpl-papier dpl-papier--programmer"><div class="dpl-papier-grille">${brut(grille)}</div><div class="dpl-papier-texte"><p class="dpl-papier-consigne">${texte}</p><ol class="dpl-reponses-papier">${cases}</ol>${corrigeTexte}</div></div>`;
-	}
-	if (!estSuivre(ex)) return VIDE;
-	const { suite, arrivee } = ex.tache;
-	const grille = figureGrille(ex, true, corrige ? [tracePapier(ex, suite, 'solution')] : undefined);
-	const instructions = joindre(
-		suite.map(
-			(i, k) =>
-				html`<li class="dpl-instruction-papier"><span class="dpl-num-papier">${k + 1}</span> ${libelleInstruction(i)}</li>`,
-		),
-	);
-	const reponse = corrige
-		? html`<span class="ans-corrige">${nomCase(arrivee)}</span>`
-		: html`<span class="cloze-box" aria-hidden="true"></span>`;
-	return html`<div class="dpl-papier dpl-papier--suivre"><div class="dpl-papier-grille">${brut(grille)}</div><div class="dpl-papier-texte"><p class="dpl-papier-consigne">Le robot part de la case ${nomCase(ex.depart)}, tourné ${sensDe(ex.orientation)}. Suis les instructions dans l'ordre. Dessine son trajet et entoure la case d'arrivée.</p><ol class="dpl-instructions-papier">${instructions}</ol><p class="dpl-arrivee-papier">Case d'arrivée : ${reponse}</p></div></div>`;
+	return selonNature(ex, {
+		suivre: (e): Item => {
+			const nom = nomCase(e.tache.arrivee);
+			return { ...base, answer: nom, answers: [nom, nom.toLowerCase()] };
+		},
+		programmer: (e): Item => ({ ...base, answer: attendueDeplacement(e) }),
+	});
 }

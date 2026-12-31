@@ -6,10 +6,12 @@
    en pointillé, l'étoile encadrée, le robot vu de dessus (pointe dans le sens
    de son orientation), puis, après validation, des tracés et des marques.
 
-   Ordre des couches (relecture designer, #762) : le robot, puis la marque « juste »
-   (cadre et petite coche, au-dessus du robot), puis les tracés et leurs pastilles de
-   numéro (jamais masquées), puis les croix. Un tracé qui finit (ou part) sous le robot
-   s'arrête à son bord, pour ne pas le barrer.
+   Ordre des couches (relecture designer, #762) : l'exemple décalé (montré avec le
+   trajet de l'enfant) passe SOUS le robot ; puis le robot, la marque « juste » (cadre
+   et petite coche, au-dessus du robot), les autres tracés et leurs pastilles de numéro
+   (jamais masquées ; l'exemple d'abord, sous le trajet de l'enfant : G12), puis les
+   croix. Un tracé peint au-dessus du robot qui finit (ou part) sous lui s'arrête à son
+   bord, pour ne pas le barrer.
 
    Juste et faux se distinguent par la FORME, jamais par la seule couleur : trait
    plein / tirets, coche / croix, et une légende posée par l'hôte. Aucune
@@ -19,7 +21,15 @@
    superpose ses propres boutons de case (`geometrieGrille` donne les proportions
    de la zone des cases pour cette superposition).
    ============================================================ */
-import type { Arret, CaseGrille, Direction, EtatRobot, Instruction } from '../deplacement';
+import {
+	lettreColonne,
+	nomCase,
+	type Arret,
+	type CaseGrille,
+	type Direction,
+	type EtatRobot,
+	type Instruction,
+} from '../deplacement';
 import { arc, circle, enveloppeSvg, line, polygon, polyline, r2, rect, text } from './primitives';
 
 /** Côté d'une case, marge des repères (gauche et haut) et bord (droite et bas), en unités du viewBox. */
@@ -64,8 +74,14 @@ export interface TraceGrille {
 	suite?: readonly Instruction[];
 	/** Décalé d'un coin de case (A3, SC 1.4.1) : le chemin d'exemple dessiné AVEC le trajet
 	 *  de l'enfant passe souvent par les mêmes cases ; superposés, les deux ne se
-	 *  distingueraient plus que par la couleur et le pointillé. */
+	 *  distingueraient plus que par la couleur et le pointillé. Peint sous le robot. */
 	decale?: boolean;
+}
+
+/** Marque posée sur une case après validation : coche (« juste ») ou croix (« faux »). */
+export interface Marque {
+	case: CaseGrille;
+	type: 'juste' | 'faux';
 }
 
 /** Décalage d'un tracé `decale`, en unités du viewBox (côté de case : 40). */
@@ -83,7 +99,7 @@ export interface SpecGrilleDeplacement {
 	 *  reste marqué en pointillé. Aucune animation (D8). */
 	robot?: EtatRobot;
 	traces?: readonly TraceGrille[];
-	marques?: readonly { case: CaseGrille; type: 'juste' | 'faux' }[];
+	marques?: readonly Marque[];
 	titre: string;
 	description: string;
 	/** SVG décoratif (`aria-hidden`) : la superposition de boutons porte le sens. */
@@ -100,7 +116,6 @@ const centre = (c: CaseGrille): [number, number] => {
 	const [x, y] = coin(c);
 	return [x + GEOM_GRILLE.cote / 2, y + GEOM_GRILLE.cote / 2];
 };
-const nom = (c: CaseGrille): string => `${String.fromCharCode(65 + c.col)}${c.lig + 1}`;
 
 const ANGLE: Readonly<Record<Direction, number>> = { haut: 0, droite: 90, bas: 180, gauche: 270 };
 const PAS: Readonly<Record<Direction, [number, number]>> = {
@@ -143,7 +158,7 @@ function reperes(colonnes: number, lignes: number): string {
 	};
 	const out: string[] = [];
 	for (let c = 0; c < colonnes; c++)
-		out.push(text(marge + c * cote + cote / 2, marge - 7, String.fromCharCode(65 + c), style));
+		out.push(text(marge + c * cote + cote / 2, marge - 7, lettreColonne(c), style));
 	for (let l = 0; l < lignes; l++)
 		out.push(text(marge / 2, marge + l * cote + cote / 2 + 5, String(l + 1), style));
 	return `<g class="dpl-reperes">${out.join('')}</g>`;
@@ -168,7 +183,7 @@ function caseInterdite(c: CaseGrille): string {
 	const m = 7;
 	out.push(line(x + m, y + m, x + cote - m, y + cote - m, croix));
 	out.push(line(x + cote - m, y + m, x + m, y + cote - m, croix));
-	return `<g class="dpl-interdite" data-case="${nom(c)}">${out.join('')}</g>`;
+	return `<g class="dpl-interdite" data-case="${nomCase(c)}">${out.join('')}</g>`;
 }
 
 function caseDepart(c: CaseGrille): string {
@@ -192,7 +207,7 @@ function etoile(c: CaseGrille): string {
 		pts.push([r2(cx + rayon * Math.cos(a)), r2(cy + rayon * Math.sin(a))]);
 	}
 	return (
-		`<g class="dpl-cible" data-case="${nom(c)}">` +
+		`<g class="dpl-cible" data-case="${nomCase(c)}">` +
 		rect(x + 2.5, y + 2.5, GEOM_GRILLE.cote - 5, GEOM_GRILLE.cote - 5, {
 			fill: 'none',
 			stroke: 'var(--ink)',
@@ -219,7 +234,7 @@ function robot(e: EtatRobot): string {
 		[cx - 12, cy + 2],
 	];
 	return (
-		`<g class="dpl-robot" data-orientation="${e.orientation}" data-case="${nom(e.case)}" ` +
+		`<g class="dpl-robot" data-orientation="${e.orientation}" data-case="${nomCase(e.case)}" ` +
 		`transform="rotate(${ANGLE[e.orientation]} ${cx} ${cy})">` +
 		polygon(pts, {
 			fill: 'var(--accent)',
@@ -269,10 +284,11 @@ function rogner(
 	const out = points.map((p): [number, number] => [p[0], p[1]]);
 	if (out.length < 2) return out;
 	const approcher = (de: [number, number], vers: [number, number]): [number, number] => {
-		const dx = vers[0] - de[0];
-		const dy = vers[1] - de[1];
-		const k = Math.min(RAYON_ROBOT, Math.hypot(dx, dy) / 2) / Math.hypot(dx, dy);
-		return [r2(de[0] + dx * k), r2(de[1] + dy * k)];
+		const longueur = Math.hypot(vers[0] - de[0], vers[1] - de[1]);
+		const ux = (vers[0] - de[0]) / longueur;
+		const uy = (vers[1] - de[1]) / longueur;
+		const k = Math.min(RAYON_ROBOT, longueur / 2);
+		return [r2(de[0] + ux * k), r2(de[1] + uy * k)];
 	};
 	const n = points.length - 1;
 	if (memePoint(points[0], sous)) out[0] = approcher(out[0], [points[1][0], points[1][1]]);
@@ -298,7 +314,9 @@ function croix(cx: number, cy: number, demi: number, classe: string): string {
 	);
 }
 
-function trace(t: TraceGrille, sousRobot: CaseGrille): string {
+/** `sousRobot` : case du robot quand le tracé est peint PAR-DESSUS lui (rognage à son bord) ;
+ *  `null` pour un tracé peint dessous, qui n'a rien à éviter. */
+function trace(t: TraceGrille, sousRobot: CaseGrille | null): string {
 	const points: Array<[number, number]> = [];
 	const numeros: { pos: [number, number]; n: number; passage: number }[] = [];
 	const passages = new Map<string, number>();
@@ -308,13 +326,13 @@ function trace(t: TraceGrille, sousRobot: CaseGrille): string {
 		if (!dernier || dernier[0] !== p[0] || dernier[1] !== p[1]) {
 			points.push(p);
 			if (k > 0) {
-				const passage = passages.get(nom(e.case)) ?? 0;
-				passages.set(nom(e.case), passage + 1);
+				const passage = passages.get(nomCase(e.case)) ?? 0;
+				passages.set(nomCase(e.case), passage + 1);
 				numeros.push({ pos: p, n: k, passage });
 			}
 		}
 	});
-	const robotIci = centre(sousRobot);
+	const robotIci = sousRobot ? centre(sousRobot) : null;
 	const out: string[] = [];
 	const style = {
 		fill: 'none',
@@ -322,7 +340,7 @@ function trace(t: TraceGrille, sousRobot: CaseGrille): string {
 		'stroke-linejoin': 'round',
 		...STYLE_TRACE[t.style],
 	};
-	if (points.length > 1) out.push(polyline(rogner(points, robotIci), style));
+	if (points.length > 1) out.push(polyline(robotIci ? rogner(points, robotIci) : points, style));
 	// Arrêt sur une sortie ou une case interdite : un bout de trait vers le pas tenté, et une croix.
 	if (t.arret && t.arret.type !== 'fin') {
 		const dernier = t.etats[t.etats.length - 1];
@@ -332,7 +350,7 @@ function trace(t: TraceGrille, sousRobot: CaseGrille): string {
 		const demi = GEOM_GRILLE.cote / 2;
 		const fx = cx + dc * demi;
 		const fy = cy + dl * demi;
-		const depuis = memePoint([cx, cy], robotIci) ? RAYON_ROBOT : 0;
+		const depuis = robotIci && memePoint([cx, cy], robotIci) ? RAYON_ROBOT : 0;
 		out.push(line(cx + dc * depuis, cy + dl * depuis, fx, fy, style));
 		out.push(croix(fx, fy, 6, 'dpl-marque-faux'));
 	}
@@ -358,14 +376,16 @@ function trace(t: TraceGrille, sousRobot: CaseGrille): string {
 					'</g>',
 			);
 		}
-	const decalage = t.decale ? ` transform="translate(${-DECALAGE_TRACE} ${-DECALAGE_TRACE})"` : '';
-	return `<g class="dpl-trace-${t.style}"${decalage}>${out.join('')}</g>`;
+	const translation = t.decale
+		? ` transform="translate(${-DECALAGE_TRACE} ${-DECALAGE_TRACE})"`
+		: '';
+	return `<g class="dpl-trace-${t.style}"${translation}>${out.join('')}</g>`;
 }
 
 /* Marque « juste » (G2) : un cadre `--ok` sur la case et une petite coche dans le coin bas
    gauche. La pastille du numéro est en haut à droite, le centre reste au robot ; la coche,
    qui peut mordre sur un coin du robot, est détourée de papier pour rester lisible. */
-function marque(c: CaseGrille, type: 'juste' | 'faux'): string {
+function marque(c: CaseGrille, type: Marque['type']): string {
 	const [cx, cy] = centre(c);
 	if (type === 'faux') return croix(cx, cy, 9, 'dpl-marque-faux');
 	const [x, y] = coin(c);
@@ -394,20 +414,30 @@ export function renderGrilleDeplacement(spec: SpecGrilleDeplacement): string {
 	const g = geometrieGrille(spec.colonnes, spec.lignes);
 	const papier = !!spec.papier;
 	const etatRobot = spec.robot ?? { case: spec.depart, orientation: spec.orientation };
-	const marques = (type: 'juste' | 'faux'): string =>
+	const marques = (type: Marque['type']): string =>
 		(spec.marques ?? [])
 			.filter((m) => m.type === type)
 			.map((m) => marque(m.case, m.type))
 			.join('');
+	// L'exemple décalé passe sous le robot ; ailleurs, le pointillé de l'exemple passe SOUS
+	// le trajet de l'enfant et ses pastilles (G12).
+	const traces = spec.traces ?? [];
+	const dessous = traces.filter((t) => t.decale === true);
+	const dessus = traces.filter((t) => t.decale !== true);
+	const ordonnees = [
+		...dessus.filter((t) => t.style === 'exemple'),
+		...dessus.filter((t) => t.style !== 'exemple'),
+	];
 	const corps =
 		quadrillage(spec.colonnes, spec.lignes, papier) +
 		reperes(spec.colonnes, spec.lignes) +
 		spec.interdites.map(caseInterdite).join('') +
 		caseDepart(spec.depart) +
 		(spec.cible ? etoile(spec.cible) : '') +
+		dessous.map((t) => trace(t, null)).join('') +
 		robot(etatRobot) +
 		marques('juste') +
-		(spec.traces ?? []).map((t) => trace(t, etatRobot.case)).join('') +
+		ordonnees.map((t) => trace(t, etatRobot.case)).join('') +
 		marques('faux');
 	return enveloppeSvg(
 		{

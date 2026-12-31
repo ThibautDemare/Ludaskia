@@ -444,6 +444,22 @@
 		line-height: 1.6;
 	}
 
+	/* (4 ter) Déplacements sur grille (#762, relecture impression B1) : la grille et sa
+	   consigne côte à côte font environ 130 mm, plus que les trois colonnes du bilan (une
+	   colonne : 213 px pour une grille de 234). Le bloc sort des colonnes comme celui des
+	   motifs ; il peut se couper entre deux questions, jamais dans une question
+	   (`.dpl-papier` reste insécable), et son titre reste avec la première. */
+	.bloc:has(.dpl-papier) {
+		column-span: all;
+		break-inside: auto;
+	}
+	.bloc:has(.dpl-papier) .btheme {
+		break-after: avoid;
+	}
+	.bloc:has(.dpl-papier) .bop + .bop {
+		margin-top: 4mm;
+	}
+
 	/* (5) Fractions empilées (#200) : volontairement réduites à l'écran (0.82em, car
 	   elles occupent deux lignes). À la taille d'impression elles deviennent illisibles
 	   pour un enfant → on les agrandit nettement sur le papier (la barre, en `em`, suit). */

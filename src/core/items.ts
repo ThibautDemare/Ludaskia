@@ -26,7 +26,7 @@ import {
 } from './exercise';
 import { REPONSES_OUI_NON } from './qcm-liste';
 import { potencePapierHTML } from './division-papier';
-import { papierDeplacementHTML } from './deplacement-lecon';
+import { papierDeplacementHTML } from './deplacement-papier';
 import { separateurAvant } from './phrase';
 import {
 	dispositionMultiplicationCm1,

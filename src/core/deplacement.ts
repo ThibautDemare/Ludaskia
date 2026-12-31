@@ -1,10 +1,12 @@
 /* ============================================================
    Déplacements sur grille (#762) — MOTEUR GÉNÉRIQUE.
    ------------------------------------------------------------
-   Logique PURE, sans texte ni rendu : une grille (colonnes × lignes, cases
+   Logique PURE, sans texte de leçon ni rendu : une grille (colonnes × lignes, cases
    interdites), un robot (case + orientation), deux familles d'instructions
    (flèches absolues, instructions relatives au robot), la simulation d'une
-   suite, son issue vers une cible et le plus court chemin.
+   suite, son issue vers une cible et le plus court chemin. Les primitives de case
+   (égalité, nom « B5 », lettre de colonne, lecture d'un nom) et de virage vivent ici
+   et nulle part ailleurs : la leçon, la vue et la figure les importent.
 
    Conventions : `col` 0 = colonne A, `lig` 0 = ligne 1, en HAUT de la grille.
    Un quart de tour à droite suit le sens horaire (haut → droite → bas → gauche).
@@ -75,6 +77,33 @@ export function memeCase(a: CaseGrille, b: CaseGrille): boolean {
 	return a.col === b.col && a.lig === b.lig;
 }
 
+/** Lettre d'une colonne : 0 → « A ». */
+export function lettreColonne(col: number): string {
+	return String.fromCharCode(65 + col);
+}
+
+/** `{col: 1, lig: 4}` → « B5 » (lettre de colonne, puis numéro de ligne ; ligne 1 en haut). */
+export function nomCase(c: CaseGrille): string {
+	return `${lettreColonne(c.col)}${c.lig + 1}`;
+}
+
+/** Case désignée par un nom (espaces et casse ignorés), ou `null` hors grille. */
+export function caseDepuisNom(saisie: string, colonnes: number, lignes: number): CaseGrille | null {
+	const m = /^([a-z])(\d{1,2})$/i.exec(saisie.replace(/\s+/g, ''));
+	if (!m) return null;
+	const col = m[1].toUpperCase().charCodeAt(0) - 65;
+	const lig = Number(m[2]) - 1;
+	if (col < 0 || lig < 0 || col >= colonnes || lig >= lignes) return null;
+	return { col, lig };
+}
+
+export type Virage = Extract<InstructionRelative, 'tourneGauche' | 'tourneDroite'>;
+
+/** Virage sur place : le robot pivote sans changer de case. */
+export function estVirage(i: Instruction): i is Virage {
+	return i === 'tourneGauche' || i === 'tourneDroite';
+}
+
 export function dansGrille(g: Grille, c: CaseGrille): boolean {
 	return c.col >= 0 && c.lig >= 0 && c.col < g.colonnes && c.lig < g.lignes;
 }
@@ -113,7 +142,7 @@ export interface Simulation {
 
 /** Sens du pas que ferait l'instruction, ou `null` pour un virage. */
 function sensDuPas(e: EtatRobot, i: Instruction): Direction | null {
-	if (i === 'tourneGauche' || i === 'tourneDroite') return null;
+	if (estVirage(i)) return null;
 	return i === 'avance' ? e.orientation : i;
 }
 

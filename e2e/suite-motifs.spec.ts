@@ -8,7 +8,7 @@
    suite IMPOSÉE (cases attendues), jamais de ce que l'appli marque comme juste.
    ============================================================ */
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { gotoHash, horsDecembre, seedAideVueScript, watchErrors } from './helpers';
+import { gotoHash, horsDecembre, seedAideVueScript, watchErrors, glyphe } from './helpers';
 import { codeDe, envoiBilanDe, envoiRunnerDe } from './partage-fixtures';
 import {
 	exerciceMotifsQcm,
@@ -375,11 +375,13 @@ test('#826 QCM : pastilles ✓ et ✗, comptes et solution après une réponse f
 
 	const pastille = (i: number) => choix.nth(i).locator('.motif-choix-pastille');
 	const signe = (i: number) =>
-		pastille(i).evaluate((el) => getComputedStyle(el, '::before').content);
+		pastille(i)
+			.evaluate((el) => getComputedStyle(el, '::before').content)
+			.then(glyphe);
 	await expect(pastille(juste)).toBeVisible();
 	await expect(pastille(faux)).toBeVisible();
-	expect(await signe(juste)).toBe('"✓"');
-	expect(await signe(faux)).toBe('"✗"');
+	expect(await signe(juste)).toBe('✓');
+	expect(await signe(faux)).toBe('✗');
 	for (let i = 0; i < 3; i++)
 		await expect(choix.nth(i).locator('.motif-choix-compte')).toBeVisible();
 	await exigerComptesAlignes(choix);

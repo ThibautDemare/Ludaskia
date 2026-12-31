@@ -15,7 +15,7 @@
    toujours la zone), pas par tirage.
    ============================================================ */
 import { test, expect, type Page } from '@playwright/test';
-import { watchErrors, gotoHash, seedAideVue } from './helpers';
+import { watchErrors, gotoHash, seedAideVue, glyphe } from './helpers';
 import { CLEAR_PIN } from './journal-couverture';
 
 test.beforeEach(async ({ page }) => {
@@ -125,7 +125,10 @@ async function repondreJusteEtContinuer(page: Page): Promise<void> {
    ne suffit pas, le lot 4 a déjà été pris en défaut par une classe posée pendant que le CSS
    annulait la marque. */
 const pastille = (page: Page, i: number): Promise<string> =>
-	page.locator(`.tc-cell[data-i="${i}"]`).evaluate((el) => getComputedStyle(el, '::after').content);
+	page
+		.locator(`.tc-cell[data-i="${i}"]`)
+		.evaluate((el) => getComputedStyle(el, '::after').content)
+		.then(glyphe);
 
 /* Première case au chiffre non nul : elle ouvre la zone obligatoire PAR DÉFINITION, donc la
    remplir juste donne un ✓ et ne peut pas être « hors zone ». */
@@ -198,9 +201,9 @@ test('mes-longueurs (#711 critère 36) : chaque case porte le verdict de ce que 
 
 	// Case remplie juste : ✓ rendu. Case remplie fausse : ✗ rendu.
 	await expect(page.locator(`.tc-cell[data-i="${A.i}"]`)).toHaveClass(/correct/);
-	expect(await pastille(page, A.i)).toBe('"✓"');
+	expect(await pastille(page, A.i)).toBe('✓');
 	await expect(page.locator(`.tc-cell[data-i="${B.i}"]`)).toHaveClass(/wrong/);
-	expect(await pastille(page, B.i)).toBe('"✗"');
+	expect(await pastille(page, B.i)).toBe('✗');
 
 	// Cases vides : deux populations, et les deux doivent exister (sept colonnes, une zone qui
 	// n'en couvre jamais plus de quatre, donc des cases hors question ; et la donnée s'étend
@@ -214,7 +217,7 @@ test('mes-longueurs (#711 critère 36) : chaque case porte le verdict de ce que 
 		(faux ? exigees : neutres).push(c);
 		// Le point de l'issue : JAMAIS un ✓ sur une case restée vide.
 		await expect(cible).not.toHaveClass(/correct/);
-		expect(await pastille(page, c.i), `case ${c.i} vide : pastille ✓ affichée`).not.toBe('"✓"');
+		expect(await pastille(page, c.i), `case ${c.i} vide : pastille ✓ affichée`).not.toBe('✓');
 		// Exigée vide : elle porte désormais le chiffre attendu (cf. test suivant) ; hors zone : rien.
 		if (!faux) await expect(cible).toHaveText('');
 	}
@@ -229,7 +232,7 @@ test('mes-longueurs (#711 critère 36) : chaque case porte le verdict de ce que 
 	// Case vide exigée : ✗ rendu, et sa valeur attendue dite (nom accessible : la case reste vide).
 	for (const c of exigees) {
 		const cible = page.locator(`.tc-cell[data-i="${c.i}"]`);
-		expect(await pastille(page, c.i)).toBe('"✗"');
+		expect(await pastille(page, c.i)).toBe('✗');
 		await expect(cible).toHaveAttribute('aria-invalid', 'true');
 		await expect(cible).toHaveAttribute('aria-label', new RegExp(`attendu ${c.answer}$`));
 	}
@@ -237,7 +240,7 @@ test('mes-longueurs (#711 critère 36) : chaque case porte le verdict de ce que 
 	for (const c of neutres) {
 		const cible = page.locator(`.tc-cell[data-i="${c.i}"]`);
 		await expect(cible).not.toHaveClass(/wrong/);
-		expect(await pastille(page, c.i), `case ${c.i} hors zone : pastille affichée`).not.toBe('"✗"');
+		expect(await pastille(page, c.i), `case ${c.i} hors zone : pastille affichée`).not.toBe('✗');
 		await expect(cible).not.toHaveAttribute('aria-invalid', /.*/);
 		await expect(cible).not.toHaveAttribute('aria-label', /incorrect|correct/);
 	}

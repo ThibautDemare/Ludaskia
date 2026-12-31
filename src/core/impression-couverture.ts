@@ -70,6 +70,10 @@ export const FORMES_IMPRIMEES: Record<Exercise['type'], FormeImprimee> = {
 		forme:
 			"La potence : dividende et diviseur, puis huit lignes d'écriture vides, autant pour toutes les divisions ; le corrigé remplit la potence (forme courte au zéro du quotient) et écrit l'égalité de la division.",
 	},
+	deplacement: {
+		forme:
+			"Fiche : la grille (repères, robot tourné vers le haut, étoile, cases hachurées) et N cases numérotées où écrire une suite (une flèche, ou une lettre A, G, D, par case) ; le corrigé remplit un exemple, trace son chemin et dit que tout chemin valide est juste. Bilan : la grille et les instructions numérotées, puis une ligne où écrire la case d'arrivée ; le corrigé trace le trajet et écrit la case.",
+	},
 	tableauConversion: {
 		forme:
 			"Jamais imprimé en tableau : l'impression tire le mode par défaut de la leçon, une conversion à écrire sur une ligne.",

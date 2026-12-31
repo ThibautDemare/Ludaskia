@@ -172,7 +172,7 @@ export const DECIMAUX_FRACTIONS_USUELLES_LESSONS: LessonInput[] = [
 	{
 		id: 'num-dec-fractions-usuelles',
 		label: "Un demi, un quart : l'écriture à virgule",
-		motsCles: ['un demi', 'un quart', 'trois quarts', 'un dixième', 'virgule'],
+		motsCles: ['trois quarts', 'un dixième'],
 		exerciseType: fractionsUsuellesType(),
 		// Texte du pédagogue (relecture du 28/12/2026). Exemples (7/10 et 7/100) jamais posés
 		// comme question (#490) : ils montrent le passage par les dixièmes et les centièmes sans

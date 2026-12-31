@@ -480,7 +480,7 @@ export const NOM_OU_VERBE_LESSONS: LessonInput[] = [
 	{
 		id: 'fr-gram-nom-ou-verbe',
 		label: 'Nom ou verbe ?',
-		motsCles: ['nom ou verbe', 'les élèves élèvent', 'terminaison -nt'],
+		motsCles: ['les élèves élèvent', 'terminaison -nt'],
 		exerciseType: nomOuVerbeType(),
 		etayage: [ETAYAGE_NOM_OU_VERBE],
 	},

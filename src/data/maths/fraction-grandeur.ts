@@ -242,7 +242,7 @@ export const FRACTION_GRANDEUR_LESSONS: (LessonInput & { excludeFromSprint?: boo
 	{
 		id: 'num-frac-grandeur-parts',
 		label: "Plusieurs parts d'une grandeur",
-		motsCles: ['trois quarts', 'deux tiers', 'plusieurs parts'],
+		motsCles: ['trois quarts', 'deux tiers'],
 		exerciseType: avecConsigne(
 			fractionGrandeurType(2),
 			"Trouve d'abord la valeur d'une part, puis prends autant de parts que demandé.",

@@ -407,6 +407,14 @@ réexporte pour ses banques, sa façade et les tests.
     portent le `mode?` aire/périmètre — **point d'extension**) /
     **`renderFigure(spec)`**.
 
+  - **`grille-deplacement.ts`** (#762) — **`renderGrilleDeplacement(spec)`** (grille
+    repérée, cases interdites, départ, étoile, robot, puis tracés et marques après
+    validation), `pictoInstruction(i)` et `geometrieGrille` (proportions pour superposer les
+    boutons de case). **Pas** une variante de `FigureSpec` : un widget la monte. Ordre des
+    couches, à ne pas changer sans le regarder : robot, marque « juste », tracé « exemple »,
+    trajet de l'enfant et ses pastilles, croix. Un tracé s'arrête au bord du robot, **sauf
+    l'exemple décalé** (montré avec le trajet de l'enfant), dessiné entier par-dessus.
+
   On compose avec les primitives, on ajoute un `renderXxx` dans le module de sa
   famille (+ variant `FigureSpec` au besoin), jamais de SVG « à la main » dans
   une leçon. Tokens de couleur dédiés (`--clock-min`…) ; styles dans
@@ -979,6 +987,34 @@ réexporte pour ses banques, sa façade et les tests.
   (« le groupe nominal ») : c'est le widget appelant qui porte ce vocabulaire, pour que
   la fonction reste valable au jour où un autre exercice fera délimiter un segment
   d'une autre nature.
+
+## Déplacements sur grille (#762)
+
+Format d'exercice **`deplacement`** (`ExerciceDeplacement`, `exercise.ts`) : famille
+d'instructions (`absolue` | `relative`), grille, départ, orientation, et une
+`tache` `suivre` (suite + `arrivee`) ou `programmer` (cible, `max`, `exemple`).
+`arrivee` et `exemple` sont **stockés** au tirage et revérifiés par le schéma du partage.
+
+- **`deplacement.ts`** — moteur **pur et générique** (aucun import de catalogue, de
+  journal ni d'UI, aucun texte français) : `simuler`, `issueVersCible`, `plusCourtChemin`.
+  Les **primitives de grille** y vivent et ne se recopient pas : `memeCase`, `estVirage`,
+  `lettreColonne`, `nomCase`, `caseDepuisNom`.
+- **`deplacement-lecon.ts`** — logique de la leçon : textes, description unique de la
+  grille (écrite et parlée), erreurs simulées, journal, item de repli et
+  **`corrigerDeplacement`**, la seule correction de tous les chemins. `selonNature`
+  aiguille sur `tache.nature` de façon **exhaustive** (une nature nouvelle ne compile pas).
+- **`deplacement-papier.ts`** — face imprimée et **`CONSIGNE_FICHE`** (les règles, une fois
+  en tête de fiche, une par famille).
+- **`ExerciseType.ficheImprimee?: { mode, consigne }`** — fiche imprimée tirée dans un
+  autre mode que l'écran (sans effet à l'écran ni sur le bilan imprimé). Convention : un
+  **`\n` dans une consigne de fiche devient un saut de ligne** (`items.ts`).
+- **`Item.deplacement?`** — porte l'exercice : `renderItem` en tire la face papier, le
+  bilan partagé y monte le widget. Le `text` de l'item de repli n'est affiché nulle part à
+  l'écran, il sert au journal et aux invariants du catalogue.
+- **Partage** : schéma et vérificateur dans `partage/exercices.ts` ; `partage/passage.ts`
+  porte `statutDeplacement` et **refuse** un bilan contenant un « programmer ».
+- **Hors leçon** : `QuestionRevision` a un `kind: 'deplacement'` et `ReponseQuestion`
+  (parcours de bilan) aussi.
 
 ## Enregistrement, catalogue & ordre pédagogique
 

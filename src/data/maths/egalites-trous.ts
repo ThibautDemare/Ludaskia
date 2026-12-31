@@ -475,7 +475,7 @@ export const EGALITES_TROUS_LESSONS: (LessonInput & { excludeFromSprint?: boolea
 	{
 		id: 'math-nombre-manquant',
 		label: 'Je trouve le nombre manquant',
-		motsCles: ['nombre manquant', 'égalité à trous', 'case', 'opération à trous'],
+		motsCles: ['égalité à trous', 'case', 'opération à trous'],
 		exerciseType: egaliteType('case', 'Quel nombre va dans la case ?'),
 		// Exemple jamais posé, ni aucune égalité sur 30, 40 et 70 (`estFaitEtayageEgalite`).
 		// La case de l'exemple est dessinée (`dessinerCasesInconnues`) et dite « combien ».
@@ -495,7 +495,7 @@ export const EGALITES_TROUS_LESSONS: (LessonInput & { excludeFromSprint?: boolea
 	{
 		id: 'math-lettre-inconnue',
 		label: 'La lettre qui cache un nombre',
-		motsCles: ['lettre', 'inconnue', 'nombre caché', 'algèbre'],
+		motsCles: ['inconnue', 'nombre caché', 'algèbre'],
 		exerciseType: egaliteType('lettre', 'Quel nombre se cache derrière la lettre ?'),
 		// Exemple jamais posé, ni aucune égalité sur 6, 7 et 42 (`estFaitEtayageEgalite`).
 		// Conclusion de la correction (T1) et formulations T4 du 30/12.

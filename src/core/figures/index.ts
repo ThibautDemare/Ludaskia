@@ -59,6 +59,7 @@ export * from './angles';
 export * from './groupes';
 export * from './graphiques';
 export * from './suite-motifs';
+export * from './grille-deplacement';
 import { brut, type SafeHtml } from '../html';
 import { marquer, recetteDe } from '../recette-fragment';
 

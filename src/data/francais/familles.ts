@@ -1787,7 +1787,7 @@ export const FAMILLES_LESSONS: FamillesLessonDef[] = [
 	{
 		id: 'fr-vocab-familles',
 		label: 'Familles, préfixes et suffixes',
-		motsCles: ['même famille de mots', 'mot de base', 'préfixe', 'suffixe'],
+		motsCles: ['même famille de mots', 'mot de base'],
 		levels: ['ce2'],
 		exerciseType: famillesType(
 			ITEMS_FAMILLES,

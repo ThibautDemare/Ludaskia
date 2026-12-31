@@ -444,7 +444,7 @@ export const CHOISIR_UNITE_LESSONS: LessonInput[] = [
 	{
 		id: 'mes-choisir-unite',
 		label: "Je choisis l'unité qui convient",
-		motsCles: ['unité', 'longueur', 'masse', 'contenance', 'mesurer'],
+		motsCles: ['longueur', 'masse', 'contenance', 'mesurer'],
 		exerciseType: calibrated<Config>({ ce2: CONFIG_CE2, cm1: CONFIG_CM1 }, choisirUniteType),
 		// Le premier pas fait trouver la grandeur, parce que c'est l'erreur la plus grosse
 		// (le kilogramme pour une longueur) ; l'exemple est nommé dès ce premier pas. Les

@@ -525,7 +525,7 @@ export const POLYSEMIE_LESSONS: LessonInput[] = [
 	{
 		id: 'fr-vocab-polysemie',
 		label: 'Les mots à plusieurs sens',
-		motsCles: ['polysémie', 'plusieurs sens', "sens d'un mot"],
+		motsCles: ['polysémie', "sens d'un mot"],
 		exerciseType: polysemieType(),
 		etayage: [ETAYAGE_POLYSEMIE],
 	},

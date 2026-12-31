@@ -662,6 +662,52 @@ export const COUVERTURE_JOURNAL: Record<Exercise['type'], CouvertureFormat> = {
 		],
 	},
 
+	deplacement: {
+		couvert: true,
+		entrees: [
+			{
+				titre: 'déplacement sur grille, suivre le trajet (CM1)',
+				geste: 'toucher la case de départ au lieu de la case d’arrivée, puis Vérifier',
+				source: {
+					origine: 'catalogue',
+					lecon: 'geo-cm1-deplacer-fleches',
+					mode: 'suivre',
+					niveau: 'cm1',
+				},
+				amorce: async (page) => {
+					await page.addInitScript(SEED_CM1);
+				},
+				jouer: async (page) => {
+					await ouvrirMode(page, 'geo-cm1-deplacer-fleches', 'suivre');
+					const depart = await page.locator('.dpl-grille').getAttribute('data-depart');
+					await page.locator(`button.dpl-case[data-case="${depart}"]`).click();
+					await page.locator('#dplVerify').click();
+					await page.locator('.dpl-trajet').waitFor();
+				},
+			},
+			// Second mode de la même leçon : autre chemin de réponse (une suite composée).
+			{
+				titre: 'déplacement sur grille, programmer le robot (CM1)',
+				geste: 'ne donner au robot qu’un quart de tour, puis Vérifier',
+				source: {
+					origine: 'catalogue',
+					lecon: 'geo-cm1-avancer-tourner',
+					mode: 'programmer',
+					niveau: 'cm1',
+				},
+				amorce: async (page) => {
+					await page.addInitScript(SEED_CM1);
+				},
+				jouer: async (page) => {
+					await ouvrirMode(page, 'geo-cm1-avancer-tourner', 'programmer');
+					await page.locator('button.dpl-cmd[data-instruction="tourneGauche"]').click();
+					await page.locator('#dplVerify').click();
+					await page.locator('.dpl-trajet').waitFor();
+				},
+			},
+		],
+	},
+
 	tableauConversion: {
 		couvert: true,
 		entrees: [

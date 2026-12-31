@@ -114,6 +114,10 @@ meilleur gabarit. Étapes typiques :
   d'`itemEstNumerique` et sa fonction).
 - **Réutiliser les utilitaires de `core/utils.ts`** (`majusculeInitiale`…) plutôt
   que les recopier (#758).
+- **Un widget à plusieurs natures se découpe par nature** dès qu'il passe environ 200
+  lignes. La face papier d'un format vit dans son propre module `core/*-papier.ts` (#762).
+- **Une primitive de grille** (case, nom, égalité, virage) vit dans le moteur, jamais
+  recopiée dans la vue, la figure ou le tirage (#762).
 
 # Vérifie avant de rendre
 

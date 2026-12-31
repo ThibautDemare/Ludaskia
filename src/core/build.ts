@@ -149,14 +149,18 @@ export function buildLessonFiche(
 	// `mode` (#717) : le mode retenu par l'enfant, quand il change ce que la fiche demande
 	// (écrire un nombre en chiffres romains / le lire). Absent partout ailleurs → mode par
 	// défaut du type, comportement d'origine.
-	const items = genItems(lesson, QUESTIONS_PAR_FICHE, lvl, mode);
+	// Fiche IMPRIMÉE tirée dans un autre mode que l'écran (#762, `ficheImprimee`) : sur papier
+	// et sans mode demandé, les items et la consigne viennent du mode déclaré pour la feuille.
+	const imprimee =
+		ctx.printMode && mode === undefined ? lesson.exerciseType.ficheImprimee : undefined;
+	const items = genItems(lesson, QUESTIONS_PAR_FICHE, lvl, mode ?? imprimee?.mode);
 	const inner = withLessonId(ctx, lessonId, () => {
 		const lignes = joindre(
 			items.map((it) => html`<div class="conj-op">${renderItem(it, ctx)}</div>`),
 		);
 		return html`<div class="conj-list">${lignes}</div>`;
 	});
-	const consigne = consigneFiche(lesson, items, lvl, ctx.printMode);
+	const consigne = imprimee?.consigne ?? consigneFiche(lesson, items, lvl, ctx.printMode);
 	// Titre : sur papier, le libellé IMPRIMÉ (#777, critère 19), sans geste d'écran
 	// (« Trouve le verbe » et non « Clique sur le verbe »).
 	const titre = ctx.printMode ? labelImpressionLecon(lesson, lvl) : labelLecon(lesson, lvl);

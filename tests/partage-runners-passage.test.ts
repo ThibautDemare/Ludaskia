@@ -143,6 +143,9 @@ function textesDeLExercice(ex: Exercise): string[] {
 		case 'posed':
 			// Les deux termes ; leur ordre et le signe sont tenus par le test dédié (#808).
 			return [String(ex.a), String(ex.b)];
+		case 'deplacement':
+			// La case de départ (#762) : nom recalculé ici, lettre de colonne + numéro de ligne.
+			return [`case ${String.fromCharCode(65 + ex.depart.col)}${ex.depart.lig + 1}`];
 		default:
 			return 'question' in ex ? [ex.question] : [];
 	}
@@ -157,11 +160,13 @@ const morceaux = (s: string): string[] =>
 		.map(aplatir)
 		.filter((m) => m !== '');
 
-/** Les douze types que le contrat déclare joués dans un runner d'écran dédié : dix
- *  d'origine (#734), la division posée (#801), l'opération posée (#808). */
-const DOUZE_TYPES_RUNNER = [
+/** Les treize types que le contrat déclare joués dans un runner d'écran dédié : dix
+ *  d'origine (#734), la division posée (#801), l'opération posée (#808), le déplacement
+ *  sur grille (#762). */
+const TYPES_RUNNER = [
 	'appariement',
 	'clicMot',
+	'deplacement',
 	'divisionPosee',
 	'droiteGraduee',
 	'posed',
@@ -190,11 +195,13 @@ const UNE_LECON_PAR_RUNNER: [Exercise['type'], string, SchoolLevel, ExerciseMode
 	['divisionPosee', 'calc-division-posee', 'cm1', undefined],
 	// Une opération par écran depuis #808 : leçon sans modes, runner en toutes circonstances.
 	['posed', 'calc-addition-posee', 'ce2', undefined],
+	// #762 : runner dans ses deux modes ; « suivre » est le mode recommandé.
+	['deplacement', 'geo-cm1-deplacer-fleches', 'cm1', 'suivre'],
 ];
 
-describe('préconditions : la table des leçons couvre les douze runners du contrat', () => {
-	it('un type par ligne, les douze, et chaque mode est bien proposé à ce niveau', () => {
-		expect(UNE_LECON_PAR_RUNNER.map(([t]) => t).sort()).toEqual([...DOUZE_TYPES_RUNNER]);
+describe('préconditions : la table des leçons couvre chaque runner du contrat', () => {
+	it('un type par ligne, tous les types runner, et chaque mode est bien proposé à ce niveau', () => {
+		expect(UNE_LECON_PAR_RUNNER.map(([t]) => t).sort()).toEqual([...TYPES_RUNNER]);
 		for (const [, id, niveau, mode] of UNE_LECON_PAR_RUNNER) {
 			const l = lecon(id);
 			expect(l.levels, id).toContain(niveau);
@@ -669,8 +676,8 @@ describe('garantie sur tout le catalogue : envoyable ⇒ composé, joué, et dan
 		expect(echecs).toEqual([]);
 		expect(runnersObtenus).toEqual(runnersAttendus);
 		// Garde de vacuité : sans modes runner envoyables, la boucle n'éprouverait aucun runner.
-		expect([...typesVus].sort(), 'les douze runners sont éprouvés sur le catalogue').toEqual([
-			...DOUZE_TYPES_RUNNER,
+		expect([...typesVus].sort(), 'tous les runners sont éprouvés sur le catalogue').toEqual([
+			...TYPES_RUNNER,
 		]);
 		expect(enRunner).toBeGreaterThan(100);
 	}, 120_000);

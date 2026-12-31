@@ -542,7 +542,7 @@ export const GEOMETRIE_CM1_LESSONS: LessonInput[] = [
 	{
 		id: 'geo-cm1-triangles-prop',
 		label: 'Les propriétés des triangles',
-		motsCles: ['côtés', 'angles', 'isocèle', 'équilatéral'],
+		motsCles: ['côtés', 'isocèle', 'équilatéral'],
 		exerciseType: avecConsigne(
 			propQType(TRI_PROPRIETES, MODE_QCM_SEUL),
 			'Réponds à la question sur les propriétés des triangles.',

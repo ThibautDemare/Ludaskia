@@ -90,6 +90,14 @@ quelle capture, quel défaut, qui corrige). Pas de code.
   saute en entier et laisse un grand blanc. Le vérifier dans un bilan à plusieurs
   leçons (l'outil capture leçon par leçon : le dire si tu le déduis de la règle). Rendre
   insécables les items, pas le bloc entier. Cas d'origine : la suite de dessins CM1 (#826).
+- **Signe différent entre la consigne et la réponse demandée** : sur papier, une
+  instruction montre le même signe que celui que la leçon demande de produire (#762).
+- **`.ans-corrige` sur une phrase** : il marque une réponse courte, jamais une phrase
+  (#762).
+- **Geste demandé invisible au corrigé** : tout geste demandé sur la feuille se voit au
+  corrigé (#762).
+- **Règle répétée à chaque exercice** : une règle commune à tous les exercices d'une fiche
+  s'écrit une fois en tête (#762).
 
 # Contexte projet à charger
 

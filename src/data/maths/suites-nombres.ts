@@ -306,7 +306,7 @@ export const SUITES_NOMBRES_LESSONS: (LessonInput & { excludeFromSprint?: boolea
 	{
 		id: 'math-suite-nombres',
 		label: 'Je continue la suite de nombres',
-		motsCles: ['suite de nombres', 'nombre suivant', 'régularité', 'algèbre'],
+		motsCles: ['nombre suivant', 'régularité', 'algèbre'],
 		exerciseType: suiteType(),
 		// Exemple jamais posé, ni aucune suite × 2 depuis 1, 2 ou 4 (`estFaitEtayageSuite`).
 		// Étape 2 : les mots de la correction d'une suite ambiguë (T3 du 30/12).

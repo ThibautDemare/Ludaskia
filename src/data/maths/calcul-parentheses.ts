@@ -409,7 +409,7 @@ export const CALCUL_PARENTHESES_LESSONS: (LessonInput & { excludeFromSprint?: bo
 	{
 		id: 'math-calcul-parentheses',
 		label: 'Calculs avec des parenthèses',
-		motsCles: ['parenthèse', 'entre parenthèses', 'deux calculs'],
+		motsCles: ['entre parenthèses', 'deux calculs'],
 		exerciseType: parenthesesType(),
 		// Exemple jamais posé par la leçon (`estExempleEtayage`). Lu à voix haute : la
 		// parenthèse de l'exemple s'entend (`texteParle`).

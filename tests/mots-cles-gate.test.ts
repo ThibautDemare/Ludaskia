@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CATEGORIES, getAllLessons } from '../src/core/catalog';
+import { libelleAffiche } from '../src/core/libelle-affiche';
+import { cleRecherche } from '../src/core/utils';
 
 /* ============================================================
    Gate des mots-clés de recherche (#718, critère 4).
@@ -53,6 +55,49 @@ describe('Mots-clés de recherche (#718, critère 4)', () => {
 				`calcul mental historique) : au moins un mot que l'ENFANT emploierait pour la ` +
 				`chercher (« fois », « les tables », « a ou à »), pas le terme du programme.\n` +
 				`Sans lui, la leçon reste introuvable dès que l'enfant ne tape pas son titre exact.`,
+		).toEqual([]);
+	});
+
+	/* ── D18 (#762) : un mot-clé ne recopie pas le libellé ──────────────────────────
+	   La recherche compare par INCLUSION, après `cleRecherche` (accents, casse,
+	   apostrophes) : une saisie trouve la leçon si elle est contenue dans le libellé
+	   affiché OU dans un mot-clé. Un mot-clé contenu dans le libellé ne rend donc rien
+	   trouvable de plus : toute saisie qu'il attrape, le libellé l'attrapait déjà. La
+	   convention de #718 le disait ; elle n'était tenue par rien.
+	   Le libellé dépend du niveau (`labelNiveau`) : un mot-clé n'est redondant que s'il
+	   est contenu dans le libellé affiché à CHACUN des niveaux de la leçon. Contenu à un
+	   niveau seulement, il fait encore trouver la leçon à l'autre. */
+	const redondants = (libelles: readonly string[], motsCles: readonly string[]): string[] =>
+		motsCles.filter(
+			(m) =>
+				cleRecherche(m) !== '' &&
+				libelles.every((lib) => cleRecherche(lib).includes(cleRecherche(m))),
+		);
+
+	it('témoin : le détecteur replie accents et casse, et ne confond pas un mot plus long', () => {
+		expect(
+			redondants(['Les tables de multiplication'], ['tables', 'Multiplication', 'fois']),
+		).toEqual(['tables', 'Multiplication']);
+		expect(redondants(['Se déplacer avec les flèches'], ['deplacer', 'déplacement'])).toEqual([
+			'deplacer',
+		]);
+		// Contenu dans le libellé CE2 mais pas dans le libellé CM1 : utile, pas redondant.
+		expect(
+			redondants(['Les fractions', 'Fractions et décimaux'], ['décimaux', 'fractions']),
+		).toEqual(['fractions']);
+	});
+
+	it('D18 : aucun mot-clé ne figure dans le libellé affiché de sa leçon', () => {
+		const fautives = LECONS.flatMap((l) => {
+			const libelles = l.levels.map((n) => libelleAffiche(l, n));
+			const r = redondants(libelles, l.motsCles ?? []);
+			return r.length ? [`${l.id} (« ${libelles.join(' » / « ')} ») : ${r.join(', ')}`] : [];
+		});
+		expect(
+			fautives,
+			`${fautives.length} leçon(s) dont un mot-clé recopie le libellé :\n${fautives.join('\n')}\n` +
+				`Un tel mot-clé ne fait rien trouver de plus : le remplacer par un mot que l'enfant ` +
+				`emploierait et que le libellé ne contient pas.`,
 		).toEqual([]);
 	});
 

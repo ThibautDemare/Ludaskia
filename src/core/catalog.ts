@@ -21,6 +21,7 @@ import type { Item } from './items';
 import { bilanQ } from './lessons';
 import { attenduEtapeTexte } from './probleme-etapes';
 import { operationDivision } from './division-posee';
+import { itemDeplacement } from './deplacement-lecon';
 import { NON, OUI, type QcmMulti } from './qcm-liste';
 import { CONJ_LESSONS, conjugationType } from '../data/francais/conjugaison';
 import { CONJ_META_LESSONS } from '../data/francais/conjugaison-meta';
@@ -87,6 +88,7 @@ import { GEOMETRIE_CM1_LESSONS } from '../data/maths/geometrie-cm1';
 import { FIGURES_PROPRIETES_LESSONS } from '../data/maths/figures-proprietes';
 import { SYMETRIE_LESSONS } from '../data/maths/symetrie-axiale';
 import { ANGLES_LESSONS } from '../data/maths/angles';
+import { DEPLACEMENT_LESSONS } from '../data/maths/deplacements';
 import { PROBLEMES_LESSONS } from '../data/maths/problemes';
 import { PROPORTIONNALITE_LESSONS } from '../data/maths/proportionnalite';
 import { DIVISION_LESSONS, DIVISION_EUCLIDIENNE_LESSONS } from '../data/maths/division';
@@ -1352,6 +1354,16 @@ const SYMETRIE_LESSONS_DEFS: LessonDef[] = toLessonDefs(SYMETRIE_LESSONS, {
 	excludeFromSprint: (d) => d.excludeFromSprint,
 });
 
+/* ---------- Géométrie CM1 — déplacements sur grille (#762) ----------
+   Suivre une suite d'instructions ou programmer un robot : runner d'écran dédié dans ses deux
+   modes (ui/lecon-deplacement.ts), hors sprint. CM1 seulement. */
+const DEPLACEMENT_LESSONS_DEFS: LessonDef[] = toLessonDefs(DEPLACEMENT_LESSONS, {
+	subject: 'math',
+	category: 'math-geometrie',
+	levels: ['cm1'],
+	excludeFromSprint: true,
+});
+
 /* ---------- Registre global ---------- */
 
 const ALL_LESSONS: LessonDef[] = [
@@ -1375,6 +1387,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...GEOMETRIE_CM1_LESSONS_DEFS,
 	...FIGURES_PROPRIETES_LESSONS_DEFS,
 	...SYMETRIE_LESSONS_DEFS,
+	...DEPLACEMENT_LESSONS_DEFS,
 	...PROBLEMES_LESSONS_DEFS,
 	...DIVISION_LESSONS_DEFS,
 	...FRENCH_LESSONS,
@@ -1473,6 +1486,12 @@ export function isDivisionPoseeLesson(lesson: LessonDef): boolean {
 	return lesson.exerciseType.exerciseKind === 'divisionPosee';
 }
 
+/* Un déplacement sur grille (#762) se joue en touchant une case ou en composant une suite
+   d'instructions (runner ui/lecon-deplacement.ts) : incompatible avec le sprint. */
+export function isDeplacementLesson(lesson: LessonDef): boolean {
+	return lesson.exerciseType.exerciseKind === 'deplacement';
+}
+
 /* Une leçon peut-elle être TIRÉE par le sprint chronométré ? Réunit l'exclusion
    déclarative (`excludeFromSprint`, posée sur les notions à charge cognitive
    élevée) et les sept formats d'écran dédié ci-dessus, incompatibles avec le
@@ -1496,7 +1515,8 @@ export function estEligibleSprintHorsNiveau(lesson: LessonDef): boolean {
 		!isPairingLesson(lesson) &&
 		!isClicMotLesson(lesson) &&
 		!isDroiteGradueeLesson(lesson) &&
-		!isDivisionPoseeLesson(lesson)
+		!isDivisionPoseeLesson(lesson) &&
+		!isDeplacementLesson(lesson)
 	);
 }
 
@@ -1886,6 +1906,9 @@ export function itemDepuisExercice(lesson: LessonDef, ex: Exercise): Item {
 			_lesson: lesson.id,
 		};
 	}
+	// Déplacement sur grille (#762) : `deplacement` fait monter la vraie grille au bilan partagé
+	// et l'imprime sur PAPIER ; `text` (énoncé du journal) et `answer` n'en sont que le repli.
+	if (ex.type === 'deplacement') return { ...itemDeplacement(ex), _lesson: lesson.id };
 	// Division posée (#801) : `division` fait monter la potence partout où l'item se joue
 	// (révision, bilans, #816) et l'imprime sur PAPIER (`renderItem`). L'énoncé et le quotient
 	// ne servent qu'à relire une réponse donnée avant #816 (bilan commencé puis repris).

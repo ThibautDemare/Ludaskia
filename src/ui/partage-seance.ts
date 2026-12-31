@@ -57,6 +57,7 @@ import {
 	pseudoParDefaut,
 	pseudoValide,
 	statutItem,
+	statutDeplacement,
 	statutPotence,
 	terminerPremierPassage,
 	type BlocPassage,
@@ -85,6 +86,12 @@ import { capterErreur } from './erreur-capture';
 import { analyserResultatPosee, saisieLisibleItem } from '../core/erreur-representation';
 import { journalGrillesCm1 } from './posee-cm1';
 import { blocCorrection, brancherPotence, hotePotenceHTML, type Potence } from './potence';
+import {
+	bindDeplacement,
+	hoteDeplacementHTML,
+	type DeplacementController,
+} from './deplacement-vue';
+import type { ReponseDeplacement } from '../core/deplacement-lecon';
 import { corrigerDivision, egaliteDivision, type SaisieDivision } from '../core/division-posee';
 import { bindConsigneTts } from './consigne-tts';
 import { annoncer, causeRefus, copierTexte, urlDuLien } from './lien-partage';
@@ -110,6 +117,7 @@ import { jouerPartageClicMot } from './lecon-clic-mot';
 import { jouerPartageQcmMulti } from './lecon-qcm-multi';
 import { jouerPartageTableau } from './lecon-tableau';
 import { jouerPartageDroiteGraduee } from './lecon-droite-graduee';
+import { jouerPartageDeplacement } from './lecon-deplacement';
 import { jouerPartageDivisionPosee } from './lecon-division-posee';
 import { jouerPartagePosee } from './lecon-posee';
 import { jouerPartageProbleme } from './lecon-probleme';
@@ -139,6 +147,7 @@ const RUNNERS_PARTAGE: Record<TypeRunner, (s: SeanceRunner) => void> = {
 	qcmMulti: jouerPartageQcmMulti,
 	tableauConversion: jouerPartageTableau,
 	droiteGraduee: jouerPartageDroiteGraduee,
+	deplacement: jouerPartageDeplacement,
 	probleme: jouerPartageProbleme,
 	divisionPosee: jouerPartageDivisionPosee,
 	posed: jouerPartagePosee,
@@ -154,6 +163,8 @@ interface SeanceEnCours {
 	ctx: RenderContext;
 	/** Potences d'un bilan (#816), par question ; vide dans un runner. */
 	potences: Map<HTMLElement, Potence>;
+	/** Grilles d'un bilan (#762), par question ; vide dans un runner. */
+	deplacements: Map<HTMLElement, DeplacementController>;
 	capture: Capture;
 	finie: boolean;
 	/** Erreurs notées par un runner, journalisées à la fin du passage seulement : rien
@@ -376,6 +387,7 @@ function demarrer(el: HTMLElement, p: PassageOk, entrainement: boolean): void {
 		entrainement,
 		ctx,
 		potences: new Map(),
+		deplacements: new Map(),
 		capture: nouvelleCapture(items.map((i) => i.capture)),
 		finie: false,
 		erreurs: [],
@@ -406,7 +418,7 @@ function demarrer(el: HTMLElement, p: PassageOk, entrainement: boolean): void {
         <button type="button" id="partageFini" class="partage-btn partage-btn-principal">J'ai fini</button>
       </div>
     </div>`.balisage;
-	brancherQuestions(el, items, seance.potences);
+	brancherQuestions(el, items, seance.potences, seance.deplacements);
 	el.querySelector('#partageFini')!.addEventListener('click', () => terminer(el));
 	bindConsigneTts(el);
 	// Focus sur le repère, pas sur le premier champ (relecture a11y) : sur tablette, un champ
@@ -421,11 +433,23 @@ function demarrer(el: HTMLElement, p: PassageOk, entrainement: boolean): void {
    (`qcmTrouHTML`, #777). */
 function itemHTML(ip: ItemPassage, rang: number, ctx: RenderContext): SafeHtml {
 	const d = ip.item.division;
-	const corps = d ? hotePotenceHTML(d) : renderItem(ip.item, ctx);
+	// Une grille (#762, D14) : la vraie grille, où l'enfant touche la case d'arrivée.
+	const grille = ip.item.deplacement?.exercice;
+	const corps = d
+		? hotePotenceHTML(d)
+		: grille
+			? hoteDeplacementHTML(grille, `p${rang}`)
+			: renderItem(ip.item, ctx);
 	// Nom de la case : l'énoncé, pas un numéro que rien n'affiche. Sur un bilan, un lecteur
 	// d'écran entendrait sinon trente fois « Je ne sais pas » sans savoir de quelle question.
 	// Une case d'égalité à trous (#826) y est dite « case », pas « carré blanc » (R3 du 30/12).
-	const nom = `Je ne sais pas : ${nommerCasesInconnues(ip.capture.enonce) || `question ${rang + 1}`}`;
+	// Une grille (#762, A10) fait exception : son énoncé est celui du journal, une description
+	// complète écrite pour l'encadrant. Lu sur chaque case à cocher, il noierait le choix ; la
+	// grille juste au-dessus dit déjà de quoi il s'agit.
+	const quoi = grille
+		? `question ${rang + 1}`
+		: nommerCasesInconnues(ip.capture.enonce) || `question ${rang + 1}`;
+	const nom = `Je ne sais pas : ${quoi}`;
 	return html`<div class="conj-op partage-item"${attribut('data-index', rang)}>
       ${corps}
       <label class="partage-jnsp"><input type="checkbox"${attribut('aria-label', nom)}><span>Je ne sais pas</span></label>
@@ -443,6 +467,7 @@ function brancherQuestions(
 	el: HTMLElement,
 	items: readonly ItemPassage[],
 	potences: Map<HTMLElement, Potence>,
+	deplacements: Map<HTMLElement, DeplacementController>,
 ): void {
 	el.querySelectorAll<HTMLElement>('.partage-item').forEach((question, rang) => {
 		const caseJnsp = question.querySelector<HTMLInputElement>('.partage-jnsp input')!;
@@ -455,6 +480,7 @@ function brancherQuestions(
 			);
 		let deCote: { valeur: string; coche: boolean }[] | null = null;
 		let potenceDeCote: SaisieDivision | null = null;
+		let grilleDeCote: ReponseDeplacement | null = null;
 		const quitterJnsp = () => {
 			question.classList.remove('partage-item-jnsp');
 			for (const c of visibles()) c.removeAttribute('placeholder');
@@ -471,6 +497,7 @@ function brancherQuestions(
 			caseJnsp.checked = false;
 			deCote = null;
 			potenceDeCote = null;
+			grilleDeCote = null;
 			quitterJnsp();
 		};
 		const racine = question.querySelector<HTMLElement>('.div-potence');
@@ -486,10 +513,19 @@ function brancherQuestions(
 					})
 				: null;
 		if (potence) potences.set(question, potence);
+		const exGrille = items[rang]?.item.deplacement?.exercice;
+		const racineGrille = question.querySelector<HTMLElement>('.dpl-widget');
+		const grille =
+			racineGrille && exGrille
+				? bindDeplacement(racineGrille, exGrille, { onState: () => {}, onChange: repondre })
+				: null;
+		if (grille) deplacements.set(question, grille);
 		caseJnsp.addEventListener('change', () => {
 			if (caseJnsp.checked) {
 				potenceDeCote = potence?.saisie() ?? null;
 				potence?.vider();
+				grilleDeCote = grille?.reponse() ?? null;
+				grille?.vider();
 				deCote = champs().map((c) => ({ valeur: c.value, coche: c.checked }));
 				for (const c of champs()) {
 					if (c.type === 'radio') c.checked = false;
@@ -509,6 +545,8 @@ function brancherQuestions(
 				});
 			if (potenceDeCote) potence?.poser(potenceDeCote);
 			potenceDeCote = null;
+			if (grilleDeCote) grille?.poser(grilleDeCote);
+			grilleDeCote = null;
 			majTrous();
 			quitterJnsp();
 		});
@@ -561,6 +599,9 @@ function terminer(el: HTMLElement): void {
 		const pot = s.potences.get(question);
 		const division = items[i]?.item.division;
 		if (pot && division) return statutPotence(division, pot.saisie(), jnsp);
+		const grille = s.deplacements.get(question);
+		const exGrille = items[i]?.item.deplacement?.exercice;
+		if (grille && exGrille) return statutDeplacement(exGrille, grille.reponse(), jnsp);
 		const champs = [...question.querySelectorAll<HTMLInputElement>('input.ans')].map(
 			(inp): ChampCorrige => {
 				const lu = parId.get(inp.id);
@@ -610,7 +651,9 @@ function terminer(el: HTMLElement): void {
 		annoncer(el.querySelector<HTMLElement>('#partageSeuil')!, MESSAGE_SEUIL);
 		const premiere = questions[verdicts.findIndex((v) => v.statut === 'vide')];
 		const pot = premiere && s.potences.get(premiere);
+		const grille = premiere && s.deplacements.get(premiere);
 		if (pot) pot.viser();
+		else if (grille) grille.viser();
 		else
 			premiere
 				?.querySelector<HTMLInputElement>('input:not([type="hidden"])')
@@ -634,6 +677,7 @@ function terminer(el: HTMLElement): void {
 		marquerChamps(inputs, statuses, s.ctx.items);
 		revelerQuestions(questions, verdicts);
 		corrigerPotences(questions, items, verdicts, s.potences);
+		corrigerGrilles(questions, verdicts, s.deplacements);
 		figerFiche(el);
 	} catch {
 		// La correction est un confort ; le lien de résultat, lui, doit sortir quoi qu'il
@@ -744,6 +788,23 @@ function corrigerPotences(
 	});
 }
 
+/* Grilles d'un bilan (#762) : le trajet tracé, coche et croix (`verify()`), ou le trajet
+   seul après « je ne sais pas » (`reveler()`), comme en leçon. Une grille laissée vide
+   reste telle quelle, comme une potence vide. Le figeage suit (`figerFiche`). */
+function corrigerGrilles(
+	questions: HTMLElement[],
+	verdicts: readonly Verdict[],
+	grilles: ReadonlyMap<HTMLElement, DeplacementController>,
+): void {
+	questions.forEach((question, i) => {
+		const grille = grilles.get(question);
+		const statut = verdicts[i].statut;
+		if (!grille || statut === 'vide') return;
+		if (statut === 'jnsp') grille.reveler();
+		else grille.verify();
+	});
+}
+
 /* La fiche corrigée ne se modifie plus : le résultat est figé, et une saisie retouchée
    effacerait la marque qu'on vient de poser. Cases et choix restent ATTEIGNABLES au
    clavier (`aria-disabled` plutôt que `disabled`) : l'enfant au lecteur d'écran doit
@@ -808,6 +869,7 @@ function ouvrirCadre(
 		entrainement,
 		ctx: createRenderContext(),
 		potences: new Map(),
+		deplacements: new Map(),
 		capture: nouvelleCapture(captures),
 		finie: false,
 		erreurs: [],

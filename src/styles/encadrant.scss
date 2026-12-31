@@ -28,6 +28,7 @@
 	}
 	&::after {
 		content: '▸';
+		content: '▸' / '';
 		color: var(--muted);
 	}
 }
@@ -67,6 +68,7 @@ details[open] > summary .enc-repli-moins {
 	color: var(--ink);
 	&::after {
 		content: '▴';
+		content: '▴' / '';
 		color: var(--muted);
 	}
 }
@@ -379,10 +381,12 @@ details[open] > summary .enc-repli-moins {
 }
 .enc-gerer > summary::before {
 	content: '▸ ';
+	content: '▸ ' / '';
 	color: var(--muted);
 }
 .enc-gerer[open] > summary::before {
 	content: '▾ ';
+	content: '▾ ' / '';
 }
 .enc-gerer-actions {
 	display: flex;
@@ -1053,6 +1057,7 @@ $plot-h: 140px;
 }
 .enc-trav-plus[open] .enc-trav-plus-sum::after {
 	content: '▾';
+	content: '▾' / '';
 }
 
 /* Couverture par matière (roll-up en tête de « Notions par catégorie ») */
@@ -1397,12 +1402,14 @@ $frise-neutre: #7c8494;
 }
 .enc-cat-sum::after {
 	content: '▸';
+	content: '▸' / '';
 	grid-row: 1;
 	grid-column: 2;
 	color: var(--muted);
 }
 .enc-cat-d[open] .enc-cat-sum::after {
 	content: '▾';
+	content: '▾' / '';
 }
 .enc-cat-lab {
 	font-weight: 700;
@@ -1547,6 +1554,7 @@ $frise-neutre: #7c8494;
 .enc-dictee-texte > summary::before,
 .enc-dictee-prompt > summary::before {
 	content: '▸';
+	content: '▸' / '';
 	color: var(--muted);
 }
 .enc-mots[open] > summary::before,
@@ -1554,6 +1562,7 @@ $frise-neutre: #7c8494;
 .enc-dictee-texte[open] > summary::before,
 .enc-dictee-prompt[open] > summary::before {
 	content: '▾';
+	content: '▾' / '';
 }
 /* Règle de focus EXPLICITE : les autres <summary> du fichier s'en remettent au focus par
    défaut du navigateur, à rebours de tous les autres contrôles de l'espace encadrant
@@ -1751,12 +1760,14 @@ $frise-neutre: #7c8494;
 }
 .enc-err-sum::after {
 	content: '▸';
+	content: '▸' / '';
 	grid-row: 1;
 	grid-column: 2;
 	color: var(--muted);
 }
 .enc-err-lecon[open] .enc-err-sum::after {
 	content: '▾';
+	content: '▾' / '';
 }
 /* Tête du résumé : libellé + badge de classe (#573), sur la 1re ligne de la grille. Un
    conteneur plutôt que deux enfants de grille : un badge placé seul en colonne 1 décalerait
@@ -1873,6 +1884,7 @@ $frise-neutre: #7c8494;
 }
 .enc-err-anciennes[open] .enc-err-anciennes-sum::after {
 	content: '▾';
+	content: '▾' / '';
 }
 
 /* ---------- Récap du mode Révision (#423) ----------
@@ -1956,6 +1968,7 @@ $frise-neutre: #7c8494;
 }
 .enc-rev-etage-plus[open] .enc-rev-etage-plus-sum::after {
 	content: '▾';
+	content: '▾' / '';
 }
 .enc-rev-plus {
 	margin: 0.2rem 0 0;
@@ -1965,6 +1978,7 @@ $frise-neutre: #7c8494;
 }
 .enc-rev-plus[open] .enc-rev-plus-sum::after {
 	content: '▾';
+	content: '▾' / '';
 }
 .enc-rev-item {
 	display: flex;

@@ -1605,12 +1605,13 @@ dans une liste de résultats. Le gate balaie `getAllLessons()` (tous niveaux con
 `CATEGORIES`, et prouve au passage que `toLessonDefs` recopie bien le champ vers
 `LessonDef`.
 
+Il refuse aussi un mot-clé **contenu dans le libellé affiché** de sa leçon, à chacun de ses
+niveaux (comparaison par `cleRecherche`, #762) : la recherche le trouve déjà par le titre.
+
 **Ce qu'il ne prouve pas** : que le mot-clé est rédigé dans le vocabulaire de l'ENFANT
 plutôt que celui du programme (jugement `pedagogue-primaire`, cf. [Conventions
-rédactionnelles](conventions-redaction.md), pas mécanisable) ; qu'il apporte quelque
-chose (un mot-clé qui recopie le libellé passe le gate sans rendre rien de plus
-trouvable) ; rien sur les dictées de mots, qui ne sont pas des leçons du catalogue et
-sont cherchées par leur nom.
+rédactionnelles](conventions-redaction.md), pas mécanisable) ; rien sur les dictées de
+mots, qui ne sont pas des leçons du catalogue et sont cherchées par leur nom.
 
 **Vocabulaire réservé à une classe : écarté, et il ne se re-remonte pas (#528).** Un gate avait
 été écrit pour interdire qu'un mot que le `labelNiveau` d'une leçon multi-niveaux cache au
@@ -1623,6 +1624,16 @@ niveau** : un CE2 qui connaît « épithète » ne trouverait plus `fr-gram-clic
 libellé CE2 reste « Clique sur l'adjectif ». Le critère 7 de #528 porte sur ce que l'enfant
 LIT, pas sur ce qu'il peut chercher. C'est pourquoi `fr-gram-clic-adj` et `fr-gram-clic-noyau`
 gardent tous deux ces mots-clés.
+
+### Gate des glyphes en `content:` (#762)
+
+`tests/scss-glyphes-content-gate.test.ts` balaie `src/styles/**/*.scss` : un `content:`
+qui porte un glyphe (tout caractère non ASCII hors espaces et caractères de format) doit
+déclarer un **texte alternatif sans glyphe**, en pratique vide (`content: '✗' / '';`),
+sinon le lecteur d'écran le lit. Une déclaration de repli sans la barre reste admise si
+elle précède, dans la même règle, celle qui a le texte alternatif. **Ce qu'il ne voit
+pas** : un glyphe ASCII (`'?'`), et un sens porté par le seul glyphe (le masquer serait
+alors une perte d'information, à juger).
 
 ### Gate des banques de français contre le lexique (#662)
 

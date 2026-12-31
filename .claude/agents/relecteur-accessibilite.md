@@ -144,6 +144,10 @@ concrets** (quel attribut, quelle valeur de contraste, quel sélecteur).
   lire deux fois, ou l'une coupe l'autre selon le lecteur d'écran. Compter les régions
   live qui changent à la validation ; il n'en reste qu'une. Cas d'origine : la potence
   de la division posée CM1 (#801).
+- **Une description, une seule exposition** : un texte lu par `aria-label` n'est pas
+  répété dans un `.sr-only` voisin (#762).
+- **Deux tracés superposables** restent distinguables là où ils se recouvrent : par un
+  décalage, pas seulement par le plein ou les tirets (#762).
 - **Audio / TTS** : le bouton « Écouter la consigne » (`ui/consigne-tts.ts`,
   `core/tts-text.ts`) reste un **appui** (jamais imposé, absent sans voix FR), et
   le texte parlé ne **trahit pas** la réponse (règle du champ `parle`).

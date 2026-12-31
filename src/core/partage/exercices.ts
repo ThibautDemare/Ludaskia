@@ -21,7 +21,17 @@ import type {
 	ListeACocher,
 	ProblemeEtape,
 	TableauColonne,
+	TacheDeplacement,
 } from '../exercise';
+import {
+	dansGrille,
+	estDeFamille,
+	issueVersCible,
+	memeCase,
+	simuler,
+	type CaseGrille,
+	type Grille,
+} from '../deplacement';
 import {
 	booleen,
 	chaine,
@@ -161,6 +171,70 @@ function contientLesLettres(tuiles: readonly string[], mot: string): boolean {
 		reste.splice(i, 1);
 	}
 	return true;
+}
+
+/* ---------- Déplacement sur grille (#762) ---------- */
+
+const caseGrille = objet<CaseGrille>({ col: entier(0, 5), lig: entier(0, 5) });
+const instruction = parmi(
+	'haut',
+	'bas',
+	'gauche',
+	'droite',
+	'avance',
+	'tourneGauche',
+	'tourneDroite',
+);
+const suiteInstructions = liste(instruction, { min: 1, max: 10 });
+
+const tacheDeplacement = union<'nature', TacheDeplacement>('nature', {
+	suivre: objet<Extract<TacheDeplacement, { nature: 'suivre' }>>({
+		nature: parmi('suivre'),
+		suite: suiteInstructions,
+		arrivee: caseGrille,
+	}),
+	programmer: objet<Extract<TacheDeplacement, { nature: 'programmer' }>>({
+		nature: parmi('programmer'),
+		cible: caseGrille,
+		max: entier(1, 10),
+		exemple: suiteInstructions,
+	}),
+});
+
+/** Invariants qu'un widget de grille suppose : cases dans la grille, cases interdites
+ *  distinctes et libres, une famille d'instructions, une arrivée ou un exemple qui
+ *  correspondent à la simulation. Pas d'exigence N = plus court + 2 (contrat § 5.3). */
+function verifierDeplacement(e: Ex<'deplacement'>, chemin: string): void {
+	const g: Grille = { colonnes: e.colonnes, lignes: e.lignes, interdites: e.interdites };
+	const depart = { case: e.depart, orientation: e.orientation };
+	if (!dansGrille(g, e.depart)) refuser(chemin, 'départ hors de la grille');
+	if (e.famille === 'absolue' && e.orientation !== 'haut')
+		refuser(chemin, 'flèches avec un robot qui ne regarde pas vers le haut');
+	e.interdites.forEach((c, i) => {
+		if (!dansGrille(g, c)) refuser(chemin, 'case interdite hors de la grille');
+		if (memeCase(c, e.depart)) refuser(chemin, 'case interdite sur le départ');
+		if (e.interdites.slice(0, i).some((x) => memeCase(x, c)))
+			refuser(chemin, 'case interdite en double');
+	});
+	const t = e.tache;
+	if (t.nature === 'suivre') {
+		if (e.interdites.length > 0) refuser(chemin, 'case interdite dans un « suivre »');
+		if (!estDeFamille(t.suite, e.famille)) refuser(chemin, 'instruction d’une autre famille');
+		const sim = simuler(g, depart, t.suite);
+		if (sim.arret.type !== 'fin') refuser(chemin, 'trajet qui sort de la grille');
+		const fin = sim.etats[sim.etats.length - 1].case;
+		if (!memeCase(fin, t.arrivee)) refuser(chemin, 'arrivée stockée fausse');
+		if (memeCase(fin, e.depart)) refuser(chemin, 'arrivée sur le départ');
+		return;
+	}
+	if (!dansGrille(g, t.cible)) refuser(chemin, 'étoile hors de la grille');
+	if (memeCase(t.cible, e.depart)) refuser(chemin, 'étoile sur le départ');
+	if (e.interdites.some((c) => memeCase(c, t.cible)))
+		refuser(chemin, 'case interdite sur l’étoile');
+	if (!estDeFamille(t.exemple, e.famille)) refuser(chemin, 'instruction d’une autre famille');
+	if (t.exemple.length > t.max) refuser(chemin, 'exemple plus long que N');
+	if (issueVersCible(simuler(g, depart, t.exemple), t.cible).type !== 'atteint')
+		refuser(chemin, 'exemple qui n’atteint pas l’étoile');
 }
 
 /* ---------- La table ---------- */
@@ -350,6 +424,21 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			} else if (e.op === 'x' && e.b >= 100)
 				refuser(chemin, 'multiplicateur à plus de deux chiffres');
 		},
+	),
+	// Déplacement sur grille CM1 (#762) : grilles de 3 à 6 cases de côté, au plus 8 cases
+	// interdites, suites de 1 à 10 instructions.
+	deplacement: objet<Ex<'deplacement'>>(
+		{
+			type: parmi('deplacement'),
+			famille: parmi('absolue', 'relative'),
+			colonnes: entier(3, 6),
+			lignes: entier(3, 6),
+			depart: caseGrille,
+			orientation: parmi('haut', 'droite', 'bas', 'gauche'),
+			interdites: liste(caseGrille, { max: 8 }),
+			tache: tacheDeplacement,
+		},
+		verifierDeplacement,
 	),
 	// Division posée CM1 (#801) : les bornes de la leçon, diviseur à un chiffre (critère 16).
 	divisionPosee: objet<Ex<'divisionPosee'>>({

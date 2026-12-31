@@ -59,9 +59,10 @@ describe('core/ordre — helpers', () => {
 		// arrondi, fractions usuelles ↔ virgule, × ÷ 10 100 avec des décimaux) + fraction
 		// d'une grandeur #758 : 2 (une fraction, plusieurs parts d'une grandeur) + calculs avec
 		// des parenthèses #825 : 1 + initiation à l'algèbre #826 : 5 (tranche A : nombre
-		// manquant, lettre, programme de calcul, suite de nombres ; tranche B : suite de dessins) :
-		// 7 + 7 + 8 + 10 + 6 + 9 + 4 + 2 + 1 + 2 + 1 + 1 + 7 + 5 + 3 + 2 + 1 + 5 = 81 leçons.
-		expect(ordreLecons('math', 'cm1')).toHaveLength(81);
+		// manquant, lettre, programme de calcul, suite de nombres ; tranche B : suite de dessins)
+		// + déplacements sur grille #762 : 2 (flèches, avancer et tourner) :
+		// 7 + 7 + 8 + 10 + 6 + 9 + 4 + 2 + 1 + 2 + 1 + 1 + 7 + 5 + 3 + 2 + 1 + 5 + 2 = 83 leçons.
+		expect(ordreLecons('math', 'cm1')).toHaveLength(83);
 		expect(ordreLecons('math', 'cm1')[0]).toBe('num-comparer');
 		// Français CM1 : 52 leçons verbe×temps + 3 QCM méta (#239) + 3 leçons de grammaire
 		// « Les phrases » (#245 : type, forme, transfo négative) + 2 leçons d'accords CM1

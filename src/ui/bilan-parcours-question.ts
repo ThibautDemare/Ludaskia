@@ -50,6 +50,8 @@ import { focaliserChamp } from './anti-suggestion';
 import { monterBoutonAide } from './aide-exercice';
 import { radioVisee } from './segment';
 import { AIDE_PREMIER, brancherPotence, hotePotenceHTML } from './potence';
+import { bindDeplacement, hoteDeplacementHTML } from './deplacement-vue';
+import { consigneEcran, parleExercice } from '../core/deplacement-lecon';
 import { operationDivision, potenceVide, type Division } from '../core/division-posee';
 
 /** Ce que l'état du parcours donne à montrer, et à qui rendre la réponse. */
@@ -286,6 +288,9 @@ function consigneHTML(q: QuestionRevision, enonceParle?: string): SafeHtml {
 		case 'tuile':
 			action = undefined;
 			break;
+		case 'deplacement':
+			action = consigneEcran(q.exercice);
+			break;
 		case 'qcm':
 			action =
 				q.consigneRenforcee ??
@@ -387,6 +392,15 @@ function monterQuestion(
 				{ onState: pret },
 			);
 			return () => ({ kind: 'clicMot', indices: ctrl.selected() });
+		}
+		case 'deplacement': {
+			// La vraie grille (D14) : l'enfant touche la case. JAMAIS `verify()` ici : aucune
+			// marque avant la fin de la partie (#777, critère 10).
+			const ex = q.exercice;
+			stage.innerHTML =
+				html`${consigneHTML(q, parleExercice(ex))}${hoteDeplacementHTML(ex, 'bp')}`.balisage;
+			const ctrl = bindDeplacement(stage, ex, { onState: pret });
+			return () => ({ kind: 'deplacement', reponse: ctrl.reponse() });
 		}
 	}
 }

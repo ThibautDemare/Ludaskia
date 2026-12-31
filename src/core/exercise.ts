@@ -7,6 +7,7 @@ import type { IconName } from './icon-names';
 import type { SchoolLevel } from './catalog';
 import { type SafeHtml } from './html';
 import type { OperationRang } from './changement-rang';
+import type { CaseGrille, Direction, FamilleInstructions, Instruction } from './deplacement';
 
 /** Affichage riche d'un choix de QCM (#200) : un fragment HTML/SVG DE CONFIANCE
     (généré par l'app, jamais une saisie utilisateur) et son libellé parlé pour
@@ -450,6 +451,10 @@ export type Exercise =
 	// partiel, puis les étapes apparaissent une à une. Corrigée à la fin, sur ses propres
 	// valeurs (core/division-posee.ts). Pas de réponse texte unique : quotient ET reste.
 	| { type: 'divisionPosee'; dividende: number; diviseur: number }
+	// Déplacement sur grille CM1 (#762) — voir `ExerciceDeplacement`. Runner dédié dans ses
+	// deux modes (ui/lecon-deplacement.ts) ; hors leçon, le même widget est monté par la
+	// révision, le parcours de bilan et le bilan partagé (ui/deplacement-vue.ts).
+	| ExerciceDeplacement
 	// Tableau de conversion (#394) — 2ᵉ mode des leçons de mesures : une colonne par
 	// unité, l'enfant place un chiffre par case (zéros de transit compris) via un pavé
 	// externe. Runner dédié (ui/lecon-tableau.ts), corrigé cellule par cellule comme
@@ -503,6 +508,28 @@ export type Exercise =
 	| { type: 'tuiles'; answer: string; lettres: string[] } // lettres mélangées à ordonner
 	| { type: 'dictee'; answer: string; commeDans?: string; answers?: string[] }; // rien d'affiché, lu en TTS
 
+/** Tâche d'un déplacement sur grille (#762). `arrivee` et `exemple` sont STOCKÉS : fixés au
+ *  tirage (`data/maths/deplacements.ts`), revérifiés par le schéma du partage, jamais
+ *  recalculés à la volée. `max` = N, le nombre d'instructions permis (plus court + 2). */
+export type TacheDeplacement =
+	| { nature: 'suivre'; suite: Instruction[]; arrivee: CaseGrille }
+	| { nature: 'programmer'; cible: CaseGrille; max: number; exemple: Instruction[] };
+
+/** Déplacement sur grille CM1 (#762) : suivre une suite d'instructions (toucher la case
+ *  d'arrivée) ou programmer le robot jusqu'à l'étoile. Moteur pur `core/deplacement.ts`,
+ *  logique de leçon `core/deplacement-lecon.ts`. `famille` : flèches absolues ou
+ *  instructions relatives au robot. Pas de `parle` stocké : il se dérive de l'exercice. */
+export interface ExerciceDeplacement {
+	type: 'deplacement';
+	famille: FamilleInstructions;
+	colonnes: number;
+	lignes: number;
+	depart: CaseGrille;
+	orientation: Direction;
+	interdites: CaseGrille[];
+	tache: TacheDeplacement;
+}
+
 /** Mode d'entraînement, pour les types d'exercices qui en proposent plusieurs. */
 export type ExerciseMode = string;
 
@@ -522,7 +549,8 @@ export type ExerciseKind =
 	| 'appariement'
 	| 'clicMot'
 	| 'droiteGraduee'
-	| 'divisionPosee';
+	| 'divisionPosee'
+	| 'deplacement';
 
 /** Options de génération (#225). Le niveau est résolu UNE fois en amont (seam
  *  UI/catalogue via `effectiveLevel`) puis passé ici ; une fabrique mono-niveau
@@ -621,6 +649,12 @@ export interface ExerciseType {
 	 *  pose l'opération exacte). Elle doit garder le geste papier (« coche »). Sans effet à
 	 *  l'écran ni sur un item qui n'est pas un QCM. Absente ⇒ « Coche la bonne réponse. ». */
 	consigneQcmImprimee?: string;
+	/** Fiche IMPRIMÉE tirée dans un autre mode que celui de l'écran (#762, opt-in). Sur
+	 *  papier, sans mode demandé, les items sont générés dans `mode` et la fiche affiche
+	 *  `consigne`. Sert au déplacement sur grille : l'écran fait toucher une case (« suivre »),
+	 *  la feuille fait écrire une suite d'instructions (« programmer »). Sans effet à l'écran
+	 *  ni sur le bilan imprimé. Un `\n` dans `consigne` passe à la ligne sur la feuille. */
+	ficheImprimee?: { mode: ExerciseMode; consigne: string };
 	/** Lexique d'affichage du runner « problème » (#95) — voir `ProbLexique`. */
 	probLexique?: ProbLexique;
 	/** Question du REPLI d'un « relier » À MOTS hors de son widget (#777, critères 2 et 20) :
@@ -741,6 +775,7 @@ export const JEU_PAR_TYPE = {
 	clicMot: 'runner',
 	droiteGraduee: 'runner',
 	divisionPosee: 'runner',
+	deplacement: 'runner',
 	qcm: 'runnerSiMode',
 	qcmMulti: 'runnerSiMode',
 	tuilesNombre: 'runnerSiMode',
@@ -783,6 +818,7 @@ export function checkAnswer(exercise: Exercise, input: string): boolean {
 		exercise.type === 'clicMot' ||
 		exercise.type === 'droiteGraduee' ||
 		exercise.type === 'divisionPosee' ||
+		exercise.type === 'deplacement' ||
 		exercise.type === 'qcmMulti'
 	)
 		return false;

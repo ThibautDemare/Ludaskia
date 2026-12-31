@@ -269,7 +269,7 @@ export const ESTIMER_SOMME_DIFFERENCE_LESSONS: LessonInput[] = [
 	{
 		id: 'math-estimer-somme-difference',
 		label: 'Estimer une somme ou une différence',
-		motsCles: ['estimer', 'arrondir', 'environ', 'à peu près', 'addition', 'soustraction'],
+		motsCles: ['arrondir', 'environ', 'à peu près', 'addition', 'soustraction'],
 		exerciseType: estimationType(),
 		// Le panneau dit d'abord ce qu'on cherche (un nombre proche du résultat, pas le
 		// résultat exact), puis la méthode en trois étapes sur un calcul annoncé dès la

@@ -23,6 +23,7 @@ import { runLeconTri } from './lecon-tri';
 import { runLeconAppariement } from './lecon-appariement';
 import { runLeconClicMot } from './lecon-clic-mot';
 import { runLeconDroiteGraduee } from './lecon-droite-graduee';
+import { runLeconDeplacement } from './lecon-deplacement';
 import { leconDivisionCleanup, runLeconDivisionPosee } from './lecon-division-posee';
 import { leconPoseeCleanup, runLeconPosee } from './lecon-posee';
 import { runLeconProbleme } from './lecon-probleme';
@@ -826,6 +827,7 @@ const RUNNERS: Record<TypeRunner, (id: string, mode: ExerciseMode | undefined) =
 	probleme: runLeconProbleme,
 	clicMot: runLeconClicMot,
 	droiteGraduee: runLeconDroiteGraduee,
+	deplacement: runLeconDeplacement,
 	qcm: (id, mode) => runLeconQcm(id, mode!),
 	qcmMulti: (id, mode) => runLeconQcmMulti(id, mode!),
 	tuilesNombre: (id, mode) => runLeconTuiles(id, mode!),

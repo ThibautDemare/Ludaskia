@@ -193,6 +193,7 @@
 }
 .partage-repere-libelle::before {
 	content: '· ';
+	content: '· ' / '';
 }
 /* Smartphone en paysage : un bandeau collant mangerait l'exercice. */
 @media (orientation: landscape) and (max-height: 500px) {

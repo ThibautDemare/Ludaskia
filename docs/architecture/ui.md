@@ -2288,6 +2288,39 @@ pas en fiche.
     `event.timeStamp` échappe à l'horloge de `page.clock`, ce qui rendrait les tests de
     fenêtre dépendants du temps réel.
 
+### Grille de déplacement (#762)
+
+- **`deplacement-vue.ts`** — **le** widget de la grille, façade de
+  `deplacement-vue-suivre.ts`, `deplacement-vue-programmer.ts` et
+  `deplacement-vue-commun.ts`. `hoteDeplacementHTML(ex, prefixe)` rend la scène,
+  `bindDeplacement` renvoie un contrôleur (`reponse`, `juste`, `verify`, `reveler`,
+  `vider`, `poser`, `viser`) qui marque mais **ne fige jamais** : l'hôte fige.
+- **Quatre hôtes**, la vraie grille partout où l'enfant répond à l'écran : le runner
+  `lecon-deplacement.ts` (leçon et séance partagée « leçon »), la révision espacée, le
+  parcours de bilan (`reponse()` seul, aucune marque avant la fin) et le bilan partagé.
+- **`retourAffiche`** (option) : l'hôte écrit lui-même le retour, le widget n'émet alors
+  pas la conclusion du trajet après un verdict.
+- **Classes, pas d'id** (plusieurs grilles sur une page) ; les seuls id portent le préfixe
+  de l'hôte.
+
+**Checklist a11y (#762, jugement)** : une seule description de la grille pour ARIA,
+synthèse vocale et journal ; aucune position annoncée avant validation ; tracés juste et
+faux distingués par la forme.
+
+**Rejets écrits (#762)**, à ne pas re-remonter :
+- Animation du trajet : le tracé est statique (D8).
+- Raccourcis flèches globaux et touche Retour arrière pour composer la suite.
+- `role="application"` sur la grille ou le widget.
+- Remplacer « toucher la case » par un choix parmi quelques cases proposées (D6).
+- Cases de moins de 44 px en 6 × 6 **sous 360 px** de large (320 px) : exception acceptée
+  (D17.8).
+- Pas de bouton « Écouter » par grille au bilan partagé, seulement la consigne du bloc :
+  même régime que les autres questions de la fiche.
+- La coche « juste » mord sur un coin du robot dans la case d'arrivée : pointe et coche se
+  lisent, l'éviter rendrait la coche illisible dans 40 unités.
+- Robot (`--accent`) et trajet juste (`--ok`) tous deux verts dans le thème par défaut : la
+  forme les distingue.
+
 ## Étayage de la notion (#490)
 
 - **`etayage-panneau.ts`** — couche **UI** du socle pur `core/etayage.ts` et de ses six

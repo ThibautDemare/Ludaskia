@@ -12,6 +12,7 @@ import { encoderEnvoi, decoderEnvoi } from '../src/core/partage/envoi';
 import type { BlocEnvoi, Envoi, MotDictee } from '../src/core/partage/envoi';
 import type { Decodage } from '../src/core/partage/codec';
 import { ORTHO_PREDEF } from '../src/data/francais/orthographe';
+import { discriminantsUnion } from './aide-union-source';
 
 /* ============================================================
    Gate de la SÉANCE PARTAGÉE PAR LIEN (#734).
@@ -55,45 +56,15 @@ const GRAINES = [1, 2, 3];
 
 /* ---------- Lecture des unions dans le source ---------- */
 
-/** Formats déclarés par l'union `Exercise`, lus dans le SOURCE. Même lecteur que
- *  `tests/journal-couverture.test.ts` (reproduit, pas importé) : de
- *  `export type Exercise =` au premier paragraphe vide qui suit. */
-function typesDeExercise(source: string): string[] {
-	const debut = source.indexOf('export type Exercise =');
-	if (debut < 0) throw new Error(`union Exercise introuvable dans ${SOURCE_EXERCISE}`);
-	const fin = source.indexOf('\n\n', source.indexOf('type: ', debut));
-	const union = source.slice(debut, fin > debut ? fin : undefined);
-	return [...new Set([...union.matchAll(/\btype:\s*'([A-Za-z]+)'/g)].map((m) => m[1]))];
-}
-
-/** Figures déclarées par l'union `FigureSpec`, lues dans le SOURCE : de
- *  `export type FigureSpec =` au `;` qui la ferme, c'est-à-dire le premier `;` hors de
- *  toute accolade, crochet ou parenthèse (les membres en contiennent : `{ kind: …; … }`).
- *  Les commentaires sont retirés avant le comptage, pour qu'un `;` ou une accolade
- *  dans une JSDoc de membre ne coupe pas l'union en deux. */
-function kindsDeFigureSpec(source: string): string[] {
-	const entete = 'export type FigureSpec =';
-	const debut = source.indexOf(entete);
-	if (debut < 0) throw new Error(`union FigureSpec introuvable dans ${SOURCE_FIGURES}`);
-	const suite = source
-		.slice(debut + entete.length)
-		.replace(/\/\*[\s\S]*?\*\//g, '')
-		.replace(/\/\/[^\n]*/g, '');
-	let profondeur = 0;
-	let fin = -1;
-	for (let i = 0; i < suite.length; i++) {
-		const c = suite[i];
-		if (c === '{' || c === '[' || c === '(') profondeur++;
-		else if (c === '}' || c === ']' || c === ')') profondeur--;
-		else if (c === ';' && profondeur === 0) {
-			fin = i;
-			break;
-		}
-	}
-	if (fin < 0) throw new Error(`fin de l'union FigureSpec introuvable dans ${SOURCE_FIGURES}`);
-	const union = suite.slice(0, fin);
-	return [...new Set([...union.matchAll(/\bkind:\s*'([A-Za-z]+)'/g)].map((m) => m[1]))];
-}
+/** Formats déclarés par l'union `Exercise`, et figures de l'union `FigureSpec`, lus dans
+ *  le SOURCE par le lecteur partagé avec `journal-couverture.test.ts`
+ *  (`aide-union-source.ts`) : union bornée au `;` qui la ferme, commentaires retirés (un
+ *  `;` ou une accolade de JSDoc ne la coupe pas), membres nommés résolus, CRLF ou LF.
+ *  Témoins dans `union-source.test.ts`. */
+const typesDeExercise = (source: string): string[] =>
+	discriminantsUnion(source, 'Exercise', 'type');
+const kindsDeFigureSpec = (source: string): string[] =>
+	discriminantsUnion(source, 'FigureSpec', 'kind');
 
 function ecartCles(
 	declares: readonly string[],

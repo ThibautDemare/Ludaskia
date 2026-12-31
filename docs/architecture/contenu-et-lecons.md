@@ -2249,6 +2249,28 @@ la notation varie (le sommet n'est pas toujours O). Toutes les réponses **STOCK
 Insérée dans `ORDRE_LECONS.math.cm1` en clôture du cluster géométrie. Mesure au
 rapporteur (degrés) toujours **différée**.
 
+#### `maths/deplacements.ts` (#762, CM1)
+
+**2 leçons** de Géométrie, `levels: ['cm1']`, **hors sprint**, où un robot se déplace sur une
+grille repérée : **« Se déplacer avec les flèches »** (`geo-cm1-deplacer-fleches`, instructions
+absolues haut / bas / gauche / droite) et **« Avancer et tourner »**
+(`geo-cm1-avancer-tourner`, instructions relatives : avance, tourne à gauche, tourne à
+droite). Elles sont rangées après `geo-angles` dans `ORDRE_LECONS.math.cm1`, sans prérequis.
+Type d'exercice `deplacement`, deux modes : `suivre` (conseillé : toucher la case
+d'arrivée) et `programmer` (composer la suite qui mène à l'étoile). Série de 8, grilles
+5 × 5 puis 6 × 6 en fin de série.
+
+- **Sans mode, le tirage est toujours « suivre »** : révision, parcours de bilan et bilan
+  partagé ne servent jamais « programmer ».
+- **La fiche imprimée fait programmer** (`ficheImprimee`), le bilan imprimé fait suivre.
+- **Distracteurs** : les arrivées sont des programmes mal lus (case de départ comptée,
+  gauche / droite inversées, virage oublié). Le tirage « suivre » garantit que deux de ces
+  erreurs donnent deux cases différentes, chacune avec son message.
+- **« Programmer » accepte tout chemin valide** dans la limite du nombre d'instructions ;
+  un chemin plus long que le plus court est juste.
+
+Logique : [Logique pure](core.md), « Déplacements sur grille ». Rendu : [Rendu](ui.md).
+
 ### Résolution de problèmes
 
 Catégorie `math-problemes`, **6 leçons** de structure (`maths/problemes.ts`, plus 2 leçons

@@ -644,7 +644,7 @@ export const SUITES_MOTIFS_LESSONS: (LessonInput & { excludeFromSprint?: boolean
 	{
 		id: 'math-suite-motifs',
 		label: 'Je continue les dessins',
-		motsCles: ['suite de motifs', 'dessins', 'formes', 'étape suivante', 'algèbre'],
+		motsCles: ['suite de motifs', 'formes', 'étape suivante', 'algèbre'],
 		exerciseType: motifsType(),
 		// Exemple jamais posé : aucune famille ne compte 2, puis 5, puis 8
 		// (`estExempleEtayageMotifs`). Les mots de la correction d'une suite + 3.

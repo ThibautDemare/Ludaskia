@@ -45,6 +45,13 @@ import {
 	type SaisieDivision,
 } from './division-posee';
 import { classeDeCategorie, niveauLecon } from './niveau-actif';
+import {
+	attendueDeplacement,
+	corrigerDeplacement,
+	enonceJournal,
+	figureGrille,
+	type ReponseDeplacement,
+} from './deplacement-lecon';
 import { labelLecon } from './levels';
 import {
 	attendueIntervalle,
@@ -74,7 +81,7 @@ import {
 	tuileJuste,
 } from './regles-justesse';
 import { reponseLisible } from './signes';
-import type { SafeHtml } from './html';
+import { brut, type SafeHtml } from './html';
 import { libelleCible } from '../data/francais/grammaire-clic-mot';
 
 /* ============================================================
@@ -284,6 +291,14 @@ function cleQuestion(q: QuestionRevision): string {
 			].join('¦');
 		case 'clicMot':
 			return ['clicMot', q.actionConsigne, q.tokens.join(' '), q.cibleIndices.join(',')].join('¦');
+		case 'deplacement': {
+			// Empreinte de la grille : taille, départ, sens, cases interdites et tâche.
+			const { famille, colonnes, lignes, depart, orientation, interdites, tache } = q.exercice;
+			return [
+				'deplacement',
+				JSON.stringify({ famille, colonnes, lignes, depart, orientation, interdites, tache }),
+			].join('¦');
+		}
 	}
 }
 
@@ -415,6 +430,7 @@ export type ReponseQuestion =
 	| { kind: 'appariement'; liens: { gauche: string; droite: string | null }[] }
 	| { kind: 'probleme'; saisies: string[] }
 	| { kind: 'clicMot'; indices: number[] }
+	| { kind: 'deplacement'; reponse: ReponseDeplacement } // grille de déplacement (#762)
 	| { kind: 'passe' };
 
 /** « Je passe » : la question reste sans réponse. */
@@ -425,6 +441,7 @@ export const PASSE: ReponseQuestion = { kind: 'passe' };
 export function figureDeQuestion(q: QuestionRevision): SafeHtml | undefined {
 	if (q.kind === 'num' || q.kind === 'qcm') return q.item.figure;
 	if (q.kind === 'probleme') return q.figure;
+	if (q.kind === 'deplacement') return brut(figureGrille(q.exercice));
 	return undefined;
 }
 
@@ -514,6 +531,14 @@ export function corrigerQuestion(q: QuestionRevision, r: ReponseQuestion): Corre
 				.sort((a, b) => a - b);
 			return fausse(q, libelleCible(q.tokens, choisis), attendueQuestion(q));
 		}
+		case 'deplacement': {
+			// Correction unique de la leçon (D14). Vide pour elle (aucune case, ou une réponse
+			// d'une autre nature) : une question non tentée, jamais une erreur sans donnée (D20).
+			if (r.kind !== 'deplacement') return passee(q);
+			const res = corrigerDeplacement(q.exercice, r.reponse);
+			if (res.vide) return passee(q);
+			return res.juste ? JUSTE : fausse(q, res.donnee, res.attendue);
+		}
 	}
 }
 
@@ -539,6 +564,8 @@ function reponseVide(r: ReponseQuestion): boolean {
 			return r.saisies.every((s) => s.trim() === '');
 		case 'clicMot':
 			return r.indices.length === 0;
+		case 'deplacement':
+			return r.reponse.nature === 'suivre' ? r.reponse.case === null : r.reponse.suite.length === 0;
 		case 'passe':
 			return true;
 	}
@@ -595,6 +622,8 @@ export function enonceQuestion(q: QuestionRevision): string {
 			return lisible(enonceProblemeLisible({ enonce: q.enonce, etapes: q.etapes }));
 		case 'clicMot':
 			return enonceClicMotJournal({ consigne: q.actionConsigne, tokens: q.tokens });
+		case 'deplacement':
+			return lisible(enonceJournal(q.exercice));
 	}
 }
 
@@ -638,6 +667,8 @@ export function attendueQuestion(q: QuestionRevision): string {
 			return etapesLisibles(q.etapes.map((e) => attenduEtapeTexte(e.answer, e.unite)));
 		case 'clicMot':
 			return libelleCible(q.tokens, q.cibleIndices);
+		case 'deplacement':
+			return attendueDeplacement(q.exercice);
 	}
 }
 

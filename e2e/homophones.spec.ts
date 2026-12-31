@@ -45,7 +45,7 @@ test('homophone a/à : QCM à 2 options + feedback de substitution', async ({ pa
 
 /* ---------- CM1 (#828) ---------- */
 
-/* Profil CM1 amorcé à la main, puis navigation directe (`gotoHash` force le CE2). */
+/* Profil CM1 posé AVANT `gotoHash`, dont l'amorçage préserve le niveau déjà fixé. */
 const SEED_CM1 = `localStorage.setItem('ludaskia_profiles', JSON.stringify({ list: [{ uuid: 'e2e', name: 'E2E', emoji: '🦊', updatedAt: 1, niveauReference: 'cm1' }], active: 'e2e' }));
 localStorage.setItem('e2e/ludaskia_tour_seen', 'true');
 localStorage.setItem('e2e/ludaskia_parents_seen', 'true');`;
@@ -53,7 +53,7 @@ localStorage.setItem('e2e/ludaskia_parents_seen', 'true');`;
 async function gotoCM1(page: Page, hash: string): Promise<void> {
 	await horsDecembre(page); // un trophée de décembre ouvrirait une modale au fil des réponses
 	await page.addInitScript(SEED_CM1);
-	await page.goto(`app.html#${hash}`, { waitUntil: 'networkidle' });
+	await gotoHash(page, hash);
 }
 
 /* `preuve` : les mots du critère de substitution que l'explication doit citer. C'est
@@ -167,7 +167,7 @@ test('CM1, critère 3 : une erreur sur leur/leurs arrive au journal encadrant', 
 	await gotoCM1(page, 'lecon-fr-homophones-leur');
 	const { segments, donnee, attendue } = await jouer(page, PAIRES_CM1[1], true);
 
-	await page.goto('app.html#encadrant', { waitUntil: 'networkidle' });
+	await gotoHash(page, 'encadrant');
 	const carte = page.locator('.enc-err-lecon');
 	await expect(carte).toHaveCount(1);
 	await carte.locator('.enc-err-sum').click();

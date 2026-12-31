@@ -1,6 +1,6 @@
 /* ============================================================
    Déplacements sur grille (#762) — `ui/deplacement-vue.ts`, `ui/lecon-deplacement.ts`,
-   faces papier de `core/deplacement-lecon.ts`.
+   faces papier de `core/deplacement-papier.ts`.
    Le widget est le même dans les quatre hôtes (leçon, révision, parcours de bilan,
    bilan partagé) : ses planchers de taille valent partout.
    - Cases de 44 à 64 px : 6 colonnes tiennent à 360 px. Sous 360 px, 6 × 6 descend sous

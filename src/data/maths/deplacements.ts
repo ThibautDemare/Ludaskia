@@ -19,6 +19,7 @@
    ============================================================ */
 import {
 	caseDepuisNom,
+	estVirage,
 	memeCase,
 	plusCourtChemin,
 	simuler,
@@ -73,7 +74,6 @@ const DIRECTIONS: readonly Direction[] = ['haut', 'bas', 'gauche', 'droite'];
 const ESSAIS = 400;
 
 const cle = (c: CaseGrille): string => `${c.col},${c.lig}`;
-const estVirage = (i: Instruction): boolean => i === 'tourneGauche' || i === 'tourneDroite';
 const dans = (taille: number, c: CaseGrille): boolean =>
 	c.col >= 0 && c.lig >= 0 && c.col < taille && c.lig < taille;
 const caseAuHasard = (r: () => number, taille: number): CaseGrille => ({

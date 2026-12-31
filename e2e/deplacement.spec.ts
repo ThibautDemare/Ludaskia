@@ -463,3 +463,76 @@ test('G5 (garde) : « suivre », une case choisie juste n’est jamais marquée 
 	expect(ombre).not.toContain(await couleurDe(page, '--ko'));
 	expect(errors).toEqual([]);
 });
+
+/* ============================================================
+   Couverture demandée par la relecture qualité
+   ============================================================ */
+
+type Entree = { mode: string; donnee: string; attendue: string; sansTentative?: true };
+const journalStocke = async (page: Page): Promise<Entree[]> =>
+	JSON.parse((await page.evaluate(() => localStorage.getItem('e2e/ludaskia_erreurs'))) ?? '[]');
+
+test('Q4 : leçon, « Je ne sais pas » — case fausse posée (tentative), rien de posé, case juste posée', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	await ouvrirLecon(page, FLECHES, 'suivre');
+	const passer = async () => {
+		await page.locator('#leconPasser').click();
+		await fermerEtayage(page);
+		await expect(page.locator('.dpl-trajet')).toBeVisible();
+		await expect(page.locator('.dpl-marque-faux')).toHaveCount(0);
+		await continuer(page).click();
+		await expect(page.locator('.dpl-trajet')).toHaveCount(0);
+	};
+
+	const fausse = await choisirCase(page, false);
+	await passer();
+	let journal = await journalStocke(page);
+	expect(journal).toHaveLength(1);
+	expect(journal[0].sansTentative).toBeUndefined();
+	expect(journal[0].donnee).toContain(fausse);
+
+	await passer(); // rien de posé
+	journal = await journalStocke(page);
+	expect(journal).toHaveLength(2);
+	const sansEssai = journal.filter((e) => e.sansTentative);
+	expect(sansEssai).toHaveLength(1);
+	expect(sansEssai[0].donnee).toBe('');
+	expect(sansEssai[0].attendue).not.toBe('');
+
+	await choisirCase(page, true);
+	await passer(); // réponse juste posée : rien au journal
+	expect(await journalStocke(page)).toHaveLength(2);
+	expect(journal.every((e) => e.mode === 'lecon')).toBe(true);
+
+	await page.evaluate(() => (location.hash = '#encadrant'));
+	const arreter = page.getByRole('button', { name: 'Oui, arrêter' });
+	if (await arreter.isVisible()) await arreter.click();
+	await exigerJournal(page, 2);
+	await expect(page.locator('.enc-err-item--passe')).toHaveCount(1);
+	expect(errors).toEqual([]);
+});
+
+/* ---------- Relecture designer, seconde lecture ---------- */
+
+for (const theme of ['', 'fruit-rouge']) {
+	test(`G11 : « suivre », thème ${theme || 'par défaut'} — la case d'une réponse juste est cernée de --ok, pas de --accent`, async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await ouvrirLecon(page, FLECHES, 'suivre');
+		if (theme) {
+			await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+			// Garde : le thème est bien appliqué (accent rouge).
+			expect(await couleurDe(page, '--accent')).toBe('rgb(192, 41, 60)');
+		}
+		const nom = await choisirCase(page, true);
+		await page.locator('#dplVerify').click();
+		await expect(page.locator('#dplFeedback .lqcm-ok')).toBeVisible();
+		const ombre = await caseDe(page, nom).evaluate((e) => getComputedStyle(e).boxShadow);
+		expect.soft(ombre, 'anneau de la réponse juste').toContain(await couleurDe(page, '--ok'));
+		expect.soft(ombre).not.toContain(await couleurDe(page, '--accent'));
+		expect(errors).toEqual([]);
+	});
+}

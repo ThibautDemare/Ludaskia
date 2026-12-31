@@ -6,7 +6,7 @@
    ============================================================ */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { gotoHash, horsDecembre, watchErrors } from './helpers';
-import { codeDe, decoderResultat, envoiBilanDe } from './partage-fixtures';
+import { codeDe, decoderResultat, envoiBilanDe, envoiRunnerDe } from './partage-fixtures';
 import {
 	FLECHES,
 	TOURNER,
@@ -15,6 +15,8 @@ import {
 	exigerJournal,
 	exigerPasDeDefilementHorizontal,
 	exigerRienDevoile,
+	fermerEtayage,
+	repondre,
 	ouvrirLecon,
 	preparer,
 } from './deplacement-aide';
@@ -255,3 +257,177 @@ test('G8 : bilan partagé à 360 px, au moins deux cartes d’instruction sur un
 	await exigerPasDeDefilementHorizontal(page);
 	expect(errors).toEqual([]);
 });
+
+/* ============================================================
+   Couverture demandée par la relecture qualité
+   ============================================================ */
+
+type Entree = { mode: string; donnee: string; attendue: string; sansTentative?: true };
+const journalStocke = async (page: Page): Promise<Entree[]> =>
+	JSON.parse((await page.evaluate(() => localStorage.getItem('e2e/ludaskia_erreurs'))) ?? '[]');
+
+/* ---------- Q4 : « Je ne sais pas » en révision et dans le bilan partagé ---------- */
+
+test('Q4 : révision, « Je ne sais pas » montre le trajet sans croix et journalise « pas essayé »', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const stage = await ouvrirRevision(page, FLECHES);
+	await page.locator('#revGiveUp').click();
+	await fermerEtayage(page);
+	const suivant = page.locator('#etaySuivant');
+	if (await suivant.isVisible()) await suivant.click();
+	await expect(page.locator('.rev-feedback.reveal')).toBeVisible();
+	await expect(stage.locator('.dpl-trajet')).toBeVisible();
+	await expect(stage.locator('.dpl-marque-faux')).toHaveCount(0);
+	await page.locator('#revNext').click();
+	await expect(page.locator('.rev-done')).toBeVisible();
+
+	const journal = await journalStocke(page);
+	expect(journal).toHaveLength(1);
+	expect(journal[0]).toMatchObject({ mode: 'revision', donnee: '', sansTentative: true });
+	expect(journal[0].attendue).not.toBe('');
+	await gotoHash(page, 'encadrant');
+	await expect(page.locator('.enc-err-lecon')).toHaveCount(1);
+	await page.locator('.enc-err-sum').click();
+	await expect(page.locator('.enc-err-item--passe')).toHaveCount(1);
+	expect(errors).toEqual([]);
+});
+
+test('Q4 : bilan partagé, cocher puis décocher « Je ne sais pas » rend la case ; à la correction le trajet est montré', async ({
+	page,
+}) => {
+	const errors = watchErrors(page);
+	const items = await ouvrirEnvoi(page);
+	const [a, b] = [items.nth(0), items.nth(1)];
+	const choisie = await choisirCase(a, false);
+	const jnsp = a.locator('.partage-jnsp input');
+	await jnsp.check();
+	await expect(a.locator('.dpl-case[aria-pressed="true"]')).toHaveCount(0);
+	await expect(a.locator('.dpl-case--choisie')).toHaveCount(0);
+	await jnsp.uncheck();
+	await expect(a.locator(`.dpl-case[data-case="${choisie}"]`)).toHaveAttribute(
+		'aria-pressed',
+		'true',
+	);
+	// Toucher la grille décoche.
+	await b.locator('.partage-jnsp input').check();
+	await choisirCase(b, true);
+	await expect(b.locator('.partage-jnsp input')).not.toBeChecked();
+	await b.locator('.partage-jnsp input').check();
+	await exigerRienDevoile(a);
+	await exigerRienDevoile(b);
+
+	await page.locator('#partageFini').click();
+	await expect(page.locator('#partageFin')).toBeVisible();
+	const lien = await page.locator('#partageLien').inputValue();
+	const r = await decoderResultat(lien.slice(lien.indexOf('#resultat/') + '#resultat/'.length));
+	if (!r.ok) throw new Error(`résultat non décodable : ${r.raison}`);
+	expect(r.valeur.reponses.map((x) => x.statut)).toEqual(['faux', 'jnsp']);
+	expect(r.valeur.reponses[0].saisie).toContain(choisie);
+
+	await page.locator('#partageVoirCorrection').click();
+	await expect(a.locator('.dpl-marque-faux')).toHaveCount(1);
+	await expect(b.locator('.dpl-trajet')).toBeVisible();
+	await expect(b.locator('.dpl-trace-solution')).toHaveCount(1);
+	await expect(b.locator('.dpl-marque-juste')).toHaveCount(1);
+	await expect(b.locator('.dpl-marque-faux')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+/* ---------- Q1 : séance partagée « leçon » ---------- */
+
+const COMMUN = {
+	type: 'deplacement' as const,
+	famille: 'absolue' as const,
+	colonnes: 5,
+	lignes: 5,
+	interdites: [],
+	depart: { col: 1, lig: 4 },
+	orientation: 'haut' as const,
+};
+const SUIVRE = {
+	...COMMUN,
+	tache: {
+		nature: 'suivre' as const,
+		suite: ['haut' as const, 'haut' as const, 'droite' as const, 'droite' as const],
+		arrivee: { col: 3, lig: 2 },
+	},
+};
+const PROGRAMMER = {
+	...COMMUN,
+	tache: {
+		nature: 'programmer' as const,
+		cible: { col: 3, lig: 2 },
+		max: 6,
+		exemple: ['haut' as const, 'haut' as const, 'droite' as const, 'droite' as const],
+	},
+};
+
+for (const mode of ['suivre', 'programmer'] as const) {
+	test(`Q1 : séance partagée « leçon » en « ${mode} » (juste, fausse, je ne sais pas), journal, puis jeu libre`, async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		await horsDecembre(page);
+		await preparer(page);
+		const ex = mode === 'suivre' ? SUIVRE : PROGRAMMER;
+		const code = await codeDe(envoiRunnerDe(FLECHES, mode, [ex, ex, ex], 'cm1'));
+		await gotoHash(page, `envoi/${code}`);
+		await page.locator('#partageCommencer').click();
+		const valider = page.locator('#dplVerify');
+
+		for (const [i, verdict] of (['juste', 'faux', 'jnsp'] as const).entries()) {
+			await expect(page.locator(`.dpl-widget--${mode}`)).toBeVisible();
+			await expect(page.locator('#leconPasser')).toHaveCount(0);
+			await expect(valider).toBeDisabled();
+			await exigerRienDevoile(page);
+			if (verdict === 'jnsp') await page.locator('#partageJnsp').check();
+			else await repondre(page, mode, verdict === 'juste');
+			await exigerRienDevoile(page);
+			await valider.click();
+			if (i < 2) await expect(page.locator('.dpl-scene')).toHaveAccessibleName(/Question/);
+		}
+
+		await expect(page.locator('#partageFin')).toBeVisible();
+		const lien = await page.locator('#partageLien').inputValue();
+		const r = await decoderResultat(lien.slice(lien.indexOf('#resultat/') + '#resultat/'.length));
+		if (!r.ok) throw new Error(`résultat non décodable : ${r.raison}`);
+		expect(r.valeur.reponses.map((x) => x.statut)).toEqual(['juste', 'faux', 'jnsp']);
+		expect(r.valeur.reponses[1].saisie).not.toBe('');
+		expect(r.valeur.reponses[2].saisie).toBe('');
+
+		const journal = await journalStocke(page);
+		expect(journal).toHaveLength(2);
+		expect(journal.every((e) => e.mode === 'partage')).toBe(true);
+		expect(journal.filter((e) => e.sansTentative)).toHaveLength(1);
+
+		// Côté encadrant puis jeu libre, sans jamais recharger la page.
+		await page.evaluate(() => ((window as unknown as { temoin: boolean }).temoin = true));
+		await page.evaluate(() => (location.hash = '#encadrant'));
+		await expect(page.locator('.enc-err-lecon')).toHaveCount(1);
+		await page.locator('.enc-err-sum').click();
+		await expect(page.locator('.enc-err-item')).toHaveCount(2);
+		await expect(page.locator('.enc-err-item--passe')).toHaveCount(1);
+
+		await page.evaluate((l) => (location.hash = `#mode-${l}`), FLECHES);
+		await page.locator(`.mode-btn[data-mode="${mode}"]`).click();
+		await expect(page.locator(`.dpl-widget--${mode}`)).toBeVisible();
+		expect(await page.evaluate(() => (window as unknown as { temoin?: boolean }).temoin)).toBe(
+			true,
+		);
+		await expect(
+			page.locator('#sheets').locator('#partageJnsp, .partage-decide, #partageAnnonce'),
+		).toHaveCount(0);
+		await expect(page.locator('#leconPasser')).toBeVisible();
+		await expect(page.locator('.lqcm-progress-lab')).toContainText('/ 8');
+		await repondre(page, mode, false);
+		await valider.click();
+		await expect(page.locator('#dplFeedback .lqcm-ko')).toBeVisible();
+		await expect(page.locator('.dpl-trajet')).toBeVisible();
+		const apres = await journalStocke(page);
+		expect(apres).toHaveLength(3);
+		expect(apres.filter((e) => e.mode === 'lecon')).toHaveLength(1);
+		expect(errors).toEqual([]);
+	});
+}

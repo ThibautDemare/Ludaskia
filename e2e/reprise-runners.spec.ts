@@ -33,6 +33,7 @@
    ============================================================ */
 import { test, expect, type Page } from '@playwright/test';
 import { watchErrors, gotoHash, seedAideVue } from './helpers';
+import { fermerEtayage, ouvrirLecon, repondre } from './deplacement-aide';
 
 /* Alias de l'overlay ui-modal (seul overlay de modale sans id, cf. modales.spec.ts). */
 const uiModalOverlay = '.modal-overlay:not([id])';
@@ -233,3 +234,46 @@ test('quitter un runner interrompu PUIS une fiche en saisie : les deux restent p
 
 	expect(errors).toEqual([]);
 });
+
+/* Déplacements sur grille (#762, Q4) : runner CM1, les deux modes. La reprise doit rendre
+   la MÊME grille (lue sur les attributs de `.dpl-grille`), vierge, et le score acquis. */
+for (const mode of ['suivre', 'programmer'] as const) {
+	test(`Q4 : Déplacement « ${mode} » interrompu à la question 2, rechargement : même grille, score conservé`, async ({
+		page,
+	}) => {
+		const errors = watchErrors(page);
+		const lecon = 'geo-cm1-deplacer-fleches';
+		await ouvrirLecon(page, lecon, mode);
+		const grille = () =>
+			page.locator('.dpl-grille').evaluate((e) => ({ ...(e as HTMLElement).dataset }));
+
+		await repondre(page, mode, true);
+		await page.locator('#dplVerify').click();
+		await expect(page.locator('#dplFeedback .lqcm-ok')).toBeVisible();
+		await page.locator('#dplActions button').click();
+		await expect(page.locator('#dplVerify')).toBeDisabled();
+		const avant = await grille();
+		const progression = await page.locator('.lqcm-progress-lab').textContent();
+
+		await quitterVersAccueil(page);
+		await page.goto('app.html#accueil', { waitUntil: 'networkidle' });
+		const carte = page.locator(`.reprise-card[data-key="lecon-${lecon}"]`);
+		await expect(carte.locator('.reprise-count')).toHaveText('1/8');
+		await carte.locator('.reprise-continue').click();
+
+		await expect(page.locator(`.dpl-widget--${mode}`)).toBeVisible();
+		await expect(page.locator('.lqcm-progress-lab')).toHaveText(progression!);
+		expect(await grille()).toEqual(avant);
+		await expect(page.locator('#dplVerify')).toBeDisabled();
+		await expect(page.locator('.dpl-trajet')).toHaveCount(0);
+
+		// Les sept questions restantes sont passées : seule la première compte.
+		for (let q = 2; q <= 8; q++) {
+			await page.locator('#leconPasser').click();
+			await fermerEtayage(page);
+			await page.locator('#dplActions button').click();
+		}
+		await expect(page.locator('.sprint-done-big')).toHaveText('1 / 8');
+		expect(errors).toEqual([]);
+	});
+}

@@ -35,6 +35,8 @@ import { chargerErreursFor } from '../src/core/erreurs-journal';
 import { initProfiles, activeProfile, touchActiveProfile } from '../src/core/profiles';
 import { setOnDataWrite } from '../src/core/storage';
 import { brut, html } from '../src/core/html';
+import { mathInline } from '../src/core/fraction-text';
+import { cloreParPoint, pointFinal } from '../src/core/utils';
 
 beforeEach(() => {
 	localStorage.clear();
@@ -122,6 +124,71 @@ describe('ligneRevelation — les deux formes de la ligne de solution', () => {
 		// construit elle-même (fraction empilée, liste jointe), jamais à une donnée.
 		const ligne = ligneRevelation('la réponse', brut('<strong>4,5</strong>'));
 		expect(ligne.balisage).toContain('<strong>4,5</strong>');
+	});
+});
+
+/* Troisième paramètre `point` (#760) : « La bonne réponse était On obtient 6.. ». Une
+   solution qui est déjà une phrase finie ne doit pas recevoir de second point. L'exigence
+   se lit sur ce que l'enfant LIT (le texte rendu), pas sur le balisage : la ligne dit
+   « Regarde, la réponse : » puis la réponse close une seule fois. */
+describe('ligneRevelation — le point final suit la solution (#760)', () => {
+	const NBSP = '\u00A0';
+	/** Ce que l'enfant lit : le texte rendu de la ligne. */
+	const texte = (ligne: { balisage: string }): string => {
+		const hote = document.createElement('div');
+		hote.innerHTML = ligne.balisage;
+		return hote.textContent ?? '';
+	};
+	const SOLUTIONS = [
+		'Probable',
+		'4,5',
+		'On obtient 6.',
+		'Les deux ont autant de chances.',
+		`Vraiment${NBSP}?`,
+		`Quel temps${NBSP}!`,
+		'Et puis…',
+		`Il a dit${NBSP}: «${NBSP}oui.${NBSP}»`,
+		`le mot «${NBSP}chat${NBSP}»`,
+	];
+
+	it('point = "" : la solution reste seule, sans point ajouté', () => {
+		const ligne = ligneRevelation('la réponse', html`On obtient 6.`, '');
+		expect(ligne.balisage.endsWith('<strong>On obtient 6.</strong>')).toBe(true);
+		expect(texte(ligne)).toBe('Regarde, la réponse : On obtient 6.');
+	});
+
+	it('un appelant qui passe pointFinal(solution) lit la solution close UNE fois, jamais « .. »', () => {
+		for (const s of SOLUTIONS) {
+			const ligne = ligneRevelation('la réponse', html`${s}`, pointFinal(s));
+			expect(texte(ligne), s).toBe(`Regarde, la réponse : ${cloreParPoint(s)}`);
+			expect(texte(ligne), s).not.toMatch(/[.!?…]\s*»?\s*\.$/);
+		}
+	});
+
+	it('même composition que la révision (mathInline puis pointFinal) : jamais « .. »', () => {
+		// revision.ts : ligneRevelation(libellé, mathInline(affichee), pointFinal(affichee)).
+		for (const s of SOLUTIONS) {
+			const ligne = ligneRevelation('une réponse possible', mathInline(s), pointFinal(s));
+			expect(texte(ligne), s).not.toMatch(/[.!?…]\s*»?\s*\.$/);
+			expect(texte(ligne), s).toMatch(/[.!?…»]$/);
+		}
+	});
+
+	it('la forme en bloc ignore le point : elle s’arrête toujours sur « : »', () => {
+		for (const point of ['.', '', '!']) {
+			expect(ligneRevelation('le bon classement', undefined, point).balisage.endsWith(' :')).toBe(
+				true,
+			);
+			expect(ligneRevelation('la réponse', html``, point).balisage).toBe(
+				ligneRevelation('la réponse').balisage,
+			);
+		}
+	});
+
+	it('le point est du TEXTE : passé par le gabarit, il ressort échappé', () => {
+		const ligne = ligneRevelation('la réponse', html`12`, '<img src=x onerror="pan()">');
+		expect(ligne.balisage).not.toContain('<img');
+		expect(ligne.balisage).toContain('&lt;img');
 	});
 });
 

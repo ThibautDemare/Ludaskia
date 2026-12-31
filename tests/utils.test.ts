@@ -7,6 +7,7 @@ import {
 	cloreParPoint,
 	elisionDe,
 	normalizeText,
+	pointFinal,
 	repartirAuPlusFort,
 } from '../src/core/utils';
 
@@ -192,6 +193,75 @@ describe('cloreParPoint (correction C1)', () => {
 	});
 });
 
+/* `pointFinal` (#760) : le point que `cloreParPoint` ajouterait, pour les appelants qui
+   balisent la réponse à part (« <strong>On obtient 6.</strong> ») et ne peuvent donc pas
+   clore la chaîne elle-même. Ce qui doit tenir : coller `pointFinal(s)` derrière la
+   réponse sans ses blancs de fin redonne EXACTEMENT la phrase close, ni plus ni moins. */
+describe('pointFinal (#760)', () => {
+	const NBSP = '\u00A0';
+	const FINE = '\u202F';
+
+	it('« . » derrière une réponse sans ponctuation finale', () => {
+		expect(pointFinal('Probable')).toBe('.');
+		expect(pointFinal('12')).toBe('.');
+		expect(pointFinal(`12${NBSP}€`)).toBe('.');
+	});
+
+	it.each([
+		['un point', 'On obtient 6.'],
+		['un point d’exclamation', `Quel temps${NBSP}!`],
+		['un point d’interrogation', `Vraiment${FINE}?`],
+		['des points de suspension', 'Et puis…'],
+		['trois points', 'Et puis...'],
+	])('rien derrière %s', (_n, s) => {
+		expect(pointFinal(s)).toBe('');
+	});
+
+	it('blancs de fin : jugés sur la réponse sans eux (insécables comprises)', () => {
+		expect(pointFinal('Probable  ')).toBe('.');
+		expect(pointFinal(`Probable${NBSP}`)).toBe('.');
+		expect(pointFinal('On obtient 6. ')).toBe('');
+		expect(pointFinal(`On obtient 6.${NBSP}`)).toBe('');
+		expect(pointFinal(`Vraiment${NBSP}?${NBSP}\n`)).toBe('');
+	});
+
+	it('citation finale : rien si la ponctuation est dans les guillemets, « . » sinon', () => {
+		expect(pointFinal(`Il a dit${NBSP}: «${NBSP}oui.${NBSP}»`)).toBe('');
+		expect(pointFinal('Il a dit : « Vraiment ? »')).toBe('');
+		expect(pointFinal(`Le mot «${NBSP}chat${NBSP}»`)).toBe('.');
+		expect(pointFinal('« Oui. » ou non')).toBe('.');
+	});
+
+	it('chaîne vide, ou faite de blancs : rien (pas de point orphelin)', () => {
+		expect(pointFinal('')).toBe('');
+		expect(pointFinal('   ')).toBe('');
+		expect(pointFinal(NBSP)).toBe('');
+	});
+
+	it('la réponse sans ses blancs de fin, puis pointFinal, redonne la phrase close', () => {
+		const corpus = [
+			'Probable',
+			'Probable  ',
+			'On obtient 6.',
+			'On obtient 6. ',
+			`On obtient 6.${NBSP}`,
+			'Les deux ont autant de chances.',
+			`Vraiment${NBSP}?`,
+			'Et puis…',
+			'Et puis...',
+			`«${NBSP}oui.${NBSP}»`,
+			`Le mot «${NBSP}chat${NBSP}»`,
+			'3.5 cm',
+			'',
+			'   ',
+		];
+		for (const s of corpus) {
+			expect(['.', ''], JSON.stringify(s)).toContain(pointFinal(s));
+			expect(`${s.trimEnd()}${pointFinal(s)}`, JSON.stringify(s)).toBe(cloreParPoint(s));
+		}
+	});
+});
+
 /* Correction C2 (#760) : un seul algorithme de répartition des séries, « au plus fort
    reste ». Attendus calculés à la main (quotas n × poids / somme, partie entière, puis le
    reste aux plus forts restes ; à reste égal, l'ordre du tableau départage). */
@@ -282,5 +352,67 @@ describe('repartirAuPlusFort (correction C2)', () => {
 		];
 		for (const [n, attendu] of contrat)
 			expect(repartirAuPlusFort(n, [4, 3, 3]), `série de ${n}`).toEqual(attendu);
+	});
+});
+
+/* Chemin d'erreur de `repartirAuPlusFort`. Des entrées qu'on ne sait pas répartir font
+   LEVER plutôt que rendre des parts fausses en silence ; décision du 31/12 (#760) :
+   - les poids sont validés AVANT le cas n = 0 : un poids négatif, non entier, NaN ou
+     infini lève toujours, même pour une série vide (une table de poids fausse ne doit pas
+     attendre la première série non vide pour se montrer) ;
+   - une somme nulle (ou un tableau vide) ne lève que si n > 0 : rien à répartir, rien de
+     faux ;
+   - n doit être un entier positif ou nul : négatif, non entier, NaN ou infini lève
+     (aujourd'hui `n = 2.5` avec [1, 1] rend [2, 1], de somme 3).
+   Une série vide (n = 0) avec des poids valides rend des zéros, sans lever. */
+describe('repartirAuPlusFort : entrées invalides', () => {
+	it.each([
+		['un poids négatif', 3, [5, -1, 2]],
+		['un poids non entier', 1, [0.5, 0.5]],
+		['un poids non entier parmi des entiers', 4, [2.5, 1]],
+		['un poids NaN', 2, [Number.NaN, 1]],
+		['un poids infini', 2, [Number.POSITIVE_INFINITY, 1]],
+		['des poids tous nuls', 1, [0, 0, 0]],
+		['aucun poids', 1, []],
+	])('n > 0 : lève sur %s (n = %i)', (_n, n, poids) => {
+		expect(() => repartirAuPlusFort(n, poids)).toThrow();
+	});
+
+	it.each([
+		['un poids négatif', [5, -1, 2]],
+		['un poids non entier', [0.5, 0.5]],
+		['un poids NaN', [Number.NaN, 1]],
+		['un poids infini', [1, Number.POSITIVE_INFINITY]],
+	])('n = 0 : les poids sont validés quand même, lève sur %s', (_n, poids) => {
+		expect(() => repartirAuPlusFort(0, poids)).toThrow();
+	});
+
+	it.each([
+		['négatif', -1],
+		['très négatif', -3],
+		['non entier', 2.5],
+		['non entier, plus petit que 1', 0.5],
+		['NaN', Number.NaN],
+		['infini', Number.POSITIVE_INFINITY],
+		['infini négatif', Number.NEGATIVE_INFINITY],
+	])('n %s : lève (n = %s)', (_n, n) => {
+		expect(() => repartirAuPlusFort(n, [5, 3, 2])).toThrow();
+	});
+
+	it('n négatif lève aussi avec des poids tous nuls ou sans poids', () => {
+		expect(() => repartirAuPlusFort(-3, [0, 0])).toThrow();
+		expect(() => repartirAuPlusFort(-1, [])).toThrow();
+	});
+
+	it('série vide (n = 0) avec des poids valides : des zéros, sans lever, y compris tous nuls ou sans poids', () => {
+		expect(repartirAuPlusFort(0, [5, 3, 2])).toEqual([0, 0, 0]);
+		expect(repartirAuPlusFort(0, [0, 3, 1])).toEqual([0, 0, 0]);
+		expect(repartirAuPlusFort(0, [0, 0])).toEqual([0, 0]);
+		expect(repartirAuPlusFort(0, [])).toEqual([]);
+	});
+
+	it('un poids nul parmi d’autres n’est pas une erreur', () => {
+		expect(() => repartirAuPlusFort(4, [0, 3, 1])).not.toThrow();
+		expect(repartirAuPlusFort(4, [0, 3, 1])).toEqual([0, 3, 1]);
 	});
 });

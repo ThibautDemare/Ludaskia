@@ -7,6 +7,7 @@ import { hasMode } from '../src/core/exercise';
 import { genExerciseOrtho } from '../src/core/orthographe/exercise';
 import type { MotOrtho } from '../src/core/orthographe/types';
 import { withSeed } from '../src/core/utils';
+import { discriminantsUnion } from './aide-union-source';
 
 /* ============================================================
    Gate de COUVERTURE du journal d'erreurs (#581, règle #391).
@@ -39,16 +40,11 @@ import { withSeed } from '../src/core/utils';
 const SOURCE_EXERCISE = 'src/core/exercise.ts';
 const SPEC_E2E = 'e2e/journal-couverture.spec.ts';
 
-/** Formats déclarés par l'union `Exercise`, lus dans le SOURCE. On borne la lecture
- *  à l'union elle-même (de `export type Exercise =` au premier `;` en début de ligne)
- *  pour ne pas ramasser les `type: '…'` des autres interfaces du fichier. */
+/** Formats déclarés par l'union `Exercise`, lus dans le SOURCE : lecture bornée à l'union,
+ *  membres nommés résolus, en CRLF comme en LF (`aide-union-source.ts`, témoins dans
+ *  `union-source.test.ts`). */
 function formatsDeclares(): string[] {
-	const source = readFileSync(SOURCE_EXERCISE, 'utf8');
-	const debut = source.indexOf('export type Exercise =');
-	expect(debut, `union Exercise introuvable dans ${SOURCE_EXERCISE}`).toBeGreaterThan(-1);
-	const fin = source.indexOf('\n\n', source.indexOf('type: ', debut));
-	const union = source.slice(debut, fin > debut ? fin : undefined);
-	return [...new Set([...union.matchAll(/\btype:\s*'([A-Za-z]+)'/g)].map((m) => m[1]))];
+	return discriminantsUnion(readFileSync(SOURCE_EXERCISE, 'utf8'), 'Exercise', 'type');
 }
 
 const DECLARES = formatsDeclares();

@@ -89,13 +89,14 @@ export const EXCLAMATIVE_LABELS = {
 
 const CONSIGNE_EXCLAMATIVE = 'Le point final est caché. Cette phrase est-elle exclamative ?';
 
-/** Correction (pédagogue, §3) : le mot exclamatif d'une exclamative est son premier mot ;
-    une non-exclamative « raconte » (point) ou « demande » (point d'interrogation). */
+/** Correction (pédagogue, §3, relue le 31/12), selon le signe stocké : le mot exclamatif
+    d'une exclamative est son premier mot, tel qu'écrit dans la phrase. */
 function explicationExclamative(phrase: string): string {
 	if (phrase.endsWith('!'))
-		return `« ${phrase.split(' ')[0]} » montre une émotion : la phrase est exclamative.`;
-	const fait = phrase.endsWith('?') ? 'demande' : 'raconte';
-	return `La phrase ${fait} sans montrer d'émotion forte : elle n'est pas exclamative.`;
+		return `Ici, « ${phrase.split(' ')[0]} » sert à montrer une émotion : la phrase est exclamative.`;
+	if (phrase.endsWith('?'))
+		return "C'est une question : elle sert à demander quelque chose. Elle n'est pas exclamative.";
+	return "La phrase donne une information, sans émotion forte : elle n'est pas exclamative.";
 }
 
 export function exerciceExclamative(phrase: string): Exercise {
@@ -126,10 +127,10 @@ function exclamativeType(): ExerciseType {
 		consigne:
 			'Le point final est caché. Écris si chaque phrase est exclamative ou non exclamative.',
 		// Sur papier, un QCM reçoit d'office « Coche la bonne réponse. », qui perdrait
-		// l'avertissement : sans lui, l'enfant cherche le point oublié (A1, critère 18). Même
-		// consigne que la fiche d'écran, le geste papier à la place de « Écris ».
+		// l'avertissement : sans lui, l'enfant cherche le point oublié (A1, critère 18). Elle
+		// garde le geste papier et nomme les deux cases.
 		consigneQcmImprimee:
-			'Le point final est caché. Coche si chaque phrase est exclamative ou non exclamative.',
+			'Le point final est caché. Pour chaque phrase, coche « Exclamative » ou « Non exclamative ».',
 		generate: () => tirageExclamative(),
 		check: checkAnswer,
 	};
@@ -269,9 +270,9 @@ export const TRANSFOS_EXCLAMATIVES: readonly TransfoExclamative[] = [
 		variante: { declarative: 'Ce bébé est petit.', quel: 'Quel petit bébé !' },
 	},
 	{
-		declarative: 'Cette lune est ronde.',
-		quel: 'Quelle lune ronde !',
-		variante: { declarative: 'Cette lune est brillante.', quel: 'Quelle lune brillante !' },
+		declarative: 'Cette valise est lourde.',
+		quel: 'Quelle valise lourde !',
+		variante: { declarative: 'Cette valise est neuve.', quel: 'Quelle valise neuve !' },
 	},
 	{
 		declarative: 'Ces oiseaux sont bruyants.',
@@ -346,7 +347,7 @@ const ETAYAGE_EXCLAMATIVE = etayageRedige(
 	'Comment reconnaître une exclamative ?',
 	"Une phrase exclamative exprime fortement ce qu'on ressent.",
 	[
-		"Cherche un mot qui montre la surprise ou l'émotion, comme « quel », « comme » ou « que ».",
+		"Cherche un mot qui montre la surprise ou l'émotion : « quel », « comme » ou « que ».",
 		'Vérifie que ce mot ne sert pas à poser une question.',
 		'Une phrase avec « ne… pas » peut aussi être exclamative.',
 	],
@@ -357,7 +358,7 @@ const ETAYAGE_TRANSFO_EXCLAMATIVE = etayageRedige(
 	"On garde le même sens et on ajoute l'émotion avec un mot exclamatif et un point d'exclamation.",
 	[
 		'Lis le mot demandé.',
-		'Place-le au début et range les autres mots derrière.',
+		'Mets-le au début. Après « comme » ou « que », garde la phrase ; après « quel », mets le nom.',
 		"Vérifie que le sens n'a pas changé, puis termine par un point d'exclamation.",
 	],
 );

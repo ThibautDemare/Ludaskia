@@ -18,7 +18,11 @@
    - inversion avec trait d'union, « -t- » après un verbe qui finit par une voyelle devant
      il, elle, on, et nulle part ailleurs (« Aime-t-il », « Prend-il », « Part-on ») ;
    - la variante change le sens par le temps ou par le sujet, jamais par la tournure : elle
-     fournit la seconde ligne de la grille 2 × 2 de « Transforme en question ».
+     fournit la seconde ligne de la grille 2 × 2 de « Transforme en question ». Deux pièges
+     où le sens NE change pas, donc deux propositions justes (relecture du 31/12) : passer
+     de « tu » à « vous », qui peut vouvoyer la même personne ; mettre au futur un présent
+     qui annonce déjà l'avenir (« Il arrive bientôt », « Il va à la piscine »). Le temps
+     changé est alors l'imparfait.
 
    Grille 2 × 2 (décision du 31/12) : (tournure demandée / autre tournure) × (même sens /
    sens changé). Quatre questions qui finissent toutes par « ? », une seule juste, aucune
@@ -59,7 +63,7 @@ export const QUESTIONS_FERMEES: readonly BaseQuestion[] = [
 	{
 		declarative: 'Tu viens ce soir.',
 		inversion: 'Viens-tu ce soir ?',
-		variante: { declarative: 'Vous venez ce soir.', inversion: 'Venez-vous ce soir ?' },
+		variante: { declarative: 'Il vient ce soir.', inversion: 'Vient-il ce soir ?' },
 	},
 	{
 		declarative: 'Elle a faim.',
@@ -69,7 +73,7 @@ export const QUESTIONS_FERMEES: readonly BaseQuestion[] = [
 	{
 		declarative: 'Il va à la piscine.',
 		inversion: 'Va-t-il à la piscine ?',
-		variante: { declarative: 'Il ira à la piscine.', inversion: 'Ira-t-il à la piscine ?' },
+		variante: { declarative: 'Il allait à la piscine.', inversion: 'Allait-il à la piscine ?' },
 	},
 	{
 		declarative: 'Elle joue au tennis.',
@@ -106,8 +110,8 @@ export const QUESTIONS_FERMEES: readonly BaseQuestion[] = [
 		declarative: 'Tu as fini tes devoirs.',
 		inversion: 'As-tu fini tes devoirs ?',
 		variante: {
-			declarative: 'Vous avez fini vos devoirs.',
-			inversion: 'Avez-vous fini vos devoirs ?',
+			declarative: 'Il a fini ses devoirs.',
+			inversion: 'A-t-il fini ses devoirs ?',
 		},
 	},
 	{
@@ -119,8 +123,8 @@ export const QUESTIONS_FERMEES: readonly BaseQuestion[] = [
 		declarative: 'Nous partons en vacances.',
 		inversion: 'Partons-nous en vacances ?',
 		variante: {
-			declarative: 'Nous partirons en vacances.',
-			inversion: 'Partirons-nous en vacances ?',
+			declarative: 'Nous partions en vacances.',
+			inversion: 'Partions-nous en vacances ?',
 		},
 	},
 	{
@@ -137,8 +141,8 @@ export const QUESTIONS_FERMEES: readonly BaseQuestion[] = [
 		declarative: 'Tu connais la réponse.',
 		inversion: 'Connais-tu la réponse ?',
 		variante: {
-			declarative: 'Vous connaissez la réponse.',
-			inversion: 'Connaissez-vous la réponse ?',
+			declarative: 'Elle connaît la réponse.',
+			inversion: 'Connaît-elle la réponse ?',
 		},
 	},
 	{
@@ -205,7 +209,7 @@ export const QUESTIONS_FERMEES: readonly BaseQuestion[] = [
 	{
 		declarative: 'Tu veux du gâteau.',
 		inversion: 'Veux-tu du gâteau ?',
-		variante: { declarative: 'Vous voulez du gâteau.', inversion: 'Voulez-vous du gâteau ?' },
+		variante: { declarative: 'Il veut du gâteau.', inversion: 'Veut-il du gâteau ?' },
 	},
 	{
 		declarative: 'Elle porte un manteau.',
@@ -220,7 +224,7 @@ export const QUESTIONS_FERMEES: readonly BaseQuestion[] = [
 	{
 		declarative: 'On joue aux cartes.',
 		inversion: 'Joue-t-on aux cartes ?',
-		variante: { declarative: 'On jouera aux cartes.', inversion: 'Jouera-t-on aux cartes ?' },
+		variante: { declarative: 'On jouait aux cartes.', inversion: 'Jouait-on aux cartes ?' },
 	},
 	{
 		declarative: 'Il dort déjà.',
@@ -240,12 +244,12 @@ export const QUESTIONS_FERMEES: readonly BaseQuestion[] = [
 	{
 		declarative: 'Tu sais nager.',
 		inversion: 'Sais-tu nager ?',
-		variante: { declarative: 'Vous savez nager.', inversion: 'Savez-vous nager ?' },
+		variante: { declarative: 'Elle sait nager.', inversion: 'Sait-elle nager ?' },
 	},
 	{
-		declarative: 'Il arrive bientôt.',
-		inversion: 'Arrive-t-il bientôt ?',
-		variante: { declarative: 'Il arrivera bientôt.', inversion: 'Arrivera-t-il bientôt ?' },
+		declarative: 'Elle arrive bientôt.',
+		inversion: 'Arrive-t-elle bientôt ?',
+		variante: { declarative: 'Ils arrivent bientôt.', inversion: 'Arrivent-ils bientôt ?' },
 	},
 	{
 		declarative: 'Elles vont au cinéma.',
@@ -265,7 +269,7 @@ export const QUESTIONS_FERMEES: readonly BaseQuestion[] = [
 	{
 		declarative: 'Tu peux venir.',
 		inversion: 'Peux-tu venir ?',
-		variante: { declarative: 'Vous pouvez venir.', inversion: 'Pouvez-vous venir ?' },
+		variante: { declarative: 'Il peut venir.', inversion: 'Peut-il venir ?' },
 	},
 	{
 		declarative: 'Elle aide son frère.',
@@ -361,11 +365,13 @@ const DEMANDES_TRANSFO: Record<TournureCible, string> = {
 };
 
 function explicationTransfo(reponse: string, cible: TournureCible): string {
-	const demandee = `La question demandée est : « ${reponse} ».`;
-	if (cible === 'est-ce-que') return demandee;
+	const bonne = `La bonne question est : « ${reponse} ».`;
+	if (cible === 'est-ce-que')
+		return `${bonne} « Est-ce que » se place au début, et le sens ne change pas.`;
+	const inversion = `${bonne} Le sujet passe après le verbe, avec un trait d'union. La personne et le moment ne changent pas.`;
 	return reponse.includes('-t-')
-		? `${demandee} Le « -t- » évite que deux voyelles se cognent.`
-		: `${demandee} Un trait d'union relie le verbe et le sujet.`;
+		? `${inversion} Le « -t- » évite que deux voyelles se cognent.`
+		: inversion;
 }
 
 export function exerciceTransfoInterrogative(
@@ -430,8 +436,8 @@ const ETAYAGE_TRANSFO = etayageRedige(
 	'Comment transformer en question ?',
 	'On garde le même sens et on construit la question de la façon demandée.',
 	[
-		"Avec « est-ce que » : place-le au début, sans changer l'ordre des autres mots.",
-		"Avec l'inversion : place le sujet après le verbe avec un trait d'union, et ajoute « -t- » si deux voyelles se rencontrent.",
+		"Avec « est-ce que » : mets-le au début, sans changer l'ordre des autres mots.",
+		"Avec l'inversion : mets le sujet après le verbe, avec un trait d'union (et « -t- » entre deux voyelles).",
 		'Vérifie que la question parle toujours de la même personne et du même moment.',
 	],
 );

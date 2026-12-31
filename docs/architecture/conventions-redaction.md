@@ -403,6 +403,10 @@ Cas posé par #500, sur deux distracteurs de `PREFIXES_CM1` / `SUFFIXES_CM1`. La
 était invisible parce que l'option est lue seule, jamais dans une phrase : c'est en la
 relisant à voix haute qu'elle s'entend.
 
+Vaut aussi pour une **correction** (#759) : « La phrase demande sans montrer d'émotion
+forte » laissait « demande » sans complément. Écrit « C'est une question : elle sert à
+demander quelque chose. ».
+
 ## Une formule qui ouvre la bonne réponse doit ouvrir aussi un distracteur (#500)
 
 Quand plusieurs items d'une même banque partagent une formule d'ouverture (« la qualité de
@@ -1063,6 +1067,12 @@ leçon du cercle au CM1, où « OA mesure 7 cm : c'est plus petite que le rayon 
 comparatif avec « la distance » alors que le sujet était devenu « c'est » (relecture rédacteur,
 décembre 2026). On écrit « elle est plus petite que le rayon ».
 
+Même réflexe pour un **étayage qui couvre plusieurs variantes** d'une même tâche (#759) : on
+l'applique en pensée à chacune. « Place le mot exclamatif au début et range les autres mots
+derrière » marchait avec « comme » et « que », mais faisait écrire « Quel ce jardin est
+beau ! ». Écrit « Mets-le au début. Après « comme » ou « que », garde la phrase ; après
+« quel », mets le nom. ».
+
 ## Une lettre de point ou un pronom n'arrive qu'après son référent (#754)
 
 « O », « A », « ses côtés », « les autres » ne se comprennent que si le texte ou la figure a
@@ -1160,3 +1170,31 @@ ou 2e personne, au moins six « ces » à la 3e personne, mot-signal dans la moi
   grands-parents ») : distracteur accepté. C'est ce qu'on attend d'un distracteur.
 - *Nom homographe d'un verbe derrière le trou* (« la maîtresse qui @ lit une histoire ») :
   accepté quand l'accord exclut l'autre lecture (« leurs lit » est impossible).
+
+## Transformer une phrase parmi des propositions : le « sens changé » doit vraiment changer le sens (#759)
+
+Dans « Transforme en question » et « Transforme en exclamative », quatre propositions
+croisent la tournure (ou le mot exclamatif) demandée avec une autre, et le même sens avec un
+sens changé ; une seule réunit les deux. Checklist de **jugement** (#585), relue par
+`redacteur-contenu-francais` et `pedagogue-primaire` :
+
+- **Une variante au sens changé ne doit pas pouvoir se lire comme le même sens.** Pas de
+  « tu » devenu « vous » : « vous » peut être le vouvoiement de la même personne, et deux
+  propositions se défendent alors. Pas de présent devenu futur quand le présent annonce déjà
+  l'avenir (« Il arrive bientôt. » / « Il arrivera bientôt. », « Nous partons en
+  vacances. »). Le versant tu/vous est tenu par `tests/cm1-759-phrases.test.ts`.
+- **La correction d'une transformation dit la règle appliquée**, pas seulement la bonne
+  réponse : « La bonne question est : « … ». « Est-ce que » se place au début, et le sens ne
+  change pas. », et non « La question demandée est : « … ». ».
+
+**Rejets écrits (#759)**, à ne pas re-remonter :
+
+- *« Exclamative ou non ? » se réussit souvent au mot de tête* : « commence par quel, que
+  ou comme » donne la bonne réponse sur 36 phrases sur 42 (relecture `pedagogue-primaire` du
+  31/12/2026). C'est la conséquence du point final caché, sans lequel le « ! » donnerait
+  toutes les réponses : une exclamative sans mot exclamatif devient indécidable, donc toutes
+  en portent un. Le piège enseigné est celui des questions qui commencent par « quel » ou
+  « que » (« Quel âge as-tu »), que l'étayage vise.
+- *« Le point final est caché » alors que le signe caché peut être « ! » ou « ? »* : gardé.
+  Les trois signes sont des « points » (point d'exclamation, point d'interrogation), et la
+  consigne est celle du `pedagogue-primaire`.

@@ -197,6 +197,64 @@ const SIGNAL_CES = /(?<!\p{L})regard|là[-\u2010\u2011]bas|!/iu;
 /* Seuil de garde, pas un objectif : au-delà de la moitié des phrases « ces », le signal
    remplace le raisonnement (l'enfant répond « ces » dès qu'il voit « regarde »). */
 const SEUIL_SIGNAL_CES = 0.5;
+
+/* Gates H, I, J : relecture du pédagogue du 30/12, après implémentation. */
+const MIN_CE_MOMENT = 4;
+/** Noms de moment qui suivent « ce » sans élision (« week-end » est lu « week »). */
+const MOMENTS = [
+	'matin',
+	'soir',
+	'midi',
+	'week',
+	'mois',
+	'printemps',
+	'jour',
+	'moment',
+	'trimestre',
+	'lundi',
+	'mardi',
+	'mercredi',
+	'jeudi',
+	'vendredi',
+	'samedi',
+	'dimanche',
+];
+const MIN_CROISEMENT_PERSONNE = 6;
+/** Pronoms de 1re et 2e personne (« toi », « moi » : « Méfie-toi », « Montre-moi »). */
+const PRONOMS_1_2 = ['je', "j'", 'tu', 'nous', 'vous', 'toi', 'moi'];
+const aPronomPersonnel12 = (phrase: string): boolean =>
+	(minus(phrase).match(/\p{L}+'?/gu) ?? []).some((m) => PRONOMS_1_2.includes(m));
+/** Impératifs qui ouvrent une phrase « ces » sans pronom écrit. Liste de garde, à
+    compléter si la banque en emploie un autre : un impératif absent d'ici serait compté à
+    tort comme une 3e personne (le gate J passerait alors trop facilement). */
+const IMPERATIFS = [
+	'regarde',
+	'regardez',
+	'regardons',
+	'admire',
+	'admirez',
+	'admirons',
+	'observe',
+	'observez',
+	'observons',
+	'méfie',
+	'méfiez',
+	'vois',
+	'voyez',
+	'écoute',
+	'écoutez',
+	'sens',
+	'sentez',
+	'compte',
+	'comptez',
+	'cueille',
+	'cueillez',
+	'ramasse',
+	'ramassez',
+	'prends',
+	'prenez',
+];
+const premierMot = (phrase: string): string => minus(phrase).match(/\p{L}+'?/u)?.[0] ?? '';
 /** Le trou est-il le premier mot (ponctuation d'ouverture et tiret de dialogue ôtés) ? */
 const trouEnTete = (phrase: string): boolean => /^[\s\u00a0\u202f«»"“”‹›—–-]*@/u.test(phrase);
 
@@ -417,6 +475,14 @@ describe('#828 ce/se : forme des phrases', () => {
 		const p = paire(ID);
 		expect(fautives(p.phrasesB, (s) => dansListe(motApres(s), APRES_SE_PRONOM))).toEqual([]);
 	});
+
+	/* Relecture du pédagogue (30/12) : « ce » + moment (« ce soir », « ce matin ») est
+	   l'emploi le plus fréquent du démonstratif, et la banque n'en avait pas. */
+	it(`gate H : au moins ${MIN_CE_MOMENT} phrases « ce » devant un nom de moment`, () => {
+		const p = paire(ID);
+		const moments = p.phrasesA.filter((s) => dansListe(motApres(s), MOMENTS));
+		expect(moments.length, moments.join(' | ')).toBeGreaterThanOrEqual(MIN_CE_MOMENT);
+	});
 });
 
 describe('#828 leur/leurs : forme des phrases', () => {
@@ -459,6 +525,24 @@ describe('#828 ces/ses : forme des phrases', () => {
 			signalees.length / p.phrasesA.length,
 			`${signalees.length} / ${p.phrasesA.length}`,
 		).toBeLessThanOrEqual(SEUIL_SIGNAL_CES);
+	});
+
+	/* Relecture du pédagogue (30/12), biais bloquant : la PERSONNE du sujet donnait la
+	   réponse. Tous les « ses » avaient un sujet nominal à la 3e personne, presque tous les
+	   « ces » un sujet je, tu, nous, vous ou un impératif. Chaque côté doit donc porter
+	   aussi la personne de l'autre. Seuil : environ un sixième d'une banque de 34. */
+	it(`gate I : au moins ${MIN_CROISEMENT_PERSONNE} phrases « ses » avec je, tu, nous ou vous`, () => {
+		const p = paire(ID);
+		const croisees = p.phrasesB.filter(aPronomPersonnel12);
+		expect(croisees.length, croisees.join(' | ')).toBeGreaterThanOrEqual(MIN_CROISEMENT_PERSONNE);
+	});
+
+	it(`gate J : au moins ${MIN_CROISEMENT_PERSONNE} phrases « ces » sans je, tu, nous, vous ni impératif`, () => {
+		const p = paire(ID);
+		const croisees = p.phrasesA.filter(
+			(s) => !aPronomPersonnel12(s) && !dansListe(premierMot(s), IMPERATIFS),
+		);
+		expect(croisees.length, croisees.join(' | ')).toBeGreaterThanOrEqual(MIN_CROISEMENT_PERSONNE);
 	});
 });
 

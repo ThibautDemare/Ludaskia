@@ -217,6 +217,53 @@ export function enumererFr(items: string[]): string {
 /** Première lettre en majuscule, le reste inchangé : « les enfants » → « Les enfants ». */
 export const majusculeInitiale = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/* Clôt une phrase par un point SANS doubler la ponctuation finale (#760) : une réponse qui
+   est déjà une phrase finie (« On obtient 6. ») donnait « La bonne réponse était On obtient
+   6.. ». Seule la FIN décide (un point au milieu ne compte pas) :
+   - blancs de fin retirés d'abord, insécables comprises ; vide ou blanc → '' (pas de point
+     orphelin) ;
+   - fin en « . ! ? … » (ou « ... ») : laissée telle quelle ;
+   - fin en « » » : laissée si la citation se clôt déjà par l'une de ces ponctuations, sinon
+     le point vient APRÈS le guillemet (« Le mot « chat ». »).
+   Idempotente. Pur. */
+export function cloreParPoint(s: string): string {
+	const t = s.replace(/\s+$/u, '');
+	if (!t) return '';
+	const finie = (x: string): boolean => /[.!?…]$/u.test(x);
+	if (finie(t)) return t;
+	if (t.endsWith('»') && finie(t.slice(0, -1).replace(/\s+$/u, ''))) return t;
+	return `${t}.`;
+}
+
+/** Le point que `cloreParPoint` ajouterait à `s` ('.' ou '') : pour clore une phrase dont
+ *  la fin est balisée à part (« <strong>On obtient 6.</strong> », sans second point). */
+export const pointFinal = (s: string): string =>
+	cloreParPoint(s).slice(s.replace(/\s+$/u, '').length);
+
+/* Répartition de `n` en parts entières proportionnelles à `poids`, « au plus fort reste »
+   (#760) : chaque part reçoit la partie entière de son quota n × poids / somme, puis les
+   unités restantes vont aux plus forts restes ; à reste égal, l'ordre du tableau départage.
+   Un poids nul reçoit toujours 0. Calcul en entiers (restes de division exacts), donc ne
+   dépend que des proportions. Ne modifie pas `poids`. Pur. */
+export function repartirAuPlusFort(n: number, poids: readonly number[]): number[] {
+	const total = poids.reduce((s, p) => s + p, 0);
+	if (n <= 0) return poids.map(() => 0);
+	if (total <= 0 || poids.some((p) => p < 0 || !Number.isInteger(p)))
+		throw new Error(`repartirAuPlusFort : poids invalides (${poids.join(', ')})`);
+	const parts = poids.map((p) => Math.floor((n * p) / total));
+	let reste = n - parts.reduce((s, x) => s + x, 0);
+	const ordre = poids
+		.map((p, i) => ({ i, frac: (n * p) % total, nul: p === 0 }))
+		.filter((x) => !x.nul)
+		.sort((x, y) => y.frac - x.frac || x.i - y.i);
+	for (const { i } of ordre) {
+		if (reste <= 0) break;
+		parts[i]++;
+		reste--;
+	}
+	return parts;
+}
+
 /* Normalisation d'une réponse TEXTE pour comparaison (conjugaison, orthographe…) :
    - trim des bords,
    - toute suite d'espaces internes réduite à une seule (une double espace entre

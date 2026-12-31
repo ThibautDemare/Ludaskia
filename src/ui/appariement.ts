@@ -31,7 +31,7 @@
    Modèle calqué sur les widgets à tuiles (ui/tuile-interaction.ts) dont il
    réutilise le contrat `TuileController`/`TuileOptions` et la tuile `.tuile`.
    ============================================================ */
-import { sample } from '../core/utils';
+import { cloreParPoint, sample } from '../core/utils';
 import { appariementJuste } from '../core/regles-justesse';
 import type { TuileController, TuileOptions, TuileReponse } from './tuile-interaction';
 import { html, type SafeHtml, joindre } from '../core/html';
@@ -149,10 +149,10 @@ export function bindAppariement(
 		if (frozen) {
 			if (side === 'g') {
 				if (!linked)
-					return `${id}, non relié, incorrect. La bonne réponse était ${bonneDroite.get(id)}.`;
+					return `${id}, non relié, incorrect. La bonne réponse était ${cloreParPoint(String(bonneDroite.get(id)))}`;
 				return ok
 					? `${id}, relié à ${linkOf[id]}, correct.`
-					: `${id}, relié à ${linkOf[id]}, incorrect. La bonne réponse était ${bonneDroite.get(id)}.`;
+					: `${id}, relié à ${linkOf[id]}, incorrect. La bonne réponse était ${cloreParPoint(String(bonneDroite.get(id)))}`;
 			}
 			return linked ? `${id}, relié, ${ok ? 'correct' : 'incorrect'}.` : id;
 		}

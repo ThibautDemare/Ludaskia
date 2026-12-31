@@ -66,10 +66,12 @@ export function lienPasserHTML(classe: string, id: string): SafeHtml {
     gabarit, ce que le type impose désormais.
     On teste son BALISAGE et non le fragment lui-même : un fragment vide est un objet,
     donc truthy, là où l'ancienne chaîne vide était falsy. Sans ça, une solution vide
-    ferait réapparaître le « <strong></strong>. » que cette forme existe pour éviter. */
-export function ligneRevelation(libelle: string, solutionHTML?: SafeHtml): SafeHtml {
+    ferait réapparaître le « <strong></strong>. » que cette forme existe pour éviter.
+    `point` : ce qui clôt la phrase, '.' par défaut ; '' quand la solution est déjà une
+    phrase finie (« On obtient 6. », #760 : `pointFinal` de `core/utils`). */
+export function ligneRevelation(libelle: string, solutionHTML?: SafeHtml, point = '.'): SafeHtml {
 	return solutionHTML?.balisage
-		? html`Regarde, ${libelle} : <strong>${solutionHTML}</strong>.`
+		? html`Regarde, ${libelle} : <strong>${solutionHTML}</strong>${point}`
 		: html`Regarde, ${libelle} :`;
 }
 

@@ -84,7 +84,8 @@ export function arc(
 
 /** Part de disque (path SVG fermé) de `deg1` à `deg2` autour de (cx, cy), rayon r — même
     convention d'angle que `polar` (0° = est, sens HORAIRE, −90° = haut), avec
-    `deg1 < deg2` et un écart d'au plus un tour. Le tracé part du centre, longe l'arc dans
+    `deg1 < deg2` et un écart de STRICTEMENT moins d'un tour (à 360°, les deux extrémités
+    de l'arc coïncident et SVG ne trace rien). Le tracé part du centre, longe l'arc dans
     le sens horaire et revient au centre (#760, roue des probabilités). */
 export function sector(
 	cx: number,

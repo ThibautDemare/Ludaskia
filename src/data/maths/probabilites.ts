@@ -19,15 +19,23 @@
 
    Séries (`tirerSerieProba`) : proportions 2/5/3 (issues, classement, comparaison) au
    plus fort reste ; étiquettes de classement équilibrées ; dès deux classements, un
-   « piège » (deux issues inégales, « une chance sur deux » est faux) et un cas
-   équiprobable (deux issues égales, « une chance sur deux » est juste) ; environ une
-   comparaison sur trois à égalité, au moins une. Tout l'aléa passe par `r`.
+   « piège » (deux issues inégales, « une chance sur deux » est faux), sur la case
+   « Probable » ou « Peu probable » tirée par `r` ; chaque case « Une chance sur deux »
+   tombe une fois sur deux sur un cas à deux issues égales (pièce, sac, roue à moitiés),
+   une fois sur deux sur un autre cas (dé pair, sac à trois couleurs…) : l'équiprobable
+   est une garantie de LEÇON, pas de série (correction A1 du 31/12) ; les questions
+   d'issues varient la sorte d'épreuve (dé, sac, roue) ; environ une comparaison sur
+   trois à égalité, au moins une. Tout l'aléa passe par `r`.
+
+   Typographie des questions (correction A6) : espace insécable avant « : ; ? ! » et à
+   l'intérieur des guillemets, posée une seule fois par `insecables` : sur papier, le
+   « : » de « Événement : « … » » partait seul en début de ligne.
    ============================================================ */
 import type { Exercise, ExerciseType, ModeOption } from '../../core/exercise';
 import { checkAnswer } from '../../core/exercise';
 import { renderFigure, couleurPart, partageRoue, type CouleurRoue } from '../../core/figures';
 import { COULEURS_ROUE } from '../../core/figures';
-import { indice, piocher, randFloat, sample } from '../../core/utils';
+import { indice, piocher, randFloat, repartirAuPlusFort, sample } from '../../core/utils';
 import { etayageRedige, MODE_QCM_POINT } from '../_shared';
 import type { LessonInput } from '../_shared';
 
@@ -83,7 +91,6 @@ export const ETIQUETTES: readonly Etiquette[] = [
 	'Probable',
 	'Certain',
 ];
-export const CHOIX_CLASSEMENT: readonly string[] = ETIQUETTES;
 export const EGALITE = 'Les deux ont autant de chances.';
 export const QUESTION_ISSUES = 'Quelles sont toutes les issues possibles ?';
 export const QUESTION_COMPARAISON = 'Quel événement est le plus probable ?';
@@ -95,6 +102,14 @@ const EXPLICATION_ISSUES_DE =
 /** Séparateur des listes d'issues : insécable AVANT le « ; » (aucune ligne ne commence
  *  par un « ; »), espace ordinaire après (la liste reste sécable). */
 const SEP = '\u00a0; ';
+const NBSP = '\u00a0';
+
+/** Espace insécable avant « : ; ? ! » et « » », après « « » (correction A6). Appliquée à
+ *  la question ENTIÈRE, préambule compris (« partagée en 4 parts égales : … »), mais pas
+ *  à `partageRoue`, qui sert aussi la description lue de la figure. */
+function insecables(s: string): string {
+	return s.replace(/ ([:;?!»])/g, `${NBSP}$1`).replace(/« /g, `«${NBSP}`);
+}
 const FACES = ['1', '2', '3', '4', '5', '6'];
 
 /* ---------- Composition et chances ---------- */
@@ -238,7 +253,8 @@ export function choixIssues(exp: ExperienceProba): { juste: string; distracteurs
 	poids.forEach(([, p], i) => {
 		if (p === min) rare = i;
 	});
-	const absente = COULEURS_ROUE.find((c) => !issues.includes(c)) ?? 'jaune';
+	const absente = COULEURS_ROUE.find((c) => !issues.includes(c));
+	if (!absente) throw new Error('issues : toutes les couleurs servent, aucune à ajouter');
 	return {
 		juste: liste(issues),
 		distracteurs: [
@@ -269,7 +285,7 @@ export function exerciceProba(item: ItemProba, r: () => number = randFloat): Qcm
 		const choix = [juste, ...distracteurs];
 		return {
 			...COMMUN,
-			question: `${pre} ${fin}`,
+			question: insecables(`${pre} ${fin}`),
 			answer: juste,
 			choices: sample(choix, choix.length, r),
 			explication:
@@ -282,9 +298,9 @@ export function exerciceProba(item: ItemProba, r: () => number = randFloat): Qcm
 	if (item.sorte === 'classement')
 		return {
 			...COMMUN,
-			question: `${pre} Événement : « ${item.evenement.texte} » ${QUESTION_CLASSEMENT}`,
+			question: insecables(`${pre} Événement : « ${item.evenement.texte} » ${QUESTION_CLASSEMENT}`),
 			answer: etiquetteEntree(item),
-			choices: [...CHOIX_CLASSEMENT],
+			choices: [...ETIQUETTES],
 			explication: item.explication,
 			...figureDe(exp),
 		};
@@ -292,7 +308,7 @@ export function exerciceProba(item: ItemProba, r: () => number = randFloat): Qcm
 	const B = chances(exp, item.b.issues);
 	return {
 		...COMMUN,
-		question: `${pre} ${QUESTION_COMPARAISON}`,
+		question: insecables(`${pre} ${QUESTION_COMPARAISON}`),
 		answer: A.f > B.f ? item.a.texte : B.f > A.f ? item.b.texte : EGALITE,
 		choices: [item.a.texte, item.b.texte, EGALITE],
 		explication: item.explication,
@@ -365,6 +381,8 @@ const SAC_4R2B2V = sac(['rouge', 4], ['bleu', 2], ['vert', 2]);
 const SAC_6J1B1V = sac(['jaune', 6], ['bleu', 1], ['vert', 1]);
 const SAC_5R1B = sac(['rouge', 5], ['bleu', 1]);
 const SAC_3R2B = sac(['rouge', 3], ['bleu', 2]);
+const SAC_2R3B = sac(['rouge', 2], ['bleu', 3]);
+const SAC_1R5B = sac(['rouge', 1], ['bleu', 5]);
 const ROUE_3R1B = roue('rouge', 'rouge', 'rouge', 'bleu');
 const ROUE_4J2V2B = roue('jaune', 'jaune', 'jaune', 'jaune', 'vert', 'vert', 'bleu', 'bleu');
 
@@ -493,6 +511,12 @@ export const BANQUE_CLASSEMENT: readonly EntreeClassement[] = [
 		tire('bleu'),
 		"Il y a 2 jetons bleus et 6 jetons d'une autre couleur : c'est peu probable.",
 	),
+	// Un événement à « ou » n'est pas toujours certain (correction A3).
+	cl(
+		SAC_4R2B2V,
+		tireOu('rouge', 'vert'),
+		"Il y a 6 jetons rouges ou verts et 2 jetons bleus : c'est probable, mais pas certain.",
+	),
 	cl(
 		SAC_6J1B1V,
 		tire('jaune'),
@@ -502,6 +526,11 @@ export const BANQUE_CLASSEMENT: readonly EntreeClassement[] = [
 		SAC_6J1B1V,
 		tire('vert'),
 		"Il y a 1 jeton vert et 7 jetons d'une autre couleur : c'est peu probable.",
+	),
+	cl(
+		SAC_6J1B1V,
+		tireOu('bleu', 'vert'),
+		"Il y a 2 jetons bleus ou verts et 6 jetons jaunes : c'est peu probable.",
 	),
 	// Roues
 	cl(
@@ -547,6 +576,8 @@ const cmp = (
 
 const PLUS_ROUGES =
 	'Il y a plus de jetons rouges que de jetons bleus : tirer un rouge est plus probable.';
+const PLUS_BLEUS =
+	'Il y a plus de jetons bleus que de jetons rouges : tirer un bleu est plus probable.';
 
 function comparaisonInegale(exp: ExperienceProba): EntreeComparaison[] {
 	if (exp.kind !== 'roue') return [];
@@ -567,27 +598,37 @@ export const BANQUE_COMPARAISON: readonly EntreeComparaison[] = [
 		DE,
 		obtient(6),
 		obtient(1),
-		'Le 6 et le 1 sont chacun sur une seule face : ils ont autant de chances.',
+		'Le 6 et le 1 sont chacun sur une seule face : les deux ont autant de chances.',
 	),
-	cmp(DE, PAIR, IMPAIR, 'Il y a 3 faces paires et 3 faces impaires : ils ont autant de chances.'),
+	cmp(
+		DE,
+		PAIR,
+		IMPAIR,
+		'Il y a 3 faces paires et 3 faces impaires : les deux ont autant de chances.',
+	),
 	cmp(
 		DE,
 		plusGrand(4),
 		plusPetit(3),
-		'5 et 6 font 2 faces, 1 et 2 font aussi 2 faces : ils ont autant de chances.',
+		'5 et 6 font 2 faces, 1 et 2 font aussi 2 faces : les deux ont autant de chances.',
 	),
-	cmp(PIECE, PILE, FACE, 'La pièce a un côté pile et un côté face : ils ont autant de chances.'),
+	cmp(
+		PIECE,
+		PILE,
+		FACE,
+		'La pièce a un côté pile et un côté face : les deux ont autant de chances.',
+	),
 	cmp(
 		SAC_2R2B,
 		tire('rouge'),
 		tire('bleu'),
-		'Il y a autant de jetons rouges que de jetons bleus : ils ont autant de chances.',
+		'Il y a autant de jetons rouges que de jetons bleus : les deux ont autant de chances.',
 	),
 	cmp(
 		ROUE_4J2V2B,
 		arrete('vert'),
 		arrete('bleu'),
-		'Il y a 2 parts vertes et 2 parts bleues : ils ont autant de chances.',
+		'Il y a 2 parts vertes et 2 parts bleues : les deux ont autant de chances.',
 	),
 	// Un événement plus probable que l'autre
 	cmp(
@@ -602,15 +643,26 @@ export const BANQUE_COMPARAISON: readonly EntreeComparaison[] = [
 		plusGrand(4),
 		'3 faces sont paires, 2 portent un nombre plus grand que 4 : obtenir un nombre pair est plus probable.',
 	),
+	// « Pair » perd aussi (correction A2).
+	cmp(
+		DE,
+		plusGrand(2),
+		PAIR,
+		'3, 4, 5 et 6 font 4 faces, et il y a 3 faces paires : obtenir un nombre plus grand que 2 est plus probable.',
+	),
+	cmp(
+		DE,
+		IMPAIR,
+		obtient(2),
+		'3 faces sont impaires, 1 seule porte le 2 : obtenir un nombre impair est plus probable.',
+	),
 	cmp(SAC_3R1B, tire('rouge'), tire('bleu'), PLUS_ROUGES),
 	cmp(SAC_5R1B, tire('rouge'), tire('bleu'), PLUS_ROUGES),
 	cmp(SAC_3R2B, tire('rouge'), tire('bleu'), PLUS_ROUGES),
-	cmp(
-		SAC_1R7B,
-		tire('rouge'),
-		tire('bleu'),
-		'Il y a plus de jetons bleus que de jetons rouges : tirer un bleu est plus probable.',
-	),
+	// Le bleu gagne aussi (correction A4).
+	cmp(SAC_1R7B, tire('rouge'), tire('bleu'), PLUS_BLEUS),
+	cmp(SAC_2R3B, tire('rouge'), tire('bleu'), PLUS_BLEUS),
+	cmp(SAC_1R5B, tire('rouge'), tire('bleu'), PLUS_BLEUS),
 	cmp(SAC_4R2B2V, tire('rouge'), tire('bleu'), PLUS_ROUGES),
 	cmp(
 		SAC_6J1B1V,
@@ -655,35 +707,31 @@ const PAR_ETIQUETTE: Record<Etiquette, EntreeClassement[]> = {
 	Certain: [],
 };
 for (const e of BANQUE_CLASSEMENT) PAR_ETIQUETTE[etiquetteEntree(e)].push(e);
+/** Les deux familles de « Une chance sur deux » (correction A1) : deux issues égales
+ *  (pièce, sac 2R2B, roues à moitiés), et les autres (dé pair, impair, plus petit que 4,
+ *  plus grand que 3 ; sac 4R2B2V rouge ; roue 4J2V2B jaune). */
+const DEMIES_EQUIPROBABLES = PAR_ETIQUETTE['Une chance sur deux'].filter(estEquiprobable);
+const DEMIES_AUTRES = PAR_ETIQUETTE['Une chance sur deux'].filter((e) => !estEquiprobable(e));
 
 /* ============================================================
    Tirages
    ============================================================ */
 
+/** Poids d'une série, dans l'ordre de départage : classement, comparaison, issues. */
+const POIDS_SERIE: readonly number[] = [5, 3, 2];
+
 /** Répartition d'une série en issues / classements / comparaisons : proportions 2/5/3 au
- *  plus fort reste, en entiers ; à reste égal, classement puis comparaison puis issues. */
+ *  plus fort reste ; à reste égal, classement puis comparaison puis issues. */
 export function planSerieProba(count: number): {
 	issues: number;
 	classement: number;
 	comparaison: number;
 } {
-	const n = Math.max(0, Math.floor(count));
-	const parts = [
-		{ cle: 'classement', poids: 5 },
-		{ cle: 'comparaison', poids: 3 },
-		{ cle: 'issues', poids: 2 },
-	] as const;
-	const base = parts.map((p) => Math.floor((n * p.poids) / 10));
-	let reste = n - base.reduce((s, x) => s + x, 0);
-	const ordre = parts
-		.map((p, i) => ({ i, frac: (n * p.poids) % 10 }))
-		.sort((x, y) => y.frac - x.frac || x.i - y.i);
-	for (const { i } of ordre) {
-		if (reste <= 0) break;
-		base[i]++;
-		reste--;
-	}
-	return { classement: base[0], comparaison: base[1], issues: base[2] };
+	const [classement, comparaison, issues] = repartirAuPlusFort(
+		Math.max(0, Math.floor(count)),
+		POIDS_SERIE,
+	);
+	return { classement, comparaison, issues };
 }
 
 /** Clé de VARIÉTÉ d'une expérience : deux entrées sur la même épreuve la partagent, et
@@ -732,7 +780,7 @@ const PIEGE_OU_PAS: readonly Etiquette[] = ['Probable', 'Peu probable'];
 
 /** Étiquettes des `k` classements d'une série : chacune ⌊k/5⌋ fois, plus un reste
  *  d'étiquettes DISTINCTES. Dès deux classements, le reste garantit « Une chance sur deux »
- *  (le cas équiprobable) et « Probable » ou « Peu probable » (le piège). */
+ *  (le pivot de l'échelle) et « Probable » ou « Peu probable » (la case du piège). */
 function etiquettesSerie(k: number, r: () => number): Etiquette[] {
 	const tours = Math.floor(k / 5);
 	const m = k % 5;
@@ -758,24 +806,25 @@ function tirerClassements(k: number, r: () => number): ItemProba[] {
 		choisies.push(e);
 	};
 	const restantes = [...etiquettes];
-	// Les deux cas du critère 8 d'abord : leurs viviers sont les plus étroits.
-	if (k >= 2) {
-		const iEqui = restantes.indexOf('Une chance sur deux');
-		restantes.splice(iEqui, 1);
-		garder(tirerDistinct(BANQUE_CLASSEMENT.filter(estEquiprobable), pris, vues, r));
-		const iPiege = restantes.findIndex((e) => PIEGE_OU_PAS.includes(e));
-		const etPiege = restantes[iPiege];
-		restantes.splice(iPiege, 1);
-		garder(
-			tirerDistinct(
-				PAR_ETIQUETTE[etPiege].filter((e) => estPiege(e)),
-				pris,
-				vues,
-				r,
-			),
-		);
+	// Le piège du critère 8 d'abord, son vivier est le plus étroit. Sa case est TIRÉE parmi
+	// les « Probable » et « Peu probable » de la série (correction A7 : prendre la première
+	// donnait toujours « Peu probable » dès cinq classements, ordre de l'échelle oblige).
+	const casesPiege = restantes.flatMap((e, i) => (PIEGE_OU_PAS.includes(e) ? [i] : []));
+	if (k >= 2 && casesPiege.length) {
+		const [etPiege] = restantes.splice(casesPiege[indice(r, casesPiege.length)], 1);
+		garder(tirerDistinct(PAR_ETIQUETTE[etPiege].filter(estPiege), pris, vues, r));
 	}
-	for (const et of restantes) garder(tirerDistinct(PAR_ETIQUETTE[et], pris, vues, r));
+	for (const et of restantes) {
+		if (et !== 'Une chance sur deux') {
+			garder(tirerDistinct(PAR_ETIQUETTE[et], pris, vues, r));
+			continue;
+		}
+		// Une case sur deux à deux issues égales (correction A1) ; l'autre famille en repli
+		// si la première est épuisée, pour ne jamais perdre l'item.
+		const [vivier, repli] =
+			r() < 0.5 ? [DEMIES_EQUIPROBABLES, DEMIES_AUTRES] : [DEMIES_AUTRES, DEMIES_EQUIPROBABLES];
+		garder(tirerDistinct(vivier, pris, vues, r) ?? tirerDistinct(repli, pris, vues, r));
+	}
 	return choisies.map((e) => ({ sorte: 'classement', ...e }));
 }
 
@@ -802,14 +851,18 @@ function tirerComparaisons(c: number, r: () => number): ItemProba[] {
 	return out;
 }
 
+/** Questions d'issues : la sorte d'épreuve (dé, sac, roue) varie d'une question à l'autre,
+ *  comme pour les autres sortes d'items (correction A8). */
 function tirerIssues(n: number, r: () => number): ItemProba[] {
 	const entrees = BANQUE_ISSUES.map((experience) => ({ experience }));
 	const pris = new Set<{ experience: ExperienceProba }>();
+	const vues = new Set<string>();
 	const out: ItemProba[] = [];
 	for (let i = 0; i < n; i++) {
-		const e = tirerDistinct(entrees, pris, new Set(), r);
+		const e = tirerDistinct(entrees, pris, vues, r);
 		if (!e) break;
 		pris.add(e);
+		marquerVue(vues, e.experience);
 		out.push({ sorte: 'issues', experience: e.experience });
 	}
 	return out;

@@ -14,7 +14,7 @@
    - validation sur Entrée OU bouton « Valider »
    - un sprint ne compte que s'il va au bout des 5 minutes
    ============================================================ */
-import { choice, commKey, fmt, rnd } from '../core/utils';
+import { choice, cloreParPoint, commKey, fmt, pointFinal, rnd } from '../core/utils';
 import { focaliserChamp } from './anti-suggestion';
 import {
 	getAllLessons,
@@ -989,7 +989,7 @@ function sprintShowCorrection(
     <div class="sprint-q">${enonceSprintHTML(sprintCurrent!, solBrute)}</div>
     <div class="sprint-correction">
       <span class="sprint-donnee">${rappelHTML}</span>
-      <span>${amorce} <strong>${solLue}</strong>. Prends le temps de la lire.</span>
+      <span>${amorce} <strong>${solLue}</strong>${pointFinal(solLue)} Prends le temps de la lire.</span>
     </div>
     ${rangHTML}
     <div class="sprint-actions"><button class="sprint-btn" id="sprintContinue">Continuer ▶</button></div>`.balisage;
@@ -1001,7 +1001,7 @@ function sprintShowCorrection(
 	// Le tableau replié se signale à l'oreille : sans ça, le bouton n'est trouvé qu'en
 	// parcourant l'écran (relecture a11y).
 	const pourquoiLu = operation ? ' Le bouton Pourquoi ? explique le calcul.' : '';
-	sprintAnnonce(`${rappelLu} ${amorce} ${solLue}.${pourquoiLu}`);
+	sprintAnnonce(`${rappelLu} ${amorce} ${cloreParPoint(solLue)}${pourquoiLu}`);
 	const c = document.getElementById('sprintContinue');
 	if (c) {
 		c.addEventListener('click', sprintContinue);

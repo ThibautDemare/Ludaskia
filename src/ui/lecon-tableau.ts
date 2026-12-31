@@ -65,7 +65,7 @@ import { getLessonById } from '../core/catalog';
 import type { LessonDef } from '../core/catalog';
 import { niveauLecon } from '../core/niveau-actif';
 import type { Exercise, ExerciseMode, TableauColonne } from '../core/exercise';
-import { commKey } from '../core/utils';
+import { cloreParPoint, commKey, pointFinal } from '../core/utils';
 import { ttsAttr } from '../core/tts-text';
 import { bindConsigneTts } from './consigne-tts';
 import { goHome } from './navigation';
@@ -981,7 +981,7 @@ function verifier(): void {
 		{
 			feedbackHTML: correct
 				? html`<span class="lqcm-ok">Bravo ! 🎉</span>`
-				: html`<span class="lqcm-ko">${noteVirgule}${notePhrase}La bonne réponse était <strong>${attendueTexte}</strong>.${appoint ? html` ${appoint}` : ''}</span>`,
+				: html`<span class="lqcm-ko">${noteVirgule}${notePhrase}La bonne réponse était <strong>${attendueTexte}</strong>${pointFinal(attendueTexte)}${appoint ? html` ${appoint}` : ''}</span>`,
 			// Ce runner ne disait RIEN à la correction (#505) : `#tcStatus` existait, mais
 			// ne servait qu'à l'écho de SAISIE au pavé (« case mètres : 3 »). Un enfant au
 			// lecteur d'écran s'entendait dicter ses propres chiffres, puis plus rien.
@@ -992,7 +992,9 @@ function verifier(): void {
 			// opposés : l'écho parle à chaque frappe, le verdict une fois, à la fin.
 			resume: correct
 				? VERDICT_OK
-				: verdictKo(`${noteVirgule}${notePhrase}La bonne réponse était ${attendueTexte}.`),
+				: verdictKo(
+						`${noteVirgule}${notePhrase}La bonne réponse était ${cloreParPoint(attendueTexte)}`,
+					),
 			statut: '#tcVerdict',
 			isLast: idx >= questions.length - 1,
 			// Étayage (#490) : proposé sur un tableau raté, jamais sur un tableau juste, et

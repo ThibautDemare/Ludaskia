@@ -252,6 +252,18 @@
 	.bilan-grid:has(.qcm-print-choices) {
 		column-count: 2;
 	}
+	/* QCM de fiche (#760) : énoncé et choix ne prennent pas l'interligne 2,6 de `.conj-list`,
+	   prévu pour ÉCRIRE une forme conjuguée sur la ligne ; un QCM se coche, et l'interligne
+	   hérité menait une fiche de 8 questions à 4 pages. */
+	.conj-op:has(.qcm-print-choices) {
+		line-height: 1.5;
+	}
+	/* QCM de bilan (#760) : les questions sont des `.bop`, pas des `.conj-op` (la règle
+	   ci-dessus ne les touche pas). Leur écart de 4 px collait le dernier choix d'une
+	   question à l'énoncé de la suivante ; un vrai blanc les sépare. */
+	.bloc .bop:has(.qcm-print-choices) + .bop {
+		margin-top: 14px;
+	}
 	/* Terminaison surlignée (#205) d'une option de QCM : le style écran est scopé
 	   `.sprint-choice` → on le réapplique au libellé IMPRIMÉ (gras + souligné noir,
 	   deux signaux non chromatiques) pour ne pas perdre l'indice d'accord sur papier. */

@@ -23,7 +23,7 @@
    pièces/boîtes, habillages en rotation, énoncés distincts. Tout l'aléa passe par `r`.
    ============================================================ */
 import type { Exercise, ExerciseType } from '../../core/exercise';
-import { indice, piocher, randFloat, sample } from '../../core/utils';
+import { indice, piocher, randFloat, repartirAuPlusFort, sample } from '../../core/utils';
 import type { EtayageEntree } from '../../core/etayage';
 import { etayageRedige } from '../_shared';
 import type { LessonInput } from '../_shared';
@@ -48,9 +48,11 @@ export const HABILLAGES: readonly HabillageId[] = ['tenues', 'menus', 'glaces'];
 /** Pièces de 1 € et 2 €, billets de 5 €, 10 € et 20 €. */
 export const VALEURS_EUROS: readonly number[] = [1, 2, 5, 10, 20];
 export const BOITES = { grande: 6, petite: 4, objet: 'œufs' } as const;
-/** Totaux pairs ≤ 30 dont la solution optimale utilise les DEUX tailles : avec une seule,
- *  le problème se résout par une division et la méthode n'a rien à montrer. */
-export const TOTAUX_BOITES: readonly number[] = [10, 14, 16, 20, 22, 26, 28];
+/** Totaux de la banque : les totaux pairs ≤ 30 dont la solution optimale utilise les DEUX
+ *  tailles (10 à 28), plus 18 et 24 (#760, correction B2), rangés avec des grandes boîtes
+ *  seulement (3 et 4 boîtes) : ils démentent le réflexe « diviser par 6 puis ajouter 1 »,
+ *  juste sur tous les autres. 12 et 30 (une seule taille aussi) restent hors banque. */
+export const TOTAUX_BOITES: readonly number[] = [10, 14, 16, 18, 20, 22, 24, 26, 28];
 
 export const groupeDe = (f: FamilleDenombrement): GroupeDenombrement =>
 	f === 'simple' ? 'simple' : f === 'interdit' || f === 'limite' ? 'contrainte' : 'optimisation';
@@ -88,11 +90,19 @@ export function minBoites(total: number): { grandes: number; petites: number } |
 	return null;
 }
 
+/** `minBoites`, pour un total de la banque : un total sans rangement possible est une
+ *  erreur de donnée, signalée plutôt que rendue en réponse vide. */
+function boitesDe(total: number): { grandes: number; petites: number } {
+	const m = minBoites(total);
+	if (!m) throw new Error(`${total} ${BOITES.objet} : aucun rangement en boîtes pleines`);
+	return m;
+}
+
 export function reponseDenombrement(p: ProblemeDenombrement): number {
 	if (p.famille === 'pieces') return minPiecesBillets(p.somme).length;
 	if (p.famille === 'boites') {
-		const m = minBoites(p.total);
-		return m ? m.grandes + m.petites : NaN;
+		const m = boitesDe(p.total);
+		return m.grandes + m.petites;
 	}
 	if (p.famille === 'interdit') return p.a * p.b - 1;
 	if (p.famille === 'limite') return (p.a - 1) * p.b + 1;
@@ -102,9 +112,10 @@ export function reponseDenombrement(p: ProblemeDenombrement): number {
 /* ---------- Bornes (matériau du pédagogue, § 7 ; textes validés) ---------- */
 
 /** De 2 à 6 par catégorie, au plus 30 cas à lister (critère 9), glaces à 2 ou 3 cornets ;
- *  `simple` ≤ 24 et jamais 2 et 2 (2 + 2 = 2 × 2 : additionner suffirait) ; avec une
- *  contrainte, résultat ≤ 20. Pièces : de 6 à 49 €, en 2 à 5 pièces et billets. Boîtes :
- *  les totaux de `TOTAUX_BOITES`. */
+ *  `simple` ≤ 24, avec une contrainte ≤ 20 ; jamais une réponse égale à a + b, quelle que
+ *  soit la famille (correction B1 : simple 2 et 2, interdit 2 et 3 ou 3 et 2, limite 3 et
+ *  2 : additionner les deux nombres de l'énoncé réussirait). Pièces : de 6 à 49 €, en 2 à
+ *  5 pièces et billets. Boîtes : les totaux de `TOTAUX_BOITES`. */
 export function estAdmissibleDenombrement(p: ProblemeDenombrement): boolean {
 	if (p.famille === 'pieces') {
 		const n = minPiecesBillets(p.somme).length;
@@ -116,81 +127,68 @@ export function estAdmissibleDenombrement(p: ProblemeDenombrement): boolean {
 	if (a < 2 || a > 6 || b < 2 || b > 6 || a * b > 30) return false;
 	if (p.habillage === 'glaces' && b > 3) return false;
 	const r = reponseDenombrement(p);
-	if (p.famille === 'simple') return r <= 24 && !(a === 2 && b === 2);
-	return r <= 20;
+	if (r === a + b) return false;
+	return r <= (p.famille === 'simple' ? 24 : 20);
 }
 
 /* ---------- Textes ---------- */
 
 const MOINS = '\u2212';
 
-/** Prénom des tenues et son pronom, FIXÉS par le problème (l'exercice reste pur). */
-const PRENOMS: readonly [string, 'elle' | 'il'][] = [
-	['Lina', 'elle'],
-	['Tom', 'il'],
-	['Inès', 'elle'],
-	['Noé', 'il'],
+/** Qui choisit sa tenue : un prénom et son pronom. */
+interface Personne {
+	prenom: string;
+	pronom: 'elle' | 'il';
+}
+const PRENOMS: readonly Personne[] = [
+	{ prenom: 'Lina', pronom: 'elle' },
+	{ prenom: 'Tom', pronom: 'il' },
+	{ prenom: 'Inès', pronom: 'elle' },
+	{ prenom: 'Noé', pronom: 'il' },
 ];
+const FAMILLES_ASSOCIATION: readonly Association['famille'][] = ['simple', 'interdit', 'limite'];
 
-interface Gabarit {
-	base: (a: number, b: number) => string;
-	question: string;
-	interdit: string;
+/** Le prénom d'un problème, FIXÉ par ses nombres et sa famille (l'exercice reste pur, et
+ *  deux problèmes voisins ne mettent pas toujours en scène la même personne). */
+function personneDuProbleme(p: Association): Personne {
+	return PRENOMS[(p.a * 7 + p.b * 3 + FAMILLES_ASSOCIATION.indexOf(p.famille)) % PRENOMS.length];
+}
+
+/** Tous les textes d'un habillage : l'énoncé (les fonctions reçoivent la personne, que
+ *  seules les tenues nomment), puis les mots de l'explication, accords compris. */
+interface TextesHabillage {
+	situation: (a: number, b: number, qui: Personne) => string;
+	question: (qui: Personne) => string;
+	interdit: (qui: Personne) => string;
 	limite: string;
-}
-
-function gabarit(p: Association): Gabarit {
-	if (p.habillage === 'menus')
-		return {
-			base: (a, b) =>
-				`À la cantine, il y a ${a} entrées différentes et ${b} desserts différents. Un menu, c'est une entrée et un dessert.`,
-			question: 'Combien de menus différents peut-on composer ?',
-			interdit: 'On ne peut pas prendre la salade avec la tarte.',
-			limite: 'Avec la salade, on peut seulement prendre la compote.',
-		};
-	if (p.habillage === 'glaces')
-		return {
-			base: (a, b) =>
-				`Le glacier propose ${a} parfums différents et ${b} cornets différents. Une glace, c'est un parfum dans un cornet.`,
-			question: 'Combien de glaces différentes peut-on choisir ?',
-			interdit: 'Le glacier ne met pas le citron dans le cornet au chocolat.',
-			limite: 'Le citron va seulement dans le cornet nature.',
-		};
-	const familles: FamilleDenombrement[] = ['simple', 'interdit', 'limite'];
-	const [prenom, pronom] =
-		PRENOMS[(p.a * 7 + p.b * 3 + familles.indexOf(p.famille)) % PRENOMS.length];
-	const Pronom = pronom === 'elle' ? 'Elle' : 'Il';
-	return {
-		base: (a, b) =>
-			`${prenom} a ${a} hauts différents et ${b} bas différents. Une tenue, c'est un haut et un bas.`,
-		question: `Combien de tenues différentes peut-${pronom} faire ?`,
-		interdit: `${Pronom} refuse de mettre le haut rouge avec le bas vert.`,
-		limite: 'Le haut rouge va seulement avec le bas noir.',
-	};
-}
-
-/** Mots de l'explication d'un habillage (accords compris). */
-interface MotsExplication {
 	chacun: string;
 	elements: string;
 	partenaires: string;
 	resultats: string;
 	un: string;
-	interdit: string;
+	interditAccorde: string;
 	special: string;
 	resultat: string;
 	autre: string;
 	autres: string;
 	chacunFin: string;
 }
-const MOTS: Record<HabillageId, MotsExplication> = {
+
+const majuscule = (pronom: Personne['pronom']): string => (pronom === 'elle' ? 'Elle' : 'Il');
+
+const HABILLAGE_TEXTES: Record<HabillageId, TextesHabillage> = {
 	tenues: {
+		situation: (a, b, qui) =>
+			`${qui.prenom} a ${a} hauts différents et ${b} bas différents. Une tenue, c'est un haut et un bas.`,
+		question: (qui) => `Combien de tenues différentes peut-${qui.pronom} faire ?`,
+		interdit: (qui) => `${majuscule(qui.pronom)} refuse de mettre le haut rouge avec le bas vert.`,
+		limite: 'Le haut rouge va seulement avec le bas noir.',
 		chacun: 'Chacun',
 		elements: 'hauts',
 		partenaires: 'bas',
 		resultats: 'tenues',
 		un: 'une',
-		interdit: 'interdite',
+		interditAccorde: 'interdite',
 		special: 'Le haut rouge',
 		resultat: 'tenue',
 		autre: "L'autre haut",
@@ -198,12 +196,17 @@ const MOTS: Record<HabillageId, MotsExplication> = {
 		chacunFin: 'chacun',
 	},
 	menus: {
+		situation: (a, b) =>
+			`À la cantine, il y a ${a} entrées différentes et ${b} desserts différents. Un menu, c'est une entrée et un dessert.`,
+		question: () => 'Combien de menus différents peut-on composer ?',
+		interdit: () => 'On ne peut pas prendre la salade avec la tarte.',
+		limite: 'Avec la salade, on peut seulement prendre la compote.',
 		chacun: 'Chacune',
 		elements: 'entrées',
 		partenaires: 'desserts',
 		resultats: 'menus',
 		un: 'un',
-		interdit: 'interdit',
+		interditAccorde: 'interdit',
 		special: 'La salade',
 		resultat: 'menu',
 		autre: "L'autre entrée",
@@ -211,12 +214,17 @@ const MOTS: Record<HabillageId, MotsExplication> = {
 		chacunFin: 'chacune',
 	},
 	glaces: {
+		situation: (a, b) =>
+			`Le glacier propose ${a} parfums différents et ${b} cornets différents. Une glace, c'est un parfum dans un cornet.`,
+		question: () => 'Combien de glaces différentes peut-on choisir ?',
+		interdit: () => 'Le glacier ne met pas le citron dans le cornet au chocolat.',
+		limite: 'Le citron va seulement dans le cornet nature.',
 		chacun: 'Chacun',
 		elements: 'parfums',
 		partenaires: 'cornets',
 		resultats: 'glaces',
 		un: 'une',
-		interdit: 'interdite',
+		interditAccorde: 'interdite',
 		special: 'Le citron',
 		resultat: 'glace',
 		autre: "L'autre parfum",
@@ -230,12 +238,12 @@ const repete = (v: number, n: number): string =>
 	Array.from({ length: n }, () => String(v)).join(' + ');
 
 function explicationAssociation(p: Association): string {
-	const w = MOTS[p.habillage];
+	const w = HABILLAGE_TEXTES[p.habillage];
 	const { a, b } = p;
 	if (p.famille === 'simple')
 		return `${w.chacun} des ${a} ${w.elements} va avec ${b} ${w.partenaires} : ${repete(b, a)} = ${a * b} ${w.resultats}.`;
 	if (p.famille === 'interdit')
-		return `On peut former ${a * b} ${w.resultats}, mais ${w.un} est ${w.interdit} : ${a * b} ${MOINS} 1 = ${a * b - 1}.`;
+		return `On peut former ${a * b} ${w.resultats}, mais ${w.un} est ${w.interditAccorde} : ${a * b} ${MOINS} 1 = ${a * b - 1}.`;
 	const suite =
 		a === 2
 			? `${w.autre} en donne ${b} : 1 + ${b} = ${b + 1}.`
@@ -243,6 +251,9 @@ function explicationAssociation(p: Association): string {
 	return `${w.special} donne 1 ${w.resultat}. ${suite}`;
 }
 
+/** « 30 € = 20 € + 10 € : il faut 2 billets. » avec un seul type (correction B3 : « 2
+ *  billets, donc 2 » répétait le nombre) ; « 7 € = 5 € + 2 € : 1 billet et 1 pièce, donc
+ *  2. » avec les deux, où le total n'est écrit nulle part ailleurs. */
 function explicationPieces(somme: number): string {
 	const d = minPiecesBillets(somme);
 	const billets = d.filter((v) => v >= 5).length;
@@ -251,12 +262,15 @@ function explicationPieces(somme: number): string {
 		billets ? `${billets} billet${billets > 1 ? 's' : ''}` : '',
 		pieces ? `${pieces} pièce${pieces > 1 ? 's' : ''}` : '',
 	].filter(Boolean);
-	return `${somme} € = ${d.map((v) => `${v} €`).join(' + ')} : ${morceaux.join(' et ')}, donc ${d.length}.`;
+	const egalite = `${somme} € = ${d.map((v) => `${v} €`).join(' + ')}`;
+	return morceaux.length === 1
+		? `${egalite} : il faut ${morceaux[0]}.`
+		: `${egalite} : ${morceaux.join(' et ')}, donc ${d.length}.`;
 }
 
+/** « 6 + 6 + 6 + 4 = 22 : il faut 4 boîtes. », grandes boîtes d'abord. */
 function explicationBoites(total: number): string {
-	const m = minBoites(total);
-	if (!m) return '';
+	const m = boitesDe(total);
 	const termes = [
 		...Array.from({ length: m.grandes }, () => BOITES.grande),
 		...Array.from({ length: m.petites }, () => BOITES.petite),
@@ -274,7 +288,7 @@ function texteProbleme(p: ProblemeDenombrement): {
 } {
 	if (p.famille === 'pieces')
 		return {
-			enonce: `Tu veux payer ${p.somme} € exactement avec des pièces de 1 € et 2 € et des billets de 5 €, 10 € et 20 €. Tu en as autant que tu veux.`,
+			enonce: `Tu veux payer ${p.somme} € exactement avec des pièces de 1 € et de 2 €, et des billets de 5 €, de 10 € et de 20 €. Tu en as autant que tu veux.`,
 			question: Q_PIECES,
 			explication: explicationPieces(p.somme),
 		};
@@ -284,12 +298,13 @@ function texteProbleme(p: ProblemeDenombrement): {
 			question: Q_BOITES,
 			explication: explicationBoites(p.total),
 		};
-	const g = gabarit(p);
+	const t = HABILLAGE_TEXTES[p.habillage];
+	const qui = personneDuProbleme(p);
 	const contrainte =
-		p.famille === 'interdit' ? ` ${g.interdit}` : p.famille === 'limite' ? ` ${g.limite}` : '';
+		p.famille === 'interdit' ? ` ${t.interdit(qui)}` : p.famille === 'limite' ? ` ${t.limite}` : '';
 	return {
-		enonce: `${g.base(p.a, p.b)}${contrainte}`,
-		question: g.question,
+		enonce: `${t.situation(p.a, p.b, qui)}${contrainte}`,
+		question: t.question(qui),
 		explication: explicationAssociation(p),
 	};
 }
@@ -371,30 +386,21 @@ function tirerParmi(
 	return undefined;
 }
 
+/** Poids d'une série, dans l'ordre de départage : contrainte, optimisation, simple. */
+const POIDS_SERIE: readonly number[] = [4, 3, 3];
+
 /** Répartition d'une série : proportions 3/4/3 (simples, contraintes, optimisations) au
- *  plus fort reste, en entiers ; à reste égal, contrainte puis optimisation puis simple. */
+ *  plus fort reste ; à reste égal, contrainte puis optimisation puis simple. */
 export function planSerieDenombrement(count: number): {
 	simple: number;
 	contrainte: number;
 	optimisation: number;
 } {
-	const n = Math.max(0, Math.floor(count));
-	const parts = [
-		{ cle: 'contrainte', poids: 4 },
-		{ cle: 'optimisation', poids: 3 },
-		{ cle: 'simple', poids: 3 },
-	] as const;
-	const base = parts.map((p) => Math.floor((n * p.poids) / 10));
-	let reste = n - base.reduce((s, x) => s + x, 0);
-	const ordre = parts
-		.map((p, i) => ({ i, frac: (n * p.poids) % 10 }))
-		.sort((x, y) => y.frac - x.frac || x.i - y.i);
-	for (const { i } of ordre) {
-		if (reste <= 0) break;
-		base[i]++;
-		reste--;
-	}
-	return { contrainte: base[0], optimisation: base[1], simple: base[2] };
+	const [contrainte, optimisation, simple] = repartirAuPlusFort(
+		Math.max(0, Math.floor(count)),
+		POIDS_SERIE,
+	);
+	return { contrainte, optimisation, simple };
 }
 
 /** Partage `n` en deux parts d'écart au plus un ; la part qui prend l'unité de plus (si

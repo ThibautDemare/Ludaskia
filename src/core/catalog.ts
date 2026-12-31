@@ -46,7 +46,7 @@ import { PHRASES_LESSONS } from '../data/francais/phrases';
 import { ACCORD_LESSONS, ACCORD_CM1_LESSONS } from '../data/francais/accords';
 import { ACCORD_GN_LESSONS } from '../data/francais/accord-groupe-nominal';
 import { PARTICIPE_LESSONS } from '../data/francais/participe-passe-etre';
-import { HOMOPHONE_LESSONS } from '../data/francais/homophones';
+import { HOMOPHONE_LESSONS, HOMOPHONE_LESSONS_CM1 } from '../data/francais/homophones';
 import { MBP_LESSONS } from '../data/francais/mbp';
 import { LETTRE_G_LESSONS } from '../data/francais/lettre-g';
 import { MESURE_LESSONS } from '../data/maths/mesures';
@@ -1076,6 +1076,16 @@ const HOMOPHONE_LESSONS_DEFS: LessonDef[] = toLessonDefs(HOMOPHONE_LESSONS, {
 	rubrique: (d) => d.rubrique,
 });
 
+/* Homophones du CM1 (#828) : ce/se, leur/leurs, ces/ses. Même fabrique et même rubrique
+   que les cinq paires du CE2, mais CM1 SEULEMENT : elles reposent sur les déterminants
+   possessifs et démonstratifs et sur les pronoms compléments, que le CM1 travaille. */
+const HOMOPHONE_LESSONS_CM1_DEFS: LessonDef[] = toLessonDefs(HOMOPHONE_LESSONS_CM1, {
+	subject: 'francais',
+	category: ORTHO_CATEGORY_ID,
+	levels: ['cm1'],
+	rubrique: (d) => d.rubrique,
+});
+
 /* ---------- Catalogue des leçons « Orthographe » — règle m/m,b,p (#111) ----------
    Leçon unique « m ou n ? » (QCM 2 options), tirage pondéré (exceptions
    sur-pondérées), rubrique « Les règles ». */
@@ -1374,6 +1384,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...PARTICIPE_LESSONS_DEFS,
 	...ACCORD_GN_LESSONS_DEFS,
 	...HOMOPHONE_LESSONS_DEFS,
+	...HOMOPHONE_LESSONS_CM1_DEFS,
 	...MBP_LESSONS_DEFS,
 	...LETTRE_G_LESSONS_DEFS,
 	...VOCAB_LESSONS_DEFS,

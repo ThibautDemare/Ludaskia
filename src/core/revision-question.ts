@@ -91,6 +91,8 @@ export type QuestionRevision = { lessonId: string } & (
 			figure?: SafeHtml;
 			explication?: string;
 			lex?: ProbLexique;
+			/** Méthode du problème (#760) : l'étayage de la révision ouvre la sienne. */
+			familleEtayage?: string;
 	  }
 	// « Clique sur le mot » : le vrai widget de sélection dans la phrase, monté via le
 	// widget mutualisé — supprime le bruit orthographique de la recopie et gère les
@@ -203,6 +205,7 @@ export function questionDeRevision(lesson: LessonDef, level: SchoolLevel): Quest
 			figure: ex.figure,
 			explication: ex.explication,
 			lex: type.probLexique,
+			...(ex.familleEtayage !== undefined ? { familleEtayage: ex.familleEtayage } : {}),
 		};
 	if (ex.type === 'clicMot')
 		return {

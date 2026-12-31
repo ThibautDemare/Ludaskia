@@ -1724,13 +1724,16 @@ function etayageDemande(): EtayageDemande | null {
 	const lesson = it.kind === 'word' ? undefined : getLessonById(it.lessonId);
 	if (!lesson) return null;
 	const niveau = it.niveau ? effectiveLevel(lesson, it.niveau) : niveauLecon(lesson);
-	if (!etayageDisponible(lesson, niveau)) return null;
+	// Problème d'une leçon à plusieurs méthodes (#760) : l'étayage de SA famille.
+	const famille = it.kind === 'probleme' ? it.familleEtayage : undefined;
+	if (!etayageDisponible(lesson, niveau, undefined, famille)) return null;
 	const posed = it.kind === 'num' ? it.item.posed : undefined;
 	// Hors plafond de pas (multiplication CM1 à 4 × 3 chiffres, #800) : l'exemple de la leçon.
 	const exemple = posed ? exemplePoseeRejouable(posed) : undefined;
 	return {
 		lesson,
 		niveau,
+		...(famille !== undefined ? { famille } : {}),
 		...(exemple ? { exemple } : {}),
 	};
 }

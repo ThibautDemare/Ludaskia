@@ -174,6 +174,16 @@
 	.figure-svg {
 		max-width: 44mm;
 	}
+	/* Roue des probabilités (#760) : aplats PÂLIS sur papier (économie d'encre, le mot de la
+	   couleur reste lisible dessus, ≥ 11,9:1), et un peu plus large que les autres figures
+	   pour que le mot tienne dans les parts étroites d'une roue de 8. */
+	.figure-roue {
+		--roue-rouge: #ffc9c5;
+		--roue-bleu: #c4e0fb;
+		--roue-vert: #cdeed0;
+		--roue-jaune: #fff0ae;
+		max-width: 46mm;
+	}
 	.clock-legend {
 		font-size: 8pt;
 	}

@@ -94,10 +94,15 @@ let ouvert = false; // un seul panneau à la fois (évite l'empilement automatiq
     à un enfant une notion voisine de la sienne (pire que rien, cf. core/etayage.ts).
     Jamais pendant un bilan non plus (modes « complet » et « express »), où l'aide au geste
     n'est pas davantage ouverte d'office (`maybeAutoAide`). */
-export function etayageDisponible(lesson: LessonDef, niveau: SchoolLevel, mode?: string): boolean {
+export function etayageDisponible(
+	lesson: LessonDef,
+	niveau: SchoolLevel,
+	mode?: string,
+	famille?: string,
+): boolean {
 	const m = getCurrentMode();
 	if (m === 'complet' || m === 'express') return false;
-	return !!etayagePour(lesson, niveau, mode);
+	return !!etayagePour(lesson, niveau, mode, famille);
 }
 
 /** Lien d'accès au panneau, à côté d'un verdict. Un vrai `<button type="button">`, discret
@@ -113,6 +118,10 @@ export interface EtayageDemande {
 	lesson: LessonDef;
 	niveau: SchoolLevel;
 	mode?: string;
+	/** Famille d'étayage de l'item raté (#760, `Exercise.familleEtayage` d'un problème) :
+	    choisit l'entrée de SA méthode quand la leçon en porte plusieurs. Absente = entrée
+	    générale de la leçon (bouton de l'en-tête, exemple d'avant-série). */
+	famille?: string;
 	/** Ce qu'il faut dérouler — l'exercice que l'enfant vient de rater, quand l'écran sait
 	    le décrire. À défaut, l'exemple canonique de la leçon : un exemple FIXE, jamais un
 	    tirage (l'aléatoire donnerait tantôt un cas sans difficulté qui ne montre rien,
@@ -204,7 +213,7 @@ function panneauHTML(
     tout de même `onFerme` : l'appelant n'a pas à savoir si le panneau existe (c'est ce qui
     rend la dégradation propre sans dupliquer le test chez chaque point d'entrée). */
 export function ouvrirEtayage(d: EtayageDemande): void {
-	const contenu = etayagePour(d.lesson, d.niveau, d.mode);
+	const contenu = etayagePour(d.lesson, d.niveau, d.mode, d.famille);
 	if (ouvert || !contenu) {
 		d.onFerme?.();
 		return;

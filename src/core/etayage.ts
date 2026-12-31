@@ -87,6 +87,11 @@ export interface EtayageContenu {
 export interface EtayageEntree {
 	niveau?: SchoolLevel;
 	mode?: string;
+	/** Famille d'items (#760) : une leçon dont les items relèvent de MÉTHODES différentes
+	    (dénombrer des menus, payer avec le moins de pièces, ranger en boîtes) porte une
+	    entrée par méthode. L'item désigne la sienne par `familleEtayage` ; une entrée qui
+	    porte une famille n'est retenue QUE pour cette famille, jamais en repli général. */
+	famille?: string;
 	contenu: EtayageContenu;
 }
 
@@ -94,17 +99,25 @@ export interface EtayageEntree {
     n'y en a pas — auquel cas il n'y a pas de panneau du tout (dégradation propre).
     L'entrée la plus SPÉCIFIQUE gagne (niveau puis mode) : une leçon peut ainsi porter
     une entrée générale et une entrée dédiée à un niveau ou à un mode particulier. Une
-    entrée qui précise un niveau ou un mode DIFFÉRENT est écartée, jamais dégradée. */
+    entrée qui précise un niveau ou un mode DIFFÉRENT est écartée, jamais dégradée.
+    `famille` (#760) prime sur le niveau et le mode : c'est la méthode de l'item en cours.
+    Une demande sans famille, ou d'une famille sans entrée, retombe sur l'entrée générale
+    (celle qui ne porte pas de famille) ; une entrée de famille n'est jamais ce repli. */
 export function etayagePour(
 	lesson: LessonDef,
 	niveau: SchoolLevel,
 	mode?: string,
+	famille?: string,
 ): EtayageContenu | undefined {
 	let meilleur: { score: number; contenu: EtayageContenu } | undefined;
 	for (const e of lesson.etayage ?? []) {
 		if (e.niveau !== undefined && e.niveau !== niveau) continue;
 		if (e.mode !== undefined && e.mode !== mode) continue;
-		const score = (e.niveau !== undefined ? 2 : 0) + (e.mode !== undefined ? 1 : 0);
+		if (e.famille !== undefined && e.famille !== famille) continue;
+		const score =
+			(e.famille !== undefined ? 4 : 0) +
+			(e.niveau !== undefined ? 2 : 0) +
+			(e.mode !== undefined ? 1 : 0);
 		if (!meilleur || score > meilleur.score) meilleur = { score, contenu: e.contenu };
 	}
 	return meilleur?.contenu;

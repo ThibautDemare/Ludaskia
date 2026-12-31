@@ -12,7 +12,7 @@
        style partagés (`SHAPE_FILL`, `ANGLE_MARK`) ;
      - `horloge.ts`, `polygones.ts` (planes cotées, quadrillage, reconnaissance,
        cercle), `solides.ts`, `fractions.ts`, `symetrie.ts`, `angles.ts`,
-       `groupes.ts` : une famille chacun ;
+       `groupes.ts`, `roue.ts` : une famille chacun ;
      - ce fichier réexporte tout et porte le dispatch par données
        (`FigureSpec` / `renderFigure`).
 
@@ -41,6 +41,7 @@ export {
 	polyline,
 	text,
 	arc,
+	sector,
 	svgCanvas,
 } from './primitives';
 
@@ -59,6 +60,7 @@ export * from './angles';
 export * from './groupes';
 export * from './graphiques';
 export * from './suite-motifs';
+export * from './roue';
 import { brut, type SafeHtml } from '../html';
 import { marquer, recetteDe } from '../recette-fragment';
 
@@ -113,6 +115,7 @@ import {
 	type FormeMotif,
 	type LettreMotif,
 } from './suite-motifs';
+import { renderRoue, type CouleurRoue } from './roue';
 
 /** Description d'une figure par données. Étendre l'union + le switch ci-dessous
     pour chaque nouvelle figure. */
@@ -209,7 +212,10 @@ export type FigureSpec =
 			boite: number;
 			cellules: Cellule[];
 			lettre: LettreMotif;
-	  };
+	  }
+	// Roue des probabilités (#760) : parts égales (2, 4 ou 8) groupées par couleur, ou
+	// 2 parts inégales (`petite` = angle de la petite part `parts[1]`, de 60 à 90°).
+	| { kind: 'roue'; parts: CouleurRoue[]; petite?: number };
 
 /* FRONTIÈRE TYPÉE du moteur de figures (#614).
 
@@ -324,5 +330,7 @@ function renderFigureSvg(spec: FigureSpec): string {
 			return renderSuiteMotifs(spec.forme, spec.boite, spec.etapes, spec.solution);
 		case 'motifPropose':
 			return renderMotifPropose(spec.forme, spec.boite, spec.cellules, spec.lettre);
+		case 'roue':
+			return renderRoue(spec.parts, spec.petite);
 	}
 }

@@ -66,6 +66,7 @@ import { DECIMAUX_LESSONS } from '../data/maths/decimaux';
 import { DROITE_GRADUEE_LESSONS } from '../data/maths/droite-graduee';
 import { CHIFFRES_ROMAINS_LESSONS } from '../data/maths/chiffres-romains';
 import { DONNEES_LESSONS } from '../data/maths/donnees';
+import { PROBABILITES_LESSONS } from '../data/maths/probabilites';
 import { renderFigure } from './figures';
 import { DECIMAUX_ECRITURES_LESSONS } from '../data/maths/decimaux-ecritures';
 import { DECIMAUX_ARRONDI_LESSONS } from '../data/maths/decimaux-arrondi';
@@ -89,6 +90,7 @@ import { SYMETRIE_LESSONS } from '../data/maths/symetrie-axiale';
 import { ANGLES_LESSONS } from '../data/maths/angles';
 import { PROBLEMES_LESSONS } from '../data/maths/problemes';
 import { PROPORTIONNALITE_LESSONS } from '../data/maths/proportionnalite';
+import { DENOMBREMENT_LESSONS } from '../data/maths/denombrement';
 import { DIVISION_LESSONS, DIVISION_EUCLIDIENNE_LESSONS } from '../data/maths/division';
 import { ETAYAGES_CALCUL_MENTAL } from '../data/maths/calcul-mental-etayage';
 import { DIVISIBILITE_LESSONS } from '../data/maths/divisibilite';
@@ -858,13 +860,19 @@ const CHIFFRES_ROMAINS_LESSONS_DEFS: LessonDef[] = toLessonDefs(CHIFFRES_ROMAINS
    portant une `figure` (diagramme SVG / tableau HTML), corrigés par le chemin de saisie
    générique (pas de runner ni d'exerciseKind dédiés). EXCLUES du sprint (`excludeFromSprint`,
    comme aire-perimetre / divisibilité) : lecture d'une figure + d'un énoncé, incompatible avec
-   la pression du chrono « une réponse à la fois ». */
-const DONNEES_LESSONS_DEFS: LessonDef[] = toLessonDefs(DONNEES_LESSONS, {
-	subject: 'math',
-	category: 'math-donnees',
-	levels: ['cm1'],
-	excludeFromSprint: true,
-});
+   la pression du chrono « une réponse à la fois ».
+   « Le hasard et les chances » (#760) : probabilités en QCM, rangées ici comme au programme
+   (organisation et gestion de données). Exclue du sprint pour la même raison : la lecture
+   de l'expérience domine, et le chrono pousse à deviner. */
+const DONNEES_LESSONS_DEFS: LessonDef[] = toLessonDefs(
+	[...DONNEES_LESSONS, ...PROBABILITES_LESSONS],
+	{
+		subject: 'math',
+		category: 'math-donnees',
+		levels: ['cm1'],
+		excludeFromSprint: true,
+	},
+);
 
 /* ---------- Catalogue des leçons « Numération » — Fractions (#200, CM1 #249) ----------
    Programme cycle 2 rénové 2025 : au CE2 fractions < 1, dénominateur ≤ 12. Sens, collection,
@@ -903,10 +911,12 @@ const FRACTION_GRANDEUR_LESSONS_DEFS: LessonDef[] = toLessonDefs(FRACTION_GRANDE
    Proportionnalité CM1 (#258) : deux leçons CM1-only rangées ici — « Est-ce
    proportionnel ? » (QCM Oui/Non, EXCLUE du sprint : devinable à 50 %) et « Problèmes de
    proportionnalité » (runner problème). L'exclusion du sprint est donc transmise depuis
-   l'entrée ; les six leçons historiques ne la déclarent pas, elles restent inchangées. */
+   l'entrée ; les six leçons historiques ne la déclarent pas, elles restent inchangées.
+   Dénombrement et optimisation CM1 (#760) : runner problème, hors sprint par son format. */
 const PROBLEMES_INPUTS: (LessonInput & { excludeFromSprint?: boolean })[] = [
 	...PROBLEMES_LESSONS,
 	...PROPORTIONNALITE_LESSONS,
+	...DENOMBREMENT_LESSONS,
 ];
 const PROBLEMES_LESSONS_DEFS: LessonDef[] = toLessonDefs(PROBLEMES_INPUTS, {
 	subject: 'math',

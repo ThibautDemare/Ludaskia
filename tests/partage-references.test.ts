@@ -125,6 +125,7 @@ const FIGURES = {
 	tableauDonnees: true,
 	suiteMotifs: true,
 	motifPropose: true,
+	roue: true,
 } satisfies Record<FigureSpec['kind'], true>;
 
 /* ---------- Envois de référence ---------- */
@@ -1639,6 +1640,35 @@ const ENVOIS: Reference<EnvoiJson>[] = [
 			],
 		},
 		code: 'AUWT6VQvzZS9btswEMdf5XBLF9qw7KQBtASxu7RogXbpYmig6HNM9ETKIpkPGAL6KFnTx6hfrCAlOXbhoOjULieRvK_fXzruUK8wx8p6vXYj2oZJhgJZl8RMmOMHAmWN1yYQMDlYkXPaOBRopA9NdGFS1sQNfUcyYI6qijlKtsphvtz1DjlW0m9GLmhPo64eCqzsKubYqgoF0gM1Sivqwvxj_XK0DeS8Tmm-BOK-D7jTZDzsn4Df7J-9rAku4BoFSuPuqUnNDa43KFBtbJ_-t4OX1fxktcDiEPVV031qbOMrxnyH3zDHtb6NKgh0Nam0qc1B0M-Nra2Lp2vbVBFGySZ5l1Z7wvxSoCLmwKmn5URMCrHMkp0mO0t2IrJkp8nOiiK26H1S_wbbViDLkhhzfNcj_XzK4Qpitf2zE3ABZKCUDsjDLL4ry9YYAhlGkTQ4EUW8lUFtCFvxTxmP6ebn6OaR7u15uun_TJclOxXZCePiHOPilS8ooA7awewVtkIMPH-gS2P4aZjC1-EoDlVCS2yFOGWcJJZz3EffsxDoLIdufP_iL4-y0EPNWsl-9Be2qn13EaWWXVQpGzTpn5djeM_wGAWTMIUVQc3BRZXURm4DQXdTjGH__ejaEKAPQVdj-EhQWjNcAw3VDZkVKOKgY8ZD3CzJzxKq_Y8qVpKKUv1Yuutx6GCMbdEW7S8',
+	},
+	{
+		nom: 'leçon qcm : roue des probabilités à parts inégales (#760)',
+		json: {
+			id: 'hasard-roue1',
+			libelle: 'Le hasard et les chances',
+			nature: 'lecon',
+			niveau: 'cm1',
+			blocs: [
+				{
+					lecon: 'donnees-hasard',
+					exercices: [
+						{
+							type: 'qcm',
+							question:
+								"La roue est partagée en 2 parts inégales : une très grande part rouge et une petite part bleue. On fait tourner la roue et on note la couleur où elle s'arrête. Événement : « La roue s'arrête sur une part bleue. » Que peut-on dire de cet événement ?",
+							answer: 'Peu probable',
+							choices: ['Impossible', 'Peu probable', 'Une chance sur deux', 'Probable', 'Certain'],
+							choicesEmpilees: true,
+							figure: { k: 'figure', spec: { kind: 'roue', parts: ['rouge', 'bleu'], petite: 72 } },
+							explication:
+								"La part bleue est bien plus petite que la part rouge : ce n'est pas une chance sur deux. S'arrêter sur le bleu est possible, mais peu probable.",
+							consigne: "Lis bien l'expérience, puis choisis ta réponse.",
+						},
+					],
+				},
+			],
+		},
+		code: 'AUVyTQ54XVPLjhMxEPyVVl9ymURiL0hz4YA4IK0ECHFCOXg8tbMWnvbEjyUoygfwJwS-AHHb-THUnmSz2qPb5erqqvaBXc8t35tkYr-OoeAVN-xdB-_BLd-CljtCJo9E9t6IReKGxeQSFeNhg2jBPcAUbtmOStL5YBO3Xw9nQMt9EAHSemHkhrFHtE7pFJZ_TEq3syM3vCtI2dVnt4ZUGCFlmkzMZphPIAjd1GMiJ_NpMKqupSKgHOdfiYZopEeF6PsBOoJeT8guny86j4INfRC6My5TDiUKIvlLy0xBSEKGlmwoHiVSmP-S-kNpZWKcf2dsaP75MJ8EIyRTS49_6KL6CUOpxKX_s8aP_-hTUUklr4NQ7yKoB1lkmk9XxjfcsJH0HZFb_ohCUwyd6Ty4YXsfzhby-3EKKbml_gL2RXAOrwrpUfYKugLeImbjhLdPlO_GyXkodY4FDd-5oSZ-4G_cXk4Npwm2Fp3oLunU3HCNRkVV7-s-oCj5Yj-3r2-OR12ByTtrrlFf3amBdw5Cky_pEtuu1CyexdqSBclqWY9ULX4x6IY-X1KItehRWywrdbasodE4bXO1baP2BklukPoZXFr0-BX203yKDmLR0FScfozgkkuUDcX5NAVJ2PBxe9we_wM',
 	},
 ];
 

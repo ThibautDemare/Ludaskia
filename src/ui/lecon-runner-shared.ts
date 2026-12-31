@@ -301,7 +301,7 @@ export function wireNext(actions: HTMLElement, feedback: HTMLElement, opts: Wire
 	// réponse, ou aussi lourd que « Continuer », il serait cliqué par réflexe sans être lu.
 	// Même ordre qu'en révision, où le lien vit déjà au même endroit du verdict.
 	const demande = opts.etayage;
-	if (demande && etayageDisponible(demande.lesson, demande.niveau, demande.mode)) {
+	if (demande && etayageDisponible(demande.lesson, demande.niveau, demande.mode, demande.famille)) {
 		const hote = document.createElement('div');
 		hote.className = 'etay-apres-verdict';
 		// Le focus part sur « Continuer ▶ » juste après (voir plus bas) : sans région live, un

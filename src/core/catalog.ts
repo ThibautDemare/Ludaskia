@@ -43,6 +43,8 @@ import {
 } from '../data/francais/grammaire-clic-mot';
 import { GN_NOMMER_LESSONS } from '../data/francais/grammaire-gn-nommer';
 import { PHRASES_LESSONS } from '../data/francais/phrases';
+import { INTERROGATIVE_LESSONS } from '../data/francais/phrases-interrogative';
+import { EXCLAMATIVE_LESSONS } from '../data/francais/phrases-exclamative';
 import { ACCORD_LESSONS, ACCORD_CM1_LESSONS } from '../data/francais/accords';
 import { ACCORD_GN_LESSONS } from '../data/francais/accord-groupe-nominal';
 import { PARTICIPE_LESSONS } from '../data/francais/participe-passe-etre';
@@ -1269,6 +1271,22 @@ const PHRASES_LESSONS_DEFS: LessonDef[] = toLessonDefs(PHRASES_LESSONS, {
 	excludeFromSprint: true,
 });
 
+/* ---------- Grammaire — phrases interrogatives et exclamatives (#759, CM1) ----------
+   Quatre QCM de la même rubrique « Les phrases » : reconnaître comment une question est
+   posée puis transformer en question, dire si une phrase est exclamative puis transformer
+   en exclamative. Hors sprint : quatre phrases à lire par question (transformations), ou
+   une phrase sans son point final à juger sous le chrono. */
+const PHRASES_CM1_LESSONS_DEFS: LessonDef[] = toLessonDefs(
+	[...INTERROGATIVE_LESSONS, ...EXCLAMATIVE_LESSONS],
+	{
+		subject: 'francais',
+		category: 'fr-grammaire',
+		levels: ['cm1'],
+		rubrique: 'Les phrases',
+		excludeFromSprint: true,
+	},
+);
+
 /* ---------- Catalogue des leçons « Calcul » (opérations posées, #97) ----------
    Items `kind: 'posed'` : la grille (cellules-chiffres notées une à une) est
    rendue par renderItem. Passent par les bilans/impression/révision ; exclues du
@@ -1401,6 +1419,7 @@ const ALL_LESSONS: LessonDef[] = [
 	...COMPLEMENTS_LESSONS_DEFS,
 	...GN_NOMMER_LESSONS_DEFS,
 	...PHRASES_LESSONS_DEFS,
+	...PHRASES_CM1_LESSONS_DEFS,
 ];
 
 /* Classification par format (#348) : les leçons à runner d'écran dédié portent une

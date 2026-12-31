@@ -460,8 +460,14 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// Grammaire — les phrases (#245) : le « type » (3 types, B.O. 2025) puis l'axe
 			// FORME (identifier affirmative/négative, puis transformer à la forme négative).
 			'fr-gram-type-phrase',
+			// #759 : la phrase interrogative (reconnaître la tournure, puis transformer)
+			// prolonge le « type » ; l'exclamative suit l'axe forme.
+			'fr-gram-interrogative',
+			'fr-gram-transfo-interrogative',
 			'fr-gram-forme',
 			'fr-gram-transfo-negative',
+			'fr-gram-exclamative',
+			'fr-gram-transfo-exclamative',
 			// Présent
 			'fr-conj-etre-present',
 			'fr-conj-avoir-present',

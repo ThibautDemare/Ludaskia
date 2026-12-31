@@ -49,7 +49,8 @@ réexporte pour ses banques, sa façade et les tests.
   ([Rendu & échappement](rendu-et-echappement.md)), qui choisit l'échappement selon la
   position d'insertion. Reste le **seul** échappement du projet —, `fmt` (mm:ss), et
   `normalizeText` (normalisation **partagée** des réponses texte : trim + espaces
-  internes réduits + NFC). **`cleRecherche(s)`** (#496, partagée #556, #718) — clé de
+  internes réduits + NFC), **`majusculeInitiale` / `minusculeInitiale`** (première lettre
+  seulement ; à importer, pas à recopier). **`cleRecherche(s)`** (#496, partagée #556, #718) — clé de
   recherche d'un texte libre **insensible casse/accents/apostrophes** (minuscules,
   ligatures dépliées, diacritiques retirés, apostrophe typographique `’`/`‘` repliée sur
   l'apostrophe droite depuis #718) — DISTINCTE de `normalizeText`, qui sert la
@@ -130,8 +131,8 @@ réexporte pour ses banques, sa façade et les tests.
   la consigne de la fiche vient alors d'`ExerciseType.consigneSouligner`
   (`build.ts:consigneFiche`). Même seam pour un **QCM imprimé** : « Coche la bonne réponse. »
   (`CONSIGNE_QCM_IMPRIMEE`), sauf si le type déclare **`consigneQcmImprimee`** (#824), quand
-  la manière de répondre compte (estimer sans calculer) ; elle doit garder le geste
-  « coche ».
+  la manière de répondre compte (estimer sans calculer) ou qu'il faut prévenir d'un
+  affichage volontaire (point final caché, #759) ; elle doit garder le geste « coche ».
   **`itemEstNumerique(it)`** — source UNIQUE de « cet item se corrige-t-il
   numériquement ? » (`!!it.intervalle` ou `kind` hors `'text'`/`'heure'`) —
   partagée par `checkItemAnswer` (quelle branche de comparaison) et par les

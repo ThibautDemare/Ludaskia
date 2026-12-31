@@ -24,7 +24,9 @@ canonique — **grammaire**, **conjugaison**, **orthographe**, **vocabulaire**
 (#107) ; **grammaire** porte le **pronom sujet et l'accord sujet-verbe** (#115)
 et les **classes de mots / articles / adverbes** (#116), les **compléments du verbe**
 (#757, CM1) et **les phrases**
-(ponctuation, types, #204), **vocabulaire** accueille
+(ponctuation, types, #204 ; interrogatives et exclamatives au CM1, #759),
+**conjugaison** ajoute au CM1 les marques du verbe et les radicaux qui changent (#759),
+**vocabulaire** accueille
 l'ordre alphabétique (#108), le **sens propre / figuré** (#112), les
 **familles de mots / préfixes / suffixes** (#113) et les **champs lexicaux**
 (#114), **orthographe** réunit les dictées de mots, les

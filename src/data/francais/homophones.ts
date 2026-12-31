@@ -6,12 +6,16 @@
    on n'affiche JAMAIS une forme fautive. Après la réponse, le runner QCM
    montre le **critère de substitution** propre à la paire (`explication`).
 
-   Cinq paires, chacune une leçon indépendante (rubrique « Les homophones ») :
-   a/à · et/est · on/ont · son/sont · ou/où.
+   Huit paires, chacune une leçon indépendante (rubrique « Les homophones ») :
+   - CE2 (#110), ouvertes au CM1 telles quelles (#755) : a/à · et/est · on/ont ·
+     son/sont · ou/où (`HOMOPHONE_PAIRS`, ~100 phrases/paire) ;
+   - CM1 seulement (#828) : ce/se · leur/leurs · ces/ses (`HOMOPHONE_PAIRS_CM1`,
+     60 à 70 phrases/paire). Elles reposent sur les déterminants possessifs et
+     démonstratifs et sur les pronoms compléments, travaillés au CM1.
 
    Données : pour chaque paire, deux listes de phrases (`@` = le trou) — la
    bonne réponse est `options[0]` pour `phrasesA`, `options[1]` pour `phrasesB`
-   (réponse implicite → pas de clé erronée possible). ~100 phrases/paire.
+   (réponse implicite → pas de clé erronée possible).
    ============================================================ */
 import type { Exercise, ExerciseType, ModeOption } from '../../core/exercise';
 import { checkAnswer } from '../../core/exercise';
@@ -592,6 +596,274 @@ export const HOMOPHONE_PAIRS: PaireHomophone[] = [
 	},
 ];
 
+/* ---------- Les trois paires du CM1 (#828) ----------
+   Textes (libellé, explication) arrêtés par `pedagogue-primaire` le 30/12/2026. Chaque
+   phrase IMPOSE sa réponse : relue avec l'autre graphie, elle devient fausse. Règles de
+   construction des banques (avis du 30/12, tenues en partie par
+   `tests/cm1-828-homophones.test.ts`) :
+   - jamais de trou en tête de phrase : les boutons sont en minuscules, et la réponse
+     serait toujours « ce » ;
+   - ce/se : « ce » seulement devant un nom masculin singulier (ou adjectif + nom) qui
+     commence par une consonne autre que h, placé après un verbe ; « se » devant un verbe
+     qui commence par une consonne autre que h (sinon « cet », « s' » : aucune option
+     juste). Aucun infinitif qui est aussi un nom (« lever », « coucher », « rire ») après
+     le trou. Aucun « ce » pronom dans toute la phrase (« c'est », « ce que »…). Sujets de
+     « se » variés (noms, pluriels, « ne @ », infinitif) et presque toujours animés : le
+     test « redis avec je » doit garder un sens ; pas de verbe réciproque (« ils se
+     ressemblent » → « je me ressemble ») ;
+   - leur/leurs : la moitié « leur » mêle à parts égales le pronom devant un verbe et le
+     déterminant devant un nom singulier ; aucun emploi distributif (« les enfants lèvent
+     leur main ») : un objet commun au groupe, ou clairement plusieurs ; pas de nom
+     invariable au pluriel (« bras », « repas »), pas de « le leur », pas de double pronom ;
+   - ces/ses : noms au pluriel seulement ; « ses » avec un seul possesseur et une
+     possession que le sens impose (corps, famille) ; « ces » avec des choses qu'on ne
+     possède pas, sans possesseur au singulier dans la phrase ; jamais « -là » ni « -ci »,
+     et « Regarde », « là-bas », « ! » dans au plus la moitié des phrases « ces ».
+   Aucun geste d'écran dans une phrase (« touche », « glisse », « écoute »…) : la fiche
+   imprimée les signalerait. */
+export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
+	{
+		id: 'fr-homophones-ce',
+		label: '« ce » ou « se »',
+		options: ['ce', 'se'],
+		explication:
+			'« se » accompagne un verbe : avec « je », il devient « me ». « ce » accompagne un nom : on peut le remplacer par « un ».',
+		phrasesA: [
+			"J'aime @ gâteau au chocolat.",
+			'Mon père répare @ vieux vélo.',
+			'Le maître lit @ livre à la classe.',
+			'Nous visitons @ château fort.',
+			'Tom range @ cahier dans son cartable.',
+			'Regarde @ beau bateau sur la mer.',
+			'Je voudrais @ ballon rouge.',
+			'Maman achète @ pain chez le boulanger.',
+			'Les enfants traversent @ pont en bois.',
+			'Ma sœur a dessiné @ joli papillon.',
+			'Le chat dort dans @ panier.',
+			'Nous prenons @ chemin pour aller au lac.',
+			'Le facteur apporte @ paquet pour toi.',
+			'Grand-mère a tricoté @ pull bleu.',
+			'Nous regardons @ dessin animé.',
+			'Le singe mange @ gros fruit.',
+			'Léo a trouvé @ caillou dans le jardin.',
+			'Le fermier soigne @ cheval malade.',
+			'Nous jouons à @ jeu tous les soirs.',
+			'Nous arrivons dans @ village.',
+			'Papa conduit @ camion depuis dix ans.',
+			'Le chien garde @ jardin la nuit.',
+			'Lisa porte @ manteau quand il fait froid.',
+			'Mon frère a cassé @ verre.',
+			'Elle a cueilli @ bouquet pour sa mère.',
+			'Le pirate cache @ trésor sur une île.',
+			'Nous avons planté @ petit sapin.',
+			'Le peintre a fini @ tableau hier.',
+			'Tu peux garder @ stylo.',
+			"J'entends @ bruit dans le grenier.",
+			'Le chevalier combat @ dragon.',
+			'Les élèves préparent @ spectacle pour la fête.',
+			'Mon oncle habite dans @ quartier.',
+			'Le bébé adore @ doudou.',
+			'Il faut fermer @ robinet.',
+			'La classe part visiter @ musée.',
+		],
+		phrasesB: [
+			'Le chat @ lave avec sa langue.',
+			'Les écureuils @ cachent dans les arbres.',
+			'Chaque matin, Paul @ brosse les dents.',
+			'Il faut @ laver les mains avant de manger.',
+			'Mon grand-père @ repose dans son fauteuil.',
+			'Les oiseaux @ posent sur la branche.',
+			'Ma petite sœur ne @ perd jamais dans le parc.',
+			'Le chien @ couche devant la cheminée.',
+			'Les joueurs @ changent dans le vestiaire.',
+			'Julie @ peigne devant le miroir.',
+			'Mes cousins vont à la plage pour @ baigner.',
+			'Le hérisson @ roule en boule.',
+			'Les enfants @ réchauffent près du feu.',
+			'Le lapin @ réfugie dans son terrier.',
+			'Elle @ dépêche pour ne pas rater le bus.',
+			'Le chaton @ blottit contre sa mère.',
+			'Le lézard @ chauffe au soleil.',
+			'Lucas @ mouche dans un mouchoir.',
+			'Le bébé @ calme dans les bras de son papa.',
+			"Mon chien @ gratte derrière l'oreille.",
+			"Il est l'heure de @ préparer pour l'école.",
+			'Le cycliste @ penche dans le virage.',
+			'Les élèves @ rangent deux par deux.',
+			'Mon père @ rase tous les matins.',
+			'La chenille @ transforme en papillon.',
+			'Le renard @ faufile sous la barrière.',
+			'Mes parents @ promènent au bord de la rivière.',
+			'Le petit garçon @ fâche quand il perd.',
+			'Personne ne @ moque de toi.',
+			'Il ne faut pas @ battre dans la cour.',
+			'Le tigre @ jette sur sa proie.',
+			'Mon frère @ trompe souvent de route.',
+			"Léa @ sent mieux aujourd'hui.",
+			'Les moutons @ serrent contre le mur pour avoir chaud.',
+			'Tom ne @ souvient plus de son rêve.',
+		],
+	},
+	{
+		id: 'fr-homophones-leur',
+		label: '« leur » ou « leurs »',
+		options: ['leur', 'leurs'],
+		explication:
+			"Devant un verbe, « leur » peut être remplacé par « lui » : il ne prend jamais de s. Devant un nom, « leur » ou « leurs » s'accorde avec ce nom.",
+		phrasesA: [
+			// « leur » pronom, devant un verbe (souvent près d'un pluriel : le piège du s).
+			'Les élèves aiment la maîtresse qui @ lit une histoire.',
+			'Quand mes cousins arrivent, je @ prête mes jeux.',
+			'Le facteur @ apporte des lettres.',
+			'Les touristes sont perdus, alors nous @ indiquons le chemin.',
+			'Mamie @ raconte des contes le soir.',
+			'Les oiseaux ont faim : je @ jette des graines.',
+			'Le cuisinier @ prépare des crêpes.',
+			"Mes amis m'ont écrit, et je vais @ répondre.",
+			'Tes grands-parents sont contents quand tu @ offres des fleurs.',
+			'La directrice @ annonce une bonne nouvelle.',
+			"Les chevaux ont soif : le fermier @ donne de l'eau.",
+			'Le clown @ fait des grimaces.',
+			'Les petits chats dorment : ne @ fais pas peur.',
+			'Nos voisins partent en vacances : nous @ souhaitons un bon voyage.',
+			"Le guide @ explique l'histoire du château.",
+			'Papa @ a acheté des glaces.',
+			'Les enfants ont froid, alors maman @ tricote des bonnets.',
+			// « leur » déterminant, devant un nom singulier : un seul objet pour tout le groupe.
+			'Les élèves adorent @ maîtresse.',
+			'Mes voisins ont repeint @ maison en bleu.',
+			'Les joueurs saluent @ entraîneur.',
+			'Mes grands-parents habitent près de chez nous : @ jardin est plein de fleurs.',
+			'Les pompiers lavent @ camion rouge.',
+			'Les marins réparent @ bateau.',
+			'Mes parents ont vendu @ voiture.',
+			'Les enfants construisent @ cabane dans le bois.',
+			'Les habitants aiment @ village.',
+			'Mes cousins promènent @ chien tous les soirs.',
+			'Les élèves décorent @ classe pour Noël.',
+			'Les spectateurs applaudissent @ équipe.',
+			'Mon oncle et ma tante ont ouvert @ restaurant.',
+			'Les abeilles protègent @ reine.',
+			'Les soldats suivent @ capitaine.',
+			'Les fourmis rentrent dans @ fourmilière.',
+			'Mon frère et ma sœur ont perdu @ ballon.',
+		],
+		phrasesB: [
+			'Les enfants rangent @ jouets dans le coffre.',
+			"Les fermiers rentrent @ vaches à l'étable.",
+			'Mes parents invitent @ amis à dîner.',
+			'Les oiseaux nourrissent @ oisillons.',
+			'Les élèves sortent @ crayons de couleur.',
+			'Mes voisins adorent @ deux chats.',
+			'Les jardiniers arrosent @ légumes.',
+			'Les voyageurs ont oublié @ bagages dans le train.',
+			'Les parents embrassent @ enfants.',
+			"Mes cousins m'ont prêté @ nouveaux jeux.",
+			'Les écureuils cachent @ noisettes.',
+			'Les bergers gardent @ moutons.',
+			'Les pompiers enroulent @ tuyaux.',
+			'Les musiciens accordent @ instruments.',
+			'Mes grands-parents regardent @ vieilles photos.',
+			'Les footballeurs lacent @ chaussures.',
+			'Les poules couvent @ œufs.',
+			'Les peintres nettoient @ pinceaux.',
+			'Les marchands installent @ fruits sur la table.',
+			'Les maçons préparent @ outils.',
+			"Mes amis m'ont raconté @ vacances.",
+			'Les cuisiniers goûtent @ plats.',
+			'Les chats aiguisent @ griffes.',
+			'Mes oncles cultivent @ tomates.',
+			'Les clowns gonflent @ ballons.',
+			'Les lions protègent @ petits.',
+			"Les enfants collent @ images dans l'album.",
+			'Les parents de Léo promènent @ trois chiens.',
+			'Les fourmis transportent @ provisions.',
+			"Les pirates comptent @ pièces d'or.",
+			"Mes tantes m'envoient @ meilleurs vœux.",
+			'Les chevaliers sortent @ épées.',
+			'Les sorcières préparent @ potions.',
+		],
+	},
+	{
+		id: 'fr-homophones-ces',
+		label: '« ces » ou « ses »',
+		options: ['ces', 'ses'],
+		explication:
+			"« ses » dit que les choses sont à quelqu'un : ce sont « les siens » ou « les siennes ». « ces » sert à montrer : on peut ajouter « -là » après le nom.",
+		phrasesA: [
+			'Regarde @ nuages tout gris.',
+			'Tu vois @ étoiles qui brillent ?',
+			'Nous allons escalader @ montagnes cet été.',
+			'Je ne connais pas @ fleurs bleues au bord du chemin.',
+			'Nous avons cueilli @ champignons dans la forêt.',
+			'Vous entendez @ grenouilles près de la mare ?',
+			"J'aime beaucoup @ vieilles maisons du village.",
+			'Nous marchons entre @ grands arbres.',
+			'Nous avons nagé dans @ vagues.',
+			'Je compte @ flocons qui tombent.',
+			'Regarde @ éclairs dans le ciel !',
+			'Tu sens le parfum de @ roses sauvages ?',
+			'Nous mangeons au pied de @ collines.',
+			'Je ramasse @ feuilles mortes avec un râteau.',
+			'Vous voyez @ papillons sur les fleurs ?',
+			'Regarde @ dunes de sable.',
+			"Nous suivons @ petits ruisseaux jusqu'au lac.",
+			'Je photographie @ rochers au bord de la mer.',
+			"Là-bas, @ gros nuages annoncent l'orage.",
+			"Je n'aime pas @ orages d'été.",
+			'Tu entends @ cloches au loin ?',
+			'Nous admirons @ falaises blanches.',
+			'Méfie-toi de @ moustiques !',
+			'Regardez @ fourmis qui travaillent.',
+			'Nous traversons @ champs de blé.',
+			"J'ai peur de @ araignées !",
+			"D'où viennent @ lumières dans la nuit ?",
+			"Nous nous reposons à l'ombre de @ palmiers.",
+			'Vous connaissez le nom de @ planètes ?',
+			'Nous visitons @ grottes avec un guide.',
+			'Je dessine @ coquelicots dans le pré.',
+			'Nous courons sous @ gouttes de pluie.',
+			'Le matin, je vois souvent @ biches dans la clairière.',
+			"Quelle chance d'avoir vu @ dauphins !",
+		],
+		phrasesB: [
+			'Le chat lèche @ pattes.',
+			"L'aigle déploie @ ailes immenses.",
+			'Le lapin dresse @ longues oreilles.',
+			'Le bébé ferme @ yeux pour dormir.',
+			'Le tigre sort @ griffes pour grimper.',
+			'Le hérisson hérisse @ piquants quand il a peur.',
+			'Mon petit frère lave @ mains avant le repas.',
+			'La girafe écarte @ longues jambes pour boire.',
+			'Le paon ouvre @ belles plumes.',
+			'Le poisson bouge @ nageoires.',
+			'Comme chaque matin, Léa brosse @ longs cheveux.',
+			'Mon grand-père frotte @ yeux fatigués.',
+			"L'éléphant secoue @ grandes oreilles.",
+			'Le crabe referme @ pinces sur un caillou.',
+			'La grenouille étend @ pattes pour sauter.',
+			'Le bébé serre @ petits poings.',
+			"L'escargot sort @ cornes après la pluie.",
+			'Le danseur lève @ bras au-dessus de la tête.',
+			'Lina écrit une lettre à @ grands-parents.',
+			'La chatte nourrit @ chatons.',
+			'Tom raconte sa journée à @ parents.',
+			"La cane promène @ canetons sur l'étang.",
+			'Le chameau plie @ genoux pour se coucher.',
+			'La pieuvre agite @ huit bras.',
+			'Le chien montre @ dents au chat.',
+			"Ma petite sœur trempe @ pieds dans l'eau.",
+			'Le pianiste pose @ doigts sur le piano.',
+			'La tortue rentre @ quatre pattes dans sa carapace.',
+			"L'oiseau lisse @ plumes avec son bec.",
+			'Le louveteau joue avec @ frères et sœurs.',
+			'Mamie montre des photos de @ petits-enfants.',
+			'La souris remue @ moustaches.',
+			'Mon frère croise @ jambes sur sa chaise.',
+		],
+	},
+];
+
 /* Fabrique l'ExerciseType d'une paire : QCM mono-mode à DEUX options. */
 function homophoneType(paire: PaireHomophone): ExerciseType {
 	const items = [
@@ -631,7 +903,7 @@ function homophoneType(paire: PaireHomophone): ExerciseType {
    (manipulation syntaxique par substitution, au programme du CM1), et le taire
    viderait le panneau (avis `pedagogue-primaire`). La limite tient à ceci : le
    panneau décrit le test à EXÉCUTER, il ne l'exécute jamais sur la phrase affichée,
-   et il n'emprunte aucune phrase à la banque (~100 par paire, donc réutilisées).
+   et il n'emprunte aucune phrase à la banque (60 à 100 par paire, donc réutilisées).
 
    Chaque paire garde la même structure en trois temps (remplace / si ça marche /
    sinon), pour qu'un enfant qui passe d'une leçon d'homophones à l'autre retrouve le
@@ -663,21 +935,53 @@ const ETAYAGE_ETAPES: Record<string, [string, string, string]> = {
 		'Si la phrase veut encore dire quelque chose, écris « ou ».',
 		"Sinon, c'est qu'on parle d'un endroit : écris « où ».",
 	],
+	// CM1 (#828) : étapes arrêtées par `pedagogue-primaire` le 30/12/2026. Pour ce/se, le
+	// test « un » passe en premier parce qu'il est toujours exécutable ; « le » est écarté
+	// (« il le lave » est juste devant un verbe), « ces » mettrait le nom au pluriel.
+	'fr-homophones-ce': [
+		'Relis la phrase en remplaçant le mot par « un ».',
+		'Si la phrase veut encore dire quelque chose, écris « ce ».',
+		'Sinon, redis la phrase avec « je » : si le mot devient « me », écris « se ».',
+	],
+	'fr-homophones-leur': [
+		'Relis la phrase en remplaçant le mot par « lui ».',
+		'Si la phrase veut encore dire quelque chose, écris « leur », sans s.',
+		"Sinon, regarde le nom : s'il y en a un seul, écris « leur » ; s'il y en a plusieurs, écris « leurs ».",
+	],
+	'fr-homophones-ces': [
+		'Remplace le mot et le nom qui suit par « les siens » ou « les siennes ».',
+		"Si on parle toujours des mêmes choses, qui sont à quelqu'un dans la phrase, écris « ses ».",
+		'Sinon, ajoute « -là » après le nom : si la phrase montre ces choses, écris « ces ».',
+	],
 };
 
 /* La règle en une phrase : ce que chaque graphie EST — le sens que le test de
    substitution vient vérifier ; sans elle, l'enfant applique une recette sans savoir ce
-   qu'il distingue. Le remplaçant proposé doit être de la MÊME classe que le mot remplacé,
-   puisque toutes les étapes d'ici substituent MOT À MOT : « son » se teste avec « mon »
-   ou « ton » (déterminants), jamais avec « le sien », qui est un pronom et remplacerait
-   tout le groupe (« cherche le sien ballon »). C'est d'ailleurs ce que dit déjà
-   l'`explication` de la paire, affichée après la réponse. */
+   qu'il distingue. En règle générale, le remplaçant proposé est de la MÊME classe que le
+   mot remplacé, et la substitution se fait MOT À MOT : « son » se teste avec « mon » ou
+   « ton » (déterminants), jamais avec « le sien », qui est un pronom et remplacerait tout
+   le groupe (« cherche le sien ballon »). C'est d'ailleurs ce que dit déjà l'`explication`
+   de la paire, affichée après la réponse.
+   La règle tient pour les cinq paires du CE2 et, au CM1 (#828), pour « leur » (« lui »,
+   pronom pour pronom) et pour le test « un » de « ce » (déterminant pour déterminant ; il
+   marche mot à mot parce que « ce » ne précède dans la banque qu'un nom masculin qui
+   commence par une consonne). Elle est ASSOUPLIE, sur avis de `pedagogue-primaire` du
+   30/12/2026, dans deux cas : pour « se », le sujet change en même temps que le mot (« il
+   se lave » → « je me lave ») ; pour ces/ses, le test porte sur le GROUPE et sur le sens
+   (« les siens » remplace le déterminant ET le nom), parce qu'aucun déterminant ne
+   remplace « ses » mot à mot sans changer aussi la personne du possesseur. */
 const ETAYAGE_REGLE: Record<string, string> = {
 	'fr-homophones-a': '« a » est le verbe avoir ; « à » est un petit mot qui ne change jamais.',
 	'fr-homophones-et': '« est » est le verbe être ; « et » relie deux mots ou deux groupes.',
 	'fr-homophones-on': "« ont » est le verbe avoir ; « on » désigne quelqu'un, comme « il ».",
 	'fr-homophones-son': '« sont » est le verbe être ; « son » dit à qui appartient la chose.',
 	'fr-homophones-ou': "« ou » propose un choix ; « où » parle d'un endroit.",
+	// CM1 (#828) : règles arrêtées par `pedagogue-primaire` le 30/12/2026.
+	'fr-homophones-ce':
+		'« ce » montre et se place devant un nom ; « se » se place devant un verbe et change avec la personne.',
+	'fr-homophones-leur':
+		"Devant un verbe, « leur » veut dire « à eux » ou « à elles » ; devant un nom, « leur » ou « leurs » dit à qui c'est et s'accorde avec le nom.",
+	'fr-homophones-ces': '« ses » dit à qui sont les choses ; « ces » sert à les montrer.',
 };
 
 function etayageHomophone(p: PaireHomophone): EtayageEntree[] {
@@ -700,13 +1004,27 @@ const MOTS_CLES_HOMOPHONES: Record<string, string[]> = {
 	'fr-homophones-on': ['remplacer par avaient', 'verbe avoir'],
 	'fr-homophones-son': ['remplacer par étaient', 'verbe être'],
 	'fr-homophones-ou': ['remplacer par ou bien', 'le lieu'],
+	// CM1 (#828) : mots-clés arrêtés par `pedagogue-primaire` le 30/12/2026.
+	'fr-homophones-ce': ['remplacer par me', 'changer de personne'],
+	'fr-homophones-leur': ['remplacer par lui', 'pronom ou déterminant'],
+	'fr-homophones-ces': ['remplacer par les siens', 'possessif ou démonstratif'],
 };
 
-export const HOMOPHONE_LESSONS: HomophoneLessonDef[] = HOMOPHONE_PAIRS.map((p) => ({
-	id: p.id,
-	label: p.label,
-	rubrique: RUBRIQUE,
-	exerciseType: homophoneType(p),
-	etayage: etayageHomophone(p),
-	motsCles: [`${p.options[0]} ou ${p.options[1]}`, ...(MOTS_CLES_HOMOPHONES[p.id] ?? [])],
-}));
+/* Une paire → sa leçon : même fabrique, même étayage, mêmes mots-clés pour le CE2 et le
+   CM1. Les deux listes restent séparées parce que le catalogue ne leur donne pas les
+   mêmes niveaux (CE2 + CM1 pour les cinq premières, CM1 seul pour les trois de #828). */
+function leconHomophone(p: PaireHomophone): HomophoneLessonDef {
+	return {
+		id: p.id,
+		label: p.label,
+		rubrique: RUBRIQUE,
+		exerciseType: homophoneType(p),
+		etayage: etayageHomophone(p),
+		motsCles: [`${p.options[0]} ou ${p.options[1]}`, ...(MOTS_CLES_HOMOPHONES[p.id] ?? [])],
+	};
+}
+
+export const HOMOPHONE_LESSONS: HomophoneLessonDef[] = HOMOPHONE_PAIRS.map(leconHomophone);
+
+/** Les trois leçons du CM1 (#828) : ce/se, leur/leurs, ces/ses. */
+export const HOMOPHONE_LESSONS_CM1: HomophoneLessonDef[] = HOMOPHONE_PAIRS_CM1.map(leconHomophone);

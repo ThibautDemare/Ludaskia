@@ -797,6 +797,16 @@ pédagogue (ambiguïté, niveau CE2, « où » de lieu uniquement).
 libellé, `levels: ['ce2', 'cm1']` au catalogue) : le programme CM1 les remet au travail
 sans changer la tâche. Placées en reprise de début d'année, après les accords CM1.
 
+**Paires du CM1 (#828)** : `HOMOPHONE_PAIRS_CM1` (ce/se, leur/leurs, ces/ses) → trois
+leçons **CM1 seulement** (`HOMOPHONE_LESSONS_CM1`, `levels: ['cm1']`), même fabrique, même
+rubrique, 60 à 70 phrases par paire. Textes (explication, règle, étapes, mots-clés) arrêtés
+par `pedagogue-primaire` ; règles de construction des banques en commentaire du fichier
+(pas de trou en tête, pas d'élision possible pour ce/se, pas de distributif pour leur/leurs,
+noms pluriels et possession imposée par le sens pour ces/ses). La substitution « mot à mot,
+même classe » est assouplie pour « se » (le sujet change aussi) et pour ces/ses (« les
+siens » remplace le groupe). Placées après « Remplace le complément par un pronom ». Forme des
+banques tenue par `tests/cm1-828-homophones.test.ts`, CE2 inchangé par empreinte.
+
 #### `francais/mbp.ts` (#111)
 
 catégorie **Orthographe**, rubrique « Les règles » —

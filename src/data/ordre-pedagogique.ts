@@ -610,6 +610,14 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			'fr-gram-complement-objet-cc',
 			'fr-gram-cod-coi',
 			'fr-gram-pronom-objet',
+			// Orthographe — les homophones grammaticaux propres au CM1 (#828) : ce/se,
+			// leur/leurs, ces/ses. Juste après le pronom complément, parce que « leur » devant
+			// un verbe EST ce pronom (« lui » ou « leur », leçon au-dessus) ; et après « Clique
+			// sur le déterminant », qui fait distinguer au CM1 possessifs et démonstratifs
+			// (« ses » / « ces », « ce »). Ordre de l'issue : ce/se, leur/leurs, ces/ses.
+			'fr-homophones-ce',
+			'fr-homophones-leur',
+			'fr-homophones-ces',
 			// L'adjectif, non plus comme NATURE (c'est la leçon CE2) mais comme FONCTION —
 			// épithète ou attribut (#528). Placée en clôture du fil « clique sur le mot » parce
 			// qu'elle suppose deux leçons placées plus haut : le nom noyau (l'épithète se

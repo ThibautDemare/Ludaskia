@@ -441,7 +441,6 @@ Remontée `redacteur-contenu-francais` sur alerte `relecteur-accessibilite` ; le
 mécanisable — deux cartes de même forme ont des noms accessibles distincts — est tenu par
 un test.
 
-
 ## Toutes les options font le geste demandé : la question dit « correctement » (#757)
 
 Si toutes les réponses proposées font le geste demandé (remplacer, choisir…), la question
@@ -1130,3 +1129,34 @@ disait « on le trouve comme celui d'une case » ; celle du programme, « chaque
 nombre que tu viens de trouver », faux pour la première étape. Relève du jugement
 (checklist #585), sans gate ; seule la conclusion « Donc la lettre n vaut 7. » est tenue par
 `tests/egalites-trous.test.ts`.
+
+## Banque à trou entre deux graphies : aucun indice de surface d'un seul côté (#828)
+
+Dans une leçon où l'enfant choisit entre deux graphies (homophones), tout ce qui distingue
+les deux côtés de la banque **sans être la notion** donne la réponse sans raisonner. Cas
+d'origine (relecture `pedagogue-primaire` du 30/12/2026, homophones ces/ses) : les 33
+phrases « ses » avaient un sujet nominal à la 3e personne et parlaient du corps ou de la
+famille, presque toutes les phrases « ces » avaient un sujet je, tu, nous, vous ou un
+impératif et parlaient de la nature. L'enfant pouvait répondre à la personne du verbe.
+Checklist de **jugement** (#585), relue par `pedagogue-primaire` et
+`redacteur-contenu-francais` :
+
+- **Chaque indice de surface se retrouve des deux côtés** : personne du sujet, champ
+  lexical, mot qui précède le trou, mot-signal (« Regarde », « là-bas », « ! »).
+- **ce/se : relire chaque phrase « se » avec « je … me ».** Écarter les verbes réciproques
+  (« se battre », « se ressembler ») et les compléments qui supposent un pluriel (« deux par
+  deux ») : « redis avec je » y donne une phrase sans sens.
+- **« ses » + partie du corps : un adjectif** (« ses petites mains », « ses longues
+  jambes »). Sans lui, le français attendrait « les » (« il se lave les mains », « il ferme
+  les yeux »).
+
+Les versants mécanisables (au moins quatre « ce » + moment, au moins six « ses » à la 1re
+ou 2e personne, au moins six « ces » à la 3e personne, mot-signal dans la moitié des
+« ces » au plus) sont tenus par `tests/cm1-828-homophones.test.ts`.
+
+**Rejets écrits (#828)**, à ne pas re-remonter :
+
+- *« ces » grammatical mais sans référent plausible* (« Lina écrit une lettre à @
+  grands-parents ») : distracteur accepté. C'est ce qu'on attend d'un distracteur.
+- *Nom homographe d'un verbe derrière le trou* (« la maîtresse qui @ lit une histoire ») :
+  accepté quand l'accord exclut l'autre lecture (« leurs lit » est impossible).

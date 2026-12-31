@@ -62,6 +62,13 @@ faut.**
   mécanique (`tests/couverture-e2e-gate.test.ts`) ne le voit passer sans spec.
   Demande-toi si son affichage a sa **propre** vérification e2e, et pas
   seulement le test Vitest de son calcul.
+- **Feuille ou lecteur partagé touché : les tests des AUTRES écrans aussi.** Une PR qui
+  modifie une feuille SCSS partagée (glyphe en `content:`, token) ou un lecteur de source
+  utilisé par plusieurs gates fait tourner les specs et tests qui lisent ce qu'elle change
+  (`getComputedStyle`, pseudo-éléments, lecture du source), pas seulement ceux de sa
+  fonctionnalité. Cas #762 : le texte alternatif ajouté aux glyphes a cassé quatre specs
+  existantes, invisibles tant qu'on ne jouait que les specs de déplacement ; deux gates
+  lisaient l'union `Exercise` autrement sous Windows (CRLF) que sous Linux.
 - **Qualité des tests, pas seulement leur présence.** Un test qui ne teste rien
   (assertion triviale, mock qui masque la logique), un test fragile (sélecteur
   instable, dépendance à l'aléatoire non maîtrisé, timing), ou un test qui teste

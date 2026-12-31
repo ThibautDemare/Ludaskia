@@ -150,6 +150,22 @@ const EXCEPTIONS: { mot: string; fichier: string; raison: string }[] = [
 		fichier: 'lettre-g.ts',
 		raison: 'groupe de lettres cité par le libellé de la leçon (« g, gu ou ge »), pas un mot.',
 	},
+	{
+		mot: 'è',
+		fichier: 'conjugaison-radicaux.ts',
+		raison:
+			'son cité par le libellé et l’étayage (« Les verbes où l’on entend « è » »), pas un mot.',
+	},
+	{
+		mot: 'ge',
+		fichier: 'conjugaison-radicaux.ts',
+		raison: 'graphie citée par l’étayage (« ge » devant a ou o), pas un mot.',
+	},
+	{
+		mot: 'ç',
+		fichier: 'conjugaison-radicaux.ts',
+		raison: 'lettre citée par l’étayage (« ç » devant a ou o), pas un mot.',
+	},
 ];
 
 /* ---------- Collecte ---------- */

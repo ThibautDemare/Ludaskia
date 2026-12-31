@@ -54,7 +54,7 @@
      modifiant l'adjectif.
    ============================================================ */
 import type { Exercise, ExerciseType, ModeOption } from '../../core/exercise';
-import { choice } from '../../core/utils';
+import { choice, minusculeInitiale } from '../../core/utils';
 import { etayageRedige, type LessonInput } from '../_shared';
 import { DET_TOUS, type PatronGN, type PhraseClicMot } from './grammaire-clic-mot-moteur';
 import { MOTS_ATTENDUS, PHRASES_GN } from './grammaire-groupe-nominal';
@@ -94,11 +94,6 @@ const DETERMINANTS = DET_TOUS;
 
 const estDeterminant = (t: string): boolean => DETERMINANTS.has(t.toLowerCase());
 const estElide = (t: string): boolean => t.toLowerCase().startsWith("l'");
-
-/* Le groupe n'ouvre plus une phrase : « Mes vieilles chaussures » extrait de « Mes
-   vieilles chaussures craquent encore. » se lit « mes vieilles chaussures ». La casse de
-   la phrase d'origine n'a pas à voyager jusqu'ici. */
-const minusculeInitiale = (mot: string): string => mot.charAt(0).toLowerCase() + mot.slice(1);
 
 /** Chaque mot du groupe avec sa classe, dans l'ordre de lecture. Source UNIQUE du rôle
     d'un mot : le générateur de paires et le libellé du groupe en dépendent tous les deux,
@@ -169,6 +164,9 @@ export function gnDepuisPhrase(p: PhraseClicMot): GroupeNomme {
 				"mots est le nom et lequel est l'adjectif.",
 		);
 	}
+	// Le groupe n'ouvre plus une phrase : « Mes vieilles chaussures » extrait de « Mes
+	// vieilles chaussures craquent encore. » se lit « mes vieilles chaussures ». La casse de
+	// la phrase d'origine n'a pas à voyager jusqu'ici.
 	const lus = [minusculeInitiale(mots[0]), ...mots.slice(1)];
 	verifierGroupe(lus, p.patron, ou);
 	return { mots: lus, patron: p.patron };

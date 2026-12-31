@@ -403,6 +403,10 @@ Cas posé par #500, sur deux distracteurs de `PREFIXES_CM1` / `SUFFIXES_CM1`. La
 était invisible parce que l'option est lue seule, jamais dans une phrase : c'est en la
 relisant à voix haute qu'elle s'entend.
 
+Vaut aussi pour une **correction** (#759) : « La phrase demande sans montrer d'émotion
+forte » laissait « demande » sans complément. Écrit « C'est une question : elle sert à
+demander quelque chose. ».
+
 ## Une formule qui ouvre la bonne réponse doit ouvrir aussi un distracteur (#500)
 
 Quand plusieurs items d'une même banque partagent une formule d'ouverture (« la qualité de
@@ -1063,6 +1067,12 @@ leçon du cercle au CM1, où « OA mesure 7 cm : c'est plus petite que le rayon 
 comparatif avec « la distance » alors que le sujet était devenu « c'est » (relecture rédacteur,
 décembre 2026). On écrit « elle est plus petite que le rayon ».
 
+Même réflexe pour un **étayage qui couvre plusieurs variantes** d'une même tâche (#759) : on
+l'applique en pensée à chacune. « Place le mot exclamatif au début et range les autres mots
+derrière » marchait avec « comme » et « que », mais faisait écrire « Quel ce jardin est
+beau ! ». Écrit « Mets-le au début. Après « comme » ou « que », garde la phrase ; après
+« quel », mets le nom. ».
+
 ## Une lettre de point ou un pronom n'arrive qu'après son référent (#754)
 
 « O », « A », « ses côtés », « les autres » ne se comprennent que si le texte ou la figure a
@@ -1160,3 +1170,80 @@ ou 2e personne, au moins six « ces » à la 3e personne, mot-signal dans la moi
   grands-parents ») : distracteur accepté. C'est ce qu'on attend d'un distracteur.
 - *Nom homographe d'un verbe derrière le trou* (« la maîtresse qui @ lit une histoire ») :
   accepté quand l'accord exclut l'autre lecture (« leurs lit » est impossible).
+
+## Transformer une phrase parmi des propositions : le « sens changé » doit vraiment changer le sens (#759)
+
+Dans « Transforme en question » et « Transforme en exclamative », quatre propositions
+croisent la tournure (ou le mot exclamatif) demandée avec une autre, et le même sens avec un
+sens changé ; une seule réunit les deux. Checklist de **jugement** (#585), relue par
+`redacteur-contenu-francais` et `pedagogue-primaire` :
+
+- **Une variante au sens changé ne doit pas pouvoir se lire comme le même sens.** Pas de
+  « tu » devenu « vous » : « vous » peut être le vouvoiement de la même personne, et deux
+  propositions se défendent alors. Pas de présent devenu futur quand le présent annonce déjà
+  l'avenir (« Il arrive bientôt. » / « Il arrivera bientôt. », « Nous partons en
+  vacances. »). Le versant tu/vous est tenu par `tests/cm1-759-phrases.test.ts`.
+- **La correction d'une transformation dit la règle appliquée**, pas seulement la bonne
+  réponse : « La bonne question est : « … ». « Est-ce que » se place au début, et le sens ne
+  change pas. », et non « La question demandée est : « … ». ».
+
+**Rejets écrits (#759)**, à ne pas re-remonter :
+
+- *« Exclamative ou non ? » se réussit souvent au mot de tête* : « commence par quel, que
+  ou comme » donne la bonne réponse sur 36 phrases sur 42 (relecture `pedagogue-primaire` du
+  31/12/2026). C'est la conséquence du point final caché, sans lequel le « ! » donnerait
+  toutes les réponses : une exclamative sans mot exclamatif devient indécidable, donc toutes
+  en portent un. Le piège enseigné est celui des questions qui commencent par « quel » ou
+  « que » (« Quel âge as-tu »), que l'étayage vise.
+- *« Le point final est caché » alors que le signe caché peut être « ! » ou « ? »* : gardé.
+  Les trois signes sont des « points » (point d'exclamation, point d'interrogation), et la
+  consigne est celle du `pedagogue-primaire`.
+
+## Corriger ou étayer une conjugaison : la cause dite, la même personne, tous les cas (#759)
+
+Checklist de **jugement** (#585), relue par `redacteur-contenu-francais` et
+`pedagogue-primaire` (leçons « Les marques du verbe » et « Le radical qui change ») :
+
+- **Une correction dit le lien de cause.** « on entend la terminaison « -ons », donc le y
+  reste », et non deux propositions juxtaposées (« …, le y reste »), où la règle, qui est la
+  leçon, reste implicite.
+- **Un étayage garde la même personne d'une étape à l'autre.** Après « garde le radical de
+  l'infinitif », on écrit « Sinon, pour appeler et jeter, double la consonne. Pour les autres
+  verbes, mets un accent grave. », et non « appeler et jeter doublent la consonne ».
+- **Une règle d'étayage vaut pour chaque temps que la leçon tire.** Au 2e groupe, le radical
+  finit par i au futur, mais aussi au présent avec je, tu, il (« choisi- + -s »). L'étape qui
+  ne parlait que du futur était fausse au présent. Une étape fusionnée (le panneau en admet
+  trois) ne perd aucun cas : on la confronte à chaque case du tableau de conjugaison.
+- **Un radical cité garde son trait d'union**, comme dans le découpage qui précède
+  (« « choisiss- » est le radical »). Sans lui, « choisi » se lit comme un participe passé.
+  Tenu par `tests/cm1-759-conjugaison.test.ts`.
+
+**Rejets écrits (#759)**, à ne pas re-remonter :
+
+- *« le son « s » » plutôt que « le son « se » »* : écarté. « se » répond à « je » (le g) ;
+  les deux nomment une syllabe qu'on prononce, alors que « s » seul se lit « esse ». Les
+  crochets phonétiques restent exclus.
+- *« Tout le début est le radical »* : écarté. L'étape suit l'ordre de l'étayage (la marque de
+  personne, puis la marque de temps, puis « ce qui reste devant »).
+- *Une gate « pas de « Écris » dans la consigne d'une leçon QCM seule »* : écartée. Cinq leçons
+  QCM seules l'emploient, dont trois gelées par le critère 22 de #759 ; voir « « Écris » reste
+  légitime dans une consigne de leçon à mode QCM (#756) ». La consigne des marques garde
+  « Écris », sans deux « ou » de suite.
+
+## Distracteurs d'un QCM d'analyse : aucun choix ne se devine sans regarder la forme (#759)
+
+Checklist de **jugement** (#585) pour toute banque de QCM dont les choix sont des étiquettes
+(marque, nature, fonction). Le cas de #759 est tenu par `tests/cm1-759-conjugaison.test.ts`.
+
+- **Une étiquette qui n'apparaît qu'avec la bonne réponse se devine.** « aucune » n'était
+  proposée qu'au présent : l'enfant qui la cochait dès qu'il la voyait avait toujours juste.
+  Elle est proposée à tous les temps.
+- **Un piège n'est proposé que là où il est plausible.** « -iss- » trompe sur « nous
+  choisissons », pas sur « il choisit » ni « nous choisirons », où il s'élimine sans réfléchir
+  et laisse deux réponses au lieu de quatre.
+- **Un tirage équilibre ce qu'on demande, pas les formes disponibles.** En tirant parmi les
+  formes sans ambiguïté, « je » ne sortait qu'une fois sur quatorze, et les cas faciles
+  (-ons, -ez, -ent) dominaient. On tire la personne, puis la forme.
+- **Dans une leçon de radical, une forme « sans changement » est un piège**, celle où l'enfant
+  appliquerait la transformation à tort (« nous mangions », « vous lanciez »). Une forme que
+  personne ne rate (« je mange ») ne teste rien.

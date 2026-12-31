@@ -571,13 +571,40 @@ leçon** (`PhraseLessonDef.levels`, branché au catalogue via `d.levels`) :
   (`choicesEmpilees`).
 
 **Type et forme sont des axes ORTHOGONAUX, jamais mêlés dans une même question** (avis
-pédagogue) : l'exclamative reste traitée par le « ! » de F1, jamais sur l'axe forme.
+pédagogue) : dans ces 4 leçons, l'exclamative reste traitée par le « ! » de F1, jamais
+sur l'axe forme (elle a ses propres leçons au CM1, ci-dessous).
 Banques relues par l'agent pédagogue : chaque phrase porte un **marqueur explicite**
 (de sens pour le type, de négation pour la forme), mélange volontaire point ≠ type
 (raisonner sur le sens, pas le symbole), `explication` citant le marqueur **jamais
 l'intonation**. Le TTS lit la phrase **sans** la ponctuation finale (la lire avec
-l'intonation donnerait la réponse). Ordre pédagogique `francais.cm1` : les 3 leçons de
-grammaire en tête (type → forme → transformation négative), avant la conjugaison.
+l'intonation donnerait la réponse). Ordre pédagogique `francais.cm1` : ces leçons et les
+4 suivantes ouvrent la liste, avant la conjugaison (type → interrogative → transformation
+interrogative → forme → transformation négative → exclamative → transformation
+exclamative).
+
+#### `francais/phrases-interrogative.ts` et `phrases-exclamative.ts` (#759, CM1)
+
+même rubrique **« Les phrases »**, 4 leçons QCM **CM1 seule**, hors sprint, branchées
+par `PHRASES_CM1_LESSONS_DEFS` :
+
+- **« Comment la question est-elle posée ? »** (`fr-gram-interrogative` — point seul,
+  « est-ce que » ou inversion) et **« Transforme en question »**
+  (`fr-gram-transfo-interrogative` — cibles « est-ce que » et inversion seulement). Une
+  seule banque, `QUESTIONS_FERMEES` : une déclarative à sujet pronom, son inversion
+  **stockée** (le « -t- » ne se déduit pas sans risque) et une variante au sens changé.
+- **« Exclamative ou non ? »** (`fr-gram-exclamative`) : la phrase est **stockée avec sa
+  ponctuation**, seule source de la réponse, puis affichée, lue et imprimée **sans** elle.
+  La banque en découle (mot exclamatif en tête de toute exclamative, ni impératif, ni
+  question sans marque). `consigneQcmImprimee` annonce sur le papier que le point est
+  caché.
+- **« Transforme en exclamative »** (`fr-gram-transfo-exclamative` — « comme », « quel »,
+  « que »). La forme en « quel » est stockée.
+
+Les deux transformations proposent une **grille 2 × 2** : (ce qui est demandé / autre
+tournure ou autre mot) × (même sens / sens changé), sans aucune forme fautive (règle du
+« sens changé » : [Conventions de rédaction](conventions-redaction.md)). Les formes à
+règle fixe (« est-ce que », « comme », « que », élision) se **calculent** depuis la
+déclarative avec `phrases-outils.ts`.
 
 ### Conjugaison
 
@@ -621,6 +648,30 @@ explication dédiée) et **« Quel est l'infinitif ? »** (`fr-conj-infinitif`, 
 (aucune forme écrite en dur ici) ; distracteurs = vraies étiquettes / vraies formes
 (invariant du moteur : jamais une faute affichée). Branchées au catalogue via
 `CONJ_META_LESSONS` (`core/catalog.ts`).
+
+#### `francais/conjugaison-marques.ts` et `conjugaison-radicaux.ts` (#759, CM1)
+
+5 leçons **CM1 seule**, branchées par `CONJ_CM1_LESSONS_DEFS`. Les formes se **calculent**
+par la règle de la leçon, sans passer par les tables de `VERBS`.
+
+- **Les marques du verbe** (`fr-conj-marques-1er-groupe`, `fr-conj-marques-2e-groupe`) :
+  QCM hors sprint, rubrique « Reconnaître les verbes » (avec les 3 leçons ci-dessus).
+  Présent, imparfait, futur ; chaque item demande soit la **marque de temps**, soit la
+  **personne** (forme montrée sans sujet, terminaisons ambiguës écartées). Découpage
+  unique, porté par `decoupage` : radical + marque de temps + marque de personne.
+- **Le radical qui change** (rubrique du même nom) : `fr-conj-radical-ger-cer` (présent et
+  imparfait), `fr-conj-radical-oyer-uyer` et `fr-conj-radical-e-ouvert` (présent). Saisie
+  seule, **éligibles au sprint**, `consigneAuBilan`. Environ un tiers des tirages sont des
+  **pièges sans changement** (`PART_SANS_CHANGEMENT`), limités aux terminaisons qui
+  s'entendent, pour qu'on ne réussisse pas en transformant partout. Corpus sans forme
+  touchée par l'orthographe rectifiée (pas de -ayer, pas de futur).
+
+**Rejet écrit (#759)** : les terminaisons et les libellés de temps sont redéclarés dans
+ces deux modules face à `etayage-conjugaison.ts`. Ce n'est pas une duplication à réduire :
+les critères 21 et 22 de l'issue interdisent de toucher `conjugaison.ts`,
+`conjugaison-meta.ts`, `etayage-conjugaison.ts` et `phrases.ts` (empreintes dans
+`tests/cm1-759-empreintes.test.ts`), et les découpages diffèrent (ici radical + marque de
+temps + marque de personne).
 
 #### `francais/verbs-lookup.ts` + `francais/verbs/` (#261)
 

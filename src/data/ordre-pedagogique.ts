@@ -460,8 +460,14 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// Grammaire — les phrases (#245) : le « type » (3 types, B.O. 2025) puis l'axe
 			// FORME (identifier affirmative/négative, puis transformer à la forme négative).
 			'fr-gram-type-phrase',
+			// #759 : la phrase interrogative (reconnaître la tournure, puis transformer)
+			// prolonge le « type » ; l'exclamative suit l'axe forme.
+			'fr-gram-interrogative',
+			'fr-gram-transfo-interrogative',
 			'fr-gram-forme',
 			'fr-gram-transfo-negative',
+			'fr-gram-exclamative',
+			'fr-gram-transfo-exclamative',
 			// Présent
 			'fr-conj-etre-present',
 			'fr-conj-avoir-present',
@@ -538,6 +544,13 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// en -ger et -guer au présent ET À L'IMPARFAIT (il nageait, il naviguait) → placée
 			// juste après le bloc imparfait (on ne montre pas un temps non encore vu).
 			'fr-lettre-g',
+			// #759 : présent et imparfait sont vus. Le radical en -ger/-cer prolonge la lettre g ;
+			// les marques du 1er groupe découpent ensuite les formes des trois temps ; puis les
+			// radicaux au présent (-oyer/-uyer, son « è »).
+			'fr-conj-radical-ger-cer',
+			'fr-conj-marques-1er-groupe',
+			'fr-conj-radical-oyer-uyer',
+			'fr-conj-radical-e-ouvert',
 			// Vocabulaire — morphologie CM1 (#244) : familles de mots (dérivations un cran
 			// moins transparentes) PUIS préfixes/suffixes savants (anti-, trans-, bi-, -age,
 			// -eur qualité, -iste…). Placés plus tard que les synonymes/contraires : analyse
@@ -551,6 +564,8 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// sens proche → familles → affixes → homonymes). Choisir le sens d'un mot selon le
 			// contexte suppose un lexique déjà étoffé → placé en fin de progression vocabulaire.
 			'fr-vocab-homonymes-cm1',
+			// #759 : second palier des marques (2e groupe), proposé après le premier, à distance.
+			'fr-conj-marques-2e-groupe',
 			// Passé composé (auxiliaire + participe)
 			'fr-conj-etre-passe_compose',
 			'fr-conj-avoir-passe_compose',

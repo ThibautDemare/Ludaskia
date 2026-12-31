@@ -223,12 +223,13 @@ describe('catalogue — deux leçons CM1 de géométrie', () => {
 
 	/* Consigne de tête de fiche, une par famille (relecture impression M3, 31/12/2026) : les
 	   règles et la façon d'écrire la réponse, dites une fois pour toutes les grilles. Textes
-	   recopiés du tri, pas importés du code. */
+	   recopiés du tri, pas importés du code. La légende des lettres tient sur sa propre ligne
+	   (`\n`, seconde passe impression du 31/12/2026). */
 	const CONSIGNE_FICHE_ATTENDUE: Record<string, string> = {
 		[FLECHES]:
 			"Pour chaque grille, dessine une flèche par case pour amener le robot sur l'étoile. Il ne doit pas entrer dans les cases hachurées ni sortir de la grille.",
 		[AVANCER]:
-			"Pour chaque grille, écris une lettre par case pour amener le robot sur l'étoile : A (avance), G (tourne à gauche sur place), D (tourne à droite sur place). Il ne doit pas entrer dans les cases hachurées ni sortir de la grille.",
+			"Pour chaque grille, écris une lettre par case pour amener le robot sur l'étoile :\nA (avance), G (tourne à gauche sur place), D (tourne à droite sur place).\nIl ne doit pas entrer dans les cases hachurées ni sortir de la grille.",
 	};
 
 	it('consigne du type = celle du geste « suivre » ; la fiche imprimée se fait en « programmer », consigne de tête par famille (M3)', () => {

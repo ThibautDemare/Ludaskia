@@ -213,7 +213,12 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// fractions → placées ici, en clôture du bloc numération / lecture de données.
 			'donnees-barres-lire',
 			'donnees-tableau-lire',
-			// Suites (#826) : repérer une régularité et la prolonger, après la lecture de données
+			// Le hasard et les chances (#760) : lire une expérience aléatoire (dé, sac, roue) et
+			// placer un événement sur l'échelle « impossible … certain ». Même domaine que les
+			// deux leçons de lecture de données (organisation et gestion de données), aucun
+			// prérequis numérique : compter des cas favorables, en entiers.
+			'donnees-hasard',
+			// Suites (#826) : repérer une régularité et la prolonger, après les données et le hasard
 			// (autre bloc, sans dépendance) et avant la géométrie. La suite de dessins d'abord :
 			// la régularité s'y voit (chaque dessin garde le précédent et lui ajoute des formes) ;
 			// la suite de nombres reprend la même idée sur des nombres seuls.
@@ -340,6 +345,11 @@ export const ORDRE_LECONS: Record<SubjectId, Partial<Record<SchoolLevel, string[
 			// une situation de proportionnalité avant de RÉSOUDRE un problème qui la suppose.
 			'math-prob-proportion-identifier',
 			'math-prob-proportion-resoudre',
+			// Dénombrement et optimisation (#760) : lister des associations où la multiplication
+			// est fausse (contrainte), puis payer ou ranger « avec le moins possible ». Synthèse
+			// en fin de résolution de problèmes : elle mobilise la multiplication sans s'y
+			// réduire.
+			'math-prob-denombrement',
 		],
 	},
 	francais: {

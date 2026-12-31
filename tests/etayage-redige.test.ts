@@ -173,11 +173,28 @@ describe('charte des panneaux (#490 / #272) — sur chaque entrée déclarée', 
 		// porter des étapes comme tout non-problème (boucle ci-dessus). Les trois autres
 		// leçons jouées par ce runner hors de la catégorie (reste, division euclidienne, durée
 		// écoulée) portent, elles, une méthode écrite — leur difficulté n'est pas l'énoncé.
+		// Exception écrite DANS la catégorie (#760) : les problèmes de dénombrement et
+		// d'optimisation portent des étapes (associations, pièces, boîtes). Leur difficulté
+		// n'est pas l'énoncé mais la MÉTHODE de dénombrement, que le déroulé construit à
+		// l'exécution ne montre pas (aucune sous-question n'y porte de `calcul`).
+		const PROBLEMES_AVEC_METHODE = new Set(['math-prob-denombrement']);
 		const problemesDeLaCategorie = getAllLessons().filter(
-			(l) => l.category === 'math-problemes' && isProblemeLesson(l),
+			(l) =>
+				l.category === 'math-problemes' && isProblemeLesson(l) && !PROBLEMES_AVEC_METHODE.has(l.id),
 		);
 		const regleSeule = ENTREES.filter((e) => !e.contenu.exemple && !e.contenu.etapes?.length);
 		expect(regleSeule.map((e) => e.ou)).toEqual(problemesDeLaCategorie.map((l) => `${l.id}[0]`));
+		// L'exception n'est pas un passe-droit : la leçon existe, c'est bien un problème de la
+		// catégorie, et CHACUNE de ses entrées porte des étapes (sinon elle retombe dans la
+		// règle seule et c'est l'égalité ci-dessus qui doit la voir).
+		for (const id of PROBLEMES_AVEC_METHODE) {
+			const l = lecon(id);
+			expect(l.category === 'math-problemes' && isProblemeLesson(l), id).toBe(true);
+			const entrees = l.etayage ?? [];
+			expect(entrees.length, `${id} : aucune entrée d'étayage`).toBeGreaterThan(0);
+			for (const [i, e] of entrees.entries())
+				expect(e.contenu.etapes?.length ?? 0, `${id}[${i}] sans étapes`).toBeGreaterThan(0);
+		}
 		// Garde-fou du filtre : vidé (prédicat renommé, `exerciseKind` perdu), il rendrait
 		// l'égalité ci-dessus triviale dès qu'aucune entrée n'est en règle seule. Les six
 		// problèmes historiques et celui de proportionnalité doivent y rester.

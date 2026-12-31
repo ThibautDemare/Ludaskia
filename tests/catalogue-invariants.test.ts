@@ -92,7 +92,10 @@ const CORRECTION_DELEGUEE = new Set([
    numération stocke volontairement la réponse groupée pour qu'elle corresponde au
    libellé de la tuile (cf. data/maths/numeration.ts). Interdire U+202F sans cette
    exemption rejetterait du contenu correct. U+00A0, lui, n'est jamais produit par le
-   moteur : il reste en faute partout.
+   moteur : il reste en faute partout, SAUF juste devant une ponctuation haute
+   (« ; », « : », « ! », « ? ») : c'est l'insécable typographique, posée exprès pour
+   qu'une liste choisie en QCM (« rouge ; bleu », #760) ne commence jamais une ligne par
+   « ; » à l'écran ni sur la fiche. La correction n'en dépend pas (normalizeText).
    ------------------------------------------------------------ */
 const REGLES_TYPO: { nom: string; enFaute: (s: string) => boolean }[] = [
 	{
@@ -100,10 +103,12 @@ const REGLES_TYPO: { nom: string; enFaute: (s: string) => boolean }[] = [
 		enFaute: (s) => s.includes('’'),
 	},
 	{
-		nom: 'espace insécable hors séparateur de milliers (U+00A0, ou U+202F pas entre deux chiffres)',
+		nom: 'espace insécable hors séparateur de milliers (U+00A0 hors ponctuation haute, ou U+202F pas entre deux chiffres)',
 		// Écrits en ÉCHAPPEMENTS : ces caractères sont invisibles en littéral, donc
 		// indétectables à la relecture et faciles à écraser par un copier-coller.
-		enFaute: (s) => s.includes('\u00a0') || /\u202f/.test(s.replace(/(\d)\u202f(?=\d)/g, '$1')),
+		enFaute: (s) =>
+			s.replace(/\u00a0(?=[;:!?])/g, '').includes('\u00a0') ||
+			/\u202f/.test(s.replace(/(\d)\u202f(?=\d)/g, '$1')),
 	},
 	{ nom: 'double espace', enFaute: (s) => / {2}/.test(s) },
 	{ nom: 'espace en tête ou en fin', enFaute: (s) => s !== s.trim() },

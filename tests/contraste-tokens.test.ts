@@ -274,6 +274,9 @@ type Paire = {
 	ou: string;
 };
 
+/** Les quatre aplats de la roue des probabilités (#760), dans l'ordre des couleurs. */
+const ROUE_TEINTES = ['--roue-rouge', '--roue-bleu', '--roue-vert', '--roue-jaune'] as const;
+
 /** Couples employés comme TEXTE COURANT → 4,5:1 (WCAG 1.4.3).
  *  La rampe de gris (--ink/--grey/--muted sur --paper/--page-bg/--accent-soft) est
  *  déjà couverte plus haut ; on ne la redéclare pas ici. */
@@ -410,11 +413,28 @@ const PAIRES_TEXTE: Paire[] = [
 		arriere: '--warn-bg',
 		ou: 'lessons.scss .lz-level ; lecon-mode.scss .lqcm-multi-choice.is-missed (et sa .lqm-legende, #802), .lqm-badge--revoir ; guide.scss .g-badge--renforcer ; vitrine.scss .v-enc-badge--encours ; bilan-parcours.scss .bp-verdict--presque (verdict « Presque ») et .bp-seuil (règle des 60 %), #777 ; lessons.scss .posee-presque .posee-revoir-titre (#808) ; orthographe.scss .ortho-note-dico (mot introuvable dans le dictionnaire, #798)',
 	},
+	// Roue des probabilités (#760) : le NOM de la couleur est écrit dans chaque part (critère
+	// 4, pas d'initiale ni de motif), c'est donc du texte courant, posé sur l'aplat de la part.
+	// Tokens fixes de base.scss, non redéfinis par les thèmes. Le papier a sa propre mesure,
+	// plus bas (« Roue des probabilités sur papier »).
+	...ROUE_TEINTES.map((teinte) => ({
+		avant: '--roue-encre',
+		arriere: teinte,
+		ou: 'core/figures/roue.ts — le mot de la couleur (rouge, bleu, vert, jaune) dans sa part (#760)',
+	})),
 ];
 
 /** Couples de COMPOSANTS D'INTERFACE ou d'objets graphiques porteurs de sens
  *  → 3:1 (WCAG 1.4.11). Voir l'en-tête pour ce qui en est délibérément exclu. */
 const PAIRES_NON_TEXTE: Paire[] = [
+	// Roue des probabilités (#760) : le trait des parts dessine le contour ET les séparations
+	// qui permettent de COMPTER les parts d'une même couleur (avis designer-ux-enfant) : objet
+	// graphique porteur d'information.
+	...ROUE_TEINTES.map((teinte) => ({
+		avant: '--roue-trait',
+		arriere: teinte,
+		ou: 'core/figures/roue.ts — contour et séparations des parts de la roue (#760)',
+	})),
 	{
 		avant: '--clock-min',
 		arriere: '--paper',
@@ -904,6 +924,13 @@ const PALETTE_IMPRESSION = (() => {
 const DIVERGENCES_ASSUMEES: Record<string, string> = {
 	'--page-bg':
 		"le papier est blanc : imprimer le fond de page teinté gâcherait de l'encre pour un aplat que personne ne veut.",
+	// Roue des probabilités (#760, avis designer-ux-enfant) : les aplats vifs de l'écran
+	// gâcheraient l'encre et assombriraient le mot écrit dans la part ; le papier prend des
+	// teintes pâlies, mesurées sous le mot par le bloc « Roue des probabilités sur papier ».
+	'--roue-rouge': "aplat pâli sur papier (#760) : économie d'encre, le mot reste lisible.",
+	'--roue-bleu': "aplat pâli sur papier (#760) : économie d'encre, le mot reste lisible.",
+	'--roue-vert': "aplat pâli sur papier (#760) : économie d'encre, le mot reste lisible.",
+	'--roue-jaune': "aplat pâli sur papier (#760) : économie d'encre, le mot reste lisible.",
 };
 
 describe("Palette d'impression, miroir de la palette claire (#601)", () => {
@@ -954,6 +981,26 @@ describe("Palette d'impression, miroir de la palette claire (#601)", () => {
 		expect(valeur, message).toMatch(/^#[0-9a-f]{6}$/);
 		expect(valeur, message).toBe(RACINE['--warn-text']);
 	});
+});
+
+/* Roue des probabilités sur papier (#760) : les aplats y sont pâlis (print.scss), et le mot
+   de la couleur reste imprimé dessus. Lecture de TOUT print.scss (et non du seul bloc
+   `:root` de l'impression) : la teinte pâlie peut aussi être posée sur `.figure-roue`. */
+describe('Roue des probabilités sur papier (#760)', () => {
+	const IMPRESSION_TOUTE = tokens(sansCommentairesScss(PRINT));
+	it.each(ROUE_TEINTES.map((t) => [t]))(
+		'%s : teinte pâlie déclarée pour le papier, le mot (--roue-encre) dessus ≥ 4,5:1',
+		(teinte) => {
+			const fond = IMPRESSION_TOUTE[teinte];
+			expect(fond, `print.scss ne déclare pas ${teinte} en hexadécimal`).toMatch(/^#[0-9a-f]{6}$/);
+			expect(fond, `${teinte} : la teinte imprimée doit différer de l'écran (pâlie)`).not.toBe(
+				RACINE[teinte],
+			);
+			const encre = IMPRESSION_TOUTE['--roue-encre'] ?? RACINE['--roue-encre'];
+			expect(encre, '--roue-encre illisible').toMatch(/^#[0-9a-f]{6}$/);
+			expect(contraste(encre, fond)).toBeGreaterThanOrEqual(SEUIL_TEXTE_AA);
+		},
+	);
 });
 
 /* ============================================================

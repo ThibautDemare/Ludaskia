@@ -174,6 +174,16 @@
 	.figure-svg {
 		max-width: 44mm;
 	}
+	/* Roue des probabilités (#760) : aplats PÂLIS sur papier (économie d'encre, le mot de la
+	   couleur reste lisible dessus, ≥ 11,9:1), et un peu plus large que les autres figures
+	   pour que le mot tienne dans les parts étroites d'une roue de 8. */
+	.figure-roue {
+		--roue-rouge: #ffc9c5;
+		--roue-bleu: #c4e0fb;
+		--roue-vert: #cdeed0;
+		--roue-jaune: #fff0ae;
+		max-width: 46mm;
+	}
 	.clock-legend {
 		font-size: 8pt;
 	}
@@ -241,6 +251,20 @@
 	}
 	.bilan-grid:has(.qcm-print-choices) {
 		column-count: 2;
+	}
+	/* QCM de fiche (#760) : énoncé et choix ne prennent pas l'interligne 2,6 de `.conj-list`,
+	   prévu pour ÉCRIRE une forme conjuguée sur la ligne ; un QCM se coche, et l'interligne
+	   hérité menait une fiche de 8 questions à 4 pages. */
+	.conj-op:has(.qcm-print-choices) {
+		line-height: 1.5;
+	}
+	/* QCM de bilan (#760) : les questions sont des `.bop`, pas des `.conj-op` (la règle
+	   ci-dessus ne les touche pas). Leur écart de 4 px collait le dernier choix d'une
+	   question à l'énoncé de la suivante ; un vrai blanc les sépare. Rejet écrit (relecture
+	   impression) : la PREMIÈRE question reste accolée à la consigne en italique, qui s'en
+	   distingue par son style. */
+	.bloc .bop:has(.qcm-print-choices) + .bop {
+		margin-top: 14px;
 	}
 	/* Terminaison surlignée (#205) d'une option de QCM : le style écran est scopé
 	   `.sprint-choice` → on le réapplique au libellé IMPRIMÉ (gras + souligné noir,

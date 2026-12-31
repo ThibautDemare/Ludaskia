@@ -29,6 +29,7 @@ import {
 	renderLeconResult,
 	wireNext,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -226,6 +227,7 @@ function renderManche(): void {
         <div class="sprint-actions" id="lappActions" hidden></div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	const verif = sheets().querySelector('#lappVerif') as HTMLButtonElement;
 	// En séance partagée, armer, relier ou délier un mot décoche « Je ne sais pas » et
 	// recalcule « Valider ».

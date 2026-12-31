@@ -382,6 +382,9 @@ export const SCHEMAS_EXERCICE: SchemasExercice = {
 			parle,
 			figure: facultatif(fragment),
 			explication: facultatif(explication),
+			// Méthode du problème (#760) : un identifiant court (« menus », « pieces »). Une
+			// famille inconnue retombe sur l'étayage général, elle ne casse rien.
+			familleEtayage: facultatif(nonVide(30)),
 		},
 		(e, chemin) => {
 			// Un opérande « issu d'une étape » ne peut venir que d'une étape PRÉCÉDENTE.

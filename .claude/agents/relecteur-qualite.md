@@ -62,6 +62,10 @@ faut.**
   mécanique (`tests/couverture-e2e-gate.test.ts`) ne le voit passer sans spec.
   Demande-toi si son affichage a sa **propre** vérification e2e, et pas
   seulement le test Vitest de son calcul.
+- **Champ optionnel ajouté à un schéma de partage** (`src/core/partage/`) : il arrive
+  avec un **envoi de référence qui le porte** dans `tests/partage-references.test.ts`.
+  Sans lui, rien ne garantit qu'un code envoyé aujourd'hui se rejoue après une
+  évolution du schéma (cas d'origine #760 : `familleEtayage` d'un problème).
 - **Qualité des tests, pas seulement leur présence.** Un test qui ne teste rien
   (assertion triviale, mock qui masque la logique), un test fragile (sélecteur
   instable, dépendance à l'aléatoire non maîtrisé, timing), ou un test qui teste

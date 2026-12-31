@@ -31,6 +31,7 @@ import {
 	renderLeconResult,
 	wireNext,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -69,6 +70,7 @@ export interface ProbQuestion {
 	parle: string;
 	figure?: SafeHtml;
 	explication?: string; // stratégie affichée APRÈS la réponse (#252) — optionnelle
+	familleEtayage?: string; // méthode du problème (#760) : choisit l'étayage proposé après une erreur
 }
 
 /* Board PUR d'un problème (#419) : énoncé (+ figure) + sous-questions saisissables.
@@ -215,26 +217,39 @@ function questionDepuisExercice(ex: Extract<Exercise, { type: 'probleme' }>): Pr
 		parle: ex.parle,
 		figure: ex.figure,
 		explication: ex.explication,
+		...(ex.familleEtayage !== undefined ? { familleEtayage: ex.familleEtayage } : {}),
 	};
 }
 
-/* Génère jusqu'à n problèmes distincts (dédup par énoncé), comme genQcmQuestions.
-   `m` (#95) : mode retenu, transmis à la génération (un type mono-mode l'ignore). */
-function genQuestions(l: LessonDef, n: number, m?: ExerciseMode): ProbQuestion[] {
+/** Génère jusqu'à n problèmes distincts (dédup par énoncé), comme genQcmQuestions.
+    `m` (#95) : mode retenu, transmis à la génération (un type mono-mode l'ignore).
+    Série tirée D'UN COUP quand la fabrique le propose (`generateSession`, #760), comme
+    `genItems` et `genQcmQuestions` : elle seule tient une propriété GLOBALE de la série
+    (dénombrement : trois problèmes sur huit où multiplier est faux). Son ordre est gardé.
+    Exportée pour être éprouvée sans DOM : le niveau vient du profil actif. */
+export function genQuestionsProbleme(l: LessonDef, n: number, m?: ExerciseMode): ProbQuestion[] {
 	const out: ProbQuestion[] = [];
 	const seen = new Set<string>();
-	let misses = 0;
-	while (out.length < n && misses < 80) {
-		const ex = l.exerciseType.generate({ mode: m, level: niveauLecon(l) });
-		if (ex.type !== 'probleme') break; // ce runner n'a de sens que pour un problème
+	const garder = (ex: Exercise): boolean => {
+		if (ex.type !== 'probleme') return false;
 		const key = commKey(ex.enonce);
-		if (seen.has(key)) {
-			misses++;
-			continue;
-		}
+		if (seen.has(key)) return false;
 		seen.add(key);
 		out.push(questionDepuisExercice(ex));
-		misses = 0;
+		return true;
+	};
+	const opts = { mode: m, level: niveauLecon(l) };
+	const session = l.exerciseType.generateSession?.(n, opts);
+	if (session) {
+		for (const ex of session) garder(ex);
+		return out;
+	}
+	let misses = 0;
+	while (out.length < n && misses < 80) {
+		const ex = l.exerciseType.generate(opts);
+		if (ex.type !== 'probleme') break; // ce runner n'a de sens que pour un problème
+		if (garder(ex)) misses = 0;
+		else misses++;
 	}
 	return out;
 }
@@ -284,7 +299,7 @@ export function runLeconProbleme(lessonId: string, m?: ExerciseMode): void {
 		goHome();
 		return;
 	}
-	const qs = genQuestions(l, NB_QUESTIONS, m);
+	const qs = genQuestionsProbleme(l, NB_QUESTIONS, m);
 	if (!qs.length) {
 		goHome();
 		return;
@@ -326,6 +341,7 @@ function renderQuestion(): void {
         </div>
       </div>
     </div>`.balisage;
+	remonterEtayage(q.familleEtayage); // méthode du problème AFFICHÉ (#760)
 	bindConsigneTts(sheets()); // bouton « Écouter » en tête de l'énoncé (#42)
 	bindBrouillon(sheets()); // ardoise de dessin repliable (#199)
 	if (s) {
@@ -425,6 +441,7 @@ function verifier(): void {
 						etayage: {
 							lesson,
 							niveau: niveauLecon(lesson),
+							...(q.familleEtayage !== undefined ? { famille: q.familleEtayage } : {}),
 							exemple: {
 								moteur: 'probleme' as const,
 								spec: { enonce: q.enonce, etapes: q.etapes },

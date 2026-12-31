@@ -23,13 +23,14 @@ async function gotoCM1(page: Page, hash: string): Promise<void> {
 	await page.goto(`app.html#${hash}`, { waitUntil: 'networkidle' });
 }
 
-test('CM1 : la catégorie « Organisation et gestion de données » liste ses deux leçons', async ({
+test('CM1 : la catégorie « Organisation et gestion de données » liste ses trois leçons', async ({
 	page,
 }) => {
 	const errors = watchErrors(page);
 	await gotoCM1(page, 'categorie-math-donnees');
 	await expect(page.locator('.lesson-item[data-id="donnees-barres-lire"]')).toBeVisible();
 	await expect(page.locator('.lesson-item[data-id="donnees-tableau-lire"]')).toBeVisible();
+	await expect(page.locator('.lesson-item[data-id="donnees-hasard"]')).toBeVisible();
 	expect(errors).toEqual([]);
 });
 

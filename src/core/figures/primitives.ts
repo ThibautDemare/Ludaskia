@@ -82,6 +82,25 @@ export function arc(
 	return `<path d="M ${x1} ${y1} A ${r} ${r} 0 ${large} ${sweep} ${x2} ${y2}" ${attrs(a)} />`;
 }
 
+/** Part de disque (path SVG fermé) de `deg1` à `deg2` autour de (cx, cy), rayon r — même
+    convention d'angle que `polar` (0° = est, sens HORAIRE, −90° = haut), avec
+    `deg1 < deg2` et un écart de STRICTEMENT moins d'un tour (à 360°, les deux extrémités
+    de l'arc coïncident et SVG ne trace rien). Le tracé part du centre, longe l'arc dans
+    le sens horaire et revient au centre (#760, roue des probabilités). */
+export function sector(
+	cx: number,
+	cy: number,
+	r: number,
+	deg1: number,
+	deg2: number,
+	a: Attrs = {},
+): string {
+	const [x1, y1] = polar(cx, cy, r, deg1);
+	const [x2, y2] = polar(cx, cy, r, deg2);
+	const large = deg2 - deg1 > 180 ? 1 : 0;
+	return `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z" ${attrs(a)} />`;
+}
+
 /** Enveloppe SVG accessible : viewBox (w×h), role="img", titre + description.
     `ariaLabel` par défaut = `title` : le cas le plus courant est un libellé identique
     au titre, on ne le répète alors pas ; ne le préciser que lorsqu'il diffère (libellé

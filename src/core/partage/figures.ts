@@ -330,6 +330,14 @@ export const SCHEMAS_FIGURE: SchemasFigure = {
 		},
 		(s, chemin) => dessinDansLaBoite(s.cellules, s.boite, chemin),
 	),
+	roue: objet<Spec<'roue'>>(
+		{
+			kind: parmi('roue'),
+			parts: liste(parmi('rouge', 'bleu', 'vert', 'jaune'), { min: 2, max: 8 }),
+			petite: facultatif(nombre(60, 90)),
+		},
+		roueDessinable,
+	),
 };
 
 export const schemaFigure: Schema<FigureSpec> = union<'kind', FigureSpec>('kind', SCHEMAS_FIGURE);
@@ -346,6 +354,16 @@ function dessinDansLaBoite(dessin: Cellule[], boite: number, chemin: string): vo
 	if (dessin.some(([c, r]) => c >= boite || r >= boite)) refuser(chemin, 'case hors de la boîte');
 	if (new Set(dessin.map(([c, r]) => `${c},${r}`)).size !== dessin.length)
 		refuser(chemin, 'case en double');
+}
+
+/** Roue (#760) : 2, 4 ou 8 parts, une petite part seulement sur une roue de 2, et chaque
+ *  couleur d'un seul tenant (la phrase de partage compte les parts par couleur). */
+function roueDessinable(s: Spec<'roue'>, chemin: string): void {
+	if (![2, 4, 8].includes(s.parts.length)) refuser(chemin, 'nombre de parts non dessiné');
+	if (s.petite !== undefined && s.parts.length !== 2)
+		refuser(chemin, 'petite part sur une roue de plus de 2 parts');
+	if (s.parts.some((c, i) => i > 0 && c !== s.parts[i - 1] && s.parts.indexOf(c) < i))
+		refuser(chemin, 'couleurs non groupées');
 }
 
 /** Une droite dont l'axe s'étire au-delà de quelques centaines de graduations ne se dessine

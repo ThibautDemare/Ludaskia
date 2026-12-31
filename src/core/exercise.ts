@@ -488,6 +488,10 @@ export type Exercise =
 	// (jamais la réponse). `figure` (#95) = situation de départ optionnelle. Hors sprint.
 	// `explication` (#252) = stratégie affichée APRÈS la réponse (ex. le « pont » d'un
 	// calcul de durée avec retenue). Optionnelle : absente = feedback inchangé.
+	// `familleEtayage` (#760) = la MÉTHODE de ce problème quand la leçon en enseigne
+	// plusieurs (dénombrer, payer avec le moins de pièces, ranger en boîtes) : l'étayage
+	// ouvert après une erreur est celui de cette famille (`etayagePour`). Absente = entrée
+	// générale de la leçon.
 	| {
 			type: 'probleme';
 			enonce: string;
@@ -495,6 +499,7 @@ export type Exercise =
 			parle: string;
 			figure?: SafeHtml;
 			explication?: string;
+			familleEtayage?: string;
 	  }
 	// Orthographe — interactions réutilisables (vérifiées comme du texte) :
 	// `answers` (#797) : autres formes JUSTES acceptées (verbe à deux graphies : « il balaie » /

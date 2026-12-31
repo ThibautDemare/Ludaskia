@@ -109,7 +109,7 @@ describe('ordre pédagogique CM1 (commentaire du 29/12)', () => {
 		]);
 	});
 
-	it('suite de nombres : après donnees-tableau-lire, juste avant geo-cm1-triangles, seule la suite de motifs (tranche B) pouvant s’intercaler', () => {
+	it('suite de nombres : après donnees-tableau-lire, juste avant geo-cm1-triangles, seules la suite de motifs (tranche B) et les leçons de données (#760) pouvant s’intercaler', () => {
 		const ordre = ordreLecons('math', 'cm1');
 		const i = ordre.indexOf(L4);
 		const d = ordre.indexOf('donnees-tableau-lire');
@@ -117,7 +117,11 @@ describe('ordre pédagogique CM1 (commentaire du 29/12)', () => {
 		expect(d, 'précondition : donnees-tableau-lire dans l’ordre').toBeGreaterThanOrEqual(0);
 		expect(i).toBeGreaterThan(d);
 		expect(ordre[i + 1]).toBe('geo-cm1-triangles');
-		const entre = ordre.slice(d + 1, i).filter((id) => id !== 'math-suite-motifs');
+		// #760 range « Le hasard et les chances » en fin de bloc de données : les suites restent
+		// après la lecture de données et juste avant la géométrie (commentaire du 29/12).
+		const entre = ordre
+			.slice(d + 1, i)
+			.filter((id) => id !== 'math-suite-motifs' && lecon(id).category !== 'math-donnees');
 		expect(entre).toEqual([]);
 	});
 
@@ -169,11 +173,13 @@ describe('tranche B : « Je continue les dessins » au catalogue CM1, dans « Al
 		expect(ordreLecons('math', 'ce2')).not.toContain(L5);
 	});
 
-	it('ordre CM1 : donnees-tableau-lire, puis les dessins, puis la suite de nombres (commentaire du 29/12)', () => {
+	it('ordre CM1 : fin du bloc de données, puis les dessins, puis la suite de nombres (commentaire du 29/12)', () => {
 		const ordre = ordreLecons('math', 'cm1');
 		const i = ordre.indexOf(L5);
 		expect(i, `${L5} absente de l’ordre CM1`).toBeGreaterThan(0);
-		expect(ordre.slice(i - 1, i + 2)).toEqual(['donnees-tableau-lire', L5, L4]);
+		// Juste après la DERNIÈRE leçon de données (#760 y ajoute le hasard après la lecture).
+		expect(lecon(ordre[i - 1]).category).toBe('math-donnees');
+		expect(ordre[i + 1]).toBe(L4);
 	});
 
 	it('deux modes : choisir le dessin (qcm) d’abord et conseillé, puis écrire le nombre (saisie)', () => {

@@ -94,10 +94,15 @@ let ouvert = false; // un seul panneau à la fois (évite l'empilement automatiq
     à un enfant une notion voisine de la sienne (pire que rien, cf. core/etayage.ts).
     Jamais pendant un bilan non plus (modes « complet » et « express »), où l'aide au geste
     n'est pas davantage ouverte d'office (`maybeAutoAide`). */
-export function etayageDisponible(lesson: LessonDef, niveau: SchoolLevel, mode?: string): boolean {
+export function etayageDisponible(
+	lesson: LessonDef,
+	niveau: SchoolLevel,
+	mode?: string,
+	famille?: string,
+): boolean {
 	const m = getCurrentMode();
 	if (m === 'complet' || m === 'express') return false;
-	return !!etayagePour(lesson, niveau, mode);
+	return !!etayagePour(lesson, niveau, mode, famille);
 }
 
 /** Lien d'accès au panneau, à côté d'un verdict. Un vrai `<button type="button">`, discret
@@ -113,6 +118,10 @@ export interface EtayageDemande {
 	lesson: LessonDef;
 	niveau: SchoolLevel;
 	mode?: string;
+	/** Famille d'étayage de l'item raté ou affiché (#760, `Exercise.familleEtayage` d'un problème) :
+	    choisit l'entrée de SA méthode quand la leçon en porte plusieurs. Absente = entrée
+	    générale de la leçon (exemple d'avant-série, item sans famille). */
+	famille?: string;
 	/** Ce qu'il faut dérouler — l'exercice que l'enfant vient de rater, quand l'écran sait
 	    le décrire. À défaut, l'exemple canonique de la leçon : un exemple FIXE, jamais un
 	    tirage (l'aléatoire donnerait tantôt un cas sans difficulté qui ne montre rien,
@@ -204,7 +213,7 @@ function panneauHTML(
     tout de même `onFerme` : l'appelant n'a pas à savoir si le panneau existe (c'est ce qui
     rend la dégradation propre sans dupliquer le test chez chaque point d'entrée). */
 export function ouvrirEtayage(d: EtayageDemande): void {
-	const contenu = etayagePour(d.lesson, d.niveau, d.mode);
+	const contenu = etayagePour(d.lesson, d.niveau, d.mode, d.famille);
 	if (ouvert || !contenu) {
 		d.onFerme?.();
 		return;
@@ -393,15 +402,19 @@ export function poserLiensEtayagePosee(racine: ParentNode, lessonParDefaut: stri
     dès la 2ᵉ question ne doit pas avoir à rater pour qu'on lui remontre (avis
     `specialiste-troubles-apprentissage`). Icône et rôle distincts de l'ampoule d'aide au
     geste (#272), avec laquelle il cohabite. Idempotent.
+    `famille` (#760) : celle de l'item AFFICHÉ, quand la leçon a une méthode par famille de
+    problèmes ; absente, l'entrée générale. Les runners le remontent à chaque question
+    (`remonterEtayage`), puisque leur rendu réécrit l'écran.
     `conteneur` doit être en `position: relative` (le bouton se cale en haut-droite). */
 export function monterBoutonEtayage(
 	conteneur: HTMLElement | null,
 	lesson: LessonDef,
 	niveau: SchoolLevel,
 	mode?: string,
+	famille?: string,
 ): void {
 	if (!conteneur || conteneur.querySelector('.etayage-btn')) return;
-	if (!etayageDisponible(lesson, niveau, mode)) return;
+	if (!etayageDisponible(lesson, niveau, mode, famille)) return;
 	// Marque l'hôte : c'est elle qui porte l'ancrage et le couloir réservé au bouton. Sans
 	// elle, toute fiche de l'appli paierait ce couloir, y compris celles qui n'ont rien à
 	// étayer (l'immense majorité aujourd'hui).
@@ -412,7 +425,15 @@ export function monterBoutonEtayage(
 	btn.setAttribute('aria-label', ETAYAGE_LABEL);
 	btn.title = ETAYAGE_LABEL;
 	btn.innerHTML = icon(ETAYAGE_ICONE).balisage;
-	btn.addEventListener('click', () => ouvrirEtayage({ lesson, niveau, mode, trigger: btn }));
+	btn.addEventListener('click', () =>
+		ouvrirEtayage({
+			lesson,
+			niveau,
+			mode,
+			...(famille !== undefined ? { famille } : {}),
+			trigger: btn,
+		}),
+	);
 	conteneur.appendChild(btn);
 }
 

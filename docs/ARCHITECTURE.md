@@ -18,7 +18,7 @@ le sens**), **Grandeurs et mesures**, **Géométrie** et **Résolution de probl�
 (#92) — toutes peuplées —, complétées par deux catégories **CM1 seules** (« Bientôt
 disponible » sous un profil CE2) : **Algèbre** (#826, nombre manquant, lettre, programme de
 calcul, suites) et **Organisation et gestion de données** (#257, lecture de
-tableaux/diagrammes). Côté
+tableaux/diagrammes ; #760, probabilités). Côté
 **français**, le catalogue suit les 4 catégories du manuel CE2 dans l'ordre
 canonique — **grammaire**, **conjugaison**, **orthographe**, **vocabulaire**
 (#107) ; **grammaire** porte le **pronom sujet et l'accord sujet-verbe** (#115)

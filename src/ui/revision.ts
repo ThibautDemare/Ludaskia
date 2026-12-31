@@ -114,6 +114,7 @@ import { grilleCm1De, ordreSaisieCm1, poserBlocsARevoir } from './posee-cm1';
 import { decouperSaisieMultiplication } from '../core/posee-lignes';
 import { typeAideDuGeste } from '../core/aide';
 import { capterErreur, libelleChoix } from './erreur-capture';
+import { cloreParPoint, pointFinal } from '../core/utils';
 /* « Je ne sais pas, montre-moi » (#467) : fond COMMUN avec le mode leçon
    (ui/lecon-passer.ts, mêmes fonctions) — libellé du lien, ton du verdict, désarmement du
    widget, annonce non visuelle, entrée de journal « n'a pas essayé ». La révision n'en est
@@ -547,7 +548,7 @@ function verdictPasse(o: Passage): void {
 		scope: document.querySelector('.revision'),
 		repli: '#revStatus',
 		message: o.correct
-			? `${o.parIntervalle ? 'Une réponse possible' : 'La réponse'} : ${o.correctLu ?? formatReponseRevelee(o.correct)}.${o.extraLu ? ` ${o.extraLu}` : ''}`
+			? `${o.parIntervalle ? 'Une réponse possible' : 'La réponse'} : ${cloreParPoint(o.correctLu ?? formatReponseRevelee(o.correct))}${o.extraLu ? ` ${o.extraLu}` : ''}`
 			: REVELATION_EN_PLACE.balisage, // même phrase que celle affichée, pas une version tronquée
 	});
 	const verdict = verdictHTML({
@@ -1617,7 +1618,7 @@ function annoncerVerdict(
 		seulementRepli: true,
 		message: reussi
 			? "Bravo, c'est juste."
-			: `Ce n'est pas ça.${rappel} ${labelReponse(parIntervalle)} : ${bonne}.${complement}`,
+			: `Ce n'est pas ça.${rappel} ${labelReponse(parIntervalle)} : ${cloreParPoint(bonne)}${complement}`,
 	});
 }
 
@@ -1629,7 +1630,7 @@ type ReponseDonnee = { vue: SafeHtml; lue: string };
 /* Phrase du rappel, à l'oreille. La MÊME qu'au sprint (`sprintShowCorrection`) : l'enfant
    retrouve « Tu as répondu … » d'un écran à l'autre, et la spec e2e les tient ensemble. */
 function rappelDonnee(lue: string): string {
-	return `Tu as répondu ${lue}.`;
+	return `Tu as répondu ${cloreParPoint(lue)}`;
 }
 
 /* Saisie libre (champ ou grille posée) : affichée TELLE QUELLE — aucune remise en forme
@@ -1661,7 +1662,7 @@ function verdictHTML({
 	correct?: string;
 	extra?: SafeHtml;
 	parIntervalle?: boolean;
-	donnee?: SafeHtml;
+	donnee?: ReponseDonnee;
 }): SafeHtml {
 	// `correct` absent (moteurs qui révèlent EUX-MÊMES la bonne réponse en place —
 	// problème marqué étape par étape, clic-mot surligné) → verdict sans ligne
@@ -1683,7 +1684,11 @@ function verdictHTML({
 		// Formulation issue du module partagé (source unique) : d'un écran à l'autre, l'enfant
 		// lit exactement la même phrase. `parIntervalle` (#446) → singulier INDÉFINI.
 		const rep = affichee
-			? ligneRevelation(parIntervalle ? 'une réponse possible' : 'la réponse', mathInline(affichee))
+			? ligneRevelation(
+					parIntervalle ? 'une réponse possible' : 'la réponse',
+					mathInline(affichee),
+					pointFinal(affichee),
+				)
 			: REVELATION_EN_PLACE;
 		verdict = html`<div class="rev-feedback reveal">
         <span class="rev-reveal-lab">${REVEAL_LAB}</span>
@@ -1703,8 +1708,8 @@ function verdictHTML({
 	// côte à côte que seule la couleur distinguerait. Testé sur le BALISAGE : un fragment vide
 	// est un objet, donc vrai, et donnerait la ligne « Tu as répondu . ».
 	const rappel =
-		etat === 'ko' && donnee?.balisage
-			? html`<div class="rev-donnee">Tu as répondu <strong>${donnee}</strong>.</div>`
+		etat === 'ko' && donnee?.vue.balisage
+			? html`<div class="rev-donnee">Tu as répondu <strong>${donnee.vue}</strong>${pointFinal(donnee.lue)}</div>`
 			: VIDE;
 	// Étayage de la notion (#490) : proposé sur une erreur ou une révélation, jamais sur une
 	// réussite. Placé APRÈS la bonne réponse et AVANT « Continuer ▶ » : l'enfant lit d'abord
@@ -1724,13 +1729,16 @@ function etayageDemande(): EtayageDemande | null {
 	const lesson = it.kind === 'word' ? undefined : getLessonById(it.lessonId);
 	if (!lesson) return null;
 	const niveau = it.niveau ? effectiveLevel(lesson, it.niveau) : niveauLecon(lesson);
-	if (!etayageDisponible(lesson, niveau)) return null;
+	// Problème d'une leçon à plusieurs méthodes (#760) : l'étayage de SA famille.
+	const famille = it.kind === 'probleme' ? it.familleEtayage : undefined;
+	if (!etayageDisponible(lesson, niveau, undefined, famille)) return null;
 	const posed = it.kind === 'num' ? it.item.posed : undefined;
 	// Hors plafond de pas (multiplication CM1 à 4 × 3 chiffres, #800) : l'exemple de la leçon.
 	const exemple = posed ? exemplePoseeRejouable(posed) : undefined;
 	return {
 		lesson,
 		niveau,
+		...(famille !== undefined ? { famille } : {}),
 		...(exemple ? { exemple } : {}),
 	};
 }
@@ -1797,7 +1805,7 @@ function gradeErreur(o: {
 		correct: o.correct,
 		extra: o.extra,
 		parIntervalle,
-		donnee: o.donnee?.vue,
+		donnee: o.donnee,
 	}).balisage;
 	if (after.querySelector(`#${ID_CORRECTION_REDIGEE}`))
 		document.getElementById('revNext')!.setAttribute('aria-describedby', ID_CORRECTION_REDIGEE);

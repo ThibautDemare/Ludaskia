@@ -441,3 +441,18 @@
 .fiche-choix-vue .motif-choix {
 	width: 88px;
 }
+
+/* ---------- Roue des probabilités (#760) ----------
+   Petit écran (avis designer-ux-enfant) : la roue est plus étroite que les autres figures,
+   pour laisser la question et les trois à cinq choix empilés sous le pouce. Paysage bas :
+   bornée par la hauteur, comme les autres figures, sans dépasser sa taille de dessin. */
+@media (max-width: 599px) {
+	.figure-roue {
+		max-width: 220px;
+	}
+}
+@media (orientation: landscape) and (max-height: 540px) {
+	.figure-roue {
+		max-height: min(60vh, 240px);
+	}
+}

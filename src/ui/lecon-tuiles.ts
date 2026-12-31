@@ -18,7 +18,7 @@ import type { LessonDef } from '../core/catalog';
 import { niveauLecon } from '../core/niveau-actif';
 import { depuisTuilesNombre } from '../core/exercise';
 import type { ExerciseMode, TuilesSpec } from '../core/exercise';
-import { commKey } from '../core/utils';
+import { cloreParPoint, commKey, pointFinal } from '../core/utils';
 import { bindConsigneTts } from './consigne-tts';
 import { goHome } from './navigation';
 import {
@@ -29,6 +29,7 @@ import {
 	VERDICT_OK,
 	verdictKo,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -195,6 +196,7 @@ function renderQuestion(): void {
         <div class="sprint-actions" id="ltuiActions" hidden></div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	const verif = sheets().querySelector('#ltuiVerif') as HTMLButtonElement;
 	// Le widget « tuiles » mutualisé (#345) rend l'énoncé + le bac, gère tap/glisser
 	// et l'enveloppe .bignum (#240) ; il (dé)active « Vérifier » via onState. En séance
@@ -240,7 +242,7 @@ function renderQuestion(): void {
      tuile juste. */
 function correctionHTML(q: TuilesQuestion): SafeHtml {
 	const amorce = q.intervalle ? 'Une réponse possible était' : 'La bonne réponse était';
-	return html`<span class="lqcm-ko">${amorce} <strong>${q.answer}</strong>.${mentionAutresNombres(q)}</span>`;
+	return html`<span class="lqcm-ko">${amorce} <strong>${q.answer}</strong>${pointFinal(String(q.answer))}${mentionAutresNombres(q)}</span>`;
 }
 
 /* Résumé TEXTE du verdict, pour la région live (#505). La même phrase que la correction
@@ -251,7 +253,7 @@ function correctionHTML(q: TuilesQuestion): SafeHtml {
 function resumeCorrection(q: TuilesQuestion, correct: boolean): string {
 	if (correct) return VERDICT_OK;
 	const amorce = q.intervalle ? 'Une réponse possible était' : 'La bonne réponse était';
-	return verdictKo(`${amorce} ${q.answer}.${mentionAutresNombres(q)}`);
+	return verdictKo(`${amorce} ${cloreParPoint(String(q.answer))}${mentionAutresNombres(q)}`);
 }
 
 /* Mention « D'autres nombres… » : partagée par la correction d'une erreur et la révélation

@@ -36,6 +36,10 @@ réexporte pour ses banques, sa façade et les tests.
   **`tirerOuEnumerer(brouillon, accepte, candidats, secours?)`** (#826 : tirage par rejet qui
   termine même avec un `r` constant, 50 brouillons puis les candidats dans un ordre fixe,
   puis ceux que `secours` accepte ; lève si le domaine est vide) —,
+  **`repartirAuPlusFort(n, poids)`** (#760) : parts entières
+  proportionnelles « au plus fort reste » (composition d'une série) —,
+  **`cloreParPoint(s)`** / **`pointFinal(s)`** (#760) : ajoutent le point final seulement si la
+  phrase n'en a pas (réponse qui est déjà une phrase, pas de « .. » au verdict) —,
   **`melangerDifferemment`** —
   mélange garanti **différent** de la suite d'origine, partagé par les rangements de
   suites #108/#448 : un exercice « déjà rangé » n'aurait aucun intérêt), déduplication
@@ -224,7 +228,9 @@ réexporte pour ses banques, sa façade et les tests.
     un parent déjà nommé porte le sens, ex. une figure DANS un bouton-choix QCM),
     `line`, `circle`, `ellipse`, `rect`, `polygon`, `polyline`, `text`,
     `pointOnCircle`, `polar`/`r2` (utilitaires géométriques) et
-    **`arc(cx, cy, r, deg1, deg2)`** (path d'arc, #202) ; tokens de style
+    **`arc(cx, cy, r, deg1, deg2)`** (path d'arc, #202) et
+    **`sector(cx, cy, r, deg1, deg2)`** (part de disque fermée, moins d'un tour, #760) ;
+    tokens de style
     **réutilisés d'une famille à l'autre** : `SHAPE_FILL` (remplissage des figures
     pleines) et `ANGLE_MARK` (trait de codage d'un angle droit, partagé par
     `angles.ts` et le codage de `polygones.ts`, #326), avec la géométrie du carré de
@@ -397,12 +403,21 @@ réexporte pour ses banques, sa façade et les tests.
     `--line`, en-têtes `--accent-soft`/`--ink`). **Précédent** : comme
     `renderDroiteGradueeInteractif`, ce renderer HTML **ne passe pas** par `svgCanvas`
     (le slot `figure` accepte un markup arbitraire).
+  - **`roue.ts`** (#760) — **`renderRoue(parts, petite?)`**, roue de couleurs des
+    probabilités, sans flèche (elle montre l'expérience, jamais un résultat) : parts égales
+    (2, 4 ou 8) groupées par couleur, ou 2 parts inégales ; le **nom** de la couleur est écrit
+    dans chaque part. `partageRoue` produit la phrase de partage commune à l'énoncé et à la
+    description de la figure. Couleurs `--roue-*` **fixes** (la couleur est l'information, les
+    thèmes ne les réécrivent pas), pâlies à l'impression. *Rejet écrit (relecture
+    accessibilité #760)* : l'`aria-label` identique au `<desc>` (double lecture possible) est
+    assumé ; le contour `--roue-trait`, presque invisible en thème Nuit (1,2:1), aussi (les
+    aplats délimitent la roue).
   - **`index.ts`** — point d'entrée : réexporte les primitives publiques et
     toutes les familles, et porte le dispatch par données **`FigureSpec`**
     (union `horloge | polygoneCote | quadrillage | quadrillagePaire | figurePlane |
     sceneFigures | cercle | solide | groupes | fraction* | grilleCentiemes |
     symJuger | symMiroir | symImage | angle | anglePair | angleNomme |
-    diagrammeBarres | tableauDonnees` — le variant
+    diagrammeBarres | tableauDonnees | roue` — le variant
     `figurePlane` porte le `codage?` ci-dessus, `quadrillage`/`quadrillagePaire`
     portent le `mode?` aire/périmètre — **point d'extension**) /
     **`renderFigure(spec)`**.
@@ -455,7 +470,8 @@ réexporte pour ses banques, sa façade et les tests.
   son runner, comme `posed`) | `probleme` (résolution de problèmes #199 :
   `enonce`, `etapes[]` — 1 ou 2 sous-questions corrigées indépendamment —,
   `parle`, `figure?` #95, `explication?` #252 — stratégie affichée APRÈS la
-  réponse, ex. le « pont » d'un calcul de durée) ; chaque étape porte aussi un
+  réponse, ex. le « pont » d'un calcul de durée), `familleEtayage?` #760 — la méthode du
+  problème, qui choisit l'entrée d'étayage, cf. « Étayage de la notion » ; chaque étape porte aussi un
   `unite?: UniteEtape` optionnel qui commande sa GRAPHIE (#542, enum fermé à ce jour
   réduit à `'euro'` — cf. `core/probleme-etapes.ts:attenduEtapeTexte` plus bas) et un
   `calcul?: CalculEtape` optionnel (`{op, a, b, uniteA?, uniteB?}`, dans les valeurs
@@ -1612,7 +1628,7 @@ réexporte pour ses banques, sa façade et les tests.
   `groupLabel`, `consigne` et `niveau` dans son `RevItem`. **Invariant** : la question
   servie vient du tirage qui a décidé de sa forme (en saisie, le premier tirage est
   réutilisé via `itemDepuisExercice`, sauf moteur hérité `isLegacyMathLesson` →
-  `genLessonItem`). Une **comparaison** (réponse `<`/`=`/`>`, `estSigneComparaison`) sur
+  `genLessonItem`). Un problème garde sa `familleEtayage` (#760). Une **comparaison** (réponse `<`/`=`/`>`, `estSigneComparaison`) sur
   une leçon à mode tuiles est retirée **en tuiles** jusqu'à obtenir un signe
   (`comparaisonEnTuiles`, borne 50 ; épuisée → dernier tirage en tuiles : un nombre en
   tuiles se joue, un signe en saisie non). Gate catalogue dans
@@ -1918,9 +1934,12 @@ surface » (items régénérés) ne suffit pas. Deux modules purs portent ce sec
 niveau, sans DOM ni stockage :
 
 - **`etayage.ts`** — socle : la **sélection** du contenu d'une leçon
-  (**`etayagePour(lesson, niveau, mode)`**), qui cherche l'entrée `LessonDef.etayage`
-  la plus SPÉCIFIQUE (niveau puis mode ; une entrée qui précise un niveau/mode
-  DIFFÉRENT est écartée, jamais dégradée) et renvoie `undefined` en son absence —
+  (**`etayagePour(lesson, niveau, mode?, famille?)`**), qui cherche l'entrée
+  `LessonDef.etayage` la plus SPÉCIFIQUE (famille, puis niveau, puis mode ; une entrée qui
+  précise un niveau/mode/famille DIFFÉRENT est écartée, jamais dégradée). La **famille**
+  (#760) sert une leçon à plusieurs méthodes : une demande sans famille, ou sans entrée
+  pour la sienne, retombe sur l'entrée générale, jamais sur celle d'une autre famille.
+  Renvoie `undefined` en l'absence d'entrée —
   **invariant central du module** : sans entrée pour CETTE leçon, il n'y a **pas** de
   panneau, jamais de repli sur un exemple générique de la même famille de moteur (un
   exemple « clique sur un nom, CE2 » servi sur « clique sur l'adjectif, CM1 » serait

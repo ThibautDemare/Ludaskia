@@ -45,6 +45,7 @@ import {
 	renderLeconResult,
 	wireNext,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -277,6 +278,7 @@ function renderQuestion(): void {
         <div class="sprint-actions" id="lordActions" hidden></div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	const verif = sheets().querySelector('#lordVerif') as HTMLButtonElement;
 	// Widget « ranger une suite » mutualisé (#345) : rangée numérotée + bac, tap/glisser,
 	// figeage et marques ✓/✗ par case à la validation. En séance partagée, poser ou retirer

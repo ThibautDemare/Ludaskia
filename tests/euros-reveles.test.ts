@@ -425,10 +425,18 @@ const ARGENT = PROBLEMES.filter((t) => t.ex.enonce.includes('€'));
 const HORS_ARGENT = PROBLEMES.filter((t) => !t.ex.enonce.includes('€'));
 
 /** Sous-questions d'un problème d'argent dont la réponse N'EST PAS un montant (par
-    exemple un NOMBRE d'articles achetés). VIDE aujourd'hui, et c'est le fond de
-    l'invariant : toute exception future doit être DÉCLARÉE ici avec sa raison, jamais
+    exemple un NOMBRE d'articles achetés). Une seule entrée (#760), et c'est le fond de
+    l'invariant : toute exception doit être DÉCLARÉE ici avec sa raison, jamais
     laissée passer en silence — sinon l'invariant ne garde plus rien. */
-const ETAPES_NON_MONETAIRES: { motif: RegExp; raison: string }[] = [];
+const ETAPES_NON_MONETAIRES: { motif: RegExp; raison: string }[] = [
+	{
+		// #760 : « payer 7 € avec le moins de pièces et de billets ». L'énoncé parle d'euros,
+		// la réponse est un NOMBRE de pièces et de billets (« 2 »), jamais un montant :
+		// déclarée « euro », elle s'afficherait comme une somme d'argent.
+		motif: /^Combien de pièces et de billets te faut-il au minimum\s\?$/,
+		raison: 'nombre de pièces et de billets (#760, optimisation), pas un montant',
+	},
+];
 
 const nonMonetaire = (question: string): boolean =>
 	ETAPES_NON_MONETAIRES.some((e) => e.motif.test(question));

@@ -31,6 +31,7 @@ import {
 	renderLeconResult,
 	wireNext,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -198,6 +199,7 @@ function renderQuestion(): void {
         <div class="sprint-actions" id="ltriActions" hidden></div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	const verif = sheets().querySelector('#ltriVerif') as HTMLButtonElement;
 	// Widget « ranger par thème » mutualisé (#345) : deux colonnes + bac, tap en deux
 	// temps / glisser, figeage et marques ✓/✗ par tuile à la validation. En séance partagée,

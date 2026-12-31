@@ -25,7 +25,7 @@ import {
 	figureBlock,
 	trouAnnonceHTML,
 } from '../core/items';
-import { commKey } from '../core/utils';
+import { cloreParPoint, commKey, pointFinal } from '../core/utils';
 import { mathInline } from '../core/fraction-text';
 import { ttsAttr } from '../core/tts-text';
 import { bindConsigneTts, bindEcouteMot, bindItemTts } from './consigne-tts';
@@ -41,6 +41,7 @@ import {
 	VERDICT_OK,
 	verdictKo,
 	demarrerRunner,
+	remonterEtayage,
 	leconTitreHTML,
 } from './lecon-runner-shared';
 import { enregistrerRunner } from './runner-reprise';
@@ -270,6 +271,7 @@ function renderQuestion(): void {
         <div class="sprint-actions" id="lqcmActions" hidden></div>
       </div>
     </div>`.balisage;
+	remonterEtayage(); // bouton d'étayage dans l'écran neuf (#760)
 	const s = partage;
 	sheets()
 		.querySelectorAll<HTMLButtonElement>('#lqcmChoices .sprint-choice')
@@ -332,11 +334,13 @@ function answer(choiceIdx: number): void {
 	// Ponctuation (#204) : on NOMME le signe (« point d'exclamation (!) ») plutôt que
 	// d'afficher un glyphe nu, peu lisible isolé dans la phrase de feedback.
 	const ans = String(q.item.answer);
-	const ansHTML =
-		q.variante === 'ponctuation' ? html`${PONCT_MOTS[ans] ?? ans} (${ans})` : mathInline(ans);
+	const ansTexte = q.variante === 'ponctuation' ? `${PONCT_MOTS[ans] ?? ans} (${ans})` : ans;
+	const ansHTML = q.variante === 'ponctuation' ? html`${ansTexte}` : mathInline(ans);
+	// Une réponse qui est déjà une phrase finie (« On obtient 6. », #760) ne reçoit pas de
+	// second point.
 	let feedbackHTML = correct
 		? html`<span class="lqcm-ok">Bravo ! 🎉</span>`
-		: html`<span class="lqcm-ko">La bonne réponse était <strong>${ansHTML}</strong>.</span>`;
+		: html`<span class="lqcm-ko">La bonne réponse était <strong>${ansHTML}</strong>${pointFinal(ansTexte)}</span>`;
 	// Justification pédagogique (ex. critère de substitution des homophones, #110).
 	// `mathInline` empile aussi les fractions citées dans l'explication (cohérence d'écriture).
 	if (q.explication)
@@ -368,11 +372,11 @@ function answer(choiceIdx: number): void {
 		resume: correct
 			? VERDICT_OK
 			: verdictKo(
-					`La bonne réponse était ${
+					`La bonne réponse était ${cloreParPoint(
 						q.variante === 'ponctuation'
 							? (PONCT_MOTS[ans] ?? ans)
-							: libelleChoix(q.choices, q.choicesView, ans)
-					}.`,
+							: libelleChoix(q.choices, q.choicesView, ans),
+					)}`,
 				),
 		statut: '#lqcmStatus',
 		isLast: idx >= questions.length - 1,

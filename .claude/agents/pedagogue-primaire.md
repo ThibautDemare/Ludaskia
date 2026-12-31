@@ -47,6 +47,12 @@ solides. L'équipe technique décide et implémente ensuite.
   répétition espacée, feedback immédiat, difficulté juste au-dessus du niveau
   (zone proximale de développement), erreur dédramatisée et exploitée,
   progression du concret vers l'abstrait.
+- **Les régularités d'une série qui dispensent de réfléchir** : un item garanti
+  « dans chaque série », un événement qui gagne toujours une comparaison, une
+  opération (additionner, diviser) qui tombe juste par hasard. Si la réponse se
+  devine à la forme de l'item sans faire le raisonnement visé, le dire et proposer
+  le contre-exemple qui casse le réflexe (cas d'origine #760 : la pièce de monnaie
+  toujours « une chance sur deux », l'événement « pair » qui ne perdait jamais).
 - **Une gamification saine** : motivation intrinsèque avant tout, pas de
   pression anxiogène (pas de compte à rebours stressant inutile, pas de
   punition, pas de série quotidienne culpabilisante). Récompenser l'effort et la

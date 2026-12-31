@@ -72,6 +72,12 @@ quelle capture, quel défaut, qui corrige). Pas de code.
   voit donc pas sur l'image : vérifier que le bloc porte `break-inside: avoid` dans sa
   feuille, et dire que la preuve vient de la règle, pas de la capture. Cas d'origine : la
   potence de la division posée CM1 (#801).
+- **Feuille trop longue pour ce qu'elle contient** : compte les pages. Une fiche de
+  huit QCM sur quatre pages vient presque toujours d'un style hérité d'un autre format
+  (cas d'origine #760 : énoncés et choix de QCM à l'interligne 2,6 de `.conj-list`,
+  prévu pour la conjugaison). Cherche la règle commune dans `print.scss` et corrige-la
+  pour tout le format, jamais pour la seule leçon relue ; puis regarde l'aperçu de deux
+  autres leçons du même format.
 - **Une question qui n'a pas de sens sans l'écran** : dépend d'un son, d'une
   animation, d'un tri en deux tas visibles, d'un glisser-déposer.
 - **Zones de réponse encadrées trop proches au bilan** : deux cases voisines séparées de

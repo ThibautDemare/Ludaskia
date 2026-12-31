@@ -328,7 +328,8 @@ describe('Vocabulaire CM1 — catalogue & ordre (#244)', () => {
 		// +10 : #755 (accord sujet-verbe, participe passé avec être, adverbes, les 5
 		// homophones, nom ou verbe, polysémie).
 		// +3 : #757 (compléments du verbe : objet ou circonstanciel, COD ou COI, pronom objet).
-		expect(ordre).toHaveLength(88);
+		// +3 : #828 (homophones du CM1 : ce/se, leur/leurs, ces/ses).
+		expect(ordre).toHaveLength(91);
 		const i = (id: string) => ordre.indexOf(id);
 		for (const id of [
 			'fr-vocab-contraires-cm1',

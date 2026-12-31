@@ -37,12 +37,13 @@ import { pictoInstruction, type TraceGrille } from './figures/grille-deplacement
 import { brut, html, joindre, VIDE, type SafeHtml } from './html';
 
 /** Consigne en tête de la fiche imprimée (« programmer »), une par famille : les règles et
- *  la façon d'écrire la réponse, dites UNE fois (relecture impression M3). */
+ *  la façon d'écrire la réponse, dites UNE fois (relecture impression M3). La légende des
+ *  lettres tient sur sa propre ligne (`\n`, seconde passe impression). */
 export const CONSIGNE_FICHE: Readonly<Record<FamilleInstructions, string>> = {
 	absolue:
 		"Pour chaque grille, dessine une flèche par case pour amener le robot sur l'étoile. Il ne doit pas entrer dans les cases hachurées ni sortir de la grille.",
 	relative:
-		"Pour chaque grille, écris une lettre par case pour amener le robot sur l'étoile : A (avance), G (tourne à gauche sur place), D (tourne à droite sur place). Il ne doit pas entrer dans les cases hachurées ni sortir de la grille.",
+		"Pour chaque grille, écris une lettre par case pour amener le robot sur l'étoile :\nA (avance), G (tourne à gauche sur place), D (tourne à droite sur place).\nIl ne doit pas entrer dans les cases hachurées ni sortir de la grille.",
 };
 
 /** Lettre écrite dans une case de réponse papier (relatif) : A, G, D. */

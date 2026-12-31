@@ -6,12 +6,12 @@
    en pointillé, l'étoile encadrée, le robot vu de dessus (pointe dans le sens
    de son orientation), puis, après validation, des tracés et des marques.
 
-   Ordre des couches (relecture designer, #762) : l'exemple décalé (montré avec le
-   trajet de l'enfant) passe SOUS le robot ; puis le robot, la marque « juste » (cadre
-   et petite coche, au-dessus du robot), les autres tracés et leurs pastilles de numéro
+   Ordre des couches (relecture designer, #762) : le robot, la marque « juste » (cadre
+   et petite coche, au-dessus du robot), puis les tracés et leurs pastilles de numéro
    (jamais masquées ; l'exemple d'abord, sous le trajet de l'enfant : G12), puis les
-   croix. Un tracé peint au-dessus du robot qui finit (ou part) sous lui s'arrête à son
-   bord, pour ne pas le barrer.
+   croix. Un tracé qui finit (ou part) sous le robot s'arrête à son bord, pour ne pas le
+   barrer ; sauf l'exemple décalé, montré avec le trajet de l'enfant, dessiné ENTIER par-
+   dessus le robot (G13) : rogné, le pas manqué n'en laissait que des moignons.
 
    Juste et faux se distinguent par la FORME, jamais par la seule couleur : trait
    plein / tirets, coche / croix, et une légende posée par l'hôte. Aucune
@@ -74,7 +74,8 @@ export interface TraceGrille {
 	suite?: readonly Instruction[];
 	/** Décalé d'un coin de case (A3, SC 1.4.1) : le chemin d'exemple dessiné AVEC le trajet
 	 *  de l'enfant passe souvent par les mêmes cases ; superposés, les deux ne se
-	 *  distingueraient plus que par la couleur et le pointillé. Peint sous le robot. */
+	 *  distingueraient plus que par la couleur et le pointillé. Jamais rogné : il peut
+	 *  traverser le robot (G13). */
 	decale?: boolean;
 }
 
@@ -314,8 +315,8 @@ function croix(cx: number, cy: number, demi: number, classe: string): string {
 	);
 }
 
-/** `sousRobot` : case du robot quand le tracé est peint PAR-DESSUS lui (rognage à son bord) ;
- *  `null` pour un tracé peint dessous, qui n'a rien à éviter. */
+/** `sousRobot` : case du robot, où le tracé s'arrête à son bord ; `null` pour un tracé
+ *  dessiné entier (l'exemple décalé, G13). */
 function trace(t: TraceGrille, sousRobot: CaseGrille | null): string {
 	const points: Array<[number, number]> = [];
 	const numeros: { pos: [number, number]; n: number; passage: number }[] = [];
@@ -419,14 +420,12 @@ export function renderGrilleDeplacement(spec: SpecGrilleDeplacement): string {
 			.filter((m) => m.type === type)
 			.map((m) => marque(m.case, m.type))
 			.join('');
-	// L'exemple décalé passe sous le robot ; ailleurs, le pointillé de l'exemple passe SOUS
-	// le trajet de l'enfant et ses pastilles (G12).
+	// Le pointillé de l'exemple passe SOUS le trajet de l'enfant et ses pastilles (G12),
+	// mais au-dessus du robot, entier quand il est décalé (G13).
 	const traces = spec.traces ?? [];
-	const dessous = traces.filter((t) => t.decale === true);
-	const dessus = traces.filter((t) => t.decale !== true);
 	const ordonnees = [
-		...dessus.filter((t) => t.style === 'exemple'),
-		...dessus.filter((t) => t.style !== 'exemple'),
+		...traces.filter((t) => t.style === 'exemple'),
+		...traces.filter((t) => t.style !== 'exemple'),
 	];
 	const corps =
 		quadrillage(spec.colonnes, spec.lignes, papier) +
@@ -434,10 +433,9 @@ export function renderGrilleDeplacement(spec: SpecGrilleDeplacement): string {
 		spec.interdites.map(caseInterdite).join('') +
 		caseDepart(spec.depart) +
 		(spec.cible ? etoile(spec.cible) : '') +
-		dessous.map((t) => trace(t, null)).join('') +
 		robot(etatRobot) +
 		marques('juste') +
-		ordonnees.map((t) => trace(t, etatRobot.case)).join('') +
+		ordonnees.map((t) => trace(t, t.decale ? null : etatRobot.case)).join('') +
 		marques('faux');
 	return enveloppeSvg(
 		{

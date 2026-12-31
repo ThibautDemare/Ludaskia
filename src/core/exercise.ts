@@ -653,7 +653,7 @@ export interface ExerciseType {
 	 *  papier, sans mode demandé, les items sont générés dans `mode` et la fiche affiche
 	 *  `consigne`. Sert au déplacement sur grille : l'écran fait toucher une case (« suivre »),
 	 *  la feuille fait écrire une suite d'instructions (« programmer »). Sans effet à l'écran
-	 *  ni sur le bilan imprimé. */
+	 *  ni sur le bilan imprimé. Un `\n` dans `consigne` passe à la ligne sur la feuille. */
 	ficheImprimee?: { mode: ExerciseMode; consigne: string };
 	/** Lexique d'affichage du runner « problème » (#95) — voir `ProbLexique`. */
 	probLexique?: ProbLexique;

@@ -1355,6 +1355,15 @@ export function ficheHTML(
 }
 /* En-tête de fiche générique (sans préfixe « MENTAL ») pour les matières
    autres que le calcul mental. */
+/** Une consigne de fiche peut tenir sur plusieurs lignes : `\n` passe à la ligne (#762, la
+ *  légende des codes se lit sur sa propre ligne). Le TTS lit le tout d'une traite. */
+function lignesConsigne(consigne: string): SafeHtml {
+	return joindre(
+		consigne.split('\n').map((ligne) => html`${ligne}`),
+		html`<br />`,
+	);
+}
+
 export function ficheHTMLGeneric(
 	titre: string,
 	sous: string,
@@ -1367,7 +1376,7 @@ export function ficheHTMLGeneric(
       <span class="temps print-only">Temps : ______ min</span>
     </div>
     ${sous ? html`<p class="fiche-sub">${sous}</p>` : VIDE}
-    <p class="consigne-line"${ttsAttr(consigne)}>${consigne}</p>
+    <p class="consigne-line"${ttsAttr(consigne)}>${lignesConsigne(consigne)}</p>
     ${inner}
   </div>`;
 }

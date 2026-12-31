@@ -604,21 +604,30 @@ export const HOMOPHONE_PAIRS: PaireHomophone[] = [
    - jamais de trou en tête de phrase : les boutons sont en minuscules, et la réponse
      serait toujours « ce » ;
    - ce/se : « ce » seulement devant un nom masculin singulier (ou adjectif + nom) qui
-     commence par une consonne autre que h, placé après un verbe ; « se » devant un verbe
-     qui commence par une consonne autre que h (sinon « cet », « s' » : aucune option
-     juste). Aucun infinitif qui est aussi un nom (« lever », « coucher », « rire ») après
-     le trou. Aucun « ce » pronom dans toute la phrase (« c'est », « ce que »…). Sujets de
-     « se » variés (noms, pluriels, « ne @ », infinitif) et presque toujours animés : le
-     test « redis avec je » doit garder un sens ; pas de verbe réciproque (« ils se
-     ressemblent » → « je me ressemble ») ;
+     commence par une consonne autre que h, placé après un verbe ou une préposition ;
+     plusieurs noms de moment (« ce soir », « ce matin »), l'emploi le plus courant du
+     démonstratif. « se » devant un verbe qui commence par une consonne autre que h (sinon
+     « cet », « s' » : aucune option juste). Aucun infinitif qui est aussi un nom
+     (« lever », « coucher », « rire ») après le trou. Aucun « ce » pronom dans toute la
+     phrase (« c'est », « ce que »…). Sujets de « se » variés (noms, pluriels, « ne @ »,
+     infinitif, et un sujet « je » quand « se » renvoie à quelqu'un d'autre : « aider mon
+     frère à @ laver ») et presque toujours animés : le test « redis avec je » doit garder
+     un sens ; pas de verbe réciproque (« ils se ressemblent » → « je me ressemble ») ;
    - leur/leurs : la moitié « leur » mêle à parts égales le pronom devant un verbe et le
-     déterminant devant un nom singulier ; aucun emploi distributif (« les enfants lèvent
-     leur main ») : un objet commun au groupe, ou clairement plusieurs ; pas de nom
-     invariable au pluriel (« bras », « repas »), pas de « le leur », pas de double pronom ;
-   - ces/ses : noms au pluriel seulement ; « ses » avec un seul possesseur et une
-     possession que le sens impose (corps, famille) ; « ces » avec des choses qu'on ne
-     possède pas, sans possesseur au singulier dans la phrase ; jamais « -là » ni « -ci »,
-     et « Regarde », « là-bas », « ! » dans au plus la moitié des phrases « ces ».
+     déterminant devant un nom singulier ; quelques « leurs » ont un sujet singulier (« la
+     maîtresse ramasse @ cahiers »), pour que le sujet pluriel ne donne pas la réponse ;
+     aucun emploi distributif (« les enfants lèvent leur main ») : un objet commun au
+     groupe, ou clairement plusieurs ; pas de nom invariable au pluriel (« bras »,
+     « repas »), pas de « le leur », pas de double pronom ;
+   - ces/ses : noms au pluriel seulement. La PERSONNE du sujet ne donne pas la réponse :
+     des « ces » à la 3e personne (« Le marin observe @ nuages noirs ») et des « ses »
+     avec je, tu ou nous (« J'observe le chat qui lèche @ pattes »). « ses » : un seul
+     possesseur, nommé dans la phrase, et une possession que le sens impose (corps,
+     famille, parties d'une plante) ; une partie du corps humain après un verbe d'action
+     prend un adjectif (« lave @ petites mains »), sinon le français attendrait « les ».
+     « ces » : des choses qu'on ne possède pas (ciel, relief, bêtes sauvages) ; jamais
+     « -là » ni « -ci », et « Regarde », « là-bas », « ! » dans au plus la moitié des
+     phrases « ces ».
    Aucun geste d'écran dans une phrase (« touche », « glisse », « écoute »…) : la fiche
    imprimée les signalerait. */
 export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
@@ -648,21 +657,21 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 			'Léo a trouvé @ caillou dans le jardin.',
 			'Le fermier soigne @ cheval malade.',
 			'Nous jouons à @ jeu tous les soirs.',
-			'Nous arrivons dans @ village.',
+			'Mamie vient nous voir @ dimanche.',
 			'Papa conduit @ camion depuis dix ans.',
-			'Le chien garde @ jardin la nuit.',
+			'Nous irons au parc @ soir.',
 			'Lisa porte @ manteau quand il fait froid.',
 			'Mon frère a cassé @ verre.',
 			'Elle a cueilli @ bouquet pour sa mère.',
 			'Le pirate cache @ trésor sur une île.',
 			'Nous avons planté @ petit sapin.',
 			'Le peintre a fini @ tableau hier.',
-			'Tu peux garder @ stylo.',
+			'Le train de @ matin est en retard.',
 			"J'entends @ bruit dans le grenier.",
 			'Le chevalier combat @ dragon.',
 			'Les élèves préparent @ spectacle pour la fête.',
-			'Mon oncle habite dans @ quartier.',
-			'Le bébé adore @ doudou.',
+			'Ma cousine fête son anniversaire @ samedi.',
+			'Léo mange à la cantine @ midi.',
 			'Il faut fermer @ robinet.',
 			'La classe part visiter @ musée.',
 		],
@@ -670,7 +679,7 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 			'Le chat @ lave avec sa langue.',
 			'Les écureuils @ cachent dans les arbres.',
 			'Chaque matin, Paul @ brosse les dents.',
-			'Il faut @ laver les mains avant de manger.',
+			'Je dois aider mon frère à @ laver les mains.',
 			'Mon grand-père @ repose dans son fauteuil.',
 			'Les oiseaux @ posent sur la branche.',
 			'Ma petite sœur ne @ perd jamais dans le parc.',
@@ -689,14 +698,14 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 			"Mon chien @ gratte derrière l'oreille.",
 			"Il est l'heure de @ préparer pour l'école.",
 			'Le cycliste @ penche dans le virage.',
-			'Les élèves @ rangent deux par deux.',
+			'Les élèves @ rangent devant la porte.',
 			'Mon père @ rase tous les matins.',
 			'La chenille @ transforme en papillon.',
 			'Le renard @ faufile sous la barrière.',
 			'Mes parents @ promènent au bord de la rivière.',
 			'Le petit garçon @ fâche quand il perd.',
 			'Personne ne @ moque de toi.',
-			'Il ne faut pas @ battre dans la cour.',
+			'Il ne faut pas @ salir dans la cour.',
 			'Le tigre @ jette sur sa proie.',
 			'Mon frère @ trompe souvent de route.',
 			"Léa @ sent mieux aujourd'hui.",
@@ -739,9 +748,9 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 			'Mes parents ont vendu @ voiture.',
 			'Les enfants construisent @ cabane dans le bois.',
 			'Les habitants aiment @ village.',
-			'Mes cousins promènent @ chien tous les soirs.',
+			'Mes voisins promènent @ chien tous les soirs.',
 			'Les élèves décorent @ classe pour Noël.',
-			'Les spectateurs applaudissent @ équipe.',
+			'Les supporters applaudissent @ équipe.',
 			'Mon oncle et ma tante ont ouvert @ restaurant.',
 			'Les abeilles protègent @ reine.',
 			'Les soldats suivent @ capitaine.',
@@ -754,7 +763,7 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 			'Mes parents invitent @ amis à dîner.',
 			'Les oiseaux nourrissent @ oisillons.',
 			'Les élèves sortent @ crayons de couleur.',
-			'Mes voisins adorent @ deux chats.',
+			'Mes tantes sont en voyage : je nourris @ deux chats.',
 			'Les jardiniers arrosent @ légumes.',
 			'Les voyageurs ont oublié @ bagages dans le train.',
 			'Les parents embrassent @ enfants.',
@@ -768,9 +777,9 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 			'Les poules couvent @ œufs.',
 			'Les peintres nettoient @ pinceaux.',
 			'Les marchands installent @ fruits sur la table.',
-			'Les maçons préparent @ outils.',
+			'Mes cousins sont arrivés : maman range @ valises.',
 			"Mes amis m'ont raconté @ vacances.",
-			'Les cuisiniers goûtent @ plats.',
+			'Les élèves ont fini : la maîtresse ramasse @ cahiers.',
 			'Les chats aiguisent @ griffes.',
 			'Mes oncles cultivent @ tomates.',
 			'Les clowns gonflent @ ballons.',
@@ -781,7 +790,7 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 			"Les pirates comptent @ pièces d'or.",
 			"Mes tantes m'envoient @ meilleurs vœux.",
 			'Les chevaliers sortent @ épées.',
-			'Les sorcières préparent @ potions.',
+			'Les chanteurs arrivent : le chef distribue @ partitions.',
 		],
 	},
 	{
@@ -793,14 +802,14 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 		phrasesA: [
 			'Regarde @ nuages tout gris.',
 			'Tu vois @ étoiles qui brillent ?',
-			'Nous allons escalader @ montagnes cet été.',
+			"Le randonneur s'abrite de @ grêlons.",
 			'Je ne connais pas @ fleurs bleues au bord du chemin.',
 			'Nous avons cueilli @ champignons dans la forêt.',
 			'Vous entendez @ grenouilles près de la mare ?',
 			"J'aime beaucoup @ vieilles maisons du village.",
 			'Nous marchons entre @ grands arbres.',
-			'Nous avons nagé dans @ vagues.',
-			'Je compte @ flocons qui tombent.',
+			'Le pêcheur aime le bruit de @ vagues.',
+			'Léa compte @ étoiles dans le ciel.',
 			'Regarde @ éclairs dans le ciel !',
 			'Tu sens le parfum de @ roses sauvages ?',
 			'Nous mangeons au pied de @ collines.',
@@ -808,18 +817,18 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 			'Vous voyez @ papillons sur les fleurs ?',
 			'Regarde @ dunes de sable.',
 			"Nous suivons @ petits ruisseaux jusqu'au lac.",
-			'Je photographie @ rochers au bord de la mer.',
+			'Le marin observe @ nuages noirs.',
 			"Là-bas, @ gros nuages annoncent l'orage.",
-			"Je n'aime pas @ orages d'été.",
+			"Papa n'aime pas @ orages d'été.",
 			'Tu entends @ cloches au loin ?',
-			'Nous admirons @ falaises blanches.',
+			'Les touristes photographient @ falaises blanches.',
 			'Méfie-toi de @ moustiques !',
 			'Regardez @ fourmis qui travaillent.',
 			'Nous traversons @ champs de blé.',
 			"J'ai peur de @ araignées !",
 			"D'où viennent @ lumières dans la nuit ?",
 			"Nous nous reposons à l'ombre de @ palmiers.",
-			'Vous connaissez le nom de @ planètes ?',
+			'Grand-père connaît le nom de @ planètes.',
 			'Nous visitons @ grottes avec un guide.',
 			'Je dessine @ coquelicots dans le pré.',
 			'Nous courons sous @ gouttes de pluie.',
@@ -827,39 +836,39 @@ export const HOMOPHONE_PAIRS_CM1: PaireHomophone[] = [
 			"Quelle chance d'avoir vu @ dauphins !",
 		],
 		phrasesB: [
-			'Le chat lèche @ pattes.',
-			"L'aigle déploie @ ailes immenses.",
-			'Le lapin dresse @ longues oreilles.',
-			'Le bébé ferme @ yeux pour dormir.',
+			"J'observe le chat qui lèche @ pattes.",
+			"L'arbre étend @ longues branches.",
+			'Je caresse le lapin qui dresse @ longues oreilles.',
+			'Le bébé ferme @ grands yeux pour dormir.',
 			'Le tigre sort @ griffes pour grimper.',
-			'Le hérisson hérisse @ piquants quand il a peur.',
-			'Mon petit frère lave @ mains avant le repas.',
-			'La girafe écarte @ longues jambes pour boire.',
-			'Le paon ouvre @ belles plumes.',
-			'Le poisson bouge @ nageoires.',
+			'Le hérisson dresse @ piquants quand il a peur.',
+			'Mon petit frère lave @ petites mains avant le repas.',
+			'Nous voyons la girafe écarter @ longues jambes.',
+			'Le paon déploie @ belles plumes.',
+			'Tu vois le poisson bouger @ nageoires ?',
 			'Comme chaque matin, Léa brosse @ longs cheveux.',
 			'Mon grand-père frotte @ yeux fatigués.',
 			"L'éléphant secoue @ grandes oreilles.",
-			'Le crabe referme @ pinces sur un caillou.',
-			'La grenouille étend @ pattes pour sauter.',
-			'Le bébé serre @ petits poings.',
-			"L'escargot sort @ cornes après la pluie.",
-			'Le danseur lève @ bras au-dessus de la tête.',
+			'Nous avons vu le crabe refermer @ pinces sur un caillou.',
+			'La rose ouvre @ pétales.',
+			'Je regarde le bébé serrer @ petits poings.',
+			"Je vois l'escargot sortir @ cornes après la pluie.",
+			'Le danseur lève @ longs bras au-dessus de la tête.',
 			'Lina écrit une lettre à @ grands-parents.',
-			'La chatte nourrit @ chatons.',
+			'La chatte fait la toilette de @ petits.',
 			'Tom raconte sa journée à @ parents.',
 			"La cane promène @ canetons sur l'étang.",
-			'Le chameau plie @ genoux pour se coucher.',
+			'Le chameau plie @ longues pattes pour se coucher.',
 			'La pieuvre agite @ huit bras.',
 			'Le chien montre @ dents au chat.',
-			"Ma petite sœur trempe @ pieds dans l'eau.",
-			'Le pianiste pose @ doigts sur le piano.',
+			"Ma petite sœur trempe @ petits pieds dans l'eau.",
+			'Le pianiste pose @ longs doigts sur le piano.',
 			'La tortue rentre @ quatre pattes dans sa carapace.',
 			"L'oiseau lisse @ plumes avec son bec.",
 			'Le louveteau joue avec @ frères et sœurs.',
-			'Mamie montre des photos de @ petits-enfants.',
+			'Mamie est très fière de @ petits-enfants.',
 			'La souris remue @ moustaches.',
-			'Mon frère croise @ jambes sur sa chaise.',
+			'Mon frère croise @ longues jambes sur sa chaise.',
 		],
 	},
 ];

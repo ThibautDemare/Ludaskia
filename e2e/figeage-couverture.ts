@@ -315,6 +315,46 @@ export const COUVERTURE_FIGEAGE: Record<string, EntreeFigeage[]> = {
 		},
 	],
 
+	'lecon-deplacement': [
+		{
+			titre: 'déplacement, suivre (CM1)',
+			ecran: 'lecon',
+			source: { lecon: 'geo-cm1-deplacer-fleches', mode: 'suivre', niveau: 'cm1' },
+			geste: 'toucher la case de départ',
+			amorce: async (page) => {
+				await page.addInitScript(SEED_CM1);
+			},
+			ouvrir: async (page) => {
+				await ouvrirMode(page, 'geo-cm1-deplacer-fleches', 'suivre');
+				await page.locator('button.dpl-case').first().waitFor();
+			},
+			completer: async (page) => {
+				const depart = await page.locator('.dpl-grille').getAttribute('data-depart');
+				await page.locator(`button.dpl-case[data-case="${depart}"]`).click();
+				await page.locator('#dplVerify:not([disabled])').waitFor();
+			},
+			valider: '#dplVerify',
+		},
+		{
+			titre: 'déplacement, programmer (CM1)',
+			ecran: 'lecon',
+			source: { lecon: 'geo-cm1-avancer-tourner', mode: 'programmer', niveau: 'cm1' },
+			geste: 'ajouter une instruction',
+			amorce: async (page) => {
+				await page.addInitScript(SEED_CM1);
+			},
+			ouvrir: async (page) => {
+				await ouvrirMode(page, 'geo-cm1-avancer-tourner', 'programmer');
+				await page.locator('button.dpl-cmd').first().waitFor();
+			},
+			completer: async (page) => {
+				await page.locator('button.dpl-cmd').first().click();
+				await page.locator('#dplVerify:not([disabled])').waitFor();
+			},
+			valider: '#dplVerify',
+		},
+	],
+
 	/* ----- révision (`src/ui/revision.ts`) ----- */
 
 	// Une entrée par FAMILLE de widget que la révision rejoue. Hors table, et pourquoi :
@@ -418,6 +458,28 @@ export const COUVERTURE_FIGEAGE: Record<string, EntreeFigeage[]> = {
 				await page.locator('.rev-choice').first().click();
 			},
 			valider: null,
+		},
+		{
+			titre: 'révision : grille de déplacement (CM1)',
+			ecran: 'revision',
+			source: { lecon: 'geo-cm1-deplacer-fleches', mode: 'suivre', niveau: 'cm1' },
+			geste: 'toucher la case de départ',
+			amorce: async (page) => {
+				await page.addInitScript(SEED_CM1);
+				await page.addInitScript(`
+          localStorage.setItem('e2e/ludaskia_lessonRevision', JSON.stringify({
+            'geo-cm1-deplacer-fleches': { palier: 0, prochaineRevision: 1, reussites: 0, dernierTest: null }
+          }));
+        `);
+				await seedAideVue(page);
+			},
+			ouvrir: ouvrirRevision('#revStage button.dpl-case'),
+			completer: async (page) => {
+				const depart = await page.locator('.dpl-grille').getAttribute('data-depart');
+				await page.locator(`button.dpl-case[data-case="${depart}"]`).click();
+				await page.locator('#revValidate:not([disabled])').waitFor();
+			},
+			valider: '#revValidate',
 		},
 	],
 };
